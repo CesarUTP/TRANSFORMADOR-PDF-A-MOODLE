@@ -71,6 +71,12 @@ def huellas_mal(carpeta: Path) -> list:
     return mal
 
 
+def version_anunciada() -> str:
+    """La que anuncia version.json en main. De main se lee SOLO ese archivo, el único de ruta fija (de ahí lo leen las
+    apps instaladas): el run de un release usa el código de su tag y main puede haber cambiado de carpetas después."""
+    return json.loads(_correr("git", "show", "origin/main:version.json").lstrip("\ufeff")).get("version", "")
+
+
 def revisar(tag: str) -> tuple:
     """(fallos, avisos)."""
     fallos, avisos = [], []
@@ -93,7 +99,7 @@ def revisar(tag: str) -> tuple:
     if "Catedra_Setup.exe" not in nombres:
         avisos.append("Windows pendiente: el release aún no trae Catedra_Setup.exe.")
     ultimo = _correr("gh", "api", "repos/{owner}/{repo}/releases/latest", "--jq", ".tag_name").strip()
-    anunciada = verificar.versiones(lambda r: _correr("git", "show", f"origin/main:{r}"))["version.json"]
+    anunciada = version_anunciada()
     if ultimo == tag and f"v{anunciada}" != tag:
         fallos.append(f"version.json en main anuncia la {anunciada} y el último release es {tag}: «Buscar actualizaciones» dirá otra cosa.")
     with tempfile.TemporaryDirectory() as carpeta:

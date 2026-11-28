@@ -12,6 +12,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -83,6 +84,43 @@ with tempfile.TemporaryDirectory() as carpeta:
     (d / "Catedra.dmg").unlink()
     ok(any("no está en el release" in m for m in verificar_release.huellas_mal(d)), "una huella sin archivo se detecta")
 ok(verificar_release.revisar("v3.3; rm -rf /")[0], "un tag raro se rechaza sin ejecutar nada")
+
+# Lo que pasó con la 3.3: el run de un release usa el código de su tag, y main ya había cambiado de carpetas.
+version = verificar.versiones()["backend/config.py"]
+
+
+def github_de_mentira(*orden):
+    """Un release correcto cuyo main solo conserva en su sitio version.json."""
+    if orden[:2] == ("git", "rev-list"):
+        return "abc1234\n"
+    if orden[:2] == ("git", "show"):
+        revision, ruta = orden[2].split(":", 1)
+        if revision == "origin/main" and ruta != "version.json":
+            raise RuntimeError(f"main ya no tiene {ruta}")
+        return verificar._leer(ruta)
+    if orden[:3] == ("gh", "release", "view"):
+        return '{"isDraft": false, "assets": [{"name": "Catedra.dmg"}, {"name": "Catedra_Setup.exe"}]}'
+    if orden[:3] == ("gh", "release", "download"):
+        d = Path(orden[-1])
+        sumas = ""
+        for nombre in ("Catedra.dmg", "Catedra_Setup.exe"):
+            (d / nombre).write_bytes(nombre.encode())
+            sumas += f"{verificar_release.sha256(d / nombre)}  {nombre}\n"
+        (d / "SHA256SUMS.txt").write_text(sumas, encoding="utf-8")
+        return ""
+    return "success\n" if "check-runs" in orden[2] else f"v{version}\n"
+
+
+reales = verificar_release._correr, verificar_release.subprocess
+verificar_release._correr = github_de_mentira
+verificar_release.subprocess = SimpleNamespace(run=lambda *a, **k: SimpleNamespace(returncode=0))
+try:
+    resultado = verificar_release.revisar(f"v{version}")
+except RuntimeError as exc:
+    resultado = ([str(exc)], [])
+finally:
+    verificar_release._correr, verificar_release.subprocess = reales
+ok(resultado == ([], []), f"un release correcto pasa aunque main cambie de carpetas después del tag {resultado[0]}")
 
 print("5. Publicar")
 ok(publicar.cambios_sin_commit(" M skills-lock.json\n") == [], "skills-lock.json no cuenta")
