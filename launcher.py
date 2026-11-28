@@ -21,6 +21,17 @@ import traceback
 import urllib.request
 import webbrowser
 
+# ── Autoprueba (3.3): la app compilada se comprueba sola, sin ventana (ver backend/autoprueba.py) ──
+# Con CATEDRA_AUTOPRUEBA=<ruta del informe> TODO lo que escribe va a una carpeta temporal: nunca a los datos ni a la
+# clave del usuario. Solo en la app compilada (desde el código, la base de datos es la del repositorio). Tiene que
+# decidirse aquí, antes de importar cualquier módulo que calcule rutas.
+_INFORME_AUTOPRUEBA = os.environ.get("CATEDRA_AUTOPRUEBA", "") if getattr(sys, "frozen", False) else ""
+_CARPETA_AUTOPRUEBA = ""
+if _INFORME_AUTOPRUEBA:
+    import tempfile
+    _CARPETA_AUTOPRUEBA = tempfile.mkdtemp(prefix="catedra-autoprueba-")
+    os.environ["HOME"] = os.environ["LOCALAPPDATA"] = os.environ["XDG_DATA_HOME"] = _CARPETA_AUTOPRUEBA
+
 # ── Log de arranque (para depurar fallos silenciosos del backend) ──────────
 # Se llena si no se pudo crear la carpeta de datos (ver _app_data_dir).
 _FALLO_CARPETA_DATOS: list = []
@@ -412,7 +423,7 @@ def _error_html(log_path: str, causa: str = "") -> str:
         <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
       </svg>
     </div>
-    <h1>No se pudo iniciar el conversor</h1>
+    <h1>No se pudo iniciar C&aacute;tedra</h1>
     <p class="lead">El servidor interno de la aplicaci&oacute;n no respondi&oacute; a tiempo. Cierra esta ventana y vuelve a abrir la aplicaci&oacute;n; si sigue igual, reinicia el equipo.</p>
     {detalle}
     <p class="lead" style="margin-top:24px;font-size:13px;">Si el problema contin&uacute;a, env&iacute;a este registro al desarrollador:<br>
@@ -500,8 +511,36 @@ def _wait_for_server(timeout: int = 90) -> bool:   # un equipo lento (antivirus 
     return False
 
 
+def _autoprueba() -> int:
+    """Arranca el servidor sin ventana, corre backend/autoprueba.py contra él y escribe el informe. 0 = todo bien."""
+    global _SERVIDOR_HILO
+    try:
+        _SERVIDOR_HILO = threading.Thread(target=_run_server, daemon=True)
+        _SERVIDOR_HILO.start()
+        if _wait_for_server():
+            import autoprueba
+            informe = autoprueba.correr(URL, seguridad.TOKEN, _CARPETA_AUTOPRUEBA, APP_VERSION)
+        else:
+            informe = {"ok": False, "version": APP_VERSION, "pruebas": [
+                {"nombre": "Arranca el servidor", "ok": False, "detalle": _SERVIDOR_CAUSA or "no respondió a tiempo"}]}
+    except BaseException:  # noqa: BLE001 — que el informe diga siempre qué pasó
+        informe = {"ok": False, "version": APP_VERSION, "pruebas": [
+            {"nombre": "Autoprueba", "ok": False, "detalle": traceback.format_exc()[-3000:]}]}
+    if not informe.get("ok"):
+        try:
+            with open(LOG_PATH, encoding="utf-8", errors="replace") as f:
+                informe["registro"] = f.read()[-4000:]
+        except OSError:
+            pass
+    with open(_INFORME_AUTOPRUEBA, "w", encoding="utf-8") as f:
+        json.dump(informe, f, ensure_ascii=False, indent=1)
+    return 0 if informe.get("ok") else 1
+
+
 # ── Entry point ─────────────────────────────────────────────────────────────
 def main():
+    if _INFORME_AUTOPRUEBA:
+        os._exit(_autoprueba())        # sin esperar a los hilos del servidor
     import webview
 
     global _VENTANA

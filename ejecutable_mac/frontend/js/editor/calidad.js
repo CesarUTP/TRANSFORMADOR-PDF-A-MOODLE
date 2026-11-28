@@ -4,8 +4,8 @@
  * Detecta, con reglas fijas y sin llamar a nadie:
  *   · preguntas duplicadas o casi duplicadas (mismo enunciado y opciones);
  *   · opciones repetidas, o una opción correcta que también aparece como incorrecta;
- *   · opciones que dependen de su posición («todas las anteriores», «A y B»), que
- *     Moodle deja sin sentido porque MEZCLA el orden de las opciones;
+ *   · opciones que dependen de su posición («todas las anteriores», «A y B»): se avisa de que
+ *     esa pregunta no se mezclará;
  *   · emparejamientos con elementos repetidos; huecos de «Completar» con opciones iguales;
  *   · preguntas de opción múltiple con TODAS las opciones marcadas como correctas.
  *
@@ -56,8 +56,12 @@ function firma(q) {
   return { base, opciones, contexto: normalizar(d.contexto) };
 }
 
-const ANTERIORES = /\b(?:todas|ninguna|ambas|cualquiera|alguna)\s+(?:de\s+)?(?:las\s+|los\s+)?(?:anteriores|opciones|respuestas|de\s+arriba)\b|\ball of the above\b|\bnone of the above\b/i;
-const LETRAS = /^(?:solo\s+|s[oó]lo\s+)?(?:las?\s+(?:opciones?\s+)?)?[a-e](?:\s*(?:,|y|e|o)\s*[a-e])+\.?$/i;
+// La MISMA regla con la que el XML y el papel deciden no mezclar (OPCION_POSICIONAL, backend/answer_matching.py):
+// si cambia allí, cambia aquí. Los límites de palabra cuentan las letras con tilde, como en Python.
+const _I = '(?<![\\p{L}\\p{N}_])', _F = '(?![\\p{L}\\p{N}_])';
+const DEPENDE_DEL_ORDEN = new RegExp(
+  `${_I}(?:anteriores?|ambas|ambos|las dos|los dos|todas las (?:opciones|respuestas|de arriba)|ninguna de (?:las|los)|ninguno de (?:las|los)|(?:opci[oó]n|incisos?|literal(?:es)?)\\s+[A-J])${_F}`
+  + `|${_I}[A-J]\\s*,\\s*[A-J]${_F}|${_I}[A-J]\\s+(?:y|e|o)\\s+[A-J]${_F}`, 'iu');
 const POSICION = /\b(?:la\s+)?(?:opci[oó]n|respuesta|alternativa)\s+[a-e]\b/i;
 
 function opcionesRepetidas(opciones) {
@@ -91,9 +95,9 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
         const [a, b] = dobles[0];
         avisos[i].push(`Las opciones ${a} y ${b} dicen lo mismo`);
       }
-      const posicionales = Object.entries(opciones).filter(([, t]) => ANTERIORES.test(String(t)) || LETRAS.test(String(t).trim()));
+      const posicionales = Object.entries(opciones).filter(([, t]) => DEPENDE_DEL_ORDEN.test(String(t)));
       if (posicionales.length) {
-        avisos[i].push(`La opción ${posicionales[0][0]} depende de las demás («${String(posicionales[0][1]).trim().slice(0, 40)}»): Moodle mezcla el orden de las opciones y dejará de tener sentido`);
+        avisos[i].push(`La opción ${posicionales[0][0]} depende del orden («${String(posicionales[0][1]).trim().slice(0, 40)}»): en esta pregunta las opciones no se mezclarán, ni en Moodle ni en el papel`);
       } else if (POSICION.test(String(d.stem || ''))) {
         avisos[i].push('El enunciado se refiere a una opción por su letra: Moodle mezcla el orden de las opciones');
       }

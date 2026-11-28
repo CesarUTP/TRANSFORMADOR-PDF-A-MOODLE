@@ -54,7 +54,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from pdfplumber.utils import cluster_objects
 
-from extractor import MAX_PAGINAS
+from extractor import MAX_PAGINAS, juntar_exponentes
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +185,7 @@ def _leer(pdf_bytes: bytes) -> Tuple[List[_Linea], List[_Pagina], int]:
                 if (getattr(page, "rotation", 0) or 0) % 360 or info.ancho <= 0 or info.alto <= 0:
                     info.usable = False
                     continue
+                juntar_exponentes(page)
                 palabras = page.extract_words()
                 total += len(palabras)
                 propias: List[_Linea] = []

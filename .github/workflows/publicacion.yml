@@ -1,0 +1,41 @@
+# Después de publicar (o editar) un release: ¿lo que se puede descargar es lo que se probó?
+# Comprueba la versión del tag, que su commit esté en main con «Todo en verde», que estén los instaladores y que
+# coincidan con SHA256SUMS.txt (dev/verificar_release.py). Si algo no cuadra, el run sale en rojo y GitHub avisa.
+# También se puede correr a mano (Actions → Publicación → Run workflow), por ejemplo al subir el .exe.
+name: Publicación
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag del release (por ejemplo v3.3)"
+        required: true
+
+# Solo lectura: no publica ni modifica nada.
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  comprobar:
+    name: Comprobar el release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+      # El tag llega por variable de entorno, nunca pegado dentro del comando.
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: El release es el que se probó
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python dev/verificar_release.py "$TAG"

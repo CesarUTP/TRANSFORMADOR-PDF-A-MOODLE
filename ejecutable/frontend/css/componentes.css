@@ -442,6 +442,7 @@
   flex-direction: column;
   gap: 6px;
 }
+.form-group[hidden] { display: none; }
 .field-label {
   display: flex;
   align-items: center;
@@ -1140,6 +1141,7 @@ strong.txt-fuerte { color: var(--color-text); }
   display: flex; justify-content: center; align-items: flex-start;
 }
 .orig-visor img { display: block; max-width: none; height: auto; background: #fff; flex-shrink: 0; }
+.orig-visor img[hidden] { display: none; }
 .orig-estado { align-self: center; margin: auto; padding: 24px; font-size: 13.5px; color: var(--color-text-muted); text-align: center; }
 .orig-estado[hidden] { display: none; }
 .orig-estado.es-error { color: var(--color-error); }

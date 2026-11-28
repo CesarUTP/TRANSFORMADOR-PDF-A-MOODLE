@@ -1,4 +1,5 @@
-# Pruebas automáticas en cada push y pull request, en los tres sistemas.
+# Pruebas automáticas en cada push y pull request: baterías en los tres sistemas y la app compilada en
+# Windows y macOS. «Todo en verde» resume el resultado.
 # No necesitan internet más allá de instalar dependencias, ni claves ni
 # Gemini: la IA se simula (ver dev/test_mejoras.py).
 name: Pruebas
@@ -40,87 +41,60 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --require-hashes -r requirements-build.lock
           python -m pip install -r dev/requirements-dev.txt
-      - name: Dependencias fijadas coherentes (requirements.txt y lock)
-        run: python dev/comprobar_dependencias.py
-      - name: Casos borde (marcas, clave, XML)
-        if: ${{ !cancelled() }}
-        run: python dev/test_casos_borde.py
-      - name: Seguridad (servidor local, launcher, límites)
-        if: ${{ !cancelled() }}
-        run: python dev/test_seguridad.py
-      - name: Word, imágenes, retroalimentación y fórmulas
-        if: ${{ !cancelled() }}
-        run: python dev/test_mejoras.py
-      - name: XML idéntico a la línea base (red de seguridad de refactores)
-        if: ${{ !cancelled() }}
-        run: python dev/test_xml_baseline.py
-      - name: Modelo de pregunta tipado (ida y vuelta exacta)
-        if: ${{ !cancelled() }}
-        run: python dev/test_modelo.py
-      - name: Origen, confianza y ubicación en el PDF
-        if: ${{ !cancelled() }}
-        run: python dev/test_confianza.py
-      - name: Frontend (lógica y sintaxis, en Node)
-        if: ${{ !cancelled() }}
-        run: node dev/test_frontend.mjs
-      - name: Extracción y marcas (1.8)
-        if: ${{ !cancelled() }}
-        run: python dev/test_extraccion.py
-      - name: Word avanzado (numeración por estilo y celdas combinadas)
-        if: ${{ !cancelled() }}
-        run: python dev/test_word_avanzado.py
-      - name: Opciones con | y / (índices en paralelo al texto)
-        if: ${{ !cancelled() }}
-        run: python dev/test_opciones_separadores.py
-      - name: XML y validador (1.8)
-        if: ${{ !cancelled() }}
-        run: python dev/test_xml_validador.py
-      - name: IA, cancelación y servidor (1.8)
-        if: ${{ !cancelled() }}
-        run: python dev/test_ia_servidor.py
-      - name: Capa de proveedor de IA (prompts intactos, proveedor falso)
-        if: ${{ !cancelled() }}
-        run: python dev/test_ia_proveedor.py
-      - name: Base de datos y arranque (1.8)
-        if: ${{ !cancelled() }}
-        run: python dev/test_datos_arranque.py
-      - name: XML que Moodle acepta (fracciones y escapes de Completar, 1.10)
-        if: ${{ !cancelled() }}
-        run: python dev/test_compat_moodle.py
-      - name: Revisión con el original (2.0)
-        if: ${{ !cancelled() }}
-        run: python dev/test_original.py
-      - name: IA asistida - sugerir respuesta (2.0)
-        if: ${{ !cancelled() }}
-        run: python dev/test_ia_asistida.py
-      - name: Importar un Moodle XML (2.0)
-        if: ${{ !cancelled() }}
-        run: python dev/test_importar_xml.py
-      - name: Exportar el examen en PDF (2.1)
-        if: ${{ !cancelled() }}
-        run: python dev/test_exportar_pdf.py
-      - name: Exportar el examen en Word (2.8)
-        if: ${{ !cancelled() }}
-        run: python dev/test_exportar_docx.py
-      - name: Mis materias (2.3)
-        if: ${{ !cancelled() }}
-        run: python dev/test_materias.py
-      - name: Versiones de un examen (2.5)
-        if: ${{ !cancelled() }}
-        run: python dev/test_versiones.py
-      - name: Enunciado compartido por varias preguntas
-        if: ${{ !cancelled() }}
-        run: python dev/test_enunciado_compartido.py
-      - name: Qué se imprime y modo folleto
-        if: ${{ !cancelled() }}
-        run: python dev/test_imprimir.py
-      - name: Fórmulas, cuadro de puntos y diseño del papel
-        if: ${{ !cancelled() }}
-        run: python dev/test_papel.py
-      # Solo una vez (no en los 3 sistemas: compara archivos, no depende
-      # del SO). Antes nadie se enteraba de que ejecutable/ o
-      # ejecutable_mac/ quedaron desfasados de backend/frontend hasta
-      # compilar el instalador y encontrarlo roto.
-      - name: Instaladores sincronizados con el código actual
-        if: matrix.os == 'ubuntu-latest'
-        run: python dev/sync_ejecutable.py --check
+      # Un solo comando (el mismo que se corre en local): todas las baterías dev/test_*.py (se descubren solas),
+      # la interfaz en Node, las versiones, los instaladores sincronizados y que no haya claves ni datos
+      # versionados. Cada fallo queda como anotación en el commit o el PR y en el resumen del run.
+      - name: Verificar todo (dev/verificar.py)
+        run: python dev/verificar.py
+
+  # Lo que las baterías no ven: que el instalador compilado arranque y funcione (un módulo, una fuente o una
+  # biblioteca que no quedó dentro). Compila igual que build_windows.bat y build_mac.sh y le pide a la app que se
+  # compruebe sola (backend/autoprueba.py).
+  compilada:
+    name: App compilada (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Compilar la app (macOS)
+        if: runner.os == 'macOS'
+        working-directory: ejecutable_mac
+        run: |
+          python -m venv build_venv
+          build_venv/bin/python -m pip install --require-hashes -r requirements-build.lock
+          build_venv/bin/python build.py
+      - name: Compilar la app (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ejecutable
+        shell: bash
+        run: |
+          python -m venv build_venv
+          build_venv/Scripts/python.exe -m pip install --require-hashes -r requirements-build.lock
+          build_venv/Scripts/python.exe build.py
+      - name: La app compilada arranca y funciona
+        run: python dev/probar_app_compilada.py
+
+  # Un único resultado con nombre fijo: es el que mira dev/publicar.py y el que puede exigir la protección de main.
+  resultado:
+    name: Todo en verde
+    needs: [pruebas, compilada]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todas las partes tienen que haber pasado
+        run: |
+          echo "Pruebas: ${{ needs.pruebas.result }} · App compilada: ${{ needs.compilada.result }}"
+          test "${{ needs.pruebas.result }}" = success
+          test "${{ needs.compilada.result }}" = success

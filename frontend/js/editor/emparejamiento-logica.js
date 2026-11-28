@@ -14,8 +14,7 @@
  * datos de la pregunta: las parejas primero y, después, un distractor por cada opción de la
  * columna B que no es la pareja de nadie.
  *   `colB`:  {a: 'texto', b: …};  `pares`: {'1': 'a', …} (número de concepto → letra de la B).
- *   Sin `pares` (clave sin parejas) los distractores son las letras de B que sobran después de
- *   emparejar en orden (1-a, 2-b…), que es como el editor dibuja esas parejas.
+ *   Sin `pares` (clave sin parejas) son distractores las opciones de B que no están en ninguna fila.
  */
 export function filasConDistractores(parejas, colA, colB, pares) {
   const filas = parejas.map(p => ({ left: p.left, right: p.right, distractor: false }));
@@ -26,7 +25,10 @@ export function filasConDistractores(parejas, colA, colB, pares) {
   if (hayPares) {
     Object.keys(colA || {}).forEach(k => { const l = String(pares[k] || '').toLowerCase(); if (l) usadas.add(l); });
   } else {
-    letras.slice(0, Object.keys(colA || {}).length).forEach(l => usadas.add(l));
+    filas.filter(f => String(f.right || '').trim()).forEach(f => {
+      const l = letras.find(x => !usadas.has(x) && String(B[x]).trim() === String(f.right).trim());
+      if (l) usadas.add(l);
+    });
   }
   letras.filter(l => !usadas.has(l) && String(B[l] || '').trim())
     .forEach(l => filas.push({ left: '', right: String(B[l]), distractor: true }));

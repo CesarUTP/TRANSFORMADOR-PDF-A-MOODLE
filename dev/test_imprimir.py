@@ -226,6 +226,26 @@ ok(r.status_code == 200 and "HOJA DE RESPUESTAS" in t_ and "MARCA-001" not in t_
    "descargar en Word un documento no trae los demás")
 ok(cli.post("/api/exportar_examen", json={**cuerpo, "datos": {"documento": "examen"}}).status_code == 401, "sin token: 401")
 
+
+print("Encabezados enormes: se achican en lugar de romper el PDF")
+import base64 as _b64  # noqa: E402
+from PIL import Image as _Imagen  # noqa: E402
+from plan_impreso import TAM_MAX, TAM_MIN  # noqa: E402
+
+_png = io.BytesIO()
+_Imagen.new("RGB", (60, 60), "navy").save(_png, "PNG")
+LOGO = _b64.b64encode(_png.getvalue()).decode("ascii")
+for caso, ajustes in (
+        ("folleto con títulos al máximo y letra grande", dict(plegado=True, tam_titulos=TAM_MAX, tam_preguntas=TAM_MIN, letra_plegado=12, papel="a4")),
+        ("folleto, hoja de respuestas", dict(plegado=True, tam_titulos=TAM_MAX, contenido="folleto_hoja_clave", documento="hoja", margenes="anchos")),
+        ("hoja normal con márgenes anchos", dict(tam_titulos=TAM_MAX, margenes="anchos"))):
+    try:
+        r_ = pdf(institucion="Universidad " * 12, materia="M" * 160, facultad="Facultad de Ingeniería " * 6, logo_izquierdo=LOGO,
+                 logo_derecho=LOGO, version="A", grupo="1IL", **ajustes)
+        ok(r_.pdf.startswith(b"%PDF-") and "UNIVERSIDAD" in texto(r_.pdf), f"{caso}: sale el PDF")
+    except Exception as exc:  # noqa: BLE001
+        ok(False, f"{caso}: {type(exc).__name__}: {str(exc)[:150]}")
+
 print()
 print("TODO OK" if not fallas else f"{len(fallas)} FALLA(S)")
 sys.exit(1 if fallas else 0)

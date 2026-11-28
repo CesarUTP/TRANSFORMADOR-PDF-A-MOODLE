@@ -62,7 +62,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from PIL import Image
 
-from extractor import MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_diminuta
+from extractor import MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_diminuta, juntar_exponentes
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 
 logger = logging.getLogger(__name__)
@@ -158,6 +158,7 @@ def extraer_imagenes_pdf(raw: bytes) -> Ubicaciones:
         # no son un logo repetido; solo lo es la que sale idéntica.
         repetidas = Counter(clave_imagen(im) for p in paginas for im in p.images)
         for n, page in enumerate(paginas, 1):
+            juntar_exponentes(page)
             for l in cluster_objects(page.extract_words(), "top", tolerance=3):
                 palabras = sorted(l, key=lambda w: w["x0"])
                 ub.lineas.append(Linea((n, min(w["top"] for w in l)), " ".join(w["text"] for w in palabras)))

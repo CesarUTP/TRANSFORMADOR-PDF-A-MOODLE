@@ -288,7 +288,8 @@ class _Docx:
             if cs.get(qn("w:name")) == "compatibilityMode":
                 cs.set(qn("w:val"), "15")
         cp = d.core_properties
-        cp.title, cp.author, cp.subject = self.plan.meta["titulo"], self.plan.meta["autor"], self.plan.meta["materia"]
+        # Word no admite más de 255 caracteres en estos datos del archivo (una actividad y una materia largas fallaban).
+        cp.title, cp.author, cp.subject = (self.plan.meta[k][:255] for k in ("titulo", "autor", "materia"))
         cp.last_modified_by, cp.comments, cp.keywords = "Cátedra", "", ""
         cp.created = cp.modified = datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -670,7 +671,7 @@ class _Docx:
                 par = self._nuevo(celda)
                 par.style = self.doc.styles[self._estilo(e)]
                 par.paragraph_format.keep_together = True
-                etiqueta = f"{bur.num}."
+                etiqueta = f"{bur.num}." if bur.num else ""
                 x0 = max(24.0, pdfmetrics.stringWidth(etiqueta, self.plan.fuente_p + "-B", 9) + 6)
                 for k in range(len(bur.letras)):
                     par.paragraph_format.tab_stops.add_tab_stop(Pt(x0 + k * PASO_BURBUJAS), WD_TAB_ALIGNMENT.LEFT)
@@ -759,6 +760,8 @@ class _Docx:
                     self._parrafo(c, celda)
                 else:
                     self._vacio(celda)
+                if i < len(b.filas) - 1:                       # un cuadro no se parte entre dos páginas
+                    celda.paragraphs[0].paragraph_format.keep_with_next = True
         self._registrar("t", t)
         self.prev_despues = 0.0
 

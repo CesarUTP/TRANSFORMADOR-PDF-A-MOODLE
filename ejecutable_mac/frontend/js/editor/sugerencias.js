@@ -96,7 +96,7 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
     <p class="q-ia-cambios-titulo"><i data-lucide="wand-sparkles" aria-hidden="true"></i> Respuesta sugerida por la IA <span class="opcional">— no se aplica hasta que la aceptes</span></p>
     <p class="q-ia-cambios-texto"><strong>${esc_html(texto)}</strong></p>
     ${datos.motivo ? `<p class="card-note"><strong>Motivo:</strong> ${esc_html(datos.motivo)}</p>` : ''}
-    <p class="card-note">El documento no traía esta respuesta: es una propuesta de la IA, verifícala con tu documento. Si la aceptas, queda marcada «Sugerida por IA».</p>
+    <p class="card-note">La pregunta no tenía respuesta: esta es una propuesta de la IA, verifícala antes de aceptarla. Si la aceptas, queda marcada «Sugerida por IA».</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
       <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Descartar</button>

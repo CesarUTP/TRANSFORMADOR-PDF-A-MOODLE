@@ -296,12 +296,17 @@ async function guardarEditor(e) {
   errorEditor('');
   $('btn-pe-guardar').disabled = true;
   try {
+    // Lo que el editor no muestra (el nombre del docente que traían los perfiles de antes) se conserva.
+    const base = editando && porNombre(editando) ? porNombre(editando).datos : null;
     if (editando && editando !== nombre) {
       const rn = await llamar(`/api/perfiles_pdf/${encodeURIComponent(editando)}/renombrar`, 'POST', { nuevo: nombre });
       if (!rn.ok) { errorEditor(rn.mensaje); return; }
+      // Ya se llama así: si lo siguiente falla, volver a guardar no debe buscar el nombre viejo.
+      const p = porNombre(editando);
+      if (p) p.nombre = nombre;
+      if (yoDatos.perfil_predeterminado === editando) yoDatos.perfil_predeterminado = nombre;
+      editando = nombre;
     }
-    // Lo que el editor no muestra (el nombre del docente que traían los perfiles de antes) se conserva.
-    const base = editando && porNombre(editando) ? porNombre(editando).datos : null;
     const cuerpo = datosDePerfil({ ...(base || {}), ...crudo });
     const r = await llamar(`/api/perfiles_pdf/${encodeURIComponent(nombre)}`, 'PUT', cuerpo);
     if (!r.ok) { errorEditor(r.mensaje); return; }

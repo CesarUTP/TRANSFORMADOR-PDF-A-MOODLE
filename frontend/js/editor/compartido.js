@@ -3,7 +3,7 @@
  * preguntas, para que se vea qué va dentro y qué es independiente. Se crea desde las tarjetas para agregar
  * preguntas, se le agregan preguntas una a una y se puede plegar entero. La lógica está en compartido-logica.js.
  */
-import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imagenesQueTendria, limitesDeTramo, ponerImagenes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './compartido-logica.js';
+import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imagenesQueTendria, limitesDeTramo, ponerImagenes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, usarEnPregunta } from './compartido-logica.js';
 import { bloqueDeImagenesHtml, imagenesDeEnunciado, MAX_POR_PREGUNTA } from './imagenes.js';
 import { reordenar } from './orden-logica.js';
 import { autoGrowTextarea, crearPreguntaNueva, irAPreguntaNueva, renderEditor, syncParseResultFromDOM, tarjetasParaCompartido } from './tarjetas.js';

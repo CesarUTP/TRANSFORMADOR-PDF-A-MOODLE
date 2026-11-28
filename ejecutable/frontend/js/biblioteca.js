@@ -10,13 +10,13 @@
 import { apiFetch } from './api.js';
 import { borrarBorrador } from './borrador.js';
 import { estado } from './estado.js';
-import { borrarExamen, downloadHistory, exportarPdfHistorial, fechaLocal, reopenHistory } from './historial.js';
+import { borrarExamen, downloadHistory, fechaLocal, reopenHistory } from './historial.js';
 import {
   abrirFormularioMateria, cargarMaterias, crearOEncontrarMateria, elegirEnPaso1, enlazarSelectMateria, llamar,
   llenarSelectMateria, materiaPorId, materias, nombreDeMateria, valorDeSelect,
 } from './materias.js';
 import {
-  activas, archivadas, avisoDeLimite, examenesDe, fechaCorta, filtrarExamenes, formatoBytes, nombreLimpio, normalizar, plural,
+  activas, archivadas, avisoDeLimite, examenesDe, fechaCorta, filtrarExamenes, nombreLimpio, normalizar, plural,
   planDelAsistente, sugerirMaterias, textoUso, variableDeColor,
 } from './materias-logica.js';
 import { resetAll } from './navegacion.js';

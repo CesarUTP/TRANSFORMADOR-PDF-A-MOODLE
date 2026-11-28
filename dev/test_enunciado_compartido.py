@@ -215,6 +215,16 @@ w = exportar_docx.generar_docx(solo, ak, 100, DatosExamen(partes=False, contenid
 d = docx.Document(io.BytesIO(w.docx))
 ok(len(d.inline_shapes) >= 1 and "Con base en la siguiente imagen" in "\n".join(p.text for p in d.paragraphs), "Word: igual")
 
+
+print("El modelo repite el compartido: solo se quita si es un bloque aparte")
+for contexto, enunciado, queda in (
+        ("Según el texto", "Según el texto, ¿qué ocurre?", "Según el texto, ¿qué ocurre?"),
+        ("Observe la red", "Observe la red de la figura y responda", "Observe la red de la figura y responda"),
+        ("Lea el caso.", "Lea el caso. ¿Qué hace?", "¿Qué hace?"),
+        ("Lea el caso", "Lea el caso\n¿Qué hace?", "¿Qué hace?")):
+    r_, _ = schema_adapter.adapt({"preguntas": [{**mc(1, enunciado_compartido=contexto), "enunciado": enunciado}, mc(2, **SIGUE)]})
+    ok(r_[0]["data"]["stem"] == queda, f"{contexto!r} + {enunciado!r} → {queda!r}")
+
 print()
 print("TODO OK" if not fallas else f"{len(fallas)} FALLA(S)")
 sys.exit(1 if fallas else 0)

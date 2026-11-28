@@ -36,7 +36,7 @@ export function renderClozeBuilder(qIdx, segments) {
             <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
           </button>
         </div>
-        <p class="cloze-unmarked-note"${sinMarca ? '' : ' hidden'}><i data-lucide="circle-alert" aria-hidden="true"></i> Falta marcar la opción correcta: el documento no la indicaba.</p>
+        <p class="cloze-unmarked-note"${sinMarca ? '' : ' hidden'}><i data-lucide="circle-alert" aria-hidden="true"></i> Falta marcar la opción correcta.</p>
         <label class="cloze-multi-toggle">
           <input type="checkbox" class="cloze-multi-checkbox" ${seg.multi ? 'checked' : ''} data-accion-cambio="clozeToggleMulti" data-este />
           Permitir varias respuestas correctas en este espacio
@@ -180,7 +180,7 @@ export function clozeInsertBlank(btn) {
   const idx = clozeSegmentIndexOf(builderEl, row);
   segments[idx] = { type: 'text', value: before };
   segments.splice(idx + 1, 0,
-    { type: 'blank', options: ['Opción correcta', 'Opción incorrecta'], correctIndices: [0], multi: false },
+    { type: 'blank', options: ['', ''], correctIndices: [], multi: false },     // vacío y sin marcar: lo escribe el docente
     { type: 'text', value: after }
   );
   // El foco va a la primera opción del espacio nuevo, listo para escribirla.

@@ -10,7 +10,7 @@ import io
 import logging
 import re
 from collections import Counter
-from typing import List
+from typing import List, Optional
 from PIL import Image
 
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
@@ -47,6 +47,108 @@ class DocumentoDemasiadoGrande(ValueError):
     pass
 
 
+# ── Exponentes y subíndices escritos con formato (10⁶, H₂O) ─────────────────
+# Al leer solo el texto, un exponente se perdía: en Word «10⁶» salía «106», y en un PDF el «6» saltaba a otro
+# renglón. Se escriben con su carácter Unicode; si alguna letra no lo tiene, como «^(…)» o «_(…)».
+_SUPERINDICES = {**dict(zip("0123456789+-=()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾")), "−": "⁻", "–": "⁻",
+                 **dict(zip("abcdefghijklmnoprstuvwxyz", "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"))}
+_SUBINDICES = {**dict(zip("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")), "−": "₋", "–": "₋",
+               **dict(zip("aehijklmnoprstuvx", "ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"))}
+MAX_LARGO_EXPONENTE = 24
+
+
+def escribir_exponente(texto: str, arriba: bool) -> str:
+    """`texto`, que en el documento iba como superíndice (`arriba`) o subíndice, escrito de forma que no se pierda."""
+    nucleo = texto.strip()
+    if not nucleo:
+        return texto
+    tabla = _SUPERINDICES if arriba else _SUBINDICES
+    if all(c in tabla or c.isspace() for c in nucleo):
+        escrito = "".join(tabla.get(c, c) for c in nucleo)
+    elif nucleo in ("o", "a", "º", "ª", "°", "™", "®"):
+        escrito = nucleo                                   # «1º», «2ª», marcas: ya se leen bien en línea
+    else:
+        escrito = f"{'^' if arriba else '_'}({nucleo})"
+    inicio = texto.index(nucleo[0])
+    return texto[:inicio] + escrito + texto[inicio + len(nucleo):]
+
+
+def _linea_base(ch: dict) -> Optional[float]:
+    """Altura de la línea sobre la que se escribió una letra (en el PDF, mayor = más arriba), o None si va girada.
+    Sale del borde inferior de su caja (y0 = línea base + descendente, ~0,21 del tamaño) porque la matriz no
+    incluye el desplazamiento con el que muchos programas suben o bajan un exponente."""
+    if ch.get("y0") is None or not ch.get("upright", True):
+        return None
+    return float(ch["y0"]) + 0.21 * float(ch.get("size") or 0)
+
+
+def juntar_exponentes(page) -> None:
+    """Reescribe (en los caracteres ya leídos por pdfplumber) los superíndices y subíndices de la página y los
+    deja en el renglón de la letra a la que acompañan. Un exponente es una letra claramente más pequeña que la
+    que tiene pegada a la izquierda y desplazada hacia arriba o hacia abajo."""
+    chars = page.chars
+    if not chars or len(chars) > 3 * MAX_CARACTERES_MARCAS or any("_exponente" in c for c in chars):
+        return
+    visibles = sorted((c for c in chars if str(c.get("text", "")).strip() and _linea_base(c) is not None),
+                      key=lambda c: c["x0"])
+    por_borde = sorted(visibles, key=lambda c: c["x1"])
+    bordes = [c["x1"] for c in por_borde]
+    grupos: List[tuple] = []                       # (letra base, arriba, [letras del exponente])
+    de_grupo: dict = {}                            # id(letra) → su grupo
+    for c in visibles:
+        tam = float(c.get("size") or 0)
+        if tam <= 0:
+            continue
+        # Las letras que terminan justo donde empieza esta (la más cercana primero).
+        desde = bisect.bisect_left(bordes, c["x0"] - tam * 0.6)
+        hasta = bisect.bisect_right(bordes, c["x0"] + tam * 0.5)
+        vecinas = [v for v in por_borde[desde:hasta]
+                   if v is not c and v["x0"] < c["x0"] and v["top"] < c["bottom"] and v["bottom"] > c["top"]]
+        if not vecinas:
+            continue
+        v = max(vecinas, key=lambda v: v["x1"])
+        grupo = de_grupo.get(id(v))
+        if grupo and abs(float(v["size"]) - tam) < 0.5 and abs(_linea_base(v) - _linea_base(c)) < 0.6:
+            grupo[2].append(c)                     # sigue el mismo exponente («10» en 2¹⁰)
+            de_grupo[id(c)] = grupo
+            continue
+        base = grupo[0] if grupo else v            # tras un exponente puede venir un subíndice de la misma letra
+        grande = float(base.get("size") or 0)
+        if not grande or not 0.4 <= tam / grande <= 0.86 or c["x0"] - v["x1"] > grande * 0.25:
+            continue
+        salto = _linea_base(c) - _linea_base(base)             # en el PDF, hacia arriba es positivo
+        if 0.2 * grande <= salto <= 0.75 * grande:
+            arriba = True
+        elif -0.6 * grande <= salto <= -0.08 * grande:
+            arriba = False
+        else:
+            continue
+        nuevo = (base, arriba, [c])
+        grupos.append(nuevo)
+        de_grupo[id(c)] = nuevo
+    for base, arriba, letras in grupos:
+        if len(letras) > MAX_LARGO_EXPONENTE:
+            continue
+        original = "".join(c["text"] for c in letras)
+        escrito = escribir_exponente(original, arriba)
+        if len(escrito) == len(original):
+            for c, nueva in zip(letras, escrito):
+                c["text"] = nueva
+        else:                                       # «^(…)»: la marca va con la primera y la última letra
+            letras[0]["text"] = ("^(" if arriba else "_(") + letras[0]["text"]
+            letras[-1]["text"] += ")"
+        for c in letras:
+            c["_exponente"] = True
+            for k in ("top", "bottom", "doctop"):
+                c[k] = base[k]
+
+
+def texto_de_pagina(page) -> str:
+    """page.extract_text() con los exponentes en su sitio."""
+    juntar_exponentes(page)
+    return page.extract_text() or ""
+
+
 def comprobar_paginas(file_bytes: bytes) -> None:
     """Rechaza un PDF con más páginas que MAX_PAGINAS antes de procesarlo."""
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
@@ -74,7 +176,7 @@ def extract_text_from_pdf(file_bytes: bytes) -> str:
     full_text = ""
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
-            text = page.extract_text()
+            text = texto_de_pagina(page)
             if text:
                 full_text += text + "\n"
             _liberar(page)
@@ -86,7 +188,7 @@ def extract_pages_text(file_bytes: bytes) -> List[str]:
     textos: List[str] = []
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
-            textos.append(page.extract_text() or "")
+            textos.append(texto_de_pagina(page))
             _liberar(page)
     return textos
 
@@ -173,7 +275,7 @@ def extract_text_and_images_from_pdf(file_bytes: bytes) -> tuple[str, List[Image
         # se ignoran las diminutas y las que se repiten idénticas).
         pendientes = []  # (página, [(clave, es_página_completa)], ¿fórmulas?)
         for page in pdf.pages:
-            text = page.extract_text()
+            text = texto_de_pagina(page)
             if text:
                 full_text += text + "\n"
             claves = [(clave_imagen(im), _es_pagina_completa(page, im))
@@ -414,6 +516,8 @@ def _enriched_page_text(page) -> str:
     """
     from pdfplumber.utils import cluster_objects
 
+    juntar_exponentes(page)
+
     # Página con demasiados objetos o caracteres (un PDF armado a propósito,
     # o un plano/diagrama): buscar marcas en ella costaría minutos de CPU.
     if (len(page.lines) + len(page.rects) + len(page.annots or []) > MAX_OBJETOS_MARCAS
@@ -482,7 +586,7 @@ def extract_pages_text_enriched(file_bytes: bytes) -> List[str]:
     pages: List[str] = []
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
-            pages.append(_enriched_page_text(page) if _page_needs_enrichment(page) else (page.extract_text() or ""))
+            pages.append(_enriched_page_text(page) if _page_needs_enrichment(page) else texto_de_pagina(page))
             _liberar(page)
     return pages
 
@@ -501,6 +605,7 @@ def extract_tables(file_bytes: bytes) -> List[List[List[str]]]:
 def _page_tables(page) -> List[List[List[str]]]:
     tables: List[List[List[str]]] = []
     try:
+        juntar_exponentes(page)
         for t in page.extract_tables():
             rows = [[" ".join(str(c or "").split()) for c in row] for row in t]
             if len(rows) >= 2:
@@ -524,7 +629,7 @@ def extract_pages_enriched_and_tables(file_bytes: bytes) -> tuple[List[str], Lis
     tables: List[List[List[str]]] = []
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
-            pages.append(_enriched_page_text(page) if _page_needs_enrichment(page) else (page.extract_text() or ""))
+            pages.append(_enriched_page_text(page) if _page_needs_enrichment(page) else texto_de_pagina(page))
             tables.extend(_page_tables(page))
             _liberar(page)
     return pages, tables
@@ -553,7 +658,7 @@ def get_colored_text_pages(file_bytes: bytes) -> List[str]:
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
             if any(_char_has_color(ch) for ch in page.chars):
-                pages_text.append(page.extract_text() or "")
+                pages_text.append(texto_de_pagina(page))
             _liberar(page)
     return pages_text
 
@@ -571,7 +676,7 @@ def get_colored_pages(file_bytes: bytes) -> tuple[List[int], List[str]]:
         for page in pdf.pages:
             if any(_char_has_color(ch) for ch in page.chars):
                 numbers.append(page.page_number)
-                texts.append(page.extract_text() or "")
+                texts.append(texto_de_pagina(page))
             _liberar(page)
     return numbers, texts
 

@@ -1,5 +1,5 @@
 {
-  "version": "3.2",
+  "version": "3.3",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.2: empieza de tres formas (ahora también desde cero), pantallas rediseñadas, imprime cada documento aparte o en modo folleto, cuadro de puntos, fórmulas dibujadas, imágenes con tamaño y posición, y enunciado compartido con imágenes."
+  "notas": "Versión 3.3: corrige exponentes que se perdían al leer PDF, Word y XML, respuestas que se marcaban solas, la clave impresa que se salía de la hoja, exportaciones que fallaban y enunciados repetidos en las versiones. Avisa antes de reemplazar una evaluación sin terminar."
 }

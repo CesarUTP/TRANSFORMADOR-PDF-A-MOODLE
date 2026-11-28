@@ -67,16 +67,21 @@ def _latex(s: str) -> str:
         lambda c: {"\t": "\\t", "\r": "\\r", "\n": "\\n"}[c.group(0)], m.group(0)), s)
 
 
+# Caracteres de control que el XML no admite. Se quitan al leer: si no, un enunciado hecho solo de ellos pasaba
+# por escrito y salía vacío en el XML.
+_INVISIBLES = re.compile("[\x00-\x08\x0e-\x1f\ufffe\uffff]")
+
+
 def _text(s: Any) -> str:
     """Enunciado: conserva los saltos de línea (código, listas A./B. propias
     del enunciado), solo limpia espacios sobrantes al final de cada línea."""
-    lines = [ln.rstrip() for ln in _latex(str(s or "")).strip().splitlines()]
+    lines = [_INVISIBLES.sub("", ln).rstrip() for ln in _latex(str(s or "")).strip().splitlines()]
     return "\n".join(ln for i, ln in enumerate(lines) if ln or (i and lines[i - 1]))
 
 
 def _line(s: Any) -> str:
     """Opción/elemento: una sola línea."""
-    return " ".join(_latex(str(s or "")).split())
+    return " ".join(_INVISIBLES.sub("", " ".join(_latex(str(s or "")).split())).split())
 
 
 # ── Resolución determinista de la clave ─────────────────────────────────────
@@ -204,7 +209,8 @@ def _multichoice(q: dict) -> Tuple[dict, str, List[int]]:
         # la ignoraba y las 4 salían como correctas (dev/eval x04). Se deja
         # sin respuesta para que el docente decida; una clave explícita
         # ("a, b, c, d") sí se respeta, y se resuelve arriba.
-        elif len(opts) >= 2 and len(idx) == len(opts):
+        # En un XML no es una marca dudosa: es lo que el archivo dice (todas son correctas) y se respeta.
+        elif len(opts) >= 2 and len(idx) == len(opts) and not q.get("_de_xml"):
             idx = []
     correct = [options[_LETTERS[i]] for i in idx]
     answer = " | ".join(correct) if correct else SIN_RESPUESTA
@@ -294,10 +300,10 @@ def _plain(q: dict, qtype: str) -> Tuple[dict, str]:
     stem = _text(q.get("enunciado"))
     if qtype == "essay":
         return {"stem": stem}, "respuesta abierta, se califica manualmente"
-    key = _clave(q)
+    key = _INVISIBLES.sub("", _clave(q)).strip()
     if key:
         return {"stem": stem}, key
-    raw = str(q.get("respuesta_texto") or "").strip()
+    raw = _INVISIBLES.sub("", str(q.get("respuesta_texto") or "")).strip()
     if not raw or not q.get("respuesta_marcada", True):
         return {"stem": stem}, SIN_RESPUESTA
     return {"stem": stem}, raw
@@ -396,18 +402,28 @@ def _compartidos(raw_qs: List[dict]) -> List[Tuple[str, bool]]:
             if not (q.get("_rescatada") and siguiente is not None and siguiente.get("sigue_enunciado_compartido") is True):
                 vigente = ""
         textos.append(vigente)
-    # «Único de su grupo» vuelve a ser parte del enunciado, salvo que el enunciado traiga imágenes propias (XML).
+    # «Único de su grupo» vuelve a ser parte del enunciado cuando lo dice la IA; lo que trae un XML se conserva tal cual.
     return [(t, bool(t) and not (i > 0 and textos[i - 1] == t) and not (i + 1 < len(textos) and textos[i + 1] == t)
-             and not raw_qs[i].get("_con_imagen_compartida"))
+             and not raw_qs[i].get("_de_xml"))
             for i, t in enumerate(textos)]
 
 
-def _poner_contexto(p: Pregunta, contexto: str, solo: bool) -> None:
+def _repite_el_contexto(texto: str, contexto: str) -> bool:
+    """¿El enunciado empieza repitiendo el compartido como un bloque aparte? Solo entonces se puede quitar: si la
+    frase sigue («Según el texto, ¿qué…?») o solo coinciden las primeras palabras, quitarlo mutilaría la pregunta."""
+    resto = texto[len(contexto):]
+    if not texto.startswith(contexto) or not resto.strip() or not resto[0].isspace():
+        return False
+    return resto.lstrip(" \t").startswith("\n") or contexto.endswith((".", ":", "?", "!", "…", "»", "”", '"'))
+
+
+def _poner_contexto(p: Pregunta, contexto: str, solo: bool, de_xml: bool = False) -> None:
     """Anota el enunciado compartido. Si el modelo lo repitió al principio del enunciado, se quita de allí; y si
-    ninguna otra pregunta lo comparte, no es un grupo: vuelve a ser parte del enunciado (no se pierde nada)."""
+    ninguna otra pregunta lo comparte, no es un grupo: vuelve a ser parte del enunciado (no se pierde nada).
+    De un XML (`de_xml`) no se quita nada: el compartido ya viene separado."""
     es_cloze = p.tipo == "cloze"
     texto = (p.text if es_cloze else p.stem) or ""
-    if texto.startswith(contexto) and texto[len(contexto):].strip():
+    if not de_xml and _repite_el_contexto(texto, contexto):
         texto = texto[len(contexto):].strip()
     if solo:
         texto = f"{contexto}\n{texto}".strip()
@@ -464,7 +480,7 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
         p = Pregunta.desde_dict({"num": num, "type": qtype, "data": data})
         contexto, solo = compartidos[num - 1]
         if contexto:
-            _poner_contexto(p, contexto, solo)
+            _poner_contexto(p, contexto, solo, bool(q.get("_de_xml")))
 
         # REGLA 11: imagen ilegible y sin respuesta → el validador reconoce
         # este marcador y da el motivo específico ("revisa la imagen a

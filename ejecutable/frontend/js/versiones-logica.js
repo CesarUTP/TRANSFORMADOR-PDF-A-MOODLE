@@ -13,7 +13,7 @@
  */
 import { autoDistributePoints } from './puntos.js';
 import { repartirEnteros } from './puntos-pdf.js';
-import { tramosCompartidos } from './editor/compartido-logica.js';
+import { imagenesDelEnunciado, tramosCompartidos } from './editor/compartido-logica.js';
 
 export const MAX_VERSIONES = 12;
 export const MODOS = ['aleatorio', 'por_tipo'];
@@ -225,7 +225,7 @@ function enBloques(nums, porNum) {
 export function numsEnOrden(version, questions, { partes = true, barajarPreguntas = true, ordenPartes = [] } = {}) {
   const grupoEn = new Map();
   for (const t of tramosCompartidos(questions)) {
-    if (!t.texto.trim()) continue;
+    if (!t.texto.trim() && !imagenesDelEnunciado(questions[t.desde]).length) continue;   // puede ser solo imagen
     for (let i = t.desde; i <= t.hasta; i++) grupoEn.set(i, t.desde);
   }
   const porNum = new Map(questions.map((q, i) => [q.num, { q, i, grupo: grupoEn.has(i) ? grupoEn.get(i) : null }]));
@@ -233,20 +233,31 @@ export function numsEnOrden(version, questions, { partes = true, barajarPregunta
   const azar = crearAzar(version.semilla);
   const revolver = nums => (barajarPreguntas ? barajar(enBloques(nums, porNum), azar).flat() : nums);
   if (!partes) return revolver(propias);
-  // Con partes, cada tipo es una parte: el orden de las partes es el del examen y se baraja dentro de cada una.
-  const tipos = [];
-  const grupos = new Map();
-  for (const n of propias) {
-    const t = porNum.get(n).q.type;
-    if (!grupos.has(t)) { grupos.set(t, []); tipos.push(t); }
-    grupos.get(t).push(n);
-  }
-  // Se baraja en el orden del examen (así cambiar el orden de las partes no cambia el de sus preguntas).
-  const listos = new Map(tipos.map(t => [t, revolver(grupos.get(t))]));
-  if (!barajarPreguntas && !ordenPartes.length) return propias;
+  // Con partes, cada tipo es una parte, como en plan_impreso.partes: un enunciado compartido con preguntas de
+  // varios tipos NO se separa (si no, salía dos veces); va entero, con sus tipos seguidos, donde le toca.
+  const tipoDe = n => porNum.get(n).q.type;
+  const mixtos = enBloques(propias, porNum).filter(b => new Set(b.map(tipoDe)).size > 1);
+  const enMixto = new Set(mixtos.flat());
   const lugar = t => (ordenPartes.includes(t) ? ordenPartes.indexOf(t) : ordenPartes.length);
-  const ordenados = [...tipos].sort((a, b) => lugar(a) - lugar(b));   // estable, como en el servidor
-  return ordenados.flatMap(t => listos.get(t));
+  const porTipo = nums => {
+    const grupos = new Map();
+    for (const n of nums) {
+      if (!grupos.has(tipoDe(n))) grupos.set(tipoDe(n), []);
+      grupos.get(tipoDe(n)).push(n);
+    }
+    // Se baraja en el orden del examen (así cambiar el orden de las partes no cambia el de sus preguntas).
+    return [...grupos].map(([t, suyas]) => ({ t, primera: porNum.get(suyas[0]).i, nums: revolver(suyas) }))
+      .sort((a, b) => lugar(a.t) - lugar(b.t));                        // estable, como en el servidor
+  };
+  const generales = porTipo(propias.filter(n => !enMixto.has(n)));
+  const pendientes = mixtos.map(b => ({ primera: porNum.get(b[0]).i, nums: porTipo(b).flatMap(g => g.nums) }));
+  const salida = [];
+  for (const parte of generales) {
+    while (pendientes.length && pendientes[0].primera < parte.primera) salida.push(...pendientes.shift().nums);
+    salida.push(...parte.nums);
+  }
+  for (const m of pendientes) salida.push(...m.nums);
+  return salida;
 }
 
 // ── Puntos ─────────────────────────────────────────────────────────────────

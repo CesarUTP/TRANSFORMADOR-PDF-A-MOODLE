@@ -386,6 +386,63 @@ ok(len(fila) == 1 and 'filename="Parcial 2.1.xml"' in c.get(f"/api/history/{fila
 r = c.post("/api/exportar_examen", json={**nuevo_, "datos": {"documento": "examen"}}, headers=H)
 ok(r.status_code == 200 and 'filename="Parcial 2.1_evaluacion.pdf"' in r.headers.get("content-disposition", ""), "y el PDF conserva el nombre")
 
+
+# ══════════════════════════════════════════════════════════════════════════
+print("Lo que una revisión con evaluaciones al azar encontró: reimportar no cambia el contenido")
+# ══════════════════════════════════════════════════════════════════════════
+def mc_(num, stem, correctas="A", contexto=None):
+    d = {"stem": stem, "options": {"A": "uno", "B": "dos"}}
+    if contexto is not None:
+        d["contexto"] = contexto
+    return {"num": num, "type": "multichoice", "data": d, "points": 6.6666667}, {"type": "multichoice", "answer": correctas}
+
+
+def ida(*pares):
+    qs = [q for q, _ in pares]
+    key = {q["num"]: k for q, k in pares}
+    return viaje(qs, key)[1]
+
+
+imp = ida(mc_(1, "Según el texto, ¿qué ocurre?", contexto="Según el texto"))
+ok(imp["questions"][0]["data"]["stem"] == "Según el texto, ¿qué ocurre?",
+   "un enunciado que empieza igual que el compartido no se recorta")
+ok(imp["questions"][0]["data"].get("contexto") == "Según el texto", "y un enunciado compartido de una sola pregunta se conserva")
+imp = ida(mc_(1, "red de datos", contexto="red"), mc_(2, "otra", contexto="red"))
+ok([q["data"]["stem"] for q in imp["questions"]] == ["red de datos", "otra"], "tampoco en un grupo de dos")
+imp = ida(mc_(1, "¿Cuáles?", correctas="A | B"))
+ok(not imp["skipped_questions"] and imp["answer_key"][1]["answer"] == "uno | dos",
+   "una selección múltiple con TODAS las opciones correctas vuelve con su respuesta")
+ok(imp["questions"][0]["points"] == 6.6666667 , "los puntos vuelven con todos sus decimales")
+corta = {"num": 1, "type": "shortanswer", "data": {"stem": "¿Qué operador multiplica?"}, "points": 1}
+xml_, imp = viaje([corta], {1: {"type": "shortanswer", "answer": "a*b"}})
+ok(imp["answer_key"][1]["answer"] == "a*b" and not imp["completeness_notice"], "un asterisco de verdad vuelve sin la barra")
+ok(build_xml(imp["questions"], imp["answer_key"], category="Prueba")[0].count("a\\*b") == xml_.count("a\\*b") > 0,
+   "y al generar otra vez no se duplica la barra")
+con_comodin = ix.importar_xml(xml_.replace("a\\*b", "foto*").encode("utf-8"), "x.xml")
+ok("comodín" in (con_comodin["completeness_notice"] or ""), "un comodín de Moodle se avisa (al exportar sería un carácter normal)")
+for raro in ("inf", "nan", "1e999", "-3", "x"):
+    r_ = ix.importar_xml(re.sub(r"<defaultgrade>[^<]*", f"<defaultgrade>{raro}", xml_).encode("utf-8"), "x.xml")
+    ok("points" not in r_["questions"][0] and r_["puntos_total"] is None, f"puntos «{raro}»: se importa sin puntos (antes podía fallar)")
+
+# ══════════════════════════════════════════════════════════════════════════
+print("\nHTML escrito en Moodle: no se pierde ni se pega nada")
+h = ix.html_a_texto
+ok(h("<p>10<sup>6</sup>, H<sub>2</sub>O y x<sup><span>n+1</span></sup></p>") == "10⁶, H₂O y xⁿ⁺¹", "exponentes y subíndices")
+ok(h("<table><tr><td>10</td> <td>20</td></tr>\n<tr><th>a</th>\n<th>b</th></tr></table>").split() == "10 | 20 a | b".split(),
+   "las celdas de una tabla no se pegan")
+ok(h("<p>Una línea que el editor\npartió en dos.</p>\n<p>Otro párrafo<br>\n    con salto</p>")
+   == "Una línea que el editor partió en dos.\n\nOtro párrafo\ncon salto", "un salto del código HTML es un espacio")
+ok(h("<p>x<br>&nbsp;&nbsp;sangría</p>") == "x\n  sangría" and h("<pre>a\n  b</pre>") == "a\n  b",
+   "la sangría con &nbsp; y el texto preformateado se conservan")
+ok(h("uno\ndos", "moodle_auto_format") == "uno\ndos", "en formato automático de Moodle los saltos se ven: se conservan")
+ok(h("<p>\\(a \t b\n c\\)</p>") == "\\(a b c\\)" and h("\\(a\tb\\)", "plain_text") == "\\(a b\\)",
+   "un tabulador dentro de una fórmula no se vuelve «\\t»")
+m_ = ix.importar_xml(("<quiz><question type=\"essay\"><name><text>E</text></name><questiontext format=\"html\"><text>"
+                      "<![CDATA[<p>Observa \\(x\ty\\) <img src=\"https://ejemplo.test/a.png\"></p>]]></text></questiontext>"
+                      "</question></quiz>").encode("utf-8"), "x.xml")
+ok(m_["questions"][0]["data"]["stem"] == "Observa \\(x y\\)", "la fórmula llega igual hasta el editor")
+ok("enlazada desde internet" in (m_["completeness_notice"] or ""), "una imagen enlazada se avisa (antes desaparecía en silencio)")
+
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")
 sys.exit(1 if fallas else 0)

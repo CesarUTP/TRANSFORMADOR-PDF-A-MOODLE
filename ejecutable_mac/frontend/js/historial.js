@@ -3,7 +3,7 @@
  * y borrarlo. La lista y las materias (la pantalla «Mis materias») viven en biblioteca.js.
  */
 import { apiFetch } from './api.js';
-import { abrirEnEditor } from './borrador.js';
+import { abrirEnEditor, confirmarReemplazo } from './borrador.js';
 import { cancelConversion } from './carga.js';
 import { estado } from './estado.js';
 import { saveFileToUser } from './resultado.js';
@@ -69,6 +69,8 @@ export async function reopenHistory(id, antesDeAbrir = null) {
       cancelar: enRevision ? 'Seguir con la actual' : 'Esperar la conversión',
     });
     if (!ok) return false;
+  } else if (!(await confirmarReemplazo())) {
+    return false;
   }
   try {
     const res = await apiFetch(`/api/history/${id}/editor`);

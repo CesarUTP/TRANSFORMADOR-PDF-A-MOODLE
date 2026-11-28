@@ -8,7 +8,7 @@
 
 // Primero: lee el token de la URL antes de que nada la toque (ver api.js).
 import './api.js';
-import { borrarBorrador, guardarBorrador, guardarBorradorAhora, mostrarAvisoBorrador, retomarBorrador } from './borrador.js';
+import { borrarBorrador, confirmarReemplazo, guardarBorrador, guardarBorradorAhora, mostrarAvisoBorrador, retomarBorrador } from './borrador.js';
 import { cancelConversion, clearFile, handleFileSelected, runConversion, runImportXml, runNormalizeWithAI } from './carga.js';
 import { aiPromptText, btnConvert, btnCopyPrompt, btnRemoveFile, copyIcon, copyLabel, dropZone, fileInput, modalDisclaimer, modalHelp, modalTabs, pointsError, pointsInput } from './dom.js';
 import { clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti } from './editor/cloze.js';
@@ -253,6 +253,9 @@ document.getElementById('btn-error-normalize').addEventListener('click', () => {
 
 btnConvert.addEventListener('click', async () => {
   if (!estado.selectedFile) return;
+  const elegido = estado.selectedFile;
+  if (!(await confirmarReemplazo())) return;
+  if (estado.selectedFile !== elegido) return;
   // Un XML de Moodle se abre tal cual (sin IA ni aviso de imágenes); sus puntos vienen en el XML.
   if (/\.xml$/i.test(estado.selectedFile.name)) {
     btnConvert.disabled = true;
@@ -280,6 +283,9 @@ btnConvert.addEventListener('click', async () => {
     // Este chequeo sube el PDF entero: con archivos grandes tarda, así
     // que el botón se bloquea (sin doble clic) y bajo el nombre del
     // archivo aparece una barra con el avance real de la subida.
+    const archivo = estado.selectedFile;
+    // Si mientras se revisa el docente cambia de archivo o se va a otra pantalla, no se convierte nada.
+    const sigueIgual = () => estado.selectedFile === archivo && estado.panel === 'upload';
     const barra = barraDeSubida(estado.selectedFile);
     const labelOriginal = btnConvert.innerHTML;
     btnConvert.disabled = true;
@@ -295,7 +301,7 @@ btnConvert.addEventListener('click', async () => {
       });
       if (checkRes.status === 200) {
         const checkData = JSON.parse(checkRes.text);
-        if (checkData.has_special_images) {
+        if (checkData.has_special_images && sigueIgual()) {
           estado.pendingConversionPoints = ptsVal;
           openDisclaimer();
           return;
@@ -312,6 +318,7 @@ btnConvert.addEventListener('click', async () => {
       btnConvert.disabled = !estado.selectedFile;
       crearIconos(btnConvert);
     }
+    if (!sigueIgual()) return;
   }
 
   await runConversion(ptsVal);

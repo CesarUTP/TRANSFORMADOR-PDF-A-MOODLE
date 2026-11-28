@@ -26,6 +26,7 @@ import binascii
 import html
 import io
 import logging
+import math
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,6 +37,7 @@ from PIL import Image
 import confianza
 import imagenes
 from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
+from extractor import escribir_exponente
 from schema_adapter import adapt
 from validator import partition_questions
 from xml_builder import strip_accents, CLASE_CONTEXTO
@@ -90,6 +92,16 @@ _PARRAFO_FIN_INICIO = re.compile(r"</p\s*>\s*<p\b[^>]*>", re.I)
 _BLOQUE = re.compile(r"</?(?:p|div|li|tr|h[1-6]|pre)\b[^>]*>", re.I)
 _ETIQUETA = re.compile(r"<[^>]+>")
 _PLUGINFILE = re.compile(r"""<img\b[^>]*?src\s*=\s*["']@@PLUGINFILE@@/([^"']+)["'][^>]*>""", re.I)
+_IMAGEN_AJENA = re.compile(r"""<img\b(?![^>]*@@PLUGINFILE@@)[^>]*>""", re.I)   # enlazada o incrustada: no se importa
+_EXPONENTE = re.compile(r"<(sup|sub)\b[^>]*>(.*?)</\1\s*>", re.I | re.S)
+_CELDA = re.compile(r"</t[dh]\s*>\s*<t[dh]\b[^>]*>", re.I)
+_PREFORMATEADO = re.compile(r"(<pre\b.*?</pre\s*>)", re.I | re.S)
+_FORMULA = re.compile(r"\\\(.*?\\\)", re.S)
+
+
+def _formulas_en_una_linea(s: str) -> str:
+    """Un tabulador o un salto dentro de \\( … \\) es un espacio: si no, se toma por LaTeX dañado y sale «\\t»."""
+    return _FORMULA.sub(lambda m: re.sub(r"[ \t]*[\t\r\n]+[ \t]*", " ", m.group(0)), s)
 
 
 def html_a_texto(s: str, formato: str = "html") -> str:
@@ -97,8 +109,17 @@ def html_a_texto(s: str, formato: str = "html") -> str:
     entidades decodificadas (&nbsp; → espacio: la sangría del código vuelve a ser espacios)."""
     s = s or ""
     if formato in _FORMATO_TEXTO_PLANO:
-        return s.replace("\r\n", "\n").strip()
+        return _formulas_en_una_linea(s.replace("\r\n", "\n").strip())
     s = _PLUGINFILE.sub("", s)
+    # Como lo muestra un navegador: fuera de <pre>, un salto de línea del código HTML es un espacio.
+    # (En «moodle_auto_format» no: ahí Moodle sí muestra cada salto de línea.)
+    if formato == "html":
+        s = "".join(t if i % 2 else re.sub(r"[ \t]*\r?\n[ \t]*", " ", t) for i, t in enumerate(_PREFORMATEADO.split(s)))
+    # «10<sup>6</sup>» es 10⁶: quitar solo la etiqueta dejaba «106».
+    s = _EXPONENTE.sub(lambda m: html.escape(escribir_exponente(html.unescape(_ETIQUETA.sub("", m.group(2))), m.group(1).lower() == "sup"),
+                                             quote=False), s)
+    s = _CELDA.sub(" | ", s)
+    s = re.sub(r"(<br\s*/?>)[ \t]+", r"\1", s, flags=re.I)
     s = _BR.sub("\n", s)
     s = _PARRAFO_FIN_INICIO.sub("\n\n", s)
     s = _BLOQUE.sub("\n", s)
@@ -107,7 +128,7 @@ def html_a_texto(s: str, formato: str = "html") -> str:
     lineas = [ln.rstrip() for ln in s.split("\n")]
     s = "\n".join(lineas)
     s = re.sub(r"\n{3,}", "\n\n", s)
-    return s.strip("\n").strip()
+    return _formulas_en_una_linea(s.strip("\n").strip())
 
 
 # ── Imágenes de la pregunta ─────────────────────────────────────────────────
@@ -236,6 +257,7 @@ def _respuestas(qn) -> List[Tuple[str, float]]:
 
 # Moodle da una fracción (% de la nota) a cada respuesta; aquí «correcta» es la de 100 %.
 _CIEN = 99.99
+_COMODIN = re.compile(r"(?<!\\)\*")            # un «*» sin barra: «cualquier texto» en una respuesta corta
 
 
 def _numero(texto: Optional[str]) -> Optional[float]:
@@ -324,10 +346,13 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
         "orden": num, "enunciado": enunciado, "respuesta_marcada": True, "confianza": "alta",
         "retroalimentacion": html_a_texto(_texto_de(qn, "generalfeedback"), _formato_de(qn, "generalfeedback")),
         "enunciado_compartido": contexto,
+        # Viene de un XML: el enunciado compartido ya está separado y se conserva, aunque sea de una sola pregunta.
+        "_de_xml": True,
     }
     imgs = _imagenes_de(qn, completo, num, avisos, del_enunciado)
-    if any(im.get("compartida") for im in imgs):
-        base["_con_imagen_compartida"] = True      # su grupo se conserva aunque sea de una sola pregunta
+    if _IMAGEN_AJENA.search(completo):
+        avisos.append(f"La pregunta {num} muestra una imagen enlazada desde internet o escrita dentro del texto: "
+                      "no se importa. Agrégala en el editor.")
 
     if tipo == "multichoice":
         resp = _respuestas(qn)
@@ -350,6 +375,11 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
     if tipo == "shortanswer":
         _avisar_perdidas(qn, num, tipo, avisos)
         resp = [t for t, f in _respuestas(qn) if f >= _CIEN and t.strip() and t.strip() != "*"]
+        if resp and _COMODIN.search(resp[0]):
+            avisos.append(f"La pregunta {num} usa «*» como comodín de Moodle ({_cita(resp[0])}): al exportar, el asterisco "
+                          "se tomará como un carácter normal. Revisa la respuesta.")
+        # «\*» es un asterisco de verdad (así lo escribe xml_builder): vuelve a ser «*».
+        resp = [t.replace("\\*", "*") for t in resp]
         return {**base, "tipo": "shortanswer", "respuesta_texto": resp[0] if resp else "",
                 "respuesta_marcada": bool(resp)}, imgs
     if tipo == "numerical":
@@ -434,8 +464,8 @@ def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
             g = float(qn.findtext("defaultgrade") or 0)
         except ValueError:
             g = 0.0
-        if g > 0:
-            puntos[num] = round(g, 4)
+        if math.isfinite(g) and 0 < g <= 100_000:   # «inf», «nan» o un disparate: sin puntos propios
+            puntos[num] = round(g, 7)            # los mismos decimales que escribe xml_builder
 
     if not payloads:
         raise HTTPException(status_code=422, detail={

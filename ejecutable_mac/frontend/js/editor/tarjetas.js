@@ -9,9 +9,9 @@ import { datosDeFilas, filasConDistractores } from './emparejamiento-logica.js';
 import { abrirGrupoHtml, cerrarGrupoHtml, grupoPendienteHtml, hayCompartidoEnMarcha, prepararCompartidos, reiniciarCompartidos } from './compartido.js';
 import { heredarContexto, marcarImagenesComunes, tramosCompartidos } from './compartido-logica.js';
 import { movimientosDe } from './orden-logica.js';
-import { _editorTotalPoints, reiniciarPanelPuntos, sincronizarPanelPuntos } from './puntos-ui.js';
+import { _editorTotalPoints, sincronizarPanelPuntos } from './puntos-ui.js';
 import { apiFetch } from '../api.js';
-import { imagenesDeTarjeta, imagenesHtml, prepararImagenes } from './imagenes.js';
+import { MAX_POR_PREGUNTA, imagenesDeTarjeta, imagenesHtml, prepararImagenes } from './imagenes.js';
 import { estado, notificar } from '../estado.js';
 import { autoDistributePoints, fmtPoints, puntajeComunDe, puntosEnMoodle } from '../puntos.js';
 import { pintarDatosExamen } from './datos-examen.js';
@@ -133,48 +133,12 @@ export function addNewQuestion(type) {
   irAPreguntaNueva(nextNum);
 }
 
-/** { pregunta, clave } de una pregunta nueva, con sus puntos; null si no se puede. Se llama con el editor ya leído. */
+/** { pregunta, clave } de una pregunta nueva, con sus puntos; null si no se puede. Se llama con el editor ya leído.
+ * Llega vacía y sin respuesta: la app no pone texto ni respuestas por el docente. */
 export function crearPreguntaNueva(type, nextNum) {
-  let newQ = { num: nextNum, type: type, data: {} };
-  let defaultAns = '';
-
-  if (type === 'multichoice') {
-    newQ.data = {
-      stem: 'Escribe aquí el enunciado de la nueva pregunta de selección múltiple.',
-      options: { A: 'Primera opción', B: 'Segunda opción', C: 'Tercera opción', D: 'Cuarta opción' }
-    };
-    defaultAns = 'Primera opción';
-  } else if (type === 'truefalse') {
-    newQ.data = { stem: 'Afirmación: Escribe aquí la afirmación para verdadero o falso.' };
-    defaultAns = 'Verdadero';
-  } else if (type === 'cloze') {
-    newQ.data = { text: 'El concepto principal de [A: opción1 / opción2 / opción3] es clave.' };
-    defaultAns = 'A. opción1';
-  } else if (type === 'matching') {
-    newQ.data = {
-      stem: 'Relaciona cada concepto de la Columna A con su pareja en la Columna B.',
-      col_a: { '1': 'Primer concepto', '2': 'Segundo concepto' },
-      col_b: { 'a': 'Primera pareja', 'b': 'Segunda pareja' }
-    };
-    defaultAns = '1. Primer concepto → Primera pareja; 2. Segundo concepto → Segunda pareja';
-  } else if (type === 'essay') {
-    newQ.data = { stem: 'Escribe aquí la instrucción de la pregunta de desarrollo (respuesta abierta).' };
-    defaultAns = '';
-  } else if (type === 'shortanswer') {
-    newQ.data = { stem: 'Escribe aquí el enunciado de la pregunta de respuesta corta.' };
-    defaultAns = 'Respuesta corta';
-  } else if (type === 'numerical') {
-    newQ.data = { stem: 'Escribe aquí el enunciado de la pregunta numérica.' };
-    defaultAns = '0';
-  }
-
-  // En un examen escrito desde cero la pregunta llega vacía: la app no pone texto ni respuestas por el docente.
-  if (estado.currentUploadMetadata?.desde_cero) {
-    const vacia = preguntaEnBlanco(type, nextNum);
-    if (!vacia) return null;
-    newQ = vacia.pregunta;
-    defaultAns = vacia.clave.answer;
-  }
+  const vacia = preguntaEnBlanco(type, nextNum);
+  if (!vacia) return null;
+  const newQ = vacia.pregunta;
 
   // Puntaje default para la pregunta nueva: el promedio de lo que ya
   // vale el resto (o un reparto equitativo si todavía no hay ninguna)
@@ -187,7 +151,7 @@ export function crearPreguntaNueva(type, nextNum) {
   // «Completar» vale puntos enteros (Moodle no admite decimales en sus huecos).
   if (type === 'cloze') newQ.points = puntosEnMoodle(newQ.data.text, newQ.points).enMoodle;
 
-  return { pregunta: newQ, clave: { type: type, answer: defaultAns } };
+  return { pregunta: newQ, clave: vacia.clave };
 }
 
 // Lleva a la pregunta recién añadida y pone el cursor en su enunciado
@@ -230,19 +194,18 @@ export function recoverSkippedQuestion(skippedIdx) {
     : Math.round((_editorTotalPoints() / (estado.currentParseResult.questions.length + 1)) * 100) / 100;
   if (newQ.type === 'cloze' && newQ.data && typeof newQ.data.text === 'string') newQ.points = puntosEnMoodle(newQ.data.text, newQ.points).enMoodle;
 
-  // Respuesta en blanco por tipo — el usuario la completa a mano. Para
-  // truefalse se deja "Verdadero" preseleccionado (el <select> siempre
-  // necesita un valor), igual que hace "Añadir nueva pregunta"; el resto
-  // arranca vacío para que sea evidente que falta completarlo.
-  const blankAnswer = sq.type === 'truefalse' ? 'Verdadero' : '';
+  // La respuesta llega en blanco: la completa el docente (se rescata justamente porque no la había).
   const claveNueva = sq.type === 'matching'
     ? { type: sq.type, answer: '', pairs: {} }
-    : { type: sq.type, answer: blankAnswer };
+    : { type: sq.type, answer: '' };
 
   // Se inserta y se renumera todo (la clave va por número de pregunta).
   const ak = estado.currentParseResult.answer_key;
   qs.splice(pos, 0, newQ);
   heredarContexto(qs, pos);          // en medio de un grupo con enunciado compartido, pasa a ser parte de él
+  // Con las del enunciado podría pasar del máximo: se quitan las últimas y se dice (antes se perdían al generar).
+  const sobran = (newQ.data.images?.length || 0) - MAX_POR_PREGUNTA;
+  if (sobran > 0) newQ.data.images.length = MAX_POR_PREGUNTA;
   const nuevaClave = {};
   qs.forEach((q, i) => {
     const clave = q === newQ ? claveNueva : ak[q.num];
@@ -259,7 +222,8 @@ export function recoverSkippedQuestion(skippedIdx) {
   const abiertas = abiertasEnOrden();
   abiertas.splice(pos, 0, true);
   renderEditor(estado.currentParseResult, { abiertas });
-  showToast(sq.type === 'essay' ? `Pregunta ${nextNum} agregada — revisa su enunciado` : `Pregunta ${nextNum} agregada — marca la respuesta correcta`, 'info');
+  showToast(sobran > 0 ? `Pregunta ${nextNum} agregada sin ${sobran === 1 ? 'su última imagen' : `sus ${sobran} últimas imágenes`}: admite ${MAX_POR_PREGUNTA} contando las del enunciado`
+    : sq.type === 'essay' ? `Pregunta ${nextNum} agregada — revisa su enunciado` : `Pregunta ${nextNum} agregada — marca la respuesta correcta`, 'info');
   requestAnimationFrame(() => {
     const card = document.querySelector(`.editor-card[data-qnum="${nextNum}"]`);
     if (card) scrollToEditorCard(card, { enfocar: true });
@@ -304,16 +268,10 @@ function getMatchingPairs(q, keyInfo) {
     }
   }
 
-  // Fallback 2: no reliable key at all — assume sequential 1-a, 2-b, 3-c order
-  // (better than showing nothing, but may not reflect the real correct answer).
+  // Sin clave no se adivina ninguna pareja (antes se ponían en orden, 1-a, 2-b…, y quedaban como correctas):
+  // cada concepto sale sin pareja y las opciones de la columna B, aparte, para que el docente las una.
   if (pairs.length === 0 && aKeys.length > 0) {
-    const bKeys = Object.keys(colB).sort();
-    aKeys.forEach((aKey, idx) => {
-      const left = colA[aKey] || '';
-      const bKey = bKeys[idx];
-      const right = bKey ? colB[bKey] : '';
-      if (left || right) pairs.push({ left, right });
-    });
+    aKeys.forEach(aKey => { if (colA[aKey]) pairs.push({ left: colA[aKey], right: '' }); });
   }
 
   if (pairs.length === 0) {
@@ -540,7 +498,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
         ${_miniaturas(sq)}
         ${sq.recoverable_data ? `<button type="button" class="btn btn-ghost btn-sm" data-accion="recoverSkippedQuestion" data-arg-n="${sIdx}" style="margin-top:8px;"
           aria-label="Agregar con lo ya extraído: ${esc_html((sq.preview || '').slice(0, 60))}">
-          <i data-lucide="list-plus" style="width:13px;height:13px;"></i> Añadir con lo ya extraído
+          <i data-lucide="list-plus" style="width:13px;height:13px;"></i> Agregar con lo ya extraído
         </button>` : ''}
       </div>`).join('');
 
@@ -812,7 +770,7 @@ function _respuestaAlCambiarTipo(oldType, newType, oldAnswer) {
   const a = oldAnswer.trim();
   if (newType === 'essay') return '';
   if (newType === 'truefalse') {
-    return /^(verdadero|falso)$/i.test(a) ? a : 'Verdadero';
+    return /^(verdadero|falso)$/i.test(a) ? a : '';
   }
   if (newType === 'numerical') {
     return /^-?\d+([.,]\d+)?$/.test(a) ? a : '';
@@ -994,7 +952,7 @@ function _sugerirHtml(q, N) {
       title="Con IA (usa tu clave de Gemini): propone una respuesta; solo se aplica si la aceptas y queda marcada como sugerida">
       <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i> <span>Sugerir respuesta con IA</span>
     </button>
-    <span class="card-note">${estado.currentUploadMetadata?.desde_cero ? 'Falta la respuesta correcta.' : 'Falta la respuesta correcta: el documento no la traía.'}</span>
+    <span class="card-note">Falta la respuesta correcta.</span>
   </div>`;
 }
 

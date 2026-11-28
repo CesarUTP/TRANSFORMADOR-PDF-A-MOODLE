@@ -13,6 +13,7 @@ import { reiniciarPanelPuntos } from './editor/puntos-ui.js';
 import { renderEditor, collectEditorData } from './editor/tarjetas.js';
 import { estado } from './estado.js';
 import { showPanel } from './navegacion.js';
+import { confirmar } from './ui/confirmar.js';
 import { showToast } from './ui/toast.js';
 import { timeAgo } from './util.js';
 
@@ -48,11 +49,13 @@ function _leer({ conImagenes = false } = {}) {
   }
 }
 
-// Una huella barata de las imágenes de cada pregunta (tipo, largo y los
-// extremos del base64): basta para saber si el conjunto cambió.
+// Una huella barata de las imágenes de cada pregunta (de quién es, tipo, largo
+// y los extremos del base64): basta para saber si el conjunto cambió. Si una
+// imagen pasa de la pregunta al enunciado compartido (o al revés) los bytes no
+// cambian, así que la marca `compartida` también cuenta.
 function _firmaImagenes(questions) {
   return questions.map(q => ((q.data && q.data.images) || [])
-    .map(im => `${im.mime}:${im.b64.length}:${im.b64.slice(0, 24)}:${im.b64.slice(-24)}`).join(',')).join('|');
+    .map(im => `${im.compartida ? 'e:' : ''}${im.mime}:${im.b64.length}:${im.b64.slice(0, 24)}:${im.b64.slice(-24)}`).join(',')).join('|');
 }
 
 function _esFaltaDeEspacio(e) {
@@ -166,6 +169,21 @@ export function retomarBorrador() {
 export function resumenDelBorrador() {
   const d = _leer();
   return d ? { nombre: d.meta.filename, preguntas: d.parse.questions.length } : null;
+}
+
+/**
+ * Antes de abrir otra evaluación: si hay una sin terminar guardada, se pregunta (la nueva la reemplaza).
+ * Devuelve true si se puede seguir. `cuando` completa «se reemplazará …».
+ */
+export async function confirmarReemplazo(cuando = 'al abrir la nueva') {
+  const previa = resumenDelBorrador();
+  if (!previa) return true;
+  return confirmar({
+    titulo: 'Tienes una evaluación sin terminar',
+    mensaje: `«${previa.nombre}» (${previa.preguntas} pregunta${previa.preguntas === 1 ? '' : 's'}) se reemplazará ${cuando}.`,
+    confirmar: 'Continuar y reemplazarla',
+    cancelar: 'Conservarla',
+  });
 }
 
 /** Muestra u oculta el aviso "Tienes una revisión sin terminar" de la pantalla de inicio. */

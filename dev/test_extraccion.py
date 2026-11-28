@@ -411,6 +411,39 @@ _hilos = [threading.Thread(target=_dibuja) for _ in range(8)]
 [h.start() for h in _hilos]; [h.join(60) for h in _hilos]
 ok(not _errores and not any(h.is_alive() for h in _hilos), f"8 hilos dibujando a la vez, sin errores ni bloqueos {_errores[:1]}")
 
+
+print("Exponentes y subíndices escritos con formato (antes «10⁶» llegaba como «106», o en renglones aparte)")
+import docx as _docx  # noqa: E402
+from reportlab.pdfgen import canvas as _canvas  # noqa: E402
+from reportlab.platypus import Paragraph as _Parrafo, SimpleDocTemplate as _Plantilla  # noqa: E402
+from reportlab.lib.styles import getSampleStyleSheet as _estilos  # noqa: E402
+from extractor_docx import leer_docx as _leer_docx  # noqa: E402
+
+_st = _estilos()["Normal"]; _st.fontSize, _st.leading = 12, 18
+_b = io.BytesIO()
+_Plantilla(_b).build([_Parrafo("1. Cuánto es 10<super>6</super> / 10<super>3</super>, el agua H<sub>2</sub>O y mc<super>2</super>.", _st)])
+_t = extractor.extract_text_from_pdf(_b.getvalue())
+ok("10⁶ / 10³" in _t and "H₂O" in _t and "mc²" in _t, f"PDF: exponentes y subíndices en su renglón ({_t.strip()[:70]!r})")
+ok("10⁶ / 10³" in extractor.extract_pages_text_enriched(_b.getvalue())[0], "y también en el texto con marcas")
+_b = io.BytesIO(); _c = _canvas.Canvas(_b)
+for _y, _trozos in ((700, [("y", 12, 0), ("10", 7.8, 4), (" = 2", 12, 0), ("n+1", 7.8, 4), (" y CO", 12, 0), ("2", 7.8, -2)]),
+                    (660, [("Parte I ", 14, 0), ("(10 puntos)", 9, 0)]), (620, [("Valor", 12, 0), (" 5 pts", 8, 0)])):
+    _x = 72
+    for _txt, _tam, _sube in _trozos:
+        _c.setFont("Helvetica", _tam); _c.drawString(_x, _y + _sube, _txt); _x += _c.stringWidth(_txt, "Helvetica", _tam)
+_c.save()
+_t = extractor.extract_text_from_pdf(_b.getvalue())
+ok("y¹⁰ = 2ⁿ⁺¹ y CO₂" in _t, "PDF al estilo de Word (letra al 65 % subida)")
+ok("(10 puntos)" in _t and "5 pts" in _t, "una letra pequeña en el mismo renglón no es un exponente")
+_d = _docx.Document(); _p = _d.add_paragraph("10")
+for _txt, _pos in (("6", "sup"), (" y H", ""), ("2", "sub"), ("O, x", ""), ("a", "sup"), ("q", "sup"), (" y 1", ""), ("º", "sup")):
+    _r = _p.add_run(_txt)
+    if _pos:
+        setattr(_r.font, "superscript" if _pos == "sup" else "subscript", True)
+_b = io.BytesIO(); _d.save(_b)
+_t = _leer_docx(_b.getvalue()).texto_plano
+ok(_t == "10⁶ y H₂O, x^(aq) y 1º", f"Word: exponentes y subíndices ({_t!r})")
+
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")
 sys.exit(1 if fallas else 0)

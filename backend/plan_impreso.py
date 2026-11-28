@@ -53,6 +53,8 @@ DOCUMENTOS_DE = {"examen_y_clave": ("examen", "clave"), "solo_examen": ("examen"
 # HP DeskJet 2700 deja 1,27 cm; en los otros tres bordes, 0,3 cm): por eso los lados no bajan de 1,3 cm.
 MARGENES_PLEGADO = (1.5, 1.5, 1.3, 1.3)
 LETRA_PLEGADO_MIN, LETRA_PLEGADO_MAX, LETRA_PLEGADO = 7.0, 12.0, 8.5
+PROPORCION_TITULOS_PLEGADO = 1.6        # en modo folleto, los títulos miden como mucho esto por la letra de las preguntas
+ALTO_MAXIMO_TITULOS = 0.4               # fracción del alto útil de la página que puede ocupar el encabezado centrado
 PAPELES = {"carta": letter, "legal": legal, "a4": A4}      # legal = 21,59 x 35,56 cm
 # Márgenes como los de Word (en cm): (arriba, abajo, izquierda, derecha).
 MARGENES = {"normal": (2.5, 2.5, 3.0, 3.0), "estrechos": (1.27, 1.27, 1.27, 1.27),
@@ -65,7 +67,7 @@ LIMITE_VERSION = 20                     # «A», «B»… o un nombre corto
 LIMITE_LOGO = 2_000_000                 # caracteres base64 (~1,5 MB) por logo
 ROTULOS = {"facilitador": "FACILITADOR", "docente": "DOCENTE", "profesor": "PROFESOR"}
 
-ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"]
+TAM_MIN_RESPUESTA = 6.0                  # la letra más chica de una respuesta escrita sobre su raya (clave)
 NOMBRE_PARTE = {"multichoice": "SELECCIÓN MÚLTIPLE", "truefalse": "VERDADERO O FALSO", "matching": "EMPAREJAMIENTO",
                 "cloze": "COMPLETAR", "shortanswer": "RESPUESTA CORTA", "numerical": "RESPUESTA NUMÉRICA", "essay": "DESARROLLO"}
 
@@ -178,6 +180,21 @@ def registrar_fuentes(*claves: str) -> None:
             _COBERTURA[nombre] = frozenset(pdfmetrics.getFont(nombre).face.charToGlyph)
 
 
+def familia_para(familia: str, texto: str) -> str:
+    """La fuente con la que se puede escribir `texto` entero: la pedida o, si le falta algún carácter, la de respaldo."""
+    cubre = _COBERTURA.get(familia)
+    return familia if cubre is None or all(ord(c) in cubre for c in texto) else _FAMILIA
+
+
+def romano(n: int) -> str:
+    """El número de una parte: I, II, III… (un examen con enunciados compartidos puede pasar de veinte partes)."""
+    salida = ""
+    for valor, letra in ((100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        veces, n = divmod(n, valor)
+        salida += letra * veces
+    return salida
+
+
 # ── Los bloques del plan ────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -260,7 +277,7 @@ class Recuadro:
 @dataclass
 class Burbujas:
     """Fila de la hoja de respuestas de opción: el número y una burbuja con su letra por opción. Con `marcadas`
-    es la clave (esas burbujas van rellenas)."""
+    es la clave (esas burbujas van rellenas). `num` 0 = el renglón de abajo de la pregunta anterior."""
     num: int
     letras: List[str]
     redonda: bool
@@ -548,10 +565,11 @@ class _Armador:
         self.H = min(TAM_MAX, max(TAM_MIN, float(datos.tam_titulos))) if datos.tam_titulos == datos.tam_titulos else 11.0
         self.Q = min(TAM_MAX, max(TAM_MIN, float(datos.tam_preguntas))) if datos.tam_preguntas == datos.tam_preguntas else 10.0
         if datos.plegado:
-            # Letra propia del folleto; los títulos bajan en la misma proporción que las preguntas.
+            # Letra propia del folleto; los títulos bajan en la misma proporción que las preguntas, con un tope:
+            # en media hoja unos títulos enormes no caben (el cuadro del estudiante quedaba sin ancho y el PDF fallaba).
             letra = datos.letra_plegado if datos.letra_plegado == datos.letra_plegado else LETRA_PLEGADO
             letra = min(LETRA_PLEGADO_MAX, max(LETRA_PLEGADO_MIN, float(letra)))
-            self.H, self.Q = max(TAM_MIN, self.H * letra / self.Q), letra
+            self.H, self.Q = max(TAM_MIN, min(self.H * letra / self.Q, letra * PROPORCION_TITULOS_PLEGADO)), letra
         renglones = min(RENGLONES_MAX, max(RENGLONES_MIN, int(datos.renglones_ensayo)))
         self.alto_ensayo = renglones * PASO_RENGLONES
         self.alto_procedimiento = min(RENGLONES_MAX, max(RENGLONES_MIN, int(datos.renglones_procedimiento))) * PASO_RENGLONES
@@ -899,7 +917,7 @@ class _Armador:
         return h.opciones[idx[0]]
 
     def _ancho_texto(self, texto: str, grupo: str, tam: float, negrita: bool = True) -> float:
-        nombre = (self.fe if grupo == "e" else self.fp) + ("-B" if negrita else "")
+        nombre = familia_para(self.fe if grupo == "e" else self.fp, texto) + ("-B" if negrita else "")
         return pdfmetrics.stringWidth(texto, nombre, tam)
 
     def _huecos(self, num: int, items) -> Huecos:
@@ -917,34 +935,46 @@ class _Armador:
                 real = largo if largo is not None else max(60.0, aw - x - w_et)
             tam_v = tam
             if valor:
-                while tam_v > 6 and self._ancho_texto(valor, "p", tam_v) > real - 4:
+                while tam_v > TAM_MIN_RESPUESTA and self._ancho_texto(valor, "p", tam_v) > real - 4:
                     tam_v -= 0.5
             fila.append((x, etiqueta, valor, w_et, real, tam_v))
             x += w_et + real + 14
         lineas.append(fila)
         return Huecos(num, lineas, tam)
 
+    def _rayas(self, n: int, items) -> list:
+        """Las rayas de una pregunta. Si alguna respuesta de la clave es tan larga que no cabe en la suya ni con la
+        letra más chica, esa pregunta se escribe como texto, que pasa de renglón (antes se salía de la hoja)."""
+        huecos = self._huecos(n, items)
+        caben = all(not valor or self._ancho_texto(valor, "p", tam) <= largo - 4
+                    for fila in huecos.lineas for _x, _et, valor, _we, largo, tam in fila)
+        if caben:
+            return [huecos]
+        texto = "<br/>".join((f"<b>{self.txt.marcado(etiqueta)}</b>\u00a0 " if etiqueta else "")
+                             + f"<b>{self.txt.marcado(valor or '—')}</b>" for etiqueta, valor, _largo in items)
+        return [Parrafo(self.est["clave"], texto, vineta=f"{n}.")]
+
     def _fila_hoja(self, n: int, p: Pregunta, llena: bool) -> list:
         """Lo que escribe el estudiante para una pregunta que no es de burbujas (con `llena`, la respuesta)."""
         if isinstance(p, PreguntaMatching):
             a_claves, _b, de_a = self._pareo(p)
             items = [(f"{self.txt.plano(k)}.", (self.txt.plano(de_a.get(k) or "") if llena else None), 1.5 * cm) for k in a_claves]
-            return [self._huecos(n, items)]
+            return self._rayas(n, items)
         if isinstance(p, PreguntaCloze):
             items = []
             for k, h in enumerate(p.huecos(), 1):
                 con_opciones = len(h.opciones) >= 2
                 items.append((f"({k})", self.txt.plano(self._valor_cloze(p, h)) if llena else None, 1.7 * cm if con_opciones else 5.5 * cm))
-            return [self._huecos(n, items)]
+            return self._rayas(n, items)
         # en la clave no hay recuadro: solo la respuesta
         recuadro = ([Sangrado([Espacio(2)] + self._procedimiento() + [Espacio(6)], self.sangria)]
                     if not llena and self._con_procedimiento(p.tipo) else [])
         if isinstance(p, PreguntaNumerical):
             v = (p.valor_numerico() or p.respuesta_texto.strip()) if llena and not p.sin_respuesta else None
-            return [self._huecos(n, [("", self.txt.plano(v) if v else None, 5 * cm)])] + recuadro
+            return self._rayas(n, [("", self.txt.plano(v) if v else None, 5 * cm)]) + recuadro
         if isinstance(p, PreguntaShortanswer):
             v = p.respuesta_texto.strip() if llena and not p.sin_respuesta else None
-            return [self._huecos(n, [("", self.txt.plano(v) if v else None, None)])] + recuadro
+            return self._rayas(n, [("", self.txt.plano(v) if v else None, None)]) + recuadro
         if isinstance(p, PreguntaEssay):
             if llena:
                 texto = f"<b>{n}.</b> <i>Respuesta abierta: se califica a mano.</i>"
@@ -979,6 +1009,11 @@ class _Armador:
             def vaciar():
                 if not corrida:
                     return
+                tope = max(2, int((self.ancho - 32) // PASO_BURBUJAS))
+                if any(len(b.letras) > tope for b in corrida):
+                    # Más opciones de las que caben a lo ancho: siguen en otro renglón (sin repetir el número).
+                    corrida[:] = [replace(b, num=b.num if k == 0 else 0, letras=b.letras[k:k + tope])
+                                  for b in corrida for k in range(0, len(b.letras), tope)]
                 maximo = max(len(b.letras) for b in corrida)
                 cols = max(1, min(4, int(self.ancho // (28 + maximo * PASO_BURBUJAS + 8))))
                 filas = -(-len(corrida) // cols)
@@ -1136,7 +1171,7 @@ class _Armador:
             ind = self._indicacion_hoja(tipo, grupo)
         else:
             ind = self._texto_propio(tipo, "indicacion") or self._indicacion(tipo, grupo)
-        texto = f"{ROMANOS[min(i, len(ROMANOS) - 1)]} PARTE: {nombre}" + (f": {ind}" if ind else "") + f" VALOR: {valor}"
+        texto = f"{romano(i + 1)} PARTE: {nombre}" + (f": {ind}" if ind else "") + f" VALOR: {valor}"
         return self._p(self.txt.marcado(texto), "parte")
 
     # ---- portada ----
@@ -1153,7 +1188,38 @@ class _Armador:
                 plano = plano[:-1]
             plano = plano.rstrip() + "…"
         estilo = replace(self.est["rotulo"], tam=tam, leading=tam + 3, alinear=alinear)
-        return Parrafo(estilo, plano.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        marcado = plano.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        if self.txt.cobertura:
+            marcado = re.sub(r"[^\x00-\x7f]+", lambda m: self.txt._respaldo(m.group(0)), marcado)
+        return Parrafo(estilo, marcado)
+
+    def _centro_cabecera(self, lineas: List[str], ancho: float) -> List[Parrafo]:
+        """Las líneas centradas del encabezado. Con nombres muy largos y letra grande podían medir más que la página
+        (y, junto a los logos, en una tabla que no se parte, el PDF fallaba): entonces la letra se achica."""
+        base = self.est["cabecera"]
+        tope = (self.geo.papel[1] - self.geo.m_sup - self.geo.m_inf) * ALTO_MAXIMO_TITULOS
+
+        def alto(tam: float) -> float:
+            total = 0
+            for linea in lineas:
+                usado, filas = 0.0, 1
+                for palabra in self.txt.plano(linea).split():
+                    w = self._ancho_negrita(palabra, tam)
+                    hueco = self._ancho_negrita(" ", tam) if usado else 0.0
+                    if usado and usado + hueco + w > ancho:
+                        filas, usado, hueco = filas + 1, 0.0, 0.0
+                    if w > ancho:                        # una palabra sin espacios se parte en varias filas
+                        partes = int(w // ancho)
+                        filas, w = filas + partes, w - partes * ancho
+                    usado += hueco + w
+                total += filas * base.leading * tam / base.tam
+            return total
+
+        tam = base.tam
+        while tam > TAM_MIN and alto(tam) > tope:
+            tam = max(TAM_MIN, tam - 0.5)
+        estilo = base if tam == base.tam else replace(base, tam=tam, leading=base.leading * tam / base.tam)
+        return [Parrafo(estilo, self.txt.marcado(x)) for x in lineas]
 
     def _logo(self, b64: str, lado: str) -> Optional[Imagen]:
         if not (b64 or "").strip():
@@ -1174,17 +1240,19 @@ class _Armador:
         lineas = [x for x in lineas if x] or [self.titulo.upper()]
         if self.version:
             lineas.append(f"VERSIÓN {self.version}")
-        centro = [self._p(self.txt.marcado(x), "cabecera") for x in lineas]
         izq, der = self._logo(d.logo_izquierdo, "izquierdo"), self._logo(d.logo_derecho, "derecho")
+        lado = (2.0 if d.plegado else 2.7) * cm
+        con_logos = izq is not None or der is not None
+        centro = self._centro_cabecera(lineas, self.ancho - (2 * lado + 8 if con_logos else 0))
         items: list = []
-        if izq is None and der is None:
+        if not con_logos:
             items += centro
         else:
             if izq is not None:
                 izq.alinear = "LEFT"
             if der is not None:
                 der.alinear = "RIGHT"
-            items.append(LogosCabecera(izq, centro, der, (2.0 if d.plegado else 2.7) * cm))
+            items.append(LogosCabecera(izq, centro, der, lado))
         items.append(Espacio(8))
 
         docente = _campo(d.docente, LIMITE_CAMPO)
@@ -1202,8 +1270,8 @@ class _Armador:
             items += [CuadroEstudiante(filas, [e1, (w - e1 - e2) * 0.56, e2, (w - e1 - e2) * 0.44], max(0.95 * cm, self.H * 2.1)), Espacio(12)]
         # «FACILITADOR: …» y «CALIFICACIÓN: ___/N»: SIEMPRE en una sola línea. La calificación tiene su
         # ancho; el nombre usa el resto y, si es muy largo, se achica la letra (y al final, «…»).
-        cuadro = self._cuadro_de_puntos(total) if d.cuadro_puntos and not folleto and not clave else None
-        if estudiante and not clave and cuadro is None:
+        cuadro = self._cuadro_de_puntos(total) if d.cuadro_puntos and not folleto and not clave else []
+        if estudiante and not clave and not cuadro:
             nota = f"CALIFICACIÓN: ________/{_pts(total).rsplit(' ', 1)[0]}"
         elif not estudiante:
             extra = [f"{rot}: {_campo(v, LIMITE_CAMPO)}" for rot, v in (("Grupo", d.grupo), ("Fecha", d.fecha)) if _campo(v, LIMITE_CAMPO)]
@@ -1228,8 +1296,8 @@ class _Armador:
             items += [FilaDocente(self._una_linea(izquierda, ancho_izq, tam) if izquierda else None,
                                   self._una_linea(nota, ancho_nota, tam, alinear=2) if nota else None,
                                   ancho_izq + hueco if nota else ancho_izq, ancho_nota, hueco), Espacio(10)]
-        if cuadro is not None:
-            items += [cuadro, Espacio(10)]
+        if cuadro:
+            items += cuadro + [Espacio(10)]
 
         if folleto:
             items += [self._p("NO ESCRIBA EN ESTA HOJA DE PREGUNTAS: SUS RESPUESTAS VAN EN LA HOJA DE RESPUESTAS.", "aviso_folleto"), Espacio(8)]
@@ -1244,25 +1312,35 @@ class _Armador:
             items.append(Espacio(6))
         return items
 
-    def _cuadro_de_puntos(self, total: float) -> Optional[TablaPuntos]:
-        """«PARTE | I | II | TOTAL», el valor de cada una y un renglón en blanco. Sin partes no hay cuadro."""
+    def _cuadro_de_puntos(self, total: float) -> list:
+        """«PARTE | I | II | TOTAL», el valor de cada una y un renglón en blanco. Sin partes no hay cuadro. Si las
+        partes no caben a lo ancho (un examen con muchos enunciados compartidos), sigue en otro cuadro debajo."""
         partes = [grupo for tipo, grupo in self.partes() if tipo is not None]
         if not partes:
-            return None
+            return []
         numero = lambda x: _pts(x).rsplit(" ", 1)[0]
         rotulos = ["PARTE", "VALOR", "OBTENIDO"]
         ancho_rotulo = max(self._ancho_negrita(x, self.est["etiqueta"].tam) for x in rotulos) + 14
         columnas = len(partes) + 1
-        ancho = (self.ancho - ancho_rotulo) / columnas        # a todo el ancho, como el cuadro del estudiante
-        titulos = [ROMANOS[min(i, len(ROMANOS) - 1)] for i in range(len(partes))] + ["TOTAL"]
+        titulos = [romano(i + 1) for i in range(len(partes))] + ["TOTAL"]
         valores = [numero(sum(pts for _, pts in grupo)) for grupo in partes] + [numero(total)]
         centrado = replace(self.est["etiqueta"], alinear=1)
         normal = replace(self.est["valor"], alinear=1)
-        filas = [[self._p(rotulos[0], "etiqueta")] + [Parrafo(centrado, x) for x in titulos],
-                 [self._p(rotulos[1], "etiqueta")] + [Parrafo(normal, x) for x in valores],
-                 [self._p(rotulos[2], "etiqueta")] + [""] * columnas]
+        necesario = 12 + max([self._ancho_negrita(x, centrado.tam) for x in titulos]
+                             + [self._ancho_texto(x, "e", normal.tam, negrita=False) for x in valores])
+        por_fila = max(1, min(columnas, int((self.ancho - ancho_rotulo) // necesario)))
+        ancho = (self.ancho - ancho_rotulo) / por_fila        # a todo el ancho, como el cuadro del estudiante
         alto = max(0.55 * cm, self.H * 1.55)
-        return TablaPuntos(filas, [ancho_rotulo] + [ancho] * columnas, [alto, alto, alto * 1.45])
+        salida: list = []
+        for desde in range(0, columnas, por_fila):
+            t, v = titulos[desde:desde + por_fila], valores[desde:desde + por_fila]
+            filas = [[self._p(rotulos[0], "etiqueta")] + [Parrafo(centrado, x) for x in t],
+                     [self._p(rotulos[1], "etiqueta")] + [Parrafo(normal, x) for x in v],
+                     [self._p(rotulos[2], "etiqueta")] + [""] * len(t)]
+            if salida:
+                salida.append(Espacio(6))
+            salida.append(TablaPuntos(filas, [ancho_rotulo] + [ancho] * len(t), [alto, alto, alto * 1.45]))
+        return salida
 
     # ---- el documento ----
     def secciones(self) -> List[Seccion]:

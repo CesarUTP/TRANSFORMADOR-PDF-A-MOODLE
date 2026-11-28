@@ -23,8 +23,13 @@ dist/
 # Archivos de sistema
 .DS_Store
 
-# Configuración local del editor / herramientas de IA (no compartida)
-.claude/
+# Configuración local del editor / herramientas de IA (no compartida), salvo las dos guías del proyecto que
+# usan Claude Code, /ship y /steward (cómo verificar la app y cómo atender un PR; ver REVIEW.md)
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
+!.claude/skills/steward/
 .vscode/
 .idea/
 

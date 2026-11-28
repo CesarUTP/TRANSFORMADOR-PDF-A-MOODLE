@@ -1,5 +1,5 @@
 @echo off
-title PDF → Moodle XML
+title Catedra
 
 :: ── Auto-instalación si el venv no existe ─────────────────────────────
 if not exist "%~dp0backend\venv\Scripts\python.exe" (

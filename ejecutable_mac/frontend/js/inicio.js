@@ -2,13 +2,12 @@
  * inicio.js — la pantalla «¿Cómo quieres empezar?» (3.2): convertir un documento, escribir un examen desde cero
  * o abrir un Moodle XML. Soltar un archivo sobre ella lleva directo a su camino.
  */
-import { abrirEnEditor, resumenDelBorrador } from './borrador.js';
+import { abrirEnEditor, confirmarReemplazo } from './borrador.js';
 import { clearFile, handleFileSelected, ponerModoCarga } from './carga.js';
 import { metaDesdeCero } from './editor/nuevo-logica.js';
 import { estado } from './estado.js';
 import { leerPaso1 } from './materias.js';
 import { showPanel } from './navegacion.js';
-import { confirmar } from './ui/confirmar.js';
 
 function irACarga(modo) {
   clearFile();
@@ -26,16 +25,7 @@ export function volverAlInicio() {
 
 /** Directo al editor, con un examen vacío. Si hay una revisión a medias, se pregunta antes de reemplazarla. */
 export async function empezarDesdeCero() {
-  const previa = resumenDelBorrador();
-  if (previa) {
-    const ok = await confirmar({
-      titulo: 'Tienes una evaluación sin terminar',
-      mensaje: `«${previa.nombre}» (${previa.preguntas} pregunta${previa.preguntas === 1 ? '' : 's'}) se reemplazará en cuanto agregues la primera pregunta de la evaluación nueva.`,
-      confirmar: 'Empezar la evaluación nueva',
-      cancelar: 'Conservarla',
-    });
-    if (!ok) return;
-  }
+  if (!(await confirmarReemplazo('en cuanto agregues la primera pregunta de la evaluación nueva'))) return;
   clearFile();
   estado.downloadBlob = null;
   estado.downloadFilename = '';

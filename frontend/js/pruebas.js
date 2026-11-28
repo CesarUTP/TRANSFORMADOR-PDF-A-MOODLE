@@ -186,6 +186,13 @@ prueba('distractores: sin clave de parejas sobran las letras después de emparej
   igual(filasConDistractores([{ left: 'x', right: 'A' }], { 1: 'x' }, { a: 'A' }, { 1: 'a' }).length, 1);
 });
 
+prueba('distractores: sin clave no se da ninguna pareja por buena', () => {
+  const filas = filasConDistractores([{ left: 'x', right: '' }, { left: 'y', right: '' }], { 1: 'x', 2: 'y' }, { a: 'A', b: 'B' }, {});
+  igual(filas.filter(f => f.distractor).map(f => f.right), ['A', 'B']);
+  igual(datosDeFilas(filas).pares, { 1: 'a', 2: 'b' });
+  igual(datosDeFilas(filas).colB, { a: '', b: '', c: 'A', d: 'B' });
+});
+
 prueba('distractores: guardar conserva la opción de más y la columna A no tiene huecos', () => {
   const d = datosDeFilas([
     { left: 'ADN', right: 'Núcleo', distractor: false },
@@ -973,6 +980,20 @@ prueba('calidad: la misma pregunta sobre dos enunciados compartidos distintos no
 });
 
 // ── ¿Qué imprimir? (modo folleto) ──────────────────────────────────────────
+prueba('versiones: un enunciado compartido de varios tipos (o solo imagen) sale entero y seguido', () => {
+  const q = (num, type, extra = {}) => ({ num, type, points: 1, data: { stem: `p${num}`, ...extra } });
+  const img = [{ name: 'a.png', mime: 'image/png', b64: 'AAAA', compartida: true }];
+  const qs = [q(1, 'multichoice', { contexto: 'Caso' }), q(2, 'truefalse', { contexto: 'Caso' }), q(3, 'multichoice'), q(4, 'truefalse'),
+    q(5, 'essay', { contexto: '', images: img }), q(6, 'essay', { contexto: '', images: img }), q(7, 'essay'), q(8, 'essay')];
+  const juntas = (orden, a, b) => Math.abs(orden.indexOf(a) - orden.indexOf(b)) === 1;
+  for (let semilla = 1; semilla <= 60; semilla++) {
+    for (const opciones of [{ partes: true }, { partes: false }, { partes: true, ordenPartes: ['essay', 'truefalse'] }]) {
+      const orden = numsEnOrden({ nums: [1, 2, 3, 4, 5, 6, 7, 8], semilla, puntos: {} }, qs, opciones);
+      igual([orden.length, juntas(orden, 1, 2), juntas(orden, 5, 6)], [8, true, true]);
+    }
+  }
+});
+
 prueba('imprimir: los documentos dependen de cómo contestan los estudiantes', () => {
   igual(documentosDe('examen_y_clave').map(d => `${d.id}:${d.nombre}`), ['examen:Evaluación', 'clave:Clave de respuestas']);
   igual(documentosDe('folleto_hoja_clave').map(d => d.id), ['examen', 'hoja', 'clave']);
@@ -1071,7 +1092,7 @@ prueba('versiones: el orden de las partes manda, sin cambiar el orden dentro de 
   igual(despues.slice(0, 2).every(n => qs[n - 1].type === 'essay'), true);
   igual([de(antes, 'essay'), de(antes, 'multichoice')], [de(despues, 'essay'), de(despues, 'multichoice')]);
   igual(numsEnOrden(v, qs, { partes: true, barajarPreguntas: false, ordenPartes: ['essay'] }), [2, 4, 1, 3, 5]);
-  igual(numsEnOrden(v, qs, { partes: true, barajarPreguntas: false }), [1, 2, 3, 4, 5]);
+  igual(numsEnOrden(v, qs, { partes: true, barajarPreguntas: false }), [1, 3, 5, 2, 4], 'el mismo orden en que se imprime');
   igual(numsEnOrden(v, qs, { partes: false, barajarPreguntas: false, ordenPartes: ['essay'] }), [1, 2, 3, 4, 5]);
 });
 
@@ -1179,10 +1200,15 @@ prueba('calidad: opciones repetidas, opción correcta repetida como incorrecta y
   const todas = pmc(2, '¿Cuáles?', ['uno', 'dos'], [0, 1]);
   igual(detectarProblemas([todas], clavesDe([todas]))[0], ['Todas las opciones están marcadas como correctas']);
 });
-prueba('calidad: «todas las anteriores» y «A y B» dependen del orden, que Moodle mezcla', () => {
+prueba('calidad: «todas las anteriores» y «A y B» dependen del orden: se avisa de que no se mezclan', () => {
   const t = pmc(1, '¿Cuáles son frutas?', ['Manzana', 'Pera', 'Todas las anteriores'], [2]);
   igual(detectarProblemas([t], clavesDe([t]))[0].length, 1);
-  igual(detectarProblemas([t], clavesDe([t]))[0][0].includes('Moodle mezcla el orden'), true);
+  igual(detectarProblemas([t], clavesDe([t]))[0][0].includes('no se mezclarán'), true);
+  // La misma regla que el servidor: «incisos A» cuenta y «Canadá o Brasil» no.
+  const inc = pmc(9, '¿Cuál?', ['uno', 'dos', 'Solo los incisos A'], [0]);
+  igual(detectarProblemas([inc], clavesDe([inc]))[0].length, 1);
+  const pais = pmc(10, '¿Cuál?', ['Canadá o Brasil', 'Perú'], [0]);
+  igual(detectarProblemas([pais], clavesDe([pais])), [[]]);
   const l = pmc(2, '¿Cuáles?', ['uno', 'dos', 'A y B'], [2]);
   igual(detectarProblemas([l], clavesDe([l]))[0].length, 1);
   const e = pmc(3, 'Según la opción B, ¿qué pasa?', ['x', 'y', 'z'], [0]);

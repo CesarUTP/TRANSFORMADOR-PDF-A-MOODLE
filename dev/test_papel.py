@@ -223,6 +223,38 @@ ok(cli.put("/api/perfiles_pdf/P", json={"cuadro_puntos": True, "saltos_partes": 
    and cli.get("/api/perfiles_pdf", headers=H).json()[0]["datos"]["cuadro_puntos"] is True, "un perfil guarda el cuadro y los saltos")
 ok(cli.put("/api/perfiles_pdf/Q", json={"saltos_partes": ["inventada"]}, headers=H).status_code == 422, "un perfil con una parte inventada se rechaza")
 
+# ── Casos extremos que rompían la exportación o la clave ────────────────────
+print("8. Respuestas larguísimas, muchas partes, muchas opciones y nombres largos")
+largo = "el protocolo garantiza la entrega ordenada y sin errores mediante acuses de recibo y retransmisiones " * 3
+qs8 = [{"num": 1, "type": "shortanswer", "data": {"stem": "Explica."}, "points": 1},
+       {"num": 2, "type": "cloze", "data": {"text": f"TCP [A: {largo[:90]}] fin."}, "points": 1},
+       {"num": 3, "type": "shortanswer", "data": {"stem": "Potencia"}, "points": 1},
+       {"num": 4, "type": "multichoice", "data": {"stem": "Muchas", "options": {chr(65 + i): f"op {i}" for i in range(22)}}, "points": 1}]
+k8 = {1: {"type": "shortanswer", "answer": largo.strip()}, 2: {"type": "cloze", "answer": "A. " + largo[:90].strip()},
+      3: {"type": "shortanswer", "answer": "10⁶ ≤ xⁿ⁺¹"}, 4: {"type": "multichoice", "answer": "V"}}
+for plegado in (False, True):
+    d8 = DatosExamen(contenido="folleto_hoja_clave", documento="clave", fuente_preguntas="arial", plegado=plegado, mezclar=False)
+    r8 = exportar_pdf.generar_pdf(qs8, k8, 4, d8)
+    with pdfplumber.open(io.BytesIO(r8.pdf)) as pdf8:
+        fuera = [c for p_ in pdf8.pages for c in p_.chars if c["text"].strip() and (c["x0"] < 20 or c["x1"] > p_.width - 20)]
+        dicho = " ".join((p_.extract_text() or "") for p_ in pdf8.pages)
+        cajas = [c for p_ in pdf8.pages for c in p_.chars if c["text"] in "⁰⁺" and "Liberation" in c["fontname"]]
+    ok(not fuera, f"la clave no se sale de la hoja (folleto={plegado}: {len(fuera)} fuera)")
+    ok("retransmisiones" in dicho and "V" in dicho, "y la respuesta larga se lee")
+    ok(not cajas, "los exponentes que Arial no tiene van con la fuente de respaldo")
+    ok(exportar_docx.generar_docx(qs8, k8, 4, d8).docx[:2] == b"PK", "el Word también sale")
+muchas = [{"num": n, "type": "truefalse" if n % 2 else "essay", "data": {"stem": f"P{n}", "contexto": f"Texto {(n - 1) // 2}"},
+           "points": 12.5} for n in range(1, 61)]
+k_m = {q["num"]: {"type": q["type"], "answer": "Verdadero" if q["type"] == "truefalse" else ""} for q in muchas}
+d_m = DatosExamen(cuadro_puntos=True, margenes="anchos", tam_titulos=20.0)
+cuadros = [b for s in construir_plan(muchas, k_m, 750, d_m).secciones for b in s.bloques if isinstance(b, TablaPuntos)]
+ok(len(cuadros) > 1 and sum(len(c.filas[0]) - 1 for c in cuadros) == 61 and cuadros[0].filas[0][-1] != "",
+   f"el cuadro de puntos con 60 partes sigue en varios cuadros ({len(cuadros)})")
+ok(exportar_pdf.generar_pdf(muchas, k_m, 750, d_m).pdf[:5] == b"%PDF-", "y el PDF sale (antes fallaba)")
+ok("XLVIII" in texto(exportar_pdf.generar_pdf(muchas, k_m, 750, DatosExamen()).pdf), "las partes se numeran más allá de XX")
+d_l = DatosExamen(actividad="Examen parcial de la unidad " * 6, materia="Fundamentos de redes " * 8)
+ok(exportar_docx.generar_docx(qs8, k8, 4, d_l).docx[:2] == b"PK", "un nombre de actividad y materia largos no rompe el Word")
+
 print()
 print("TODO OK" if not fallas else f"{len(fallas)} FALLA(S)")
 sys.exit(1 if fallas else 0)

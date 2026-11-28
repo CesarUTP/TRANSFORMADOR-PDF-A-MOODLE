@@ -70,8 +70,13 @@ _DELIMITADOR_CLOZE = re.compile(r"[\\~#}]")
 _ESCAPE_CLOZE = {"\\": "&#92;", "~": "&#126;", "#": "\\#", "}": "\\}"}
 
 
+def _saltos_de_word(text: str, por: str) -> str:
+    """El salto de línea «manual» de Word (\x0b) y el de página (\x0c) separan palabras: borrarlos las pegaba."""
+    return text.replace("\x0b", por).replace("\x0c", por)
+
+
 def _sin_control(text: str) -> str:
-    return _CONTROL_INVALIDO.sub("", text)
+    return _CONTROL_INVALIDO.sub("", _saltos_de_word(text, " "))
 
 
 # La clase del bloque HTML con el enunciado compartido.
@@ -103,7 +108,7 @@ def texto_html(text: str) -> str:
     colapsa a uno solo y el código pierde la sangría, y antes el enunciado
     entero se veía corrido en un solo renglón (la retroalimentación sí
     convertía el salto de línea, pero el enunciado no)."""
-    escapado = esc(text)
+    escapado = esc(_saltos_de_word(str(text), "\n"))
     lineas = [re.sub(r"^ +", lambda m: "&nbsp;" * len(m.group(0)), ln) for ln in escapado.split("\n")]
     return "<br>".join(lineas)
 
@@ -152,7 +157,7 @@ def _html_fuera_de_huecos(texto: str, inicio_de_linea: bool) -> str:
     texto_html: si no, el HTML colapsa la sangría del código y el enunciado se
     ve en un solo renglón). `inicio_de_linea`: el trozo empieza al comienzo de
     una línea (no justo después de un hueco)."""
-    lineas = html.escape(_sin_control(texto).replace("\r\n", "\n"), quote=False).split("\n")
+    lineas = html.escape(_sin_control(_saltos_de_word(texto, "\n")).replace("\r\n", "\n"), quote=False).split("\n")
     lineas = [
         re.sub(r"^ +", lambda m: "&nbsp;" * len(m.group(0)), ln) if (i > 0 or inicio_de_linea) else ln
         for i, ln in enumerate(lineas)

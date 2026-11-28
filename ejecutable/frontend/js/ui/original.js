@@ -15,7 +15,7 @@ import { resumenDe, abrirTarjeta } from '../editor/plegado.js';
 import { scrollToEditorCard } from '../editor/panel.js';
 import { chipsDeProcedencia, chipsHtml, necesitaRevisarPrimero, requiereRevision } from '../editor/procedencia.js';
 import { estado } from '../estado.js';
-import { crearIconos, esc_html } from '../util.js';
+import { crearIconos } from '../util.js';
 import { abrirModal, cerrarModal } from './modales.js';
 import { paginaDe, recuadroValido, urlOriginal, vecino, zoomVecino } from './original-logica.js';
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# iniciar.command — Doble clic para abrir "PDF → Moodle XML" en macOS.
+# iniciar.command — Doble clic para abrir Cátedra en macOS.
 
 cd "$(dirname "$0")" || exit 1
 
@@ -7,7 +7,7 @@ VENV_DIR="backend/venv"
 PYTHON_BIN="$VENV_DIR/bin/python3"
 
 echo ""
-echo "PDF → Moodle XML"
+echo "Cátedra"
 echo ""
 
 # ── Auto-instalación si el venv no existe ─────────────────────────────

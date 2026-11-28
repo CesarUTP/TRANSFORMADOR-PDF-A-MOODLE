@@ -14,9 +14,8 @@ su requirements.txt, todo frontend/ (index.html, css/, js/) y launcher.py.
 Borra los archivos que ya no existen en el original. Nunca copia un .env
 (la API key se pone a mano junto al ejecutable instalado).
 
-Antes de copiar nada corre las pruebas (dev/test_casos_borde.py,
-dev/test_seguridad.py, dev/test_mejoras.py y las demás test_*.py de PRUEBAS): si alguna falla, no se
-actualizan los instaladores. --sin-pruebas las salta (solo para una
+Antes de copiar nada corre las pruebas (todas las dev/test_*.py, las mismas que
+dev/verificar.py): si alguna falla, no se actualizan los instaladores. --sin-pruebas las salta (solo para una
 emergencia).
 
 --check: no copia ni borra nada — solo dice si ejecutable/ o
@@ -100,37 +99,10 @@ def check(dest: Path) -> tuple:
     return _desfase(dest)
 
 
-PRUEBAS = (
-    "test_casos_borde.py",
-    "test_seguridad.py",
-    "test_mejoras.py",
-    "test_xml_baseline.py",
-    "test_modelo.py",
-    "test_confianza.py",
-    "test_extraccion.py",
-    "test_word_avanzado.py",
-    "test_xml_validador.py",
-    "test_opciones_separadores.py",
-    "test_ia_servidor.py",
-    "test_ia_proveedor.py",
-    "test_datos_arranque.py",
-    "test_compat_moodle.py",
-    "test_original.py",
-    "test_ia_asistida.py",
-    "test_importar_xml.py",
-    "test_exportar_pdf.py",
-    "test_exportar_docx.py",
-    "test_materias.py",
-    "test_versiones.py",
-    "test_enunciado_compartido.py",
-    "test_imprimir.py",
-    "test_papel.py",
-    "comprobar_dependencias.py",
-)
-
-
 def _correr_pruebas() -> None:
-    for prueba in PRUEBAS:
+    """Las mismas baterías que dev/verificar.py (se descubren solas) y la comprobación de dependencias."""
+    import verificar
+    for prueba in verificar.pruebas() + ["comprobar_dependencias.py"]:
         print(f"Corriendo {prueba}…")
         r = subprocess.run([sys.executable, str(ROOT / "dev" / prueba)], cwd=ROOT,
                            capture_output=True, text=True, encoding="utf-8", errors="replace")

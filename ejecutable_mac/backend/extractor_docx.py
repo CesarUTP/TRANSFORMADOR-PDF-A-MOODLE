@@ -32,7 +32,7 @@ from typing import Dict, List, Optional, Tuple
 from lxml import etree
 from PIL import Image
 
-from extractor import _color_name, _is_marker_fill, _render_table
+from extractor import _color_name, _is_marker_fill, _render_table, escribir_exponente
 from imagenes import ImagenUbicada, Linea, Ubicaciones, cargar_reducida
 
 logger = logging.getLogger(__name__)
@@ -109,6 +109,9 @@ def _props(rpr) -> Dict[str, object]:
     b = rpr.find("w:b", NS)
     if b is not None:
         out["negrita"] = _encendido(b)
+    va = rpr.find("w:vertAlign", NS)
+    if va is not None:                      # superíndice o subíndice («10⁶», «H₂O»)
+        out["posicion"] = _val(va) or "baseline"
     return out
 
 
@@ -573,6 +576,14 @@ def _leer_docx(raw: bytes) -> DocxLeido:
         # Párrafos de cuadros de texto: (rico, plano) ya armados, que se
         # agregan a continuación del párrafo que los contiene.
         cajas: List[Tuple[str, str]] = []
+        pendientes: List[Tuple[Optional[str], str, bool]] = []     # (marca, texto, arriba) de un exponente en curso
+
+        def _volcar_exponentes():
+            while pendientes:
+                marca, junto, arriba = pendientes.pop(0)
+                while pendientes and pendientes[0][0] == marca and pendientes[0][2] == arriba:
+                    junto += pendientes.pop(0)[1]
+                tramos.append((marca, escribir_exponente(junto, arriba)))
 
         def hijos_de_run(h):
             """Los hijos de un <w:r>, y el contenido de mc:AlternateContent:
@@ -596,6 +607,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                 tag = etree.QName(h).localname if isinstance(h.tag, str) else ""
                 ns = etree.QName(h).namespace if isinstance(h.tag, str) else ""
                 if ns == NS["m"] and tag in ("oMath", "oMathPara"):
+                    _volcar_exponentes()
                     tramos.append((None, _ecuacion(h)))
                 elif ns == NS["w"] and tag == "r":
                     rpr = h.find("w:rPr", NS)
@@ -626,7 +638,13 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                                     for pp in caja.findall(".//w:p", NS):
                                         cajas.append(parrafo(pp, profundidad + 1))
                     if texto:
-                        tramos.append((_marca(props), "".join(texto)))
+                        escrito = "".join(texto)
+                        if props.get("posicion") in ("superscript", "subscript"):
+                            # Dos tramos seguidos del mismo exponente se escriben juntos («^(ab)», no «^(a)^(b)»).
+                            pendientes.append((_marca(props), escrito, props["posicion"] == "superscript"))
+                        else:
+                            _volcar_exponentes()
+                            tramos.append((_marca(props), escrito))
                 elif ns == NS["mc"] and tag == "AlternateContent":
                     elegido = h.find("mc:Choice", NS)
                     if elegido is None:
@@ -639,6 +657,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
 
         pre = prefijo(p)  # antes de los cuadros de texto: la numeración va en orden
         recorrer(p)
+        _volcar_exponentes()
         rico, plano, actual = [], [], None
         for marca, texto in tramos:
             plano.append(texto)

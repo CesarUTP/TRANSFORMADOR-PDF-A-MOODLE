@@ -46,7 +46,7 @@ from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y p
     MARGENES, PAPELES, PASO_BURBUJAS, PASO_HUECOS, RENGLONES_MAX, RENGLONES_MIN, ROTULOS, TAM_MAX, TAM_MIN,
     Burbujas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, Grupo, Huecos, Imagen, LogosCabecera,
     Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, Recuadro, Sangrado, Seccion, TablaHuecos,
-    SaltoPagina, TablaPareo, TablaPuntos, construir_plan, revisar_puntos_enteros,
+    SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
 )
 
 _FAMILIA = "DejaVu"
@@ -153,7 +153,7 @@ class _Burbujas(Flowable):
         c = self.canv
         c.setFont(self.fam + "-B", 9)
         c.setFillColor(colors.black)
-        etiqueta = f"{self.num}."
+        etiqueta = f"{self.num}." if self.num else ""
         c.drawString(0, 5, etiqueta)
         x = max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + 6)
         r = 6.6
@@ -203,7 +203,7 @@ class _Huecos(Flowable):
                 c.setLineWidth(0.7)
                 c.line(x + w_et, y - 2, x + w_et + largo, y - 2)
                 if valor:
-                    c.setFont(fb, tam_valor)
+                    c.setFont(familia_para(self.fam, valor) + "-B", tam_valor)
                     c.drawCentredString(x + w_et + largo / 2, y, valor)
 
 
@@ -220,7 +220,19 @@ class _ConFormula(Paragraph):
         return w, h + self.sobra
 
     def split(self, ancho, alto):
-        return super().split(ancho, alto - self.sobra)
+        # ReportLab dibuja cada línea algo más alta de lo que cuenta al partir el párrafo (con letra de 10 pt, 0,15 pt):
+        # en un enunciado de varias páginas el final se metía en el margen de abajo. Esa diferencia se reserva.
+        pl = getattr(self, "blPara", None)
+        de_mas, L = 0.0, self.style.leading
+        if pl is not None and pl.kind == 1:
+            usado = 0.0
+            for ln in pl.lines:
+                cuenta = max(L, ln.ascent - ln.descent)
+                usado += cuenta
+                if usado > alto:
+                    break
+                de_mas += max(0.0, max(L * 5 / 6, ln.ascent) + max(L / 6, -ln.descent) - cuenta)
+        return super().split(ancho, alto - self.sobra - de_mas)
 
 
 _IMG_ALTO = re.compile(r'<img [^>]*height="([\d.]+)" valign="(-?[\d.]+)"')
@@ -289,6 +301,7 @@ class _Dibujante:
             tabla.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.8, colors.black), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
                                        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+            tabla.splitByRow = 0                 # un cuadro no se parte entre dos páginas
             return [tabla]
         if isinstance(b, Opcion):
             return [self._opcion(b)]

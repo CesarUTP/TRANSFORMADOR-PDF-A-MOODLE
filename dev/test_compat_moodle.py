@@ -176,6 +176,21 @@ cuerpo = re.search(r"<!\[CDATA\[<p>(.*?)</p>\]\]>", xml, re.S).group(1)
 leidas, resto = moodle_lee_hueco(re.search(r"\{[^}]*\}", cuerpo).group(0))
 ok([t for t, _ in leidas] == ["TCP/IP", "R&D", "a<b"] and resto == "", f"XML completo: opciones leídas por Moodle = {[t for t, _ in leidas]}")
 
+
+print("Caracteres invisibles: no pegan palabras ni dejan campos vacíos")
+import schema_adapter  # noqa: E402
+from validator import partition_questions as _partir  # noqa: E402
+
+_x, _ = build_xml([{"num": 1, "type": "essay", "data": {"stem": "primera\x0bsegunda"}, "points": 1},
+                   {"num": 2, "type": "multichoice", "data": {"stem": "q", "options": {"A": "uno\x0cdos", "B": "tres"}}, "points": 1}],
+                  {1: {"type": "essay", "answer": ""}, 2: {"type": "multichoice", "answer": "A"}})
+ok("primera<br>segunda" in _x, "el salto de línea manual de Word en un enunciado es un salto de línea")
+ok("uno dos" in _x, "en una opción, un espacio (antes las palabras salían pegadas)")
+_qs, _k = schema_adapter.adapt({"preguntas": [{"orden": 1, "tipo": "essay", "enunciado": "\x00"},
+                                              {"orden": 2, "tipo": "shortanswer", "enunciado": "¿Cuál?", "respuesta_texto": "\x00"}]})
+_v, _o = _partir(_qs, _k)
+ok(not _v and len(_o) == 2, "un enunciado o una respuesta hechos solo de caracteres invisibles quedan entre las no incluidas")
+
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")
 sys.exit(1 if fallas else 0)
