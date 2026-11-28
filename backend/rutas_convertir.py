@@ -63,7 +63,7 @@ async def api_parse(
     file: UploadFile = File(...),
 ):
     # La lógica completa vive en pipeline.parse_document (compartida con
-    # dev/eval.py). Es síncrona y puede tardar (pdfplumber + Gemini, hasta
+    # tests/eval.py). Es síncrona y puede tardar (pdfplumber + Gemini, hasta
     # ~2 min con imágenes), así que corre en threadpool para no bloquear
     # el event loop de FastAPI.
     raw_bytes = await file.read()

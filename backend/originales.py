@@ -13,7 +13,7 @@ del documento. Para dibujarlo bajo demanda el servidor conserva el PDF subido:
   - NADA del examen original se guarda en el Historial: al reabrir una
     conversión desde el Historial no hay original que mostrar.
 
-Es un módulo plano (sin paquetes): dev/sync_ejecutable.py solo copia los
+Es un módulo plano (sin paquetes): packaging/comun/preparar.py solo copia los
 backend/*.py de primer nivel.
 """
 

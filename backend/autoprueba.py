@@ -1,10 +1,10 @@
 """
 autoprueba.py — la aplicación YA COMPILADA se comprueba a sí misma (3.3).
 
-Las pruebas de dev/ corren el código del repositorio; esto corre DENTRO del instalador, donde fallan otras cosas:
+Las pruebas de tests/ corren el código del repositorio; esto corre DENTRO del instalador, donde fallan otras cosas:
 un módulo, una fuente o una biblioteca que no quedó empaquetada (en la 3.2, Windows no arrancaba y solo se vio por
 casualidad). Con la variable CATEDRA_AUTOPRUEBA=<ruta del informe>, el launcher compilado arranca el servidor sin
-abrir la ventana, llama a `correr` y termina. La usa dev/probar_app_compilada.py (CI y publicación).
+abrir la ventana, llama a `correr` y termina. La usa scripts/probar_app_compilada.py (CI y publicación).
 
 Trabaja SIEMPRE en una carpeta de datos temporal (la prepara el launcher) y se niega a seguir si no es así: no toca
 los datos ni la clave del docente. No usa Gemini ni internet.

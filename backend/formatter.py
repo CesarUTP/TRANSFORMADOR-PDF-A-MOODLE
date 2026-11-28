@@ -18,7 +18,7 @@ agregar un módulo y no tocar la conversión:
   ia_prompts.py     prompts y esquema de la respuesta
 
 Los nombres de abajo se re-exportan porque los usan pipeline.py, main.py,
-ayuda_ia.py, dev/eval.py y las pruebas. OJO: son alias de lectura. Para
+ayuda_ia.py, tests/eval.py y las pruebas. OJO: son alias de lectura. Para
 SUSTITUIR una pieza en una prueba hay que parchear el módulo que la define
 (p. ej. ia_reintentos.generar_con_reintentos, ia_gemini._stream_generate,
 ia_reintentos._esperar), no este archivo.

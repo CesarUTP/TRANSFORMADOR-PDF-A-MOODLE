@@ -623,7 +623,7 @@ def extract_pages_enriched_and_tables(file_bytes: bytes) -> tuple[List[str], Lis
     reparsea la estructura completa del PDF desde cero, así que llamarlas
     por separado duplicaba ese trabajo sin necesidad (una sola petición de
     /api/parse en modo JSON llegaba a abrir el mismo PDF 5 veces; ver
-    dev/eval_results/RESULTADOS.md).
+    tests/eval_results/RESULTADOS.md).
     """
     pages: List[str] = []
     tables: List[List[List[str]]] = []

@@ -4,7 +4,7 @@ respuesta que consume el editor: {questions, answer_key, ...}.
 
 Vive fuera de main.py para que la MISMA lógica la usen tanto los
 endpoints HTTP (/api/parse, /api/normalize_with_ai) como el script de
-evaluación (dev/eval.py) — así la evaluación mide exactamente lo que
+evaluación (tests/eval.py) — así la evaluación mide exactamente lo que
 ejecuta la app, no una copia que se pueda desincronizar.
 
 Todas las funciones son síncronas (pdfplumber y la llamada a Gemini
@@ -62,7 +62,7 @@ logger = logging.getLogger(__name__)
 COLOR_MARKS_NOTICE = "Hay marcas de color que no se pudieron leer. Revisa las preguntas con «revisar marca»."
 
 # Un PDF escaneado no tiene capa de texto: ni el color ni ninguna otra marca se
-# puede leer en código, solo la ve el modelo en la imagen. Medido (dev/eval x10,
+# puede leer en código, solo la ve el modelo en la imagen. Medido (tests/eval x10,
 # marcas en rojo contrafácticas): devolvió lo que él cree correcto en 8,7 de 9
 # preguntas en vez de lo que el docente marcó. El aviso lo dice sin rodeos.
 SCANNED_MARKS_NOTICE = (

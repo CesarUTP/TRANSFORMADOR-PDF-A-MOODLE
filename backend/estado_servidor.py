@@ -7,7 +7,7 @@ Antes vivía todo en main.py. Aquí quedan, sin cambios de comportamiento:
   - utilidades de respuesta (nombres NFC, Content-Disposition, detalle técnico);
   - el flujo NDJSON con progreso y cancelación real (_ndjson_progress_stream).
 
-Es un módulo plano (sin paquetes): dev/sync_ejecutable.py solo copia los
+Es un módulo plano (sin paquetes): packaging/comun/preparar.py solo copia los
 backend/*.py de primer nivel.
 """
 

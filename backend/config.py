@@ -79,7 +79,7 @@ MISSING_API_KEY_MESSAGE = (
     "https://aistudio.google.com/apikey)."
 )
 # Se puede cambiar con la variable GEMINI_MODEL (p. ej. para comparar
-# modelos con dev/eval.py sin tocar el código).
+# modelos con tests/eval.py sin tocar el código).
 GEMINI_MODEL_NAME: str = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.1-flash-lite"
 GEMINI_MAX_RETRIES: int = 3
 # Tiempo máximo de UNA llamada a Gemini. Sin esto, una petición que se
@@ -128,7 +128,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 
 # ── Versión y actualizaciones ───────────────────────────────────────────────
 # Única fuente de la versión (splash, API, aviso de actualización). Al
-# publicar una nueva: subir este número y el de ejecutable/installer.iss, y
+# publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
 APP_VERSION: str = "3.3"
@@ -212,7 +212,7 @@ MIN_CLOZE_OPTIONS: int = 2     # con una sola opción el estudiante no tiene nad
 #         (decodificación con esquema: no puede emitir una forma inválida)
 #         y schema_adapter.py lo convierte a lo que ya consume el editor.
 # Se elige por entorno para poder evaluar ambos lado a lado con
-# dev/eval.py --mode. Resultado (ver dev/eval_results/RESULTADOS.md): con
+# tests/eval.py --mode. Resultado (ver tests/eval_results/RESULTADOS.md): con
 # el texto enriquecido, "json" empata en exactitud general y además
 # elimina dos errores silenciosos del modo texto (enunciados cortados por
 # su propia lista A./B., y respuestas inventadas desde un banco de
@@ -232,7 +232,7 @@ NORMALIZER_MODE_AI: str = os.environ.get("NORMALIZER_MODE_AI", "text").strip().l
 # color (⟦rojo⟧…⟦/rojo⟧) e inserta las tablas con su estructura. Son las
 # marcas de respuesta más comunes de un PDF digital y extract_text() las
 # pierde: sin esto el modelo no veía la marca y terminaba resolviendo.
-# Activo por defecto desde la evaluación de la fase 3 (dev/eval_results):
+# Activo por defecto desde la evaluación de la fase 3 (tests/eval_results):
 # sintéticos 87 % → 98 %, reales sin cambios, mismo tiempo de respuesta.
 ENRICH_PDF_TEXT: bool = os.environ.get("ENRICH_PDF_TEXT", "1").strip() in ("1", "true", "yes")
 

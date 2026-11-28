@@ -1,6 +1,6 @@
 # Después de publicar (o editar) un release: ¿lo que se puede descargar es lo que se probó?
 # Comprueba la versión del tag, que su commit esté en main con «Todo en verde», que estén los instaladores y que
-# coincidan con SHA256SUMS.txt (dev/verificar_release.py). Si algo no cuadra, el run sale en rojo y GitHub avisa.
+# coincidan con SHA256SUMS.txt (scripts/verificar_release.py). Si algo no cuadra, el run sale en rojo y GitHub avisa.
 # También se puede correr a mano (Actions → Publicación → Run workflow), por ejemplo al subir el .exe.
 name: Publicación
 
@@ -38,4 +38,4 @@ jobs:
       - name: El release es el que se probó
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python dev/verificar_release.py "$TAG"
+        run: python scripts/verificar_release.py "$TAG"

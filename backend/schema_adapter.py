@@ -87,7 +87,7 @@ def _line(s: Any) -> str:
 # ── Resolución determinista de la clave ─────────────────────────────────────
 # Cuando el documento trae una clave separada ("RESPUESTAS: 1. c"), el
 # modelo solo COPIA ese texto en clave_texto y la respuesta se resuelve
-# aquí, en código. Motivo (medido en dev/eval.py, s01): aun con la clave
+# aquí, en código. Motivo (medido en tests/eval.py, s01): aun con la clave
 # explícita "c) Saturno" y la instrucción de no corregirla, el modelo
 # marcaba "Júpiter" — su propio conocimiento le ganaba a la clave. Copiar
 # un texto es una tarea que no invita a "corregir"; interpretarlo, sí.
@@ -206,7 +206,7 @@ def _multichoice(q: dict) -> Tuple[dict, str, List[int]]:
             idx = []
         # Todas las opciones marcadas (ej. las 4 en rojo): esa marca no señala
         # una respuesta (lo dice el propio prompt, REGLA 8) — antes el modelo
-        # la ignoraba y las 4 salían como correctas (dev/eval x04). Se deja
+        # la ignoraba y las 4 salían como correctas (tests/eval x04). Se deja
         # sin respuesta para que el docente decida; una clave explícita
         # ("a, b, c, d") sí se respeta, y se resuelve arriba.
         # En un XML no es una marca dudosa: es lo que el archivo dice (todas son correctas) y se respeta.
@@ -239,7 +239,7 @@ def _matching(q: dict) -> Tuple[dict, str, Dict[str, str]]:
         pairs = {str(int(n)): L.lower() for n, L in key_pairs}
     # Sin clave en el documento (respuesta_marcada=false) las parejas que el
     # modelo devuelva las resolvió él con su conocimiento, no las leyó del
-    # documento: se descartan (dev/eval x12: 4 de 4 emparejamientos sin clave
+    # documento: se descartan (tests/eval x12: 4 de 4 emparejamientos sin clave
     # salían resueltos). La clave compacta y las tablas de marcas siguen valiendo.
     unmarked = q.get("respuesta_marcada", True) is False
     for p in ([] if (pairs or unmarked) else (q.get("parejas") or [])):

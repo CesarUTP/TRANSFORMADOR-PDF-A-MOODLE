@@ -9,7 +9,7 @@ Lo usan formatter.py (conversión), ia_seleccion.py (preguntas omitidas) y
 ayuda_ia.py (botones de IA del editor, con esperas más cortas).
 
 También lleva dos utilidades de «llamada»: el registro por hilo de cada
-llamada (dev/eval.py) y el límite de peticiones por minuto.
+llamada (tests/eval.py) y el límite de peticiones por minuto.
 """
 
 import logging
@@ -34,7 +34,7 @@ from ia_proveedor import (
 logger = logging.getLogger(__name__)
 
 # Registro por hilo de cada llamada a la IA (tokens y segundos). Lo usa
-# dev/eval.py para medir costo/latencia de cada documento; la app no lo
+# tests/eval.py para medir costo/latencia de cada documento; la app no lo
 # lee. Es por hilo porque la evaluación procesa varios documentos en
 # paralelo y cada uno debe ver solo sus propias llamadas.
 _call_log = threading.local()
@@ -63,7 +63,7 @@ def _record_call(result: RespuestaIA, seconds: float) -> None:
 # El plan gratuito de Gemini admite pocas peticiones por minuto (15 para
 # flash-lite). GEMINI_MAX_RPM, si se define, espacia las llamadas de TODO
 # el proceso (compartido entre hilos) para no llegar al límite: lo usa
-# dev/eval.py, que procesa varios documentos en paralelo. La app no lo
+# tests/eval.py, que procesa varios documentos en paralelo. La app no lo
 # necesita normalmente (un usuario, una conversión a la vez).
 _rpm_lock = threading.Lock()
 _rpm_calls: List[float] = []

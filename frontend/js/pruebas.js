@@ -1,7 +1,7 @@
 /**
  * pruebas.js — pruebas de la lógica pura del editor.
  * Un solo juego de pruebas para dos entornos: pruebas.html las muestra en el
- * navegador y dev/test_frontend.mjs las corre en Node (CI) con un DOM falso.
+ * navegador y tests/test_frontend.mjs las corre en Node (CI) con un DOM falso.
  * Este módulo solo REGISTRA las pruebas y exporta `ejecutarPruebas()`; el
  * «cómo se muestra» va al final y solo actúa si la página trae su lista.
  * En archivo aparte y no dentro del HTML: la política de seguridad de las
@@ -230,7 +230,7 @@ prueba('distractores: el resumen de la tarjeta', () => {
   igual(resumenDeFilas(2, 2), '2 parejas y 2 opciones de más');
 });
 
-// ── Numéricas: el separador de miles (la MISMA tabla que dev/test_xml_validador.py) ──
+// ── Numéricas: el separador de miles (la MISMA tabla que tests/test_xml_validador.py) ──
 prueba('numérica: «1,000» y «1.000» son ambiguos (mil o uno con tres decimales)', () => {
   const casos = [['1,000', ['1.000', '1000']], ['1.000', ['1.000', '1000']], ['12,345', ['12.345', '12345']], ['-3.141', ['-3.141', '-3141']],
     ['999,999', ['999.999', '999999']], ['+1,500', ['+1.500', '+1500']],

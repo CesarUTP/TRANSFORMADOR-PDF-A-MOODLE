@@ -7,7 +7,7 @@ __pycache__/
 # (clave.dat) y todo lo demás que la app escriba ahí. Nunca se versiona.
 data/
 
-# Huellas SHA-256 de los instaladores (dev/huellas_instaladores.py): se suben al release, no al repositorio
+# Huellas SHA-256 de los instaladores (scripts/huellas_instaladores.py): se suben al release, no al repositorio
 dist-huellas/
 
 # Material local que no es parte de la app (CLAUDE.md: «Nunca commitear»)
@@ -33,21 +33,28 @@ dist/
 .vscode/
 .idea/
 
-# Ejecutable empaquetado (se genera en Windows/macOS, no se versiona)
-ejecutable/build_venv/
-ejecutable/build/
-ejecutable/dist/
-ejecutable/Output/
-ejecutable_mac/build_venv/
+# Instaladores (se generan en Windows/macOS desde packaging/, no se versionan). «preparado/» es la copia limpia del
+# código que arma packaging/comun/preparar.py justo antes de compilar.
+packaging/*/build_venv/
+packaging/*/preparado/
+packaging/windows/Output/
+# Restos de las carpetas anteriores a la reestructura (hasta la 3.3): se pueden borrar
+ejecutable/
+ejecutable_mac/
+
+# Bloqueo local de las habilidades de Claude Code
+skills-lock.json
 
 # Log de arranque del ejecutable (se genera solo, para depurar)
 launcher_error.log
 
-# Salidas de scripts de desarrollo (dev/)
-dev/*.pdf
-dev/resultado_test.txt
-dev/test_output.txt
-dev/api_resp.json
+# Salidas de scripts de pruebas
+tests/*.pdf
+scripts/*.pdf
+tests/resultado_test.txt
+tests/test_output.txt
+tests/api_resp.json
+dev/
 
 # Secretos locales (API keys) — nunca se versionan
 .env

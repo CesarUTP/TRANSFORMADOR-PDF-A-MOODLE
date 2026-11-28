@@ -1,8 +1,8 @@
 # Versiones exactas: cada instalación y cada compilación usan lo mismo que
 # se probó (con ">=" una versión nueva podía cambiar el comportamiento o
 # traer un fallo sin que nadie lo notara). Para actualizar: subir la
-# versión aquí, correr las pruebas (dev/test_casos_borde.py y
-# dev/test_seguridad.py) y recién entonces compilar.
+# versión aquí, correr las pruebas (tests/test_casos_borde.py y
+# tests/test_seguridad.py) y recién entonces compilar.
 fastapi==0.162.5
 starlette==1.7.0
 uvicorn[standard]==0.34.2

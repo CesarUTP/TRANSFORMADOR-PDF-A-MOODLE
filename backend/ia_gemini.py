@@ -170,7 +170,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
         raise _http_error(resp.status_code, body)
     # El stream SSE llega como "text/event-stream" sin charset, y requests
     # asume ISO-8859-1 en ese caso: las tildes salían como "Â¿CuÃ¡nto" en
-    # vez de "¿Cuánto" (lo detectó dev/eval.py). La API siempre responde
+    # vez de "¿Cuánto" (lo detectó tests/eval.py). La API siempre responde
     # en UTF-8.
     resp.encoding = "utf-8"
     if canc is not None:

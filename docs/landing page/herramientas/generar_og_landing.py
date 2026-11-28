@@ -3,7 +3,7 @@ generar_og_landing.py — la imagen que se ve al compartir el enlace de la landi
 
     backend/venv/bin/python "docs/landing page/herramientas/generar_og_landing.py"
 
-Mismo método que dev/generar_redes.py: HTML con las tipografías y el logo de la marca, fotografiado con Chrome headless.
+Mismo método que scripts/generar_redes.py: HTML con las tipografías y el logo de la marca, fotografiado con Chrome headless.
 """
 
 import base64
@@ -15,7 +15,7 @@ from pathlib import Path
 
 CARPETA = Path(__file__).resolve().parent.parent          # «landing page/»
 RAIZ = CARPETA.parent.parent                              # la raíz del proyecto
-sys.path.insert(0, str(RAIZ / "dev"))
+sys.path.insert(0, str(RAIZ / "scripts"))
 from generar_manual_identidad import buscar_chrome, css_fuentes, simbolos_svg  # noqa: E402
 
 IMG = CARPETA / "img"

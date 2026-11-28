@@ -17,7 +17,7 @@ ensayo. Lo demás (calculadas, arrastrar y soltar, descripciones…) queda entre
 Seguridad: el XML es un archivo ajeno. Se lee con lxml sin resolver entidades ni red
 (no hay XXE ni «billion laughs»), con tope de preguntas y de imágenes.
 
-Es un módulo plano (sin paquetes): dev/sync_ejecutable.py solo copia los
+Es un módulo plano (sin paquetes): packaging/comun/preparar.py solo copia los
 backend/*.py de primer nivel.
 """
 

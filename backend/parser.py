@@ -168,7 +168,7 @@ def parse_multichoice(q_text: str) -> Optional[dict]:
     # ("Considera las afirmaciones:\nA. ...\nB. ...\n¿Cuál es correcta?"
     # seguido de las opciones A. B. C.). Tomar la primera "A." cortaba el
     # enunciado en silencio y mezclaba esas afirmaciones con las opciones
-    # (medido en dev/eval.py, samples/synthetic/s03). Se usa la última "A."
+    # (medido en tests/eval.py, samples/synthetic/s03). Se usa la última "A."
     # que tenga al menos una "B." después.
     a_positions = [m for m in re.finditer(r'\nA\.\s', q_text)
                    if re.search(r'\nB\.\s', q_text[m.end():])]

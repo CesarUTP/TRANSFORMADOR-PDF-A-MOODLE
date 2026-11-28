@@ -16,9 +16,9 @@ Los endpoints están por tema (cada uno es un APIRouter sin prefijo):
   rutas_clave.py       /api/salud, /api/actualizacion, /api/acerca, /api/api-key
 
 Para agregar un endpoint nuevo: un rutas_<tema>.py plano (sin subcarpetas:
-dev/sync_ejecutable.py solo copia backend/*.py de primer nivel) con su
+packaging/comun/preparar.py solo copia backend/*.py de primer nivel) con su
 `router`, y una línea `app.include_router(...)` abajo. El middleware cubre
-toda ruta que cuelgue de `app`; dev/test_seguridad.py (sección «Rutas») lo comprueba.
+toda ruta que cuelgue de `app`; tests/test_seguridad.py (sección «Rutas») lo comprueba.
 
 Los helpers compartidos están en estado_servidor.py y se re-exportan aquí
 con sus nombres de siempre (main._CUPOS_CONVERSION, main._evento_ndjson, …).

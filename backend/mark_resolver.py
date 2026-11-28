@@ -3,7 +3,7 @@ mark_resolver.py — Resuelve en CÓDIGO las respuestas marcadas en un PDF
 digital (texto en color, resaltado, subrayado o negrita, y cuadros de
 marcas), sin depender del modelo.
 
-Por qué existe (medido con dev/eval.py): aun viendo la marca en el texto
+Por qué existe (medido con tests/eval.py): aun viendo la marca en el texto
 que recibe (⟦rojo⟧Java⟦/rojo⟧, o la "X" en su columna de la tabla), el
 modelo a veces responde con lo que él cree correcto — marca "JavaScript"
 en vez de la "C" que el docente puso en rojo, o asigna una fila de la
@@ -336,7 +336,7 @@ def resolve_table_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, D
 # ── Verdadero/falso marcado en el propio documento ───────────────────────────
 # "( X ) Verdadero   (   ) Falso", "[x] Falso", o la palabra en color /
 # resaltado / subrayado / negrita. Sin esto la respuesta la decidía el modelo
-# (dev/eval x01: con "( X ) Verdadero" en "El español es el idioma oficial de
+# (tests/eval x01: con "( X ) Verdadero" en "El español es el idioma oficial de
 # Brasil" devolvía "Falso", lo que él cree cierto y no lo que marcó el docente).
 
 _TF_WORD = {"verdadero": "Verdadero", "cierto": "Verdadero", "v": "Verdadero", "falso": "Falso", "f": "Falso"}

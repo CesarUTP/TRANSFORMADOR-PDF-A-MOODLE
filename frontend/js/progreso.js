@@ -98,7 +98,7 @@ let aiDone = 0;
 
 let aiMessage = '';
 
-// Segundos por pregunta medidos en la evaluación (dev/eval_results):
+// Segundos por pregunta medidos en la evaluación (tests/eval_results):
 // JSON ~0.7, texto ~0.3; con todas las páginas como imagen, más.
 const SECONDS_PER_QUESTION_DEFAULTS = { json: 0.75, text: 0.35, normalize: 1.2 };
 

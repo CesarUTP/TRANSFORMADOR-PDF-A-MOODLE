@@ -15,7 +15,7 @@ Tipos de letra: Arial y Times New Roman se escriben con su nombre (el PDF usa Li
 miden lo mismo: las líneas se parten en los mismos sitios). DejaVu Sans no viene con Word: se INCRUSTA en el archivo
 (Word de escritorio la respeta; Word web y Google Docs la sustituyen). Casillas y burbujas son imágenes pequeñas.
 
-No hay forma de abrir el .docx en Word desde aquí: la prueba lee el archivo de vuelta (dev/test_exportar_docx.py).
+No hay forma de abrir el .docx en Word desde aquí: la prueba lee el archivo de vuelta (tests/test_exportar_docx.py).
 """
 
 import base64

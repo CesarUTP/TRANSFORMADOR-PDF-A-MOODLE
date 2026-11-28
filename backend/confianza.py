@@ -40,7 +40,7 @@ Confianza:
   · «media» si el origen es «ia» y no hay señal de duda.
   · Documento ESCANEADO (PDF sin capa de texto, contexto["escaneado"]): el código
     no puede comprobar ninguna marca y la IA tiende a «corregir» la clave en vez
-    de leer la marca en rojo (dev/eval_results/RESULTADOS.md, x10), así que toda
+    de leer la marca en rojo (tests/eval_results/RESULTADOS.md, x10), así que toda
     respuesta de origen «ia» es «baja». El docente la compara con el original.
 
 `low_confidence` NO se toca: sigue siendo la señal propia de la IA que ya

@@ -5,7 +5,7 @@ cambian aquí (y solo aquí), sin tocar cómo se llama al proveedor.
 
 Eran de config.py (SYSTEM_PROMPT, SYSTEM_PROMPT_JSON, RESPONSE_SCHEMA), de
 formatter.py (PREFIJO_FALTANTES) y de ayuda_ia.py (PROMPT_RETRO,
-PROMPT_REDACCION); se movieron TAL CUAL (dev/test_ia_proveedor.py comprueba
+PROMPT_REDACCION); se movieron TAL CUAL (tests/test_ia_proveedor.py comprueba
 el SHA-256 de cada uno: un cambio de una sola letra hace fallar la prueba).
 config.py los sigue exponiendo con el mismo nombre (importación diferida).
 """

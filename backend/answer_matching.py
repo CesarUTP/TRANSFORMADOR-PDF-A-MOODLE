@@ -61,7 +61,7 @@ def is_truncated_answer_match(target: str, option: str) -> bool:
 # " | ", y las opciones de un hueco Cloze van unidas con " / ". Antes se
 # separaba por "|" y "/" a secas, y un texto que contiene esos caracteres
 # (la opción "|" de un examen de programación, "km/h", "TCP/IP") se partía en
-# pedazos o se perdía (medido en dev/eval_results/RESULTADOS.md, x08). Ahora el
+# pedazos o se perdía (medido en tests/eval_results/RESULTADOS.md, x08). Ahora el
 # separador es el carácter CON espacios a ambos lados: "|" solo, "km/h" o
 # "la barra (|)" son texto, no separador.
 _ANSWER_SEP = re.compile(r"\s+\|\s+")
@@ -101,7 +101,7 @@ def find_cloze_brackets(text: str) -> List[Tuple[int, int, str, str]]:
     una expresión regular que se detenía en el PRIMER "]" que encontrara,
     así que "[A: arr[0] / arr[1]]" se leía como el espacio "[A: arr[0]]"
     seguido de basura suelta "/ arr[1]]" — perdiendo la segunda opción y
-    dejando el enunciado con un corchete de más (dev/eval_results/
+    dejando el enunciado con un corchete de más (tests/eval_results/
     RESULTADOS.md, casos con código de programación).
 
     Devuelve una lista de (inicio, fin, letra, opciones_crudas) — "fin" es

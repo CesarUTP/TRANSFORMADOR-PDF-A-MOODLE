@@ -124,7 +124,7 @@ flowchart TB
 - **Recorridos guiados** (2.3): un **robot ayudante 3D flotante** en la esquina (un robot redondo y amable, con visor, ojos felices y antena, en los colores de Cátedra, armado con [three.js](https://threejs.org) —MIT— sin ningún modelo ni imagen descargados: respira, parpadea, te sigue con la mirada y **saca la mano para saludar**; sin WebGL queda un ícono) ofrece, con un globo («¿No sabes por dónde empezar? ¡Déjame ayudarte!»), el recorrido de la pantalla en que estás —cargar, revisión, pantalla final, Mis materias, Mi perfil y la pantalla del PDF—; al hacer clic resalta, paso a paso, sus partes y explica para qué sirven, con [driver.js](https://driverjs.com) (MIT, copiado en `frontend/js/vendor/driver/`, sin red). La primera vez se ofrece el de bienvenida; los pasos cuyo elemento no está en pantalla se saltan ([`ui/asistente.js`](frontend/js/ui/asistente.js), [`ui/profe-3d.js`](frontend/js/ui/profe-3d.js), [`ui/tour.js`](frontend/js/ui/tour.js), [`tour-logica.js`](frontend/js/ui/tour-logica.js)).
 - **Mi perfil** (2.3): el ícono de la esquina (con tus iniciales) abre tus datos —cómo sales en el encabezado («Facilitador: Ing. Ana Pérez»)— y tus **perfiles de encabezado** (institución, facultad, departamento, logos, indicaciones y formato de impresión, con vista previa de cómo sale). Se pueden crear, editar, duplicar, renombrar y borrar; uno se marca como **predeterminado**. Al exportar un PDF el diálogo empieza con todo puesto: la materia (su perfil, docente y grupo) manda sobre tu perfil predeterminado y tus datos, y estos sobre lo último que escribiste. Renombrar o borrar un perfil actualiza las materias que lo usaban ([`backend/rutas_perfil.py`](backend/rutas_perfil.py), [`frontend/js/perfil.js`](frontend/js/perfil.js)).
 - **Mis materias** (2.3): el Historial es una biblioteca organizada por materia. La materia (y el tipo de actividad, ej. «Parcial 1») se elige en el paso 1, al cargar el examen, y se puede cambiar al terminar. Cada materia es un espacio con todos sus exámenes —reabrir la revisión, descargar el XML, exportar el PDF, mover, cambiar el tipo de actividad o borrar— y **«Nuevo examen en esta materia»** vuelve al paso 1 con ella elegida. Cada materia puede traer valores por defecto para el PDF (perfil de encabezado, docente, grupo) y el diálogo de exportar los usa. «Sin materia» y «Todos los exámenes» (la lista de siempre, con **buscador**; en cada lista, «Elegir todos» y borrar o mover lo elegido de una vez) completan la pantalla; un **asistente** propone la materia de los exámenes viejos según su categoría y su nombre (el docente decide qué se mueve). Cuando el Historial se llena (300 exámenes o 400 MB) se borran primero los exámenes **sin materia**; la app avisa al acercarse al límite y muestra el espacio usado. No se separa por período ([`backend/rutas_materias.py`](backend/rutas_materias.py), [`frontend/js/biblioteca.js`](frontend/js/biblioteca.js)).
-- **Exportar también en Word** (2.8): la pantalla de exportar (ahora «Exportar examen») tiene el selector *Formato del archivo*: **PDF**, **Word (.docx)** o **PDF y Word** en un ZIP; con versiones, un archivo por versión. El Word es **editable** (estilos de párrafo con nombre, tablas reales, «Página X de Y» con campos de Word, un encabezado por sección) y dice **exactamente lo mismo** que el PDF: los dos salen del mismo *plan* ([`backend/plan_impreso.py`](backend/plan_impreso.py)), que decide una sola vez el orden de las preguntas, el barajado y las letras de las opciones, la clave, las indicaciones, las fórmulas y las medidas; [`backend/exportar_pdf.py`](backend/exportar_pdf.py) y [`backend/exportar_docx.py`](backend/exportar_docx.py) solo lo dibujan. Arial y Times New Roman se escriben con su nombre en el Word (el PDF usa Liberation Sans y Liberation Serif, que miden lo mismo: las líneas se parten en los mismos sitios); **DejaVu Sans** va incrustada en el .docx (Word de escritorio la respeta; Word en línea y Google Docs la cambian). Casillas y burbujas son imágenes pequeñas. La vista previa sigue siendo la del PDF y en Word la paginación puede variar un poco. Si el docente edita el Word y lo vuelve a subir a Cátedra, las opciones salen en el orden del archivo (no se promete «ida y vuelta»). Pruebas: [`dev/test_exportar_docx.py`](dev/test_exportar_docx.py) (cada texto del plan está en el Word, mismas palabras que el PDF, fuentes incrustadas que se desofuscan a la original, rutas) y [`dev/pdf_regresion.py`](dev/pdf_regresion.py) (el PDF no cambió ni un píxel con el refactor).
+- **Exportar también en Word** (2.8): la pantalla de exportar (ahora «Exportar examen») tiene el selector *Formato del archivo*: **PDF**, **Word (.docx)** o **PDF y Word** en un ZIP; con versiones, un archivo por versión. El Word es **editable** (estilos de párrafo con nombre, tablas reales, «Página X de Y» con campos de Word, un encabezado por sección) y dice **exactamente lo mismo** que el PDF: los dos salen del mismo *plan* ([`backend/plan_impreso.py`](backend/plan_impreso.py)), que decide una sola vez el orden de las preguntas, el barajado y las letras de las opciones, la clave, las indicaciones, las fórmulas y las medidas; [`backend/exportar_pdf.py`](backend/exportar_pdf.py) y [`backend/exportar_docx.py`](backend/exportar_docx.py) solo lo dibujan. Arial y Times New Roman se escriben con su nombre en el Word (el PDF usa Liberation Sans y Liberation Serif, que miden lo mismo: las líneas se parten en los mismos sitios); **DejaVu Sans** va incrustada en el .docx (Word de escritorio la respeta; Word en línea y Google Docs la cambian). Casillas y burbujas son imágenes pequeñas. La vista previa sigue siendo la del PDF y en Word la paginación puede variar un poco. Si el docente edita el Word y lo vuelve a subir a Cátedra, las opciones salen en el orden del archivo (no se promete «ida y vuelta»). Pruebas: [`tests/test_exportar_docx.py`](tests/test_exportar_docx.py) (cada texto del plan está en el Word, mismas palabras que el PDF, fuentes incrustadas que se desofuscan a la original, rutas) y [`tests/pdf_regresion.py`](tests/pdf_regresion.py) (el PDF no cambió ni un píxel con el refactor).
 - **Varias versiones de un examen** (2.5): un examen grande hace de **banco** (el XML de Moodle sigue siendo el del examen completo, y allí el sorteo lo hace Moodle). Para papel, la pantalla de exportar el PDF —ahora una **vista a pantalla completa**, no un diálogo— tiene la sección *Versiones del examen*: se piden N versiones y cuántas preguntas lleva cada una, **totalmente al azar** o **por tipo** (por ejemplo, todas las de verdadero o falso, 25 de selección múltiple y 10 de emparejamiento). Si las preguntas alcanzan, ninguna se repite entre versiones; si no, se repiten las menos posibles y se avisa antes de sortear. Cada versión tiene su pestaña con su vista previa y su suma de puntos, que se puede ajustar (según el tipo o en partes iguales, o pregunta por pregunta) para que cuadre con el total deseado; la app no cambia puntos por su cuenta. Se descarga un **ZIP con un PDF por versión** (examen y clave, o folleto, hoja y clave: todas igual), cada uno rotulado «VERSIÓN A», «VERSIÓN B»… también en su clave. El sorteo se hace en la interfaz (con semilla, para que la vista previa y el PDF coincidan) y el servidor arma cada versión a partir del examen completo: la clave de una versión es siempre la de sus preguntas ([`backend/versiones.py`](backend/versiones.py), [`frontend/js/versiones-logica.js`](frontend/js/versiones-logica.js), [`frontend/js/ui/versiones.js`](frontend/js/ui/versiones.js)).
 - **Puntos enteros en el PDF** (2.7): en papel, un valor como 6,67 complica calificar y deja errores de redondeo. La opción *Puntos enteros* (activada de fábrica; en la pestaña *Preguntas* y guardada con el perfil de encabezado) hace que el PDF —y cada versión— use **su propia copia de los puntos, en enteros y con el mismo total**. **El Moodle XML no cambia**: allí los puntos siguen como en el editor y Moodle los suma solo. Si se puede, todas las preguntas de un mismo tipo valen lo mismo (7, 3 y 10 en vez de 6,67, 3,33 y 10); si no, algunas valen 1 punto más y la pantalla lo dice y ofrece totales cercanos que sí cuadran (por ejemplo 90 o 105 en vez de 100). Un panel muestra cuánto vale cada pregunta en el PDF frente a Moodle y deja cambiar cualquiera; el servidor nunca redondea, rechaza decimales si se pidieron enteros ([`frontend/js/puntos-pdf.js`](frontend/js/puntos-pdf.js), [`frontend/js/ui/puntos-pdf.js`](frontend/js/ui/puntos-pdf.js)).
 - **API de Gemini propia**: la primera vez, un paso de bienvenida explica cómo obtener la clave gratis en Google AI Studio, la comprueba con Google y la guarda **cifrada** en el equipo (Mac y Windows). Se cambia o se quita desde *Acerca de → API de Gemini*.
@@ -172,9 +172,9 @@ En Moodle: **Banco de preguntas → Importar**.
 
 > [!TIP]
 > ¿Quieres un instalador de verdad, sin que el usuario final necesite Python?
-> · **Windows** → [`ejecutable/LEEME_WINDOWS.txt`](ejecutable/LEEME_WINDOWS.txt) (`Setup.exe` con ícono, acceso directo y desinstalador)
-> · **macOS** → [`ejecutable_mac/LEEME_MAC.txt`](ejecutable_mac/LEEME_MAC.txt) (`.dmg` que se arrastra a Aplicaciones)
-> En ambos casos corre antes `dev/sync_ejecutable.py`. La app **no trae ninguna API key**: al abrirla por primera vez pide la del usuario (ver "La API de Gemini").
+> · **Windows** → [`packaging/windows/LEEME.txt`](packaging/windows/LEEME.txt) (`Setup.exe` con ícono, acceso directo y desinstalador)
+> · **macOS** → [`packaging/macos/LEEME.txt`](packaging/macos/LEEME.txt) (`.dmg` que se arrastra a Aplicaciones)
+> Los dos compilan desde el código del repositorio. La app **no trae ninguna API key**: al abrirla por primera vez pide la del usuario (ver "La API de Gemini").
 
 ---
 
@@ -192,7 +192,7 @@ Set de regresión de **18 documentos** (13 sintéticos con verdad exacta por con
 
 </div>
 
-**Exactitud** = preguntas que llegan al editor con el tipo, el enunciado completo **y** la respuesta correctos. Varios exámenes sintéticos traen a propósito claves *incorrectas* (ej. Saturno como el planeta más grande) para detectar si el modelo resuelve en vez de transcribir. Detalle por documento en [`dev/eval_results/RESULTADOS.md`](dev/eval_results/RESULTADOS.md).
+**Exactitud** = preguntas que llegan al editor con el tipo, el enunciado completo **y** la respuesta correctos. Varios exámenes sintéticos traen a propósito claves *incorrectas* (ej. Saturno como el planeta más grande) para detectar si el modelo resuelve en vez de transcribir. Detalle por documento en [`tests/eval_results/RESULTADOS.md`](tests/eval_results/RESULTADOS.md).
 
 <details>
 <summary><b>⏱️ Dónde se va el tiempo</b> (medido, no estimado)</summary>
@@ -219,9 +219,9 @@ Las excepciones a esa línea recta son esperas por **saturación del servicio** 
 
 Aparte del set de regresión, hay **13 exámenes sintéticos adversariales** (30–50 preguntas cada uno, 517 en total) diseñados a propósito para atacar un punto débil distinto: numeración caótica, 10 estilos de rótulo de opción distintos, clave final en 3 formatos mezclados, marcas de color a propósito ambiguas (o mezclando color/resaltado/subrayado/negrita en el mismo examen), texto en dos columnas, ruido documental (encabezados, marcas de agua, pasajes de lectura), respuestas numéricas escritas en palabras, caracteres que chocan con la sintaxis interna (`| / = ]`), Cloze con código (`arr[0]`), un escaneado degradado y un examen donde falta la mayoría de las respuestas.
 
-**Resultado: 94 % (487/517)** — sin inventar ninguna respuesta. El único punto débil real es el **escaneado degradado** (72 %): sin capa de texto extraíble, el modelo puede "corregir" una marca de color con su propio conocimiento en vez de transcribirla, y ahí no hay lector en código que lo blindee (decisión consciente: no es el fuerte de la app). Con una IA perfecta (`dev/xml_fidelity.py`, sin usar la API), el generador de XML es **100 % fiel (517/517)**.
+**Resultado: 94 % (487/517)** — sin inventar ninguna respuesta. El único punto débil real es el **escaneado degradado** (72 %): sin capa de texto extraíble, el modelo puede "corregir" una marca de color con su propio conocimiento en vez de transcribirla, y ahí no hay lector en código que lo blindee (decisión consciente: no es el fuerte de la app). Con una IA perfecta (`tests/xml_fidelity.py`, sin usar la API), el generador de XML es **100 % fiel (517/517)**.
 
-Detalle completo, incluida la clasificación de cada fallo por causa, en la sección "Pruebas adversariales" de [`RESULTADOS.md`](dev/eval_results/RESULTADOS.md).
+Detalle completo, incluida la clasificación de cada fallo por causa, en la sección "Pruebas adversariales" de [`RESULTADOS.md`](tests/eval_results/RESULTADOS.md).
 
 </details>
 
@@ -254,7 +254,7 @@ Cátedra/
 │   ├── config.py         ← Configuración centralizada + prompt del sistema (IA)
 │   ├── credenciales.py   ← Clave de la API de Gemini, cifrada en clave.dat
 │   ├── extractor.py      ← Extracción de texto (.pdf / .txt)
-│   ├── pipeline.py       ← Flujo completo (lo usan la API y dev/eval.py)
+│   ├── pipeline.py       ← Flujo completo (lo usan la API y tests/eval.py)
 │   ├── formatter.py      ← Llamada a Gemini (modo texto o JSON con esquema)
 │   ├── parser.py         ← Lee el formato de texto que devuelve la IA
 │   ├── schema_adapter.py ← Convierte la salida JSON de la IA
@@ -296,38 +296,33 @@ Cátedra/
 │       ├── editor/       ← tarjetas · panel · filtros · paneles · cloze · puntos-ui
 │       └── ui/           ← tema · toast (con Deshacer) · modales (foco atrapado) · confirmar · clave
 │
-├── assets/Icon.ico       ← Ícono oficial de la app (ejecutable, instalador y UI)
-├── assets/marca/         ← El logo de Cátedra en SVG (principal, claro, monocromo y glifos)
-├── docs/identidad/       ← Manual de identidad visual (PDF) y su fuente (se regenera con dev/generar_manual_identidad.py)
-├── docs/manual-usuario/  ← Manual de usuario (PDF, tamaño carta), su fuente y las capturas (dev/generar_manual_usuario.py)
-├── errores.log           ← Trazas de errores inesperados (se crea solo, no versionado)
-├── data/exams_history.db ← Historial (se crea solo, no versionado)
-├── docs/                 ← Referencia del spec Moodle XML
-│
-├── samples/
-│   ├── *.pdf / *.txt     ← Exámenes reales de prueba
-│   ├── synthetic/        ← Exámenes sintéticos (generados por dev/synthetic/)
-│   └── golden/           ← Resultado esperado de cada uno (set de regresión)
-│
-├── dev/                  ← Solo desarrollo (no va en el instalador)
-│   ├── eval.py           ← Evaluación contra samples/golden/
-│   ├── compare.py        ← Compara resultados de eval.py lado a lado
+├── tests/                ← Las baterías (test_*.py, test_frontend.mjs) y lo que usan
 │   ├── synthetic/        ← Generador de los exámenes sintéticos
-│   ├── eval_results/     ← Resultados guardados (ver RESULTADOS.md)
-│   ├── sync_ejecutable.py ← Copia el código actual a ejecutable*/ 
-│   ├── list_models.py    ← Modelos de Gemini disponibles para la API key
-│   └── create_exam_pdf.py, run_test.py, test_webview.py
+│   ├── eval_results/     ← Líneas base y resultados de la evaluación (ver RESULTADOS.md)
+│   ├── conformidad_moodle/ ← XML para importar a mano en un Moodle real
+│   ├── eval.py, compare.py ← Evaluación con Gemini contra samples/golden/ (a mano)
+│   └── pdf_regresion.py, xml_fidelity.py ← Redes de seguridad de los refactores
 │
-├── ejecutable/           ← Instalador de Windows
-│   ├── backend/ frontend/ assets/ launcher.py  ← copia (dev/sync_ejecutable.py)
-│   ├── build.py           ← compila el .exe con PyInstaller
-│   ├── installer.iss      ← script de Inno Setup
-│   ├── build_windows.bat  ← un doble clic que hace todo el proceso
-│   └── LEEME_WINDOWS.txt
+├── scripts/              ← Herramientas de desarrollo (no van en el instalador)
+│   ├── verificar.py      ← TODO lo que debe estar bien antes de subir
+│   ├── publicar.py       ← Publica una versión solo si todo está en verde
+│   ├── verificar_release.py, probar_app_compilada.py, huellas_instaladores.py
+│   ├── generar_*.py      ← Manuales, íconos y conformidad con Moodle
+│   └── servidor_demo_manual.py, capturas_manual_usuario.py, list_models.py…
 │
-└── ejecutable_mac/       ← Lo mismo para macOS (.app + .dmg)
-    ├── backend/ frontend/ assets/ launcher.py
-    ├── build.py · build_mac.sh · LEEME_MAC.txt
+├── packaging/            ← Los instaladores (compilan desde el código de arriba; no hay copias)
+│   ├── comun/            ← preparar.py (qué entra en la app) y avisos de terceros
+│   ├── macos/            ← build.py · build_mac.sh · LEEME.txt · assets/
+│   └── windows/          ← build.py · build_windows.bat · installer.iss · LEEME.txt · assets/
+│
+├── assets/               ← Ícono oficial y logo de Cátedra (SVG)
+├── docs/                 ← Lo que publica GitHub Pages: página, manuales e identidad; spec de Moodle XML
+├── samples/              ← Documentos de prueba (synthetic/ y golden/)
+├── .github/workflows/    ← Pruebas, publicación y auditoría de dependencias
+├── data/                 ← Historial en desarrollo (se crea solo, no versionado)
+├── version.json          ← La versión que anuncia «Buscar actualizaciones» (no mover)
+├── requirements-build.in / .lock ← Dependencias fijadas con huellas
+└── REVIEW.md             ← Cómo se revisa un cambio
 ```
 
 </details>
@@ -376,16 +371,16 @@ CONVERSOR_TOKEN=dev uvicorn main:app --reload --port 8000
 > Antes de tocar el prompt, el modelo o la extracción, **corre el set de regresión**. Es la única forma de saber si un cambio que suena bien empeora la exactitud.
 
 ```bash
-backend/venv/bin/python dev/eval.py                    # 18 documentos × 3 corridas
-backend/venv/bin/python dev/eval.py --only s02 s05     # solo algunos
-backend/venv/bin/python dev/eval.py --runs 1           # rápido, sin medir varianza
-backend/venv/bin/python dev/eval.py --mode json        # probar el modo JSON
-backend/venv/bin/python dev/compare.py dev/eval_results/A.json dev/eval_results/B.json
+backend/venv/bin/python tests/eval.py                    # 18 documentos × 3 corridas
+backend/venv/bin/python tests/eval.py --only s02 s05     # solo algunos
+backend/venv/bin/python tests/eval.py --runs 1           # rápido, sin medir varianza
+backend/venv/bin/python tests/eval.py --mode json        # probar el modo JSON
+backend/venv/bin/python tests/compare.py tests/eval_results/A.json tests/eval_results/B.json
 ```
 
-Además: `dev/synthetic/generate_adversarial.py` crea 13 exámenes hostiles (`--only x`), `dev/xml_fidelity.py` mide el XML con una IA perfecta y `dev/test_casos_borde.py` prueba sin API los casos que rompían el XML (ver la sección "Pruebas adversariales" de [`RESULTADOS.md`](dev/eval_results/RESULTADOS.md)).
+Además: `tests/synthetic/generate_adversarial.py` crea 13 exámenes hostiles (`--only x`), `tests/xml_fidelity.py` mide el XML con una IA perfecta y `tests/test_casos_borde.py` prueba sin API los casos que rompían el XML (ver la sección "Pruebas adversariales" de [`RESULTADOS.md`](tests/eval_results/RESULTADOS.md)).
 
-Cómo se mide: [`dev/eval.py`](dev/eval.py) · formato del golden: [`samples/golden/README.md`](samples/golden/README.md) · resultados: [`dev/eval_results/RESULTADOS.md`](dev/eval_results/RESULTADOS.md).
+Cómo se mide: [`tests/eval.py`](tests/eval.py) · formato del golden: [`samples/golden/README.md`](samples/golden/README.md) · resultados: [`tests/eval_results/RESULTADOS.md`](tests/eval_results/RESULTADOS.md).
 
 </details>
 
@@ -515,11 +510,11 @@ El servidor escucha solo en `127.0.0.1`, pero cualquier página web abierta en e
 - **Nada se carga de internet.** Lucide y las fuentes (Outfit, Hanken Grotesk y JetBrains Mono, licencia OFL) van dentro de la app, en `frontend/js/vendor/` y `frontend/fonts/`. La splash lleva las fuentes incrustadas.
 - **Dependencias con versión exacta y huella digital.** `backend/requirements.txt` fija las de la app. Para compilar, `requirements-build.lock` fija **todas**, también las indirectas y las propias de Mac y de Windows, con su huella SHA-256. Lo genera `uv pip compile --universal --generate-hashes` a partir de `requirements-build.in`. Los guiones de compilación instalan con `pip install --require-hashes`, que rechaza cualquier paquete alterado. El CI instala con el mismo lock y una auditoría (`pip-audit`) corre cada semana buscando vulnerabilidades conocidas en esas dependencias.
 - **Verificar la descarga.** Cada release publica la huella SHA-256 de sus instaladores (también en el archivo `SHA256SUMS.txt` adjunto). En macOS: `shasum -a 256 Catedra.dmg`; en Windows: `certutil -hashfile Catedra_Setup.exe SHA256`. Si no coincide con la publicada, no instales ese archivo.
-- **Pruebas automáticas en GitHub** ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)). En cada push y pull request [`dev/verificar.py`](dev/verificar.py) corre todas las baterías en Linux, macOS y Windows, la interfaz en Node y comprueba versiones, instaladores sincronizados y que no haya claves ni datos versionados; además se **compila la app en Windows y macOS y se le pide que se compruebe sola** ([`backend/autoprueba.py`](backend/autoprueba.py)). El resultado se resume en «Todo en verde» y cada fallo queda anotado en el commit o el PR. Sin claves ni Gemini; las acciones están fijadas a un commit exacto y con permisos de solo lectura.
-- **Compilación y publicación.** Los dos `build.py` se niegan a empaquetar un `.env`, `clave.dat`, una base de datos o un registro. `dev/sync_ejecutable.py` corre las pruebas antes de actualizar `ejecutable/` y `ejecutable_mac/`. [`dev/publicar.py`](dev/publicar.py) no crea el tag ni el release si algo no está en verde, y al publicar [`publicacion.yml`](.github/workflows/publicacion.yml) comprueba que lo que se descarga coincide con sus huellas. Cómo se revisa un cambio: [`REVIEW.md`](REVIEW.md). `test_seguridad.py` corre en una copia temporal, sin tu `.env`, tu clave ni tu historial.
+- **Pruebas automáticas en GitHub** ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)). En cada push y pull request [`scripts/verificar.py`](scripts/verificar.py) corre todas las baterías en Linux, macOS y Windows, la interfaz en Node y comprueba versiones, dependencias y que no haya claves ni datos versionados; además se **compila la app en Windows y macOS y se le pide que se compruebe sola** ([`backend/autoprueba.py`](backend/autoprueba.py)). El resultado se resume en «Todo en verde» y cada fallo queda anotado en el commit o el PR. Sin claves ni Gemini; las acciones están fijadas a un commit exacto y con permisos de solo lectura.
+- **Compilación y publicación.** Hay una sola copia del código: antes de compilar, [`packaging/comun/preparar.py`](packaging/comun/preparar.py) reúne en una carpeta limpia solo lo que va dentro de la app, y se niega a incluir un `.env`, `clave.dat`, una base de datos o un registro. [`scripts/publicar.py`](scripts/publicar.py) no crea el tag ni el release si algo no está en verde, y al publicar [`publicacion.yml`](.github/workflows/publicacion.yml) comprueba que lo que se descarga coincide con sus huellas. Cómo se revisa un cambio: [`REVIEW.md`](REVIEW.md). `test_seguridad.py` corre en una copia temporal, sin tu `.env`, tu clave ni tu historial.
 - **Registros con tope.** `errores.log` y `launcher_error.log` rotan al pasar 1 MB.
 - **Aviso de versión nueva.** Al arrancar, la app lee `version.json` en `config.URL_ACTUALIZACIONES`. Si ahí hay una versión mayor que `config.APP_VERSION`, muestra un aviso con el botón «Descargar». El enlace solo puede apuntar a `config.PREFIJO_DESCARGAS`. La dirección tiene que ser **pública**: mientras el repositorio sea privado, GitHub responde 404 y la app no avisa nada.
-- **Avisos de terceros.** `dev/generar_avisos_terceros.py` arma `frontend/legal/avisos-terceros.txt` con el texto de la licencia de cada paquete que va dentro de la app. Los dos `build.py` lo regeneran con el Python de compilación antes de empaquetar, porque Windows y macOS no llevan los mismos paquetes. La app lo muestra en «Acerca de».
+- **Avisos de terceros.** `packaging/comun/generar_avisos_terceros.py` arma `frontend/legal/avisos-terceros.txt` con el texto de la licencia de cada paquete que va dentro de la app. Los dos `build.py` lo regeneran con el Python de compilación antes de empaquetar, porque Windows y macOS no llevan los mismos paquetes. La app lo muestra en «Acerca de».
 - **Desinstalar en Windows** pregunta si también se borran el historial y la clave guardados en `%LOCALAPPDATA%\ConversorMoodleXML` (la carpeta conserva el nombre de antes del renombrado a Cátedra, para no perder los datos de nadie). La respuesta por defecto es «No».
 
 **Errores inesperados** — un fallo no previsto al procesar se **reintenta una vez** solo; si se repite, el mensaje trae el detalle técnico y la ruta de `errores.log`.
@@ -546,7 +541,7 @@ En un PDF digital, `extract_text()` pierde justo las marcas de respuesta más co
 | Variable | Por defecto | Qué hace |
 |---|:---:|---|
 | `GEMINI_API_KEY` | — | Solo para desarrollo: la app usa la clave que el usuario pega al abrirla (guardada cifrada en `clave.dat`, que tiene prioridad). Ver `.env.example` |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Modelo de Gemini. Sirve para comparar modelos con `dev/eval.py` sin tocar el código (ver la comparación con 3.5-flash-lite en [`RESULTADOS.md`](dev/eval_results/RESULTADOS.md)) |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Modelo de Gemini. Sirve para comparar modelos con `tests/eval.py` sin tocar el código (ver la comparación con 3.5-flash-lite en [`RESULTADOS.md`](tests/eval_results/RESULTADOS.md)) |
 | `ENRICH_PDF_TEXT` | `1` | Marcas (color, resaltado, subrayado, negrita, tablas) anotadas y resueltas en código |
 | `NORMALIZER_MODE` | `json` | Carga normal. `json`: la IA devuelve JSON con esquema (más fiel) · `text`: formato propio (2–5× más rápido) |
 | `NORMALIZER_MODE_AI` | `text` | Botón "Leer el PDF con IA" (escaneados), donde el modo texto midió mejor |
@@ -578,7 +573,7 @@ python-multipart==0.0.20   pydantic>=2.11.3           cryptography>=42
 > [!NOTE]
 > La llamada a Gemini va **directo contra su API REST** con `requests` (streaming SSE), sin el SDK de Google: el SDK no entregaba la respuesta por partes (sin eso no hay progreso en vivo) y sumaba decenas de MB al ejecutable (`grpc`, `protobuf`…).
 
-Además: `pywebview` para la app de escritorio (fuera de `requirements.txt` porque el backend solo no la necesita) y `dev/requirements-dev.txt` para `dev/eval.py` y los exámenes sintéticos.
+Además: `pywebview` para la app de escritorio (fuera de `requirements.txt` porque el backend solo no la necesita) y `tests/requirements-dev.txt` para `tests/eval.py` y los exámenes sintéticos.
 
 ---
 
@@ -591,13 +586,7 @@ Además: `pywebview` para la app de escritorio (fuera de `requirements.txt` porq
 
 El `.exe` de PyInstaller usa `--noconsole`: si uvicorn falla al arrancar, la app no muestra ningún error y se queda en la splash para siempre. Por eso `launcher.py` escribe cualquier fallo en un archivo **`launcher_error.log`**, junto al `.exe`, dentro de la carpeta donde quedó instalada la app. **Revísalo primero.**
 
-**Causa más común:** un módulo que usa `backend/` (fastapi, uvicorn, sqlite3…) no quedó incluido en el `.exe`. PyInstaller trata `backend/` como datos copiados tal cual (vía `--add-data`), no como código que analiza, así que **no detecta sus imports** — hay que declararlos a mano con `--hidden-import` o `--collect-all` en [`ejecutable/build.py`](ejecutable/build.py) (y en [`ejecutable_mac/build.py`](ejecutable_mac/build.py)) y recompilar. Esos dos `build.py` además se niegan a compilar si encuentran un `.env`, `clave.dat`, una base de datos o un registro dentro de `backend/` o `frontend/`.
-
-**Otra causa:** haber armado el instalador con una copia vieja del código. `ejecutable/` y `ejecutable_mac/` llevan su propia copia de `backend/`, `frontend/` y `launcher.py`; antes de compilar corre:
-
-```bash
-backend/venv/bin/python dev/sync_ejecutable.py
-```
+**Causa más común:** un módulo que usa `backend/` (fastapi, uvicorn, sqlite3…) no quedó incluido en el `.exe`. PyInstaller trata `backend/` como datos copiados tal cual (vía `--add-data`), no como código que analiza, así que **no detecta sus imports** — hay que declararlos a mano con `--hidden-import` o `--collect-all` en [`packaging/windows/build.py`](packaging/windows/build.py) (y en [`packaging/macos/build.py`](packaging/macos/build.py)) y recompilar. El CI compila la app y la hace comprobarse sola para detectarlo antes.
 
 </details>
 

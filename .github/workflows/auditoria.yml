@@ -5,7 +5,7 @@
 # no cuando alguien cambia el código, y no debe poner en rojo cada commit. Corre cada semana, al
 # tocar las dependencias y a mano (pestaña Actions → Auditoría de dependencias → Run workflow).
 # Si falla, la salida lista el paquete, el aviso y la versión que lo arregla: se sube la versión en
-# backend/requirements.txt, se regenera el lock (ver dev/comprobar_dependencias.py) y se corren las pruebas.
+# backend/requirements.txt, se regenera el lock (ver scripts/comprobar_dependencias.py) y se corren las pruebas.
 name: Auditoría de dependencias
 
 on:

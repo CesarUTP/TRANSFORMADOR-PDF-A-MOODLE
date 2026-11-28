@@ -13,7 +13,7 @@
  *      mayor: dentro de un tipo, dos preguntas difieren como máximo en 1 punto (las primeras valen 1 más), y se
  *      ofrecen totales cercanos que sí se reparten en iguales.
  *
- * Lógica pura (sin DOM): se prueba en Node con dev/test_frontend.mjs.
+ * Lógica pura (sin DOM): se prueba en Node con tests/test_frontend.mjs.
  */
 
 const TOLERANCIA = 1e-6;

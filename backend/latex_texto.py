@@ -12,7 +12,7 @@ comandos raros) NO se adivina: la fórmula se deja escrita tal cual, entre \\( y
     latex_a_texto("\\frac{1}{2}")                                → "½"   (None si no se puede)
 
 Solo emite caracteres que DejaVu Sans (la fuente del PDF) tiene: la prueba
-dev/test_exportar_pdf.py lo comprueba contra el archivo de la fuente.
+tests/test_exportar_pdf.py lo comprueba contra el archivo de la fuente.
 """
 
 import re
