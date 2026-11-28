@@ -1,5 +1,5 @@
 {
   "version": "3.3",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.3: corrige exponentes que se perdían al leer PDF, Word y XML, respuestas que se marcaban solas, la clave impresa que se salía de la hoja, exportaciones que fallaban y enunciados repetidos en las versiones. Avisa antes de reemplazar una evaluación sin terminar."
+  "notas": "Versión 3.3: arregla el arranque en Windows, los exponentes que se perdían al leer PDF, Word y XML, respuestas que se marcaban solas, la clave impresa que se salía de la hoja, exportaciones que fallaban y enunciados repetidos en versiones. Avisa antes de reemplazar una evaluación sin terminar."
 }

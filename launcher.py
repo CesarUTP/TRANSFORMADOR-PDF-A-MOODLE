@@ -21,6 +21,13 @@ import traceback
 import urllib.request
 import webbrowser
 
+# El .exe de Windows (sin consola) arranca con sys.stdout y sys.stderr vacíos (None). uvicorn les pregunta si son una
+# terminal al configurar su registro y fallaba («Unable to configure formatter 'default'»): la app no arrancaba. Con
+# un destino que descarta todo, esa y cualquier otra biblioteca que escriba en ellos funcionan.
+for _flujo in ("stdout", "stderr"):
+    if getattr(sys, _flujo) is None:
+        setattr(sys, _flujo, open(os.devnull, "w", encoding="utf-8"))
+
 # ── Autoprueba (3.3): la app compilada se comprueba sola, sin ventana (ver backend/autoprueba.py) ──
 # Con CATEDRA_AUTOPRUEBA=<ruta del informe> TODO lo que escribe va a una carpeta temporal: nunca a los datos ni a la
 # clave del usuario. Solo en la app compilada (desde el código, la base de datos es la del repositorio). Tiene que

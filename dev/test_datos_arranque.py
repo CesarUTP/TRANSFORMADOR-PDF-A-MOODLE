@@ -18,6 +18,7 @@ import json
 import os
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -320,6 +321,17 @@ ok("fallo de arranque de prueba" in LOG.read_text(encoding="utf-8"), "los errore
 
 # ═══════════════════════════ 3. credenciales ═══════════════════════════
 ok(launcher._wait_for_server.__defaults__ == (90,), "el plazo de arranque por defecto es de 90 s (no 30)")
+
+# El .exe de Windows no tiene consola: sys.stdout y sys.stderr son None y el servidor no llegaba a arrancar.
+sin_consola = TMP / "sin consola.txt"
+codigo = ("import sys; sys.stdout = sys.stderr = None; destino = sys.argv[1]\n"
+          "try:\n    import launcher, uvicorn; uvicorn.Config('main:app', log_level='critical'); r = 'arranca'\n"
+          "except BaseException as e:\n    r = repr(e)\n"
+          "open(destino, 'w', encoding='utf-8').write(r)\n")
+subprocess.run([sys.executable, "-c", codigo, str(sin_consola)], cwd=ROOT, timeout=60,
+               env={**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), str(ROOT / "backend")])})
+r_ = sin_consola.read_text(encoding="utf-8") if sin_consola.exists() else "no terminó"
+ok(r_ == "arranca", f"sin consola (como el .exe de Windows) el servidor se configura ({r_[:120]})")
 
 print("\n== credenciales ==")
 CDIR = TMP / "Clave ñ con espacios"
