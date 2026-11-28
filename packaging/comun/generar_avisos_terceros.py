@@ -24,6 +24,9 @@ from pathlib import Path
 # Herramientas de compilación: están en el entorno pero no viajan en la app.
 SOLO_COMPILACION = {"pip", "setuptools", "wheel", "pyinstaller-hooks-contrib", "altgraph", "macholib"}
 PALABRAS_LICENCIA = ("LICENSE", "LICENCE", "COPYING", "NOTICE")
+# Una carpeta «licenses» puede ser CÓDIGO de la biblioteca (packaging/licenses/). Eso no es un texto de licencia, y su
+# versión compilada lleva rutas de este equipo y cambia con cada entorno de compilación.
+CODIGO = {".py", ".pyc", ".pyo", ".pyi", ".so", ".pyd"}
 
 
 def _licencia(meta) -> str:
@@ -39,6 +42,8 @@ def _textos(dist) -> list:
     out = []
     for f in dist.files or []:
         nombre = str(f)
+        if Path(nombre).suffix.lower() in CODIGO:
+            continue
         if ".dist-info/" in nombre and any(p in Path(nombre).name.upper() for p in PALABRAS_LICENCIA) \
                 or "/licenses/" in nombre:
             try:
