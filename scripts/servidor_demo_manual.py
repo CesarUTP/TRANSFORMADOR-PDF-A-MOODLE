@@ -162,6 +162,21 @@ _nov = importar_xml.importar_xml(XML_NOVEDADES.encode("utf-8"), "quiz3_novedades
 database.save_conversion("quiz3_novedades.pdf", "Quiz-3-Geografia", 13.0, "<quiz/>",
                          json.dumps({"questions": _nov["questions"], "answer_key": _nov["answer_key"]}, ensure_ascii=False), geo["id"], "Quiz 3")
 
+# Un quiz corto con un enunciado compartido por tres preguntas (3.2) y una pregunta independiente.
+_CASO = ("La cuenca del Canal de Panamá abastece de agua a las esclusas y a más de la mitad de la población del país. "
+         "En la estación seca el nivel de los lagos baja y se limita el calado de los barcos.")
+_q4 = [{"num": i, "type": t, "points": 2, "data": d} for i, (t, d) in enumerate([
+    ("multichoice", {"stem": "¿Qué se limita cuando baja el nivel de los lagos?", "contexto": _CASO,
+                     "options": {"A": "El calado de los barcos", "B": "El número de provincias", "C": "La altura de las montañas"}}),
+    ("truefalse", {"stem": "La cuenca solo se usa para las esclusas.", "contexto": _CASO}),
+    ("essay", {"stem": "Explica una medida para cuidar el agua de la cuenca.", "contexto": _CASO}),
+    ("shortanswer", {"stem": "¿Cómo se llama la estación en la que baja el nivel de los lagos?"}),
+], start=1)]
+_k4 = {"1": {"type": "multichoice", "answer": "El calado de los barcos", "correct_idx": [0]}, "2": {"type": "truefalse", "answer": "Falso"},
+       "3": {"type": "essay", "answer": ""}, "4": {"type": "shortanswer", "answer": "Seca"}}
+database.save_conversion("quiz4_lectura.pdf", "Quiz-4-Geografia", 8.0, "<quiz/>",
+                         json.dumps({"questions": _q4, "answer_key": _k4}, ensure_ascii=False), geo["id"], "Quiz 4")
+
 if __name__ == "__main__":
     import uvicorn
     import main  # noqa: E402

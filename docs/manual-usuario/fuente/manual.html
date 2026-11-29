@@ -48,6 +48,14 @@ th { font-size: 7.8pt; letter-spacing: 0.1em; text-transform: uppercase; color: 
 .tarj { border: 1px solid var(--borde); border-radius: 12px; padding: 4mm 4.5mm 2mm; break-inside: avoid; background: #fff; } .tarj h4 { margin-top: 0; } .tarj h3.tj { margin: 0 0 1.5mm; font-size: 11pt; }
 .indice { margin: 0; list-style: none; } .indice li { display: flex; align-items: baseline; gap: 2mm; padding: 1.05mm 0; border-bottom: 1px solid var(--borde); margin: 0; } .indice .n { font: 800 10pt 'Outfit'; color: var(--azul); width: 8mm; } .indice .d { flex: 1; } .indice .pg { font: 800 9.5pt 'Outfit'; color: var(--marino); }
 .indice li.sub { padding-left: 8mm; font-size: 9.2pt; color: var(--pizarra); padding-top: 0.6mm; padding-bottom: 0.6mm; } .indice li.sub .pg { font-weight: 600; }
+.subindice { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; list-style: none; margin: 0; }
+.subindice li { display: flex; align-items: baseline; gap: 2mm; padding: 0.7mm 0 0.7mm 8mm; margin: 0; border-bottom: 1px solid var(--borde); font-size: 9pt; color: var(--pizarra); }
+.subindice .d { flex: 1; } .subindice .pg { font: 600 9pt 'Outfit'; color: var(--marino); }
+h3.guia { margin-top: 6mm; font-size: 17pt; }
+.marca-roja { color: #d31b44; } .marca-ambar { color: #ac5f05; }
+/* Un título nunca queda separado de lo primero que explica. */
+.junto { break-inside: avoid; }
+.compacta { font-size: 9.9pt; } .compacta table { font-size: 9pt; } .compacta th, .compacta td { padding-top: 1.25mm; padding-bottom: 1.25mm; }
 </style>
 </head>
 <body>
@@ -56,8 +64,8 @@ th { font-size: 7.8pt; letter-spacing: 0.1em; text-transform: uppercase; color: 
 <!-- PORTADA -->
 <section class="portada">
   <div style="display:flex;align-items:center;gap:6mm;"><div style="width:26mm;height:26mm;"><svg style="width:100%;height:100%;"><use href="#logo-principal"/></svg></div><div><div class="t" style="font-size:34pt;">Cátedra</div><div style="font-size:11.5pt;color:#cbd5e1;max-width:105mm;line-height:1.4;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</div></div></div>
-  <div><div class="ey" style="color:var(--celeste);">Manual de usuario</div><h1 class="t" style="font-size:44pt;line-height:1.08;">De tu examen a Moodle y al papel, paso a paso.</h1><p style="font-size:12pt;color:#cbd5e1;margin-top:6mm;max-width:130mm;">Todo lo que necesitas para convertir, revisar, imprimir y ordenar tus evaluaciones, sin conocimientos técnicos.</p></div>
-  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.0 · noviembre de 2026</span><span>Windows y macOS</span></div>
+  <div><div class="ey" style="color:var(--celeste);">Manual de usuario</div><h1 class="t" style="font-size:44pt;line-height:1.08;">De tu evaluación a Moodle y al papel, paso a paso.</h1><p style="font-size:12pt;color:#cbd5e1;margin-top:6mm;max-width:130mm;">Todo lo que necesitas para convertir, escribir, revisar, imprimir y ordenar tus evaluaciones, sin conocimientos técnicos.</p></div>
+  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.4 · noviembre de 2026</span><span>Windows y macOS</span></div>
 </section>
 
 <!-- CONTENIDO -->
@@ -65,421 +73,478 @@ th { font-size: 7.8pt; letter-spacing: 0.1em; text-transform: uppercase; color: 
   <div class="ey">Contenido</div><h2>Qué encontrarás en este manual</h2>
   <ul class="indice" style="margin-top:3mm;">
     <li><span class="n">1</span><span class="d"><b>Antes de empezar</b> · qué necesitas e instalar Cátedra</span><span class="pg" data-pag="antes"></span></li>
-    <li><span class="n">2</span><span class="d"><b>Tu clave de Gemini</b> · cómo conseguirla y guardarla</span><span class="pg" data-pag="clave"></span></li>
-    <li><span class="n">3</span><span class="d"><b>Tu primer examen</b> · de un archivo a un XML en pocos pasos</span><span class="pg" data-pag="primer"></span></li>
+    <li><span class="n">2</span><span class="d"><b>Tu clave de Gemini</b> · cuándo se pide y cómo conseguirla</span><span class="pg" data-pag="clave"></span></li>
+    <li><span class="n">3</span><span class="d"><b>Tu primera evaluación</b> · de un documento a Moodle en pocos pasos</span><span class="pg" data-pag="primer"></span></li>
     <li><span class="n">4</span><span class="d"><b>Guías por tarea</b> · cómo hacer cada cosa</span><span class="pg" data-pag="guias"></span></li>
-    <li class="sub"><span class="d">Revisar bien las preguntas</span><span class="pg" data-pag="g-revisar"></span></li>
-    <li class="sub"><span class="d">Revisar con el original</span><span class="pg" data-pag="g-original"></span></li>
-    <li class="sub"><span class="d">Completar una respuesta que falta y otras ayudas con IA</span><span class="pg" data-pag="g-ia"></span></li>
-    <li class="sub"><span class="d">Corregir un XML que ya tienes</span><span class="pg" data-pag="g-xml"></span></li>
-    <li class="sub"><span class="d">Importar el XML en Moodle</span><span class="pg" data-pag="g-moodle"></span></li>
-    <li class="sub"><span class="d">Exportar el examen en PDF o Word</span><span class="pg" data-pag="g-pdf"></span></li>
-    <li class="sub"><span class="d">Sacar varias versiones de un examen</span><span class="pg" data-pag="g-versiones"></span></li>
-    <li class="sub"><span class="d">Ordenar tus exámenes por materia</span><span class="pg" data-pag="g-materias"></span></li>
-    <li class="sub"><span class="d">Guardar tus datos y encabezados en Mi perfil</span><span class="pg" data-pag="g-perfil"></span></li>
-    <li class="sub"><span class="d">El robot ayudante y la Guía</span><span class="pg" data-pag="g-ayuda"></span></li>
+  </ul>
+  <ul class="subindice">
+    <li><span class="d">Crear desde cero</span><span class="pg" data-pag="g-cero"></span></li>
+    <li><span class="d">Importar en Moodle</span><span class="pg" data-pag="g-moodle"></span></li>
+    <li><span class="d">Editar un Moodle XML</span><span class="pg" data-pag="g-xml"></span></li>
+    <li><span class="d">Exportar en PDF o Word</span><span class="pg" data-pag="g-pdf"></span></li>
+    <li><span class="d">Preparar un documento con otra IA</span><span class="pg" data-pag="g-otra"></span></li>
+    <li><span class="d">Imprimir y modo folleto</span><span class="pg" data-pag="g-imprimir"></span></li>
+    <li><span class="d">Revisar las preguntas</span><span class="pg" data-pag="g-revisar"></span></li>
+    <li><span class="d">Puntos enteros en el papel</span><span class="pg" data-pag="g-enteros"></span></li>
+    <li><span class="d">Los puntos</span><span class="pg" data-pag="g-puntos"></span></li>
+    <li><span class="d">Varias versiones</span><span class="pg" data-pag="g-versiones"></span></li>
+    <li><span class="d">Enunciado compartido y orden</span><span class="pg" data-pag="g-compartido"></span></li>
+    <li><span class="d">Mis materias</span><span class="pg" data-pag="g-materias"></span></li>
+    <li><span class="d">Revisar con el original</span><span class="pg" data-pag="g-original"></span></li>
+    <li><span class="d">Mi perfil</span><span class="pg" data-pag="g-perfil"></span></li>
+    <li><span class="d">Ayudas con IA, imágenes y fórmulas</span><span class="pg" data-pag="g-ia"></span></li>
+    <li><span class="d">El robot ayudante y la Guía</span><span class="pg" data-pag="g-ayuda"></span></li>
+  </ul>
+  <ul class="indice">
     <li><span class="n">5</span><span class="d"><b>Referencia</b> · formatos, tipos de pregunta, límites y atajos</span><span class="pg" data-pag="referencia"></span></li>
     <li><span class="n">6</span><span class="d"><b>Entender Cátedra</b> · qué hace la IA, qué no, y tu privacidad</span><span class="pg" data-pag="entender"></span></li>
     <li><span class="n">7</span><span class="d"><b>Si algo sale mal</b> · problemas frecuentes y soluciones</span><span class="pg" data-pag="problemas"></span></li>
     <li><span class="n">8</span><span class="d"><b>Actualizar, desinstalar y glosario</b></span><span class="pg" data-pag="glosario"></span></li>
   </ul>
-  <h3 style="margin-top:5mm;">Cómo leer este manual</h3>
-  <p>Las <b>guías por tarea</b> (sección 4) son independientes: ve directo a la que necesites. Si es tu primera vez, lee primero las secciones 1 a 3. Los nombres de los botones y de las pantallas están escritos tal como aparecen en Cátedra, por ejemplo <span class="btn">Generar XML</span>; los números ámbar de las capturas coinciden con los de los pasos.</p>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-top:2mm;">
+  <h3 style="margin-top:4mm;">Cómo leer este manual</h3>
+  <p>Las <b>guías por tarea</b> son independientes: ve directo a la que necesites. Si es tu primera vez, lee antes las secciones 1 a 3. Los botones y las pantallas están escritos como aparecen en Cátedra, por ejemplo <span class="btn">Generar XML</span>; los números ámbar de las capturas coinciden con los que se explican junto a ellas.</p>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-top:1mm;">
     <div class="aviso consejo" style="margin:0;"><span class="et">Consejo</span><p>Un atajo o una forma más cómoda de hacer algo.</p></div>
     <div class="aviso importante" style="margin:0;"><span class="et">Importante</span><p>Algo que conviene tener presente antes de seguir.</p></div>
     <div class="aviso problema" style="margin:0;"><span class="et">Si algo sale mal</span><p>Qué hacer si el resultado no es el esperado.</p></div>
   </div>
-  <p style="margin-top:3mm;font-size:9pt;color:var(--pizarra);">Las capturas están tomadas con datos inventados. Cátedra también tiene una <b>Guía</b> dentro de la aplicación (botón <span class="btn">Guía</span>) y un <b>robot ayudante</b> que te explica cada pantalla: este manual los complementa con los procedimientos completos.</p>
+  <p style="margin-top:3mm;font-size:9pt;color:var(--pizarra);">Las capturas usan datos inventados. Cátedra tiene además una <b>Guía</b> dentro de la aplicación y un <b>robot ayudante</b> que explica cada pantalla.</p>
 </section>
 
 <!-- 1. ANTES DE EMPEZAR -->
 <section class="sec" id="antes" data-titulo="Antes de empezar">
   <div class="ey">1 · Primeros pasos</div><h2>Antes de empezar</h2>
-  <p class="lead">Cátedra es una aplicación de escritorio para docentes. Convierte tus exámenes a Moodle, los imprime en PDF o Word y los ordena por materia. Funciona en tu propio equipo.</p>
+  <p class="lead">Cátedra es una aplicación de escritorio para docentes. Lleva tus evaluaciones a Moodle y al papel, y las ordena por materia. Funciona en tu propio equipo.</p>
   <h3>Qué necesitas</h3>
   <ul>
     <li>Una computadora con <b>Windows</b> o con <b>macOS con chip Apple</b> (M1 o posterior). La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».</li>
-    <li>Tus exámenes en <b>PDF, Word (.docx) o TXT</b>, o un <b>Moodle XML</b> que ya tengas. No hace falta darles un formato especial: basta con que las preguntas estén numeradas o separadas.</li>
-    <li>Una <b>clave de la API de Gemini</b> (la IA de Google). Es gratuita y la consigues en pocos minutos; la sección 2 explica cómo.</li>
-    <li>Conexión a internet <b>solo</b> para que la IA ordene tus preguntas y para buscar actualizaciones. Revisar, exportar y ordenar funciona sin conexión.</li>
+    <li>Para convertir: tus evaluaciones en <b>PDF, Word (.docx) o TXT</b>. No hace falta darles un formato especial: basta con que las preguntas estén numeradas o separadas. También puedes escribirlas desde cero o abrir un <b>Moodle XML</b>.</li>
+    <li>Una <b>clave de Gemini</b> (la IA de Google), <b>solo para convertir documentos y para las ayudas con IA</b>. Es gratuita; la sección 2 explica cómo conseguirla.</li>
+    <li>Conexión a internet <b>solo</b> cuando se usa la IA y para buscar actualizaciones. Escribir, revisar, exportar y ordenar funciona sin conexión.</li>
   </ul>
   <h3>Instalar Cátedra</h3>
   <div class="dos">
     <div class="tarj"><h4>En macOS (chip Apple)</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra.dmg</span> desde la página de la versión más reciente en GitHub.</li><li>Ábrelo: verás la aplicación <b>Catedra</b> y un acceso a la carpeta <b>Aplicaciones</b>.</li><li>Arrastra la aplicación a <b>Aplicaciones</b>.</li><li>Ábrela desde allí.</li></ol></div>
     <div class="tarj"><h4>En Windows</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra_Setup.exe</span> desde la misma página.</li><li>Ejecútalo y sigue el asistente (está en español). Puedes crear un acceso directo en el Escritorio.</li><li>Al terminar, marca <b>Abrir Cátedra</b>.</li></ol></div>
   </div>
-  <div class="aviso importante"><span class="et">Importante</span><p>La primera vez, tu sistema puede mostrar un aviso porque la aplicación no está firmada por una empresa registrada con Apple o Microsoft. En macOS, si dice que no puede verificarla, abre <b>Ajustes del Sistema → Privacidad y seguridad</b> y elige <b>Abrir de todos modos</b>. En Windows, si aparece «Windows protegió su PC», pulsa <b>Más información</b> y luego <b>Ejecutar de todas formas</b>. Descárgala siempre desde la página oficial del proyecto.</p></div>
+  <div class="aviso importante"><span class="et">Importante</span><p>La primera vez, tu sistema puede avisar porque la aplicación no está firmada por una empresa registrada con Apple o Microsoft. En macOS, si dice que no puede verificarla, abre <b>Ajustes del Sistema → Privacidad y seguridad</b> y elige <b>Abrir de todos modos</b>. En Windows, si aparece «Windows protegió su PC», haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>. Descárgala siempre desde la página oficial del proyecto.</p></div>
   <h3>Qué verás al abrirla</h3>
-  <p>Cátedra muestra primero una pantalla de carga y luego su ventana principal, con cuatro botones arriba (<span class="btn">Mis materias</span>, <span class="btn">Guía</span>, <span class="btn">Acerca de</span> y el cambio de tema claro u oscuro) y tu círculo de <span class="btn">Mi perfil</span>. La primera vez te pedirá tu clave de Gemini.</p>
+  <p>Después de la pantalla de carga aparece <b>¿Cómo quieres empezar?</b> (sección 3). Arriba tienes <span class="btn">Mis materias</span>, <span class="btn">Guía</span>, <span class="btn">Acerca de</span>, el cambio de tema claro u oscuro y el círculo con tus iniciales, que abre <span class="btn">Mi perfil</span>. Si dejaste una evaluación sin terminar, ahí mismo puedes <span class="btn">Seguir editando</span>.</p>
 </section>
 
 <!-- 2. CLAVE -->
-<section class="sec" id="clave" data-titulo="Tu clave de Gemini">
-  <div class="ey">1 · Primeros pasos</div><h2>Tu clave de Gemini</h2>
-  <p class="lead">Cátedra usa la IA de Google (Gemini) para ordenar las preguntas de tus documentos. Para eso necesita tu propia clave. La aplicación no trae ninguna.</p>
-  <div class="dos" style="grid-template-columns:1.1fr 1fr;align-items:start;">
+<section id="clave" data-titulo="Tu clave de Gemini" style="margin-top:7mm;">
+  <div class="ey">2 · Primeros pasos</div><h2>Tu clave de Gemini</h2>
+  <p class="lead">Cátedra usa la IA de Google (Gemini) para ordenar las preguntas de tus documentos y en sus ayudas. Necesita tu propia clave: la aplicación no trae ninguna.</p>
+  <div class="dos" style="grid-template-columns:1.15fr 1fr;align-items:start;">
     <div>
-      <h3 style="margin-top:0;">Cómo conseguirla</h3>
+      <h3 style="margin-top:0;">Cuándo se pide</h3>
+      <p>No se pide al abrir. Aparece <b>la primera vez que algo va a usar la IA</b>: al convertir un documento o al pedir una ayuda en el editor. Al guardarla, esa acción <b>continúa sola</b>.</p>
+      <p><b>Crear desde cero</b> y <b>Editar un Moodle XML</b> no la necesitan. Si todavía no la guardaste, la tarjeta «Convertir un documento» dice <i>Necesita tu clave de Gemini</i>.</p>
+      <h3>Cómo conseguirla</h3>
       <ol class="pasos">
-        <li>La primera vez que abres Cátedra aparece <b>«Te damos la bienvenida a Cátedra»</b>. Pulsa <span class="btn">Abrir Google AI Studio</span> e inicia sesión con tu cuenta de Google.</li>
-        <li>Pulsa <b>«Create API key»</b> (Crear clave de API). Si te pregunta por un proyecto, elige el que aparece o crea uno nuevo.</li>
-        <li>Copia la clave que aparece y pégala en el cuadro <b>«Pega aquí tu clave»</b>.</li>
-        <li>Pulsa <span class="btn">Guardar y comenzar</span>.</li>
+        <li>En la ventana <b>Conecta tu clave de Gemini</b>, haz clic en <span class="btn">Abrir Google AI Studio</span> e inicia sesión con tu cuenta de Google.</li>
+        <li>Haz clic en <b>«Create API key»</b> (Crear clave de API). Si te pregunta por un proyecto, elige el que aparece o crea uno nuevo.</li>
+        <li>Copia la clave y pégala en el cuadro de la ventana.</li>
+        <li>Haz clic en <span class="btn">Guardar y continuar</span>.</li>
       </ol>
-      <p>Antes de guardarla, Cátedra la comprueba con Google. Queda guardada <b>cifrada en tu equipo</b> y solo se usa para hablar con Google.</p>
+      <p>Antes de guardarla, Cátedra la comprueba con Google. Queda <b>cifrada en tu equipo</b> y solo se usa para hablar con Google.</p>
     </div>
-    <figure class="fig" style="margin-top:0;"><img src="{{IMG:23-bienvenida.png}}" alt="Pantalla de bienvenida con los pasos para conseguir la clave"><figcaption><b>Bienvenida.</b> Los tres pasos para obtener la clave y el cuadro donde se pega.</figcaption></figure>
+    <figure class="fig" style="margin-top:0;"><img src="{{IMG:23-clave-pedida.png}}" alt="Ventana para conectar la clave de Gemini"><figcaption><b>La clave, cuando hace falta.</b> Los pasos para conseguirla y el cuadro donde se pega.</figcaption></figure>
   </div>
-  <div class="aviso consejo"><span class="et">Consejo</span><p>Es gratis, con límites de uso. Alcanzan para el trabajo normal de un docente, pero en horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos. Si algún día lo necesitas, puedes activar el plan de pago en tu cuenta de Google para quitar esos límites.</p></div>
+  <div class="aviso consejo"><span class="et">Consejo</span><p>Es gratis, con límites de uso que alcanzan para el trabajo normal de un docente. En horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos. Con el plan de pago de tu cuenta de Google se quitan esos límites.</p></div>
+  <div class="aviso importante"><span class="et">Si tus evaluaciones son confidenciales</span><p>Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no. Los términos pueden cambiar: consúltalos en <span class="mono">ai.google.dev/gemini-api/terms</span>.</p></div>
   <h3>Cambiar o quitar la clave</h3>
-  <p>Abre <span class="btn">Acerca de</span> y pulsa <span class="btn">Cambiar o quitar la clave</span>. Ahí puedes pegar una nueva o pulsar <span class="btn">Quitar clave</span>. Sin clave, Cátedra vuelve a mostrar la bienvenida: no puede convertir documentos, pero sí abrir y exportar lo que ya tienes guardado.</p>
-  <p>Nunca compartas tu clave ni la escribas en documentos: es personal.</p>
+  <p>Abre <span class="btn">Acerca de</span> → <b>Clave de Gemini</b> y haz clic en <span class="btn">Cambiar o quitar la clave</span>. Pega una nueva o usa <span class="btn">Quitar clave</span>. Sin clave, todo lo que no usa IA sigue funcionando. Nunca compartas tu clave ni la escribas en documentos.</p>
 </section>
 
-<!-- 3. PRIMER EXAMEN -->
-<section class="sec" id="primer" data-titulo="Tu primer examen">
-  <div class="ey">1 · Primeros pasos</div><h2>Tu primer examen</h2>
-  <p class="lead">Del archivo al XML para Moodle en cinco pasos. Tarda unos minutos, sobre todo el rato que Cátedra lee el documento.</p>
-  <h3 style="margin-top:3mm;">Elige cómo empezar</h3>
-  <figure class="fig estrecha"><img src="{{IMG:00-inicio.png}}" alt="Pantalla ¿Cómo quieres empezar? con tres opciones"><figcaption><b>¿Cómo quieres empezar?</b> (1) <i>Convertir un documento</i>. (2) <i>Crear desde cero</i>. (3) <i>Editar un Moodle XML</i>.</figcaption></figure>
-  <p>Aquí sigues el primer camino, convertir un documento. Los otros dos están en las guías «Crear un examen desde cero» y «Corregir un XML que ya tienes».</p>
-  <h3>Paso 1 · Carga tu examen y elige cómo se guardará</h3>
-  <figure class="fig estrecha"><img src="{{IMG:01-cargar.png}}" alt="Pantalla Cargar y configurar con cinco números"><figcaption><b>Cargar y configurar.</b> (1) Arrastra tu examen aquí o haz clic para buscarlo. (2) Categoría de Moodle. (3) Puntaje total. (4) Materia. (5) Tipo de actividad.</figcaption></figure>
+<!-- 3. PRIMERA EVALUACIÓN -->
+<section class="sec" id="primer" data-titulo="Tu primera evaluación">
+  <div class="ey">3 · Primeros pasos</div><h2>Tu primera evaluación</h2>
+  <p class="lead">Hay tres formas de empezar y las tres terminan en el mismo editor. Aquí sigues la primera: convertir un documento.</p>
+  <figure class="fig" style="width:56%;margin-left:auto;margin-right:auto;"><img src="{{IMG:00-inicio.png}}" alt="Pantalla ¿Cómo quieres empezar? con tres tarjetas"><figcaption><b>¿Cómo quieres empezar?</b> (1) <i>Convertir un documento</i>. (2) <i>Crear desde cero</i>. (3) <i>Editar un Moodle XML</i>. También puedes arrastrar un archivo sobre esta pantalla.</figcaption></figure>
+  <h3>Paso 1 · Carga el documento</h3>
+  <figure class="fig" style="width:56%;margin-left:auto;margin-right:auto;"><img src="{{IMG:01-cargar.png}}" alt="Pantalla Convierte tu documento"><figcaption><b>Convierte tu documento.</b> (1) Arrastra el archivo o haz clic para buscarlo. (2) Categoría de Moodle. (3) Puntaje total. (4) Materia. (5) Tipo de actividad.</figcaption></figure>
   <ol class="pasos">
-    <li><b>Arrastra el archivo</b> a la zona punteada, o haz clic para buscarlo. Acepta <span class="chip">.PDF</span> <span class="chip">.DOCX</span> y <span class="chip">.TXT</span>.</li>
-    <li><b>Categoría Moodle:</b> el nombre de la carpeta donde quedarán las preguntas en el banco de Moodle. Por defecto, <i>mis-preguntas</i>.</li>
-    <li><b>Puntaje total del examen:</b> cuántos puntos vale todo el examen (por defecto, 100). Cátedra lo reparte entre las preguntas y tú puedes cambiarlo después; incluso puedes escribir cuánto vale cada tipo de pregunta y el total pasa a ser la suma (ver «Los puntos»).</li>
-    <li><b>Materia</b> <i>(opcional)</i>: elige una de tus materias o crea una nueva. Así el examen queda guardado en su espacio de <span class="btn">Mis materias</span>.</li>
-    <li><b>Tipo de actividad</b> <i>(opcional)</i>: por ejemplo «Parcial 1» o «Quiz 2».</li>
+    <li><b>El archivo:</b> <span class="chip">.PDF</span> <span class="chip">.DOCX</span> o <span class="chip">.TXT</span>, de hasta 40 MB.</li>
+    <li><b>Categoría de Moodle:</b> la carpeta del banco de preguntas donde quedarán. De fábrica, <i>mis-preguntas</i>.</li>
+    <li><b>Puntaje total:</b> cuánto vale toda la evaluación (de fábrica, 100). Cátedra lo reparte entre las preguntas y puedes cambiarlo después.</li>
+    <li><b>Materia</b> y <b>tipo de actividad</b> <i>(opcionales)</i>: por ejemplo «Parcial 1». Con materia, la evaluación queda en su espacio de <span class="btn">Mis materias</span>.</li>
   </ol>
-  <h3>Paso 2 · Procesa el examen</h3>
-  <div class="dos" style="align-items:start;">
-    <div><p>Cuando el archivo está cargado aparece <span class="btn">Procesar y convertir examen</span>. Púlsalo. Cátedra lee el documento <b>en tu equipo</b> (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas. Verás una barra de avance con lo que está haciendo.</p>
-    <p>Si el PDF trae imágenes incrustadas, antes aparece un aviso que te explica qué se enviará; léelo y continúa.</p></div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:02-convertir.png}}" alt="Archivo cargado con el botón Procesar y convertir examen"><figcaption>(1) El archivo elegido. (2) El botón para empezar.</figcaption></figure>
-  </div>
-  <div class="aviso importante"><span class="et">Importante</span><p>Cátedra <b>no inventa</b> preguntas ni respuestas: solo ordena lo que ya está en tu documento. Si una pregunta no trae su respuesta marcada, queda señalada para que tú la completes.</p></div>
 </section>
 
-<section id="primer2">
+<section>
+  <h3 style="margin-top:0;">Paso 2 · Procesa la evaluación</h3>
+  <div class="dos" style="align-items:start;">
+    <div><p>Haz clic en <span class="btn">Procesar y convertir evaluación</span>. Cátedra lee el documento <b>en tu equipo</b> (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas. Verás el avance.</p>
+    <p>Si el documento tiene imágenes incrustadas, antes aparece un aviso que explica qué se enviará.</p></div>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:02-convertir.png}}" alt="Archivo cargado y botón Procesar y convertir evaluación"><figcaption>(1) El archivo elegido. (2) El botón para empezar.</figcaption></figure>
+  </div>
+  <div class="dos" style="align-items:start;grid-template-columns:1.2fr 1fr;">
+    <div><h4>Solo evaluaciones</h4><p>Si subes un <b>libro, apuntes o material de estudio</b>, aunque traiga preguntas de repaso, Cátedra se detiene antes de usar la IA y te lo pregunta. Elige <span class="btn">Elegir otro archivo</span>, o <span class="btn">Convertir de todos modos</span> si de verdad es una evaluación. La IA también rechaza lo que no lo es.</p></div>
+    <figure class="fig" style="margin-top:4mm;"><img src="{{IMG:02b-material.png}}" alt="Aviso: esto no parece una evaluación"><figcaption><b>El aviso</b> antes de gastar tu clave.</figcaption></figure>
+  </div>
+  <div class="aviso problema"><span class="et">PDF escaneado</span><p>Si tu PDF es una foto o un escaneo, no tiene texto que leer. Cátedra lo avisa y ofrece <b>Leer el PDF con IA</b>, que lee hasta 15 páginas como imagen. Como la IA puede cambiar una marca por lo que ella cree correcto, <b>todas sus respuestas quedan marcadas «Revisar»</b>: compara cada una con el original.</p></div>
+  <div class="aviso importante"><span class="et">Importante</span><p>Cátedra <b>no inventa</b> preguntas ni respuestas: ordena lo que ya está en tu documento. Si una pregunta no trae su respuesta marcada, queda incompleta para que tú la completes.</p></div>
+</section>
+
+<section>
+  <div class="junto">
   <h3 style="margin-top:0;">Paso 3 · Revisa las preguntas</h3>
-  <p>Cuando termina, llegas a <b>Revisa las preguntas</b>. Aquí tú tienes la última palabra: compara cada pregunta con tu documento. (La sección 4 explica esta pantalla con detalle.)</p>
-  <figure class="fig estrecha"><img src="{{IMG:03-revision.png}}" alt="Pantalla de revisión con seis números"><figcaption><b>Revisar preguntas.</b> (1) Filtro <i>Mostrar</i>. (2) Reparto de <i>Puntos</i>. (3) <i>Abrir todas</i>. (4) Etiquetas de cada pregunta. (5) Panel de navegación. (6) <i>Generar XML</i>.</figcaption></figure>
+  <p>Llegas al editor. Aquí tienes la última palabra: compara cada pregunta con tu documento. (La sección 4 explica esta pantalla.)</p>
+  <figure class="fig estrecha"><img src="{{IMG:03-revision.png}}" alt="El editor con las preguntas y el panel de navegación"><figcaption><b>Revisa las preguntas.</b> (1) <i>Mostrar</i>. (2) <i>Puntos</i>. (3) <i>Abrir todas</i>. (4) Una pregunta marcada «Revisar», con su motivo. (5) Panel de navegación. (6) <i>Generar XML</i>.</figcaption></figure>
+  </div>
   <ol class="pasos">
-    <li>Las preguntas con una <b>etiqueta ámbar</b> o con un recuadro <b>discontinuo</b> piden que las mires primero.</li>
-    <li>Las que aparecen en <b>rojo</b> están incompletas: <span class="btn">Generar XML</span> no avanza hasta que las completes.</li>
-    <li>Corrige lo que haga falta directamente en la pregunta: enunciado, opciones, respuesta correcta, puntos.</li>
+    <li>Las preguntas en <b class="marca-roja">rojo</b> están incompletas: <span class="btn">Generar XML</span> no avanza hasta que las completes.</li>
+    <li>Las marcadas <b class="marca-ambar">Revisar</b> están completas, pero conviene confirmarlas; la propia pregunta dice por qué.</li>
+    <li>Corrige lo que haga falta en la pregunta: enunciado, opciones, respuesta correcta y puntos.</li>
   </ol>
   <h3>Paso 4 · Genera el XML</h3>
-  <p>Cuando todo esté bien, pulsa <span class="btn">Generar XML</span> (en el panel de la derecha). Cátedra comprueba el examen contra lo que Moodle acepta y lo guarda en <span class="btn">Mis materias</span>.</p>
-  <h3>Paso 5 · Descarga o exporta</h3>
-  <figure class="fig estrecha"><img src="{{IMG:08-final.png}}" alt="Pantalla final con tres botones y el resumen del examen"><figcaption><b>Tu examen está listo.</b> (1) <i>Descargar Moodle XML</i>. (2) <i>Exportar examen</i>. (3) <i>Volver a la revisión</i>. (4) La materia donde se guardó.</figcaption></figure>
-  <p><span class="btn">Descargar Moodle XML</span> te deja elegir dónde guardar el archivo <span class="mono">.xml</span>, que después importarás en Moodle (guía «Importar el XML en Moodle»). <span class="btn">Exportar examen</span> abre la pantalla para imprimir el examen con su clave.</p>
-  <div class="aviso consejo"><span class="et">Consejo</span><p>¿Te equivocaste? Desde la pantalla final puedes <span class="btn">Volver a la revisión</span>, corregir y generar de nuevo. Tu trabajo también queda guardado: lo reabres desde <span class="btn">Mis materias</span> cuando quieras.</p></div>
+  <p>Haz clic en <span class="btn">Generar XML</span>, en el panel de la derecha. Cátedra comprueba la evaluación contra lo que Moodle acepta y la guarda en <span class="btn">Mis materias</span>.</p>
+</section>
+
+<section>
+  <h3 style="margin-top:0;">Paso 5 · Descarga o imprime</h3>
+  <figure class="fig estrecha"><img src="{{IMG:08-final.png}}" alt="Pantalla Tu evaluación está lista"><figcaption><b>Tu evaluación está lista.</b> (1) <i>Descargar Moodle XML</i>. (2) <i>Exportar evaluación</i>, para el papel. (3) <i>Volver al editor</i>. (4) La materia donde quedó guardada. (5) Preguntas y puntos por tipo.</figcaption></figure>
+  <ul>
+    <li><b>Para Moodle:</b> <span class="btn">Descargar Moodle XML</span> te deja elegir dónde guardar el archivo <span class="mono">.xml</span>. La tarjeta resume los tres pasos de importación y avisa si alguna pregunta no se incluyó o hay avisos.</li>
+    <li><b>Para imprimir:</b> <span class="btn">Exportar evaluación</span> abre la pantalla del PDF y el Word (con su clave, hoja de respuestas, versiones o modo folleto).</li>
+  </ul>
+  <div class="aviso consejo"><span class="et">Consejo</span><p>¿Te equivocaste? Con <span class="btn">Volver al editor</span> corriges y generas de nuevo. La evaluación queda guardada y puedes reabrirla desde <span class="btn">Mis materias</span> cuando quieras.</p></div>
 </section>
 
 <!-- 4. GUÍAS -->
 <section class="sec" id="guias" data-titulo="Guías por tarea">
   <div class="ey">4 · Guías por tarea</div><h2>Guías por tarea</h2>
-  <p class="lead">Cada guía es independiente y responde a una pregunta: «¿cómo hago…?». Ve directo a la que necesites.</p>
+  <p class="lead">Cada guía responde a una pregunta: «¿cómo hago…?». Ve directo a la que necesites.</p>
   <div class="dos">
-    <div class="tarj"><h3 class="tj">Revisar</h3><ul><li>Revisar bien las preguntas</li><li>Revisar con el original</li><li>Completar una respuesta que falta y otras ayudas con IA</li></ul></div>
-    <div class="tarj"><h3 class="tj">Llevar a Moodle</h3><ul><li>Crear un examen desde cero</li><li>Corregir un XML que ya tienes</li><li>Importar el XML en Moodle</li></ul></div>
-    <div class="tarj"><h3 class="tj">Llevar al papel</h3><ul><li>Exportar el examen en PDF o Word</li><li>Sacar varias versiones de un examen</li></ul></div>
-    <div class="tarj"><h3 class="tj">Organizarte</h3><ul><li>Ordenar tus exámenes por materia</li><li>Guardar tus datos y encabezados en Mi perfil</li><li>El robot ayudante y la Guía</li></ul></div>
+    <div class="tarj"><h3 class="tj">Empezar de otra forma</h3><ul><li>Crear una evaluación desde cero</li><li>Editar un Moodle XML que ya tienes</li><li>Preparar un documento con otra IA</li></ul></div>
+    <div class="tarj"><h3 class="tj">Trabajar en el editor</h3><ul><li>Revisar las preguntas y los puntos</li><li>Enunciado compartido y orden</li><li>Revisar con el original</li><li>Ayudas con IA, imágenes y fórmulas</li></ul></div>
+    <div class="tarj"><h3 class="tj">Llevar a Moodle y al papel</h3><ul><li>Importar el XML en Moodle</li><li>Exportar en PDF o Word</li><li>Imprimir y modo folleto</li><li>Puntos enteros y versiones</li></ul></div>
+    <div class="tarj"><h3 class="tj">Organizarte</h3><ul><li>Mis materias</li><li>Mi perfil</li><li>El robot ayudante y la Guía</li></ul></div>
   </div>
 </section>
 
-<section id="g-revisar" data-titulo="Revisar bien las preguntas">
-  <h3 style="margin-top:6mm;font-size:17pt;">Revisar bien las preguntas</h3>
-  <p><i>Úsala cuando acabas de convertir un examen y quieres asegurarte de que quedó fiel a tu documento.</i></p>
-  <h4>Cómo se recorre</h4>
-  <p>Cada pregunta es una fila con su número, su tipo, su enunciado y la respuesta que lleva. Las que piden revisión se abren solas (hasta tres); abre cualquier otra con un clic en su fila. <span class="btn">Abrir todas</span> y <span class="btn">Plegar todas</span> lo cambian de una vez. Plegar solo oculta: el XML sale igual.</p>
-  <h4>El panel de navegación</h4>
-  <p>A la derecha hay un cuadro por pregunta. Haz clic en uno para ir a esa pregunta.</p>
-  <table><tr><th style="width:34%">En el panel</th><th>Qué significa</th></tr>
-    <tr><td>Contorno <b>azul</b></td><td>La pregunta que estás viendo.</td></tr>
-    <tr><td><b style="color:#d31b44;">Rojo</b></td><td>Incompleta: falta el enunciado, las opciones, la respuesta correcta o una pareja. <span class="btn">Generar XML</span> no avanza hasta completarla.</td></tr>
-    <tr><td>Borde <b style="color:#ac5f05;">discontinuo ámbar</b></td><td>Para revisar: está completa, pero conviene compararla con tu documento.</td></tr></table>
-  <h4>Las etiquetas de cada pregunta</h4>
-  <p>Solo se muestran cuando algo se sale de lo normal (la «clave del documento» con «confianza alta» es el caso corriente y no se etiqueta).</p>
-  <table><tr><th style="width:34%">Etiqueta</th><th>Qué significa</th></tr>
-    <tr><td><span class="chip">Pág. 3</span></td><td>La página del documento original donde está la pregunta.</td></tr>
-    <tr><td><span class="chip">Interpretada por la IA — revisar</span></td><td>El documento no marca la respuesta: la propuso la IA. Confírmala con tu documento.</td></tr>
-    <tr><td><span class="chip">Confianza baja</span></td><td>La lectura fue poco segura (imagen borrosa o marca dudosa). «Confianza media» es una duda menor.</td></tr>
-    <tr><td><span class="chip">Sugerida por IA — verifica</span></td><td>La clave no traía la respuesta: la propuso la IA y tú la aceptaste.</td></tr>
-    <tr><td><span class="chip">Editada por ti</span></td><td>Cambiaste la respuesta correcta: ya no depende ni del documento ni de la IA.</td></tr></table>
-</section>
-
-<section>
-  <h4 style="margin-top:0;">Los filtros</h4>
-  <div class="dos" style="align-items:start;">
-    <div><p><span class="btn">Mostrar</span> deja ver solo un tipo de pregunta, <b>Revisar primero</b> (respuestas propuestas por la IA o con confianza baja que aún no tocaste) o <b>Posibles problemas</b>. Las preguntas ocultas igualmente se incluyen en el XML.</p>
-    <p><b>Posibles problemas</b> son avisos que Cátedra detecta sin IA: preguntas repetidas o casi repetidas, opciones iguales, opciones que dependen de las demás («todas las anteriores»; Moodle mezcla el orden y dejarían de tener sentido, por eso esas preguntas no se mezclan), una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales) y una pregunta de «Completar» con puntos decimales (Moodle solo admite enteros). Son avisos: no bloquean nada.</p></div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:04-filtro.png}}" alt="Menú Mostrar con los filtros"><figcaption><b>Mostrar.</b> Filtra por tipo, <i>Revisar primero</i> o <i>Posibles problemas</i>.</figcaption></figure>
-  </div>
-  <h4>Los puntos</h4>
-  <p>El botón <span class="btn">Puntos</span> muestra cuánto suman las preguntas frente al total del examen (en ámbar si no coinciden). Al abrirlo eliges cómo repartir los puntos:</p>
-  <ul>
-    <li><b>Igual para todas</b> divide el total del examen en partes iguales entre todas las preguntas.</li>
-    <li><b>Según el tipo</b> te deja escribir cuántos puntos vale <b>cada pregunta</b> de cada tipo. El total del examen es la <b>suma</b>: 10 preguntas de opción múltiple a 2 puntos y 5 de completar a 5 puntos valen 20 + 25 = 45. Cada fila muestra cuántas preguntas hay de ese tipo, el subtotal y, abajo, el total del examen. Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo.</li>
-  </ul>
-  <p>Con <span class="btn">Aplicar a todas las preguntas</span> los puntos pasan a las preguntas y, con <b>Según el tipo</b>, el total del examen se actualiza a la suma; <span class="btn">Deshacer</span> lo devuelve todo. Las preguntas de <b>Completar</b> valen siempre puntos enteros, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. También puedes cambiar los puntos de cada pregunta a mano.</p>
-  <figure class="fig estrecha"><img src="{{IMG:05-puntos.png}}" alt="Panel para repartir los puntos según el tipo"><figcaption><b>Puntos.</b> (1) Puntos de cada pregunta de un tipo. (2) El subtotal de ese tipo. (3) El total del examen, que es la suma. (4) <i>Aplicar a todas las preguntas</i> lo confirma.</figcaption></figure>
-  <h4>Lo que cada tipo de pregunta te muestra</h4>
-  <p>Algunas preguntas traen un detalle o un aviso propio dentro de su tarjeta; no bloquean nada, solo te dicen qué recibirá Moodle.</p>
-  <ul>
-    <li><b>Emparejamiento con opciones de más.</b> <span class="btn">Agregar opción de más</span> añade una opción de la Columna B que no es la pareja de ningún concepto, para que no se adivine por descarte. Aparece con borde discontinuo, sin concepto en la Columna A, y se conserva al exportar.</li>
-    <li><b>Opción múltiple con varias correctas.</b> Una nota recuerda que, en Moodle, cada opción incorrecta que el estudiante marque <b>resta puntos</b> (la nota de la pregunta no baja de 0).</li>
-    <li><b>Numérica.</b> Moodle compara el número <b>exacto</b> (tolerancia 0): si la respuesta es 9,8, quien escriba 9,81 queda mal. Escríbelo sin separador de miles; si pones «1,000», un aviso ámbar te dice que Moodle lo recibirá como 1.000 (un decimal) y no como mil.</li>
-    <li><b>Completar.</b> Cada espacio necesita al menos dos opciones, y la pregunta vale puntos enteros.</li>
-  </ul>
-  <div class="dos" style="align-items:start;">
-    <figure class="fig" style="margin:0;"><img src="{{IMG:05b-opciones-de-mas.png}}" alt="Emparejamiento con dos opciones de más"><figcaption><b>Opciones de más.</b> (1) Filas sin concepto en la Columna A. (2) El botón que las agrega.</figcaption></figure>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:05c-avisos.png}}" alt="Pregunta numérica con el aviso de separador de miles"><figcaption><b>Un aviso de la tarjeta.</b> (1) El aviso ámbar. (2) La nota de que Moodle compara el número exacto.</figcaption></figure>
-  </div>
-  <h4>Mover y duplicar preguntas</h4>
-  <p>Las flechas de cada pregunta la suben o la bajan; el botón de al lado la duplica, con su respuesta y sus puntos, justo después (revisa el total). Las preguntas de un enunciado compartido se mueven dentro de su grupo, y el grupo completo con las flechas de su bloque. Con un filtro puesto, las flechas se esconden.</p>
-  <h4>Un enunciado para varias preguntas</h4>
-  <p>Cuando de un mismo caso, texto o situación salen varias preguntas («del siguiente enunciado responda las preguntas 1 a 5»), Cátedra intenta reconocerlo al convertir; revísalo. También puedes crearlo: pulsa <span class="btn">Enunciado compartido</span> en la primera pregunta, escribe el texto y elige <i>de la pregunta … a la …</i>. No escribas los números: se agregan solos. En el PDF y el Word sale <b>una sola vez</b> antes del grupo; en Moodle va <b>dentro de cada pregunta</b>, para que se entienda aunque se mezclen.</p>
-  <h4>Si te equivocas</h4>
-  <ul>
-    <li><b>Deshacer:</b> al borrar una pregunta o aplicar un reparto de puntos aparece un aviso abajo con el botón <span class="btn">Deshacer</span> (dura unos segundos).</li>
-    <li><b>Tu revisión se guarda sola</b> en tu equipo. Si la ventana se cierra, al volver a abrir Cátedra aparece <span class="btn">Retomar revisión</span>.</li>
-    <li><b>Preguntas que no se pudieron incluir:</b> aparecen arriba. Con <i>Añadir con lo ya extraído</i> las recuperas y completas; con <span class="btn">Añadir pregunta</span> agregas una de cualquiera de los 7 tipos.</li>
-  </ul>
-</section>
-
-<section id="g-original" data-titulo="Revisar con el original">
-  <h3 style="margin-top:6mm;font-size:17pt;">Revisar con el original</h3>
-  <p><i>Úsala cuando tu examen es un PDF y quieres comparar cada pregunta con su página, lado a lado.</i></p>
-  <div class="dos" style="grid-template-columns:1fr 1.15fr;align-items:start;">
-    <div>
-      <ol class="pasos">
-        <li>En una pregunta, pulsa el botón <span class="chip">Pág. N</span>.</li>
-        <li>Se abre el <b>recorte de la página</b> donde está la pregunta, resaltado, y debajo la <b>respuesta que propone Cátedra</b>, con su origen y su confianza.</li>
-        <li>Cambia entre <span class="btn">Recorte</span> y <span class="btn">Página completa</span>, y acércalo con el zoom.</li>
-        <li>Pasa a la pregunta <span class="btn">Anterior</span> o <span class="btn">Siguiente</span> (<span class="tecla">←</span> <span class="tecla">→</span>), o a la anterior o siguiente <b>para revisar</b> (<span class="tecla">Mayús</span> + flechas), sin cerrar.</li>
-        <li><span class="tecla">Esc</span> cierra y te deja en la última pregunta que miraste.</li>
-      </ol>
-    </div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:07-original.png}}" alt="Ventana con el recorte de la pregunta y la respuesta propuesta"><figcaption><b>Pregunta 3 · Pág. 1.</b> El recorte resaltado y, debajo, lo que Cátedra entendió.</figcaption></figure>
-  </div>
-  <div class="aviso importante"><span class="et">Importante</span><p>El PDF original solo está <b>mientras Cátedra está abierta</b>: no se guarda en el Historial. Por eso, si reabres un examen desde <span class="btn">Mis materias</span>, o si tu documento es Word o TXT, el botón «Pág. N» solo informa y no abre el recorte.</p></div>
-  <div class="aviso problema"><span class="et">PDF escaneado</span><p>Si tu PDF es una foto o un escaneo, no tiene texto que leer. Cátedra lo avisa y ofrece <b>Leer el PDF con IA</b>, que lee hasta 15 páginas como imagen. Como la IA puede cambiar una marca por lo que ella cree correcto, <b>todas sus respuestas salen con confianza baja</b>: compara cada una con el original.</p></div>
-</section>
-
-<section id="g-ia" data-titulo="Completar una respuesta que falta y otras ayudas con IA">
-  <h3 style="margin-top:6mm;font-size:17pt;">Completar una respuesta que falta y otras ayudas con IA</h3>
-  <p><i>Úsala cuando una pregunta no trae su respuesta o quieres apoyarte en la IA para escribir o pulir.</i></p>
-  <div class="aviso importante"><span class="et">Importante</span><p>Todas las ayudas con IA son <b>opcionales</b>: ves lo que propone, y solo se aplica si tú pulsas <span class="btn">Aceptar</span>. Siempre puedes <span class="btn">Descartar</span> o <span class="btn">Deshacer</span>. Gastan tu cuota de Gemini.</p></div>
-  <div class="dos" style="grid-template-columns:1.1fr 1fr;align-items:start;">
-    <figure class="fig" style="margin:0;"><img src="{{IMG:06-sin-respuesta.png}}" alt="Pregunta sin respuesta con el botón Sugerir respuesta con IA"><figcaption>(1) <i>Sugerir respuesta con IA</i> aparece solo si falta la respuesta.</figcaption></figure>
-    <div><h4 style="margin-top:0;">Sugerir respuesta</h4><ol class="pasos"><li>Abre la pregunta que dice «Falta marcar la respuesta correcta».</li><li>Pulsa <span class="btn">Sugerir respuesta con IA</span>.</li><li>Cátedra te muestra la propuesta <b>con su motivo</b>. Pulsa <span class="btn">Aceptar</span> o <span class="btn">Descartar</span>.</li></ol><p>Si aceptas, la respuesta queda marcada <span class="chip">Sugerida por IA — verifica</span>. Si la IA no puede saberlo, lo dice y no inventa.</p></div>
-  </div>
-  <h4>Otras ayudas</h4>
-  <table><tr><th style="width:30%">Ayuda</th><th>Qué hace</th></tr>
-    <tr><td><span class="btn">Escribir con IA</span> (retroalimentación)</td><td>Redacta la explicación que verá el estudiante después de responder. Es opcional: puedes escribirla tú, pedirla a la IA o dejarla vacía. Si tu documento trae la justificación, se copia sola.</td></tr>
-    <tr><td><span class="btn">Mejorar redacción</span></td><td>Corrige ortografía y claridad del enunciado <b>sin cambiar datos, código ni fórmulas</b>. Ves la propuesta y eliges.</td></tr>
-    <tr><td><b>Posibles problemas</b></td><td>Avisa de preguntas repetidas u opciones que dependen de otras, sin usar IA.</td></tr></table>
-  <h4>Imágenes y fórmulas</h4>
-  <p>Las imágenes de tu documento viajan a Moodle dentro de su pregunta. En la revisión puedes quitarlas, moverlas a otra pregunta, o agregar las tuyas con <span class="btn">Agregar imagen</span> o soltando el archivo sobre la pregunta. Las fórmulas se escriben en LaTeX entre <span class="mono">\( … \)</span>, con vista previa.</p>
-</section>
-
-<section id="g-cero" data-titulo="Crear un examen desde cero">
-  <h3 style="margin-top:6mm;font-size:17pt;">Crear un examen desde cero</h3>
-  <p><i>Úsala cuando todavía no tienes el examen escrito. No usa IA.</i></p>
+<section id="g-cero" data-titulo="Crear una evaluación desde cero">
+  <h3 class="guia">Crear una evaluación desde cero</h3>
+  <p><i>Úsala cuando todavía no tienes la evaluación escrita. No usa IA ni necesita clave.</i></p>
   <ol class="pasos">
-    <li>En la primera pantalla elige <b>Crear desde cero</b>: se abre el editor vacío.</li>
-    <li>Arriba, en los datos del examen, escribe el <b>nombre de la actividad</b>, el <b>puntaje total</b>, la <b>categoría de Moodle</b> y, si quieres, la materia y el tipo de actividad.</li>
-    <li>Elige el <b>tipo</b> de la primera pregunta y escríbela. Para las siguientes usa las mismas tarjetas, bajo <b>Añade otra pregunta</b>, al final de la lista.</li>
-    <li>En opción múltiple puedes <span class="btn">Agregar opción</span> o quitar las que sobren (entre 2 y 10), y marcar una o varias como correctas.</li>
-    <li>Pulsa <span class="btn">Generar XML</span>. No avanza mientras quede alguna pregunta incompleta.</li>
+    <li>En la primera pantalla elige <b>Crear desde cero</b>.</li>
+    <li>En <b>Datos de la evaluación</b> escribe el nombre de la actividad, el puntaje total, la categoría de Moodle y, si quieres, la materia y el tipo de actividad.</li>
+    <li>Elige el <b>tipo</b> de la primera pregunta y escríbela. Las siguientes se agregan con las mismas tarjetas, al final de la lista.</li>
+    <li>Marca la respuesta correcta. En selección múltiple puedes agregar o quitar opciones (de 2 a 10) y marcar una o varias; en verdadero o falso, haz clic en uno de los dos botones.</li>
+    <li>Haz clic en <span class="btn">Generar XML</span>.</li>
   </ol>
-  <figure class="fig"><img src="{{IMG:00b-desde-cero.png}}" alt="Editor vacío de un examen nuevo"><figcaption><b>Un examen nuevo.</b> (1) Datos del examen. (2) Tipos de pregunta para empezar.</figcaption></figure>
+  <figure class="fig estrecha"><img src="{{IMG:00b-desde-cero.png}}" alt="Editor de una evaluación nueva"><figcaption><b>Una evaluación nueva.</b> (1) Datos de la evaluación. (2) Tipos de pregunta para empezar.</figcaption></figure>
   <div class="aviso importante"><span class="et">Importante</span><p>Las preguntas llegan <b>en blanco</b>: Cátedra no pone texto ni respuestas por ti. El puntaje total se reparte solo entre las preguntas hasta que cambies algún punto; desde ese momento mandan tus números.</p></div>
 </section>
 
-<section id="g-xml" data-titulo="Corregir un XML que ya tienes">
-  <h3 style="margin-top:6mm;font-size:17pt;">Corregir un XML que ya tienes</h3>
-  <p><i>Úsala cuando ya tienes un Moodle XML (de Cátedra o de tu banco de preguntas) y quieres editarlo y generarlo de nuevo.</i></p>
+<section id="g-xml" data-titulo="Editar un Moodle XML que ya tienes">
+  <h3 class="guia">Editar un Moodle XML que ya tienes</h3>
+  <p><i>Úsala para corregir un Moodle XML (de Cátedra o de tu banco de preguntas) y generarlo de nuevo. No usa IA.</i></p>
+  <div class="dos" style="align-items:start;">
+    <div><ol class="pasos">
+      <li>En la primera pantalla elige <b>Editar un Moodle XML</b>.</li>
+      <li>Arrastra el archivo <span class="chip">.XML</span> y, si quieres, elige materia y tipo de actividad.</li>
+      <li>Haz clic en <span class="btn">Abrir en el editor</span>.</li>
+      <li>Corrige lo que necesites y haz clic en <span class="btn">Generar XML</span>. El archivo nuevo se llama <span class="mono">&lt;nombre&gt;_editado.xml</span>.</li>
+    </ol></div>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:01b-xml.png}}" alt="Pantalla Edita un Moodle XML"><figcaption><b>Edita un Moodle XML.</b> La categoría y los puntos salen del propio archivo.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Los puntos se respetan</b>, también las preguntas que valen 0: no se reparten de nuevo.</li>
+    <li>Cátedra entiende los 7 tipos que genera. Las demás (calculadas, arrastrar y soltar, una selección múltiple con más de 26 opciones…) quedan entre las <b>«preguntas no incluidas»</b>, con su motivo.</li>
+  </ul>
+  <div class="aviso consejo"><span class="et">Lo que no se conserva</span><p>Si tu XML trae algo que el editor no guarda (crédito parcial a una opción, respuestas alternativas en una respuesta corta, tolerancia en una numérica o retroalimentación propia de cada opción), Cátedra te avisa. Un XML generado por la propia Cátedra se vuelve a abrir sin avisos.</p></div>
+</section>
+
+<section id="g-otra" data-titulo="Preparar un documento con otra IA">
+  <h3 class="guia">Preparar un documento con otra IA</h3>
+  <p><i>Normalmente no hace falta. Úsala si Cátedra no reconoce bien tu documento.</i></p>
   <ol class="pasos">
-    <li>En la primera pantalla elige <b>Editar un Moodle XML</b> y arrastra el archivo <span class="chip">.XML</span> (o suéltalo directamente en esa primera pantalla).</li>
-    <li>Pulsa <span class="btn">Abrir en el editor</span>. Con un XML <b>no se usa IA</b>: Cátedra lo abre tal como está y te avisa «Abierto desde un XML de Moodle». La categoría y los puntos salen del propio archivo.</li>
-    <li>Corrige lo que necesites, como en cualquier revisión.</li>
-    <li>Pulsa <span class="btn">Generar XML</span>. El archivo nuevo se llama <span class="mono">&lt;nombre&gt;_editado.xml</span>.</li>
+    <li>Abre <span class="btn">Guía</span> → <b>Con otra IA</b> y haz clic en <span class="btn">Copiar instrucciones</span>.</li>
+    <li>Pégalas en la IA que prefieras junto con tu evaluación.</li>
+    <li>Guarda su respuesta como archivo <span class="mono">.txt</span> y súbela con <b>Convertir un documento</b>.</li>
+    <li><b>Compara las respuestas con tu original</b> en el editor.</li>
   </ol>
-  <div class="aviso importante"><span class="et">Importante</span><p>Cátedra entiende los 7 tipos de pregunta que genera. Las que no reconoce (calculadas, arrastrar y soltar…) quedan entre las <b>«preguntas no incluidas»</b>, con su motivo, y no pasan al XML nuevo.</p></div>
-  <div class="aviso consejo"><span class="et">Lo que no se conserva</span><p>Si tu XML trae algo que el editor no guarda (crédito parcial a una opción, respuestas alternativas en una respuesta corta, tolerancia en una numérica o retroalimentación propia de cada opción), Cátedra te avisa arriba. Al generar el XML nuevo esas cosas no se incluyen; las demás se conservan. Un XML que generó la propia Cátedra se vuelve a abrir sin avisos.</p></div>
+  <figure class="fig estrecha"><img src="{{IMG:18b-otra-ia.png}}" alt="Pestaña Con otra IA de la Guía"><figcaption><b>Con otra IA.</b> (1) <i>Copiar instrucciones</i>.</figcaption></figure>
+  <p>Las instrucciones piden a esa IA copiar <b>todas</b> las preguntas sin resolverlas, escribir una sola vez el <b>enunciado compartido</b> (con la línea «responde las preguntas 2 a 3»), conservar fórmulas y código, y no inventar opciones. Si escribes tu propio <span class="mono">.txt</span>, la pestaña <b>Formato</b> de la Guía muestra cómo.</p>
+  <div class="aviso importante"><span class="et">Importante</span><p>Cátedra <b>no puede saber si esa otra IA inventó una respuesta</b>: la trata como la clave de tu documento. Revísalas.</p></div>
+</section>
+
+<section id="g-revisar" data-titulo="Revisar las preguntas">
+  <h3 class="guia">Revisar las preguntas</h3>
+  <p><i>Úsala para asegurarte de que la evaluación quedó fiel a tu documento.</i></p>
+  <h4>Cómo se recorre</h4>
+  <p>Cada pregunta es una fila con su número, tipo, enunciado y respuesta. Las que piden revisión se abren solas (hasta tres); abre cualquier otra con un clic. <span class="btn">Abrir todas</span> y <span class="btn">Plegar todas</span> las cambian de una vez. Plegar solo oculta: el XML sale igual.</p>
+  <h4>Las dos marcas</h4>
+  <p>Una pregunta sin marcas está lista. Solo hay dos marcas, y las dos dicen por qué:</p>
+  <table><tr><th style="width:26%">Marca</th><th>Qué significa</th></tr>
+    <tr><td><b class="marca-roja">Incompleta</b> (rojo)</td><td>Falta algo (enunciado, opciones, respuesta, una pareja o puntos válidos). <span class="btn">Generar XML</span> no avanza hasta completarla.</td></tr>
+    <tr><td><b class="marca-ambar">Revisar</b> (ámbar)</td><td>Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta; una marca o una imagen se leyó con dificultad; se armó a partir de un cuadro; la IA la había omitido; o hay un posible problema (pregunta repetida, opciones iguales, una opción como «todas las anteriores», un número ambiguo). Si corriges la respuesta, el motivo de lectura desaparece.</td></tr></table>
+  <p><span class="chip">Pág. N</span> no es una marca: es la página del documento original (ver «Revisar con el original»).</p>
+  <div class="dos" style="align-items:start;">
+    <figure class="fig" style="margin:0;"><img src="{{IMG:05f-revisar.png}}" alt="Pregunta marcada para revisar"><figcaption><b>Para revisar.</b> (1) La página del original. (2) La marca con su motivo.</figcaption></figure>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:06-sin-respuesta.png}}" alt="Pregunta incompleta"><figcaption><b>Incompleta.</b> (1) Lo que falta. (2) <i>Sugerir respuesta con IA</i>.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h4 style="margin-top:0;">El panel de navegación y los filtros</h4>
+  <p>A la derecha (o abajo, en pantallas pequeñas) hay un cuadro por pregunta: contorno <b>azul</b>, la que estás viendo; <b class="marca-roja">rojo</b>, incompleta; borde <b class="marca-ambar">ámbar discontinuo</b>, para revisar. Los contadores te llevan a la siguiente de cada tipo.</p>
+  <figure class="fig estrecha"><img src="{{IMG:04-filtro.png}}" alt="Menú Mostrar con los filtros"><figcaption><b>Mostrar</b> deja ver solo un tipo de pregunta o las que están <i>Para revisar</i>. Las ocultas igual van al XML.</figcaption></figure>
+  <h4>Agregar y recuperar preguntas</h4>
+  <p>Al final de la lista, <span class="btn">Agregar pregunta</span> muestra los 7 tipos y <b>Enunciado compartido</b>. Una pregunta agregada llega en blanco. Si algunas <b>no se pudieron incluir</b>, aparecen arriba con su motivo; si a una solo le falta la respuesta, usa <span class="btn">Agregar con lo ya extraído</span>.</p>
+  <figure class="fig estrecha"><img src="{{IMG:05e-agregar.png}}" alt="Tipos de pregunta para agregar"><figcaption><b>Agregar pregunta.</b></figcaption></figure>
+  <h4>Lo que cada tipo te avisa</h4>
+  <ul>
+    <li><b>Selección múltiple con varias correctas:</b> en Moodle, cada incorrecta marcada <b>resta puntos</b> (la nota de la pregunta no baja de 0).</li>
+    <li><b>Emparejamiento:</b> <span class="btn">Opción de más</span> agrega a la Columna B una opción que no es pareja de ningún concepto, para que no se adivine por descarte.</li>
+    <li><b>Numérica:</b> Moodle compara el número exacto (tolerancia 0). Escríbelo sin separador de miles.</li>
+    <li><b>Completar:</b> cada espacio necesita al menos dos opciones.</li>
+  </ul>
+  <div class="dos" style="align-items:start;">
+    <figure class="fig" style="margin:0;"><img src="{{IMG:05b-opciones-de-mas.png}}" alt="Emparejamiento con opciones de más"><figcaption>(1) Opciones sin concepto. (2) El botón que las agrega.</figcaption></figure>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:05c-avisos.png}}" alt="Pregunta numérica con un número ambiguo"><figcaption>(1) Un número que puede leerse de dos formas. (2) Cómo compara Moodle.</figcaption></figure>
+  </div>
+  <h4>Si te equivocas</h4>
+  <ul>
+    <li><b>Deshacer:</b> al borrar una pregunta o repartir puntos aparece un aviso con el botón <span class="btn">Deshacer</span>.</li>
+    <li><b>Tu trabajo se guarda solo</b> en tu equipo. Al volver a abrir Cátedra, usa <span class="btn">Seguir editando</span>. Si vas a abrir otra evaluación, antes te pregunta si la reemplazas.</li>
+    <li><span class="btn">Descartar</span> borra la evaluación que estás editando, con confirmación.</li>
+  </ul>
+</section>
+
+<section id="g-puntos" data-titulo="Los puntos">
+  <h3 class="guia">Los puntos</h3>
+  <p><i>Lo que ves en el editor es lo que recibe Moodle.</i></p>
+  <p>Cambia los puntos de cada pregunta a mano, con <b>coma o punto</b> (1,5 o 1.5). Una pregunta <b>sin puntos</b>, con puntos <b>negativos</b> o un «Completar» con decimales o con menos puntos que espacios queda <b>incompleta</b> y dice qué corregir. <b>0 puntos</b> sí se admite.</p>
+  <p>El botón <span class="btn">Puntos</span> muestra cuánto suman frente al total (en ámbar si no coinciden). Al abrirlo:</p>
+  <ul>
+    <li><b>Igual para todas:</b> divide el total entre todas las preguntas.</li>
+    <li><b>Según el tipo:</b> escribes cuánto vale <b>cada pregunta</b> de cada tipo y el total pasa a ser la <b>suma</b>: 10 de selección múltiple a 2 puntos y 5 de completar a 5 valen 45. Si las de un tipo hoy valen distinto, su campo queda vacío («varía») y no se toca hasta que escribas algo.</li>
+  </ul>
+  <figure class="fig estrecha"><img src="{{IMG:05-puntos.png}}" alt="Reparto de puntos según el tipo"><figcaption>(1) Puntos de cada pregunta de un tipo. (2) El subtotal. (3) El total, que es la suma. (4) <i>Aplicar a todas las preguntas</i>.</figcaption></figure>
+  <p>Las preguntas de <b>Completar</b> valen puntos <b>enteros</b>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Mis materias muestra la suma real del XML.</p>
+</section>
+
+<section id="g-compartido" data-titulo="Enunciado compartido y orden">
+  <div class="junto">
+  <h3 class="guia">Enunciado compartido y orden</h3>
+  <p><i>Úsala cuando de un mismo caso, texto, figura o situación salen varias preguntas.</i></p>
+  <div class="dos" style="grid-template-columns:1fr 1fr;align-items:start;">
+    <figure class="fig" style="margin:0;"><img src="{{IMG:05d-compartido.png}}" alt="Marco de un enunciado compartido con tres preguntas"><figcaption><b>El marco.</b> (1) El enunciado, una sola vez. (2) Sus preguntas. Lo de fuera es independiente.</figcaption></figure>
+    <div>
+      <p>Si tu documento lo dice («del siguiente caso responda las preguntas 1 a 5»), Cátedra intenta reconocerlo; revísalo.</p>
+      <h4>Crearlo</h4>
+      <ol class="pasos">
+        <li>Entre los tipos de pregunta, elige <b>Enunciado compartido</b>.</li>
+        <li>Escribe el texto. Con <span class="btn">Agregar imagen</span> en su cabecera le adjuntas figuras.</li>
+        <li>Agrégale sus preguntas con las tarjetas que aparecen dentro. Con <span class="btn">Terminar enunciado compartido</span> vuelves a las independientes.</li>
+      </ol>
+      <p>Si las preguntas ya existen, usa <b>O ponlo en preguntas que ya tienes</b> y elige hasta cuál llega. La flecha de la cabecera pliega el grupo.</p>
+      <p>No escribas los números de las preguntas: se agregan solos. En el papel el enunciado sale <b>una sola vez</b>; en Moodle va <b>dentro de cada pregunta</b>, para que se entienda aunque se mezclen.</p>
+    </div>
+  </div>
+  </div>
+  <h4>Mover y duplicar preguntas</h4>
+  <p>Las flechas de cada pregunta la suben o la bajan; el botón de al lado la duplica, con su respuesta y sus puntos (revisa el total). Dentro de un grupo la pregunta se mueve en el grupo, y el grupo completo con las flechas de su cabecera. Con un filtro puesto, las flechas se esconden.</p>
+</section>
+
+<section id="g-original" data-titulo="Revisar con el original">
+  <div class="junto">
+  <h3 class="guia">Revisar con el original</h3>
+  <p><i>Úsala cuando tu evaluación es un PDF y quieres comparar cada pregunta con su página.</i></p>
+  <figure class="fig estrecha"><img src="{{IMG:07-original.png}}" alt="Ventana con el recorte de la pregunta y la respuesta propuesta"><figcaption><b>Pregunta 3 · Pág. 1.</b> El recorte resaltado, la respuesta que propone Cátedra y por qué revisarla.</figcaption></figure>
+  </div>
+  <ol class="pasos">
+    <li>En una pregunta, haz clic en <span class="chip">Pág. N</span>.</li>
+    <li>Cambia entre <span class="btn">Recorte</span> y <span class="btn">Página completa</span>, y acércalo con el zoom. Si no se pudo ubicar la pregunta (dos columnas, escaneado, página girada), se ve la página completa.</li>
+    <li>Pasa a la <span class="btn">Anterior</span> o <span class="btn">Siguiente</span> (<span class="tecla">←</span> <span class="tecla">→</span>), o a la siguiente <b>para revisar</b> (<span class="tecla">Mayús</span> + flechas).</li>
+    <li><span class="tecla">Esc</span> cierra y te deja en la última pregunta que miraste.</li>
+  </ol>
+  <div class="aviso importante"><span class="et">Importante</span><p>El PDF original solo está <b>mientras Cátedra está abierta</b>: no se guarda en <span class="btn">Mis materias</span>. Al reabrir una evaluación desde allí, o con Word o TXT, «Pág. N» solo informa.</p></div>
+</section>
+
+<section id="g-ia" data-titulo="Ayudas con IA, imágenes y fórmulas">
+  <div class="junto">
+  <h3 class="guia">Ayudas con IA, imágenes y fórmulas</h3>
+  <div class="aviso importante"><span class="et">Importante</span><p>Las ayudas con IA son <b>opcionales</b>: ves la propuesta y solo se aplica si haces clic en <span class="btn">Aceptar</span>. Siempre puedes <span class="btn">Descartar</span> o <span class="btn">Deshacer</span>. Usan tu clave de Gemini.</p></div>
+  <table><tr><th style="width:30%">Ayuda</th><th>Qué hace</th></tr>
+    <tr><td><span class="btn">Sugerir respuesta con IA</span></td><td>Aparece solo si falta la respuesta. La propone con su motivo; si la aceptas, la pregunta queda marcada «Revisar». Si la IA no puede saberlo, lo dice.</td></tr>
+    <tr><td><span class="btn">Escribir con IA</span> (retroalimentación)</td><td>Redacta la explicación que verá el estudiante. Es opcional: puedes escribirla tú o dejarla vacía. Si tu documento trae la justificación, se copia sola.</td></tr>
+    <tr><td><span class="btn">Mejorar redacción</span></td><td>Corrige ortografía y claridad del enunciado <b>sin cambiar datos, código ni fórmulas</b>.</td></tr>
+    <tr><td><b>Posibles problemas</b></td><td>Sin IA: preguntas repetidas, opciones iguales o que dependen de otras. Aparecen como motivo de «Revisar».</td></tr></table>
+  </div>
+  <h4>Imágenes y fórmulas</h4>
+  <p>Las imágenes de tu documento viajan a Moodle dentro de su pregunta (hasta 5 por pregunta). Puedes quitarlas, moverlas a otra o agregar las tuyas con <span class="btn">Agregar imagen</span> o soltando el archivo sobre la pregunta. Las fórmulas se escriben en LaTeX entre <span class="mono">\( … \)</span>, con vista previa.</p>
 </section>
 
 <section id="g-moodle" data-titulo="Importar el XML en Moodle">
-  <h3 style="margin-top:6mm;font-size:17pt;">Importar el XML en Moodle</h3>
-  <p><i>Úsala cuando ya descargaste el archivo y quieres tener tus preguntas en un cuestionario de Moodle.</i></p>
+  <h3 class="guia">Importar el XML en Moodle</h3>
+  <p><i>Úsala cuando ya descargaste el archivo y quieres tus preguntas en un cuestionario.</i></p>
   <ol class="pasos">
-    <li><b>Crea el cuestionario en tu curso.</b> Activa la edición y agrega una actividad de tipo <b>Cuestionario</b>. Ponle un nombre y guarda.</li>
-    <li><b>Entra al Banco de preguntas</b> desde el menú del curso (o desde el cuestionario).</li>
-    <li><b>Importa el archivo.</b> En el Banco de preguntas, pestaña <b>Importar</b>. Elige el formato <b>«Formato XML de Moodle»</b>, selecciona tu archivo y pulsa <b>Importar</b>. Moodle te mostrará cuántas preguntas se cargaron.</li>
-    <li><b>Añade las preguntas al cuestionario.</b> Quedaron en el banco, pero aún no están en el examen: abre el cuestionario, entra a <b>Editar cuestionario</b> y agrega preguntas desde el banco.</li>
-    <li><b>Termina de configurar.</b> Fechas de apertura y cierre, tiempo límite, intentos y cómo se calcula la nota. Guarda: el examen está listo para tus estudiantes.</li>
+    <li><b>Crea el cuestionario en tu curso.</b> Activa la edición y agrega una actividad <b>Cuestionario</b>.</li>
+    <li><b>Entra al Banco de preguntas</b> desde el menú del curso o desde el cuestionario.</li>
+    <li><b>Importa el archivo.</b> En la pestaña <b>Importar</b>, elige <b>«Formato XML de Moodle»</b>, selecciona tu archivo y haz clic en <b>Importar</b>. Moodle dice cuántas preguntas cargó.</li>
+    <li><b>Agrega las preguntas al cuestionario:</b> en <b>Editar cuestionario</b>, agrégalas desde el banco.</li>
+    <li><b>Configura</b> fechas, tiempo límite, intentos y calificación.</li>
   </ol>
-  <div class="aviso consejo"><span class="et">Consejo</span><p>Los nombres y la ubicación de los menús cambian según la versión de Moodle de tu institución; lo que no cambia es el orden: crear el cuestionario, importar el XML en el banco de preguntas y añadir esas preguntas al cuestionario. Y si tu examen es un banco grande, en Moodle puedes agregar una <b>pregunta aleatoria</b> de la categoría para que cada estudiante reciba preguntas distintas.</p></div>
+  <div class="aviso consejo"><span class="et">Consejo</span><p>Los menús cambian según la versión de Moodle de tu institución; el orden no: crear el cuestionario, importar el XML y agregar las preguntas. Si tu evaluación es un banco grande, una <b>pregunta aleatoria</b> de la categoría le da a cada estudiante preguntas distintas.</p></div>
 </section>
 
-<section id="g-pdf" data-titulo="Exportar el examen en PDF o Word">
-  <h3 style="margin-top:6mm;font-size:17pt;">Exportar el examen en PDF o Word</h3>
-  <p><i>Úsala cuando necesitas el examen en papel o un archivo para entregar, con su clave de respuestas.</i></p>
-  <p>El PDF y el Word salen de las <b>mismas preguntas y la misma clave</b> que el XML: son documentos de apoyo. Lo que se importa a Moodle sigue siendo el XML.</p>
+<section id="g-pdf" data-titulo="Exportar en PDF o Word">
+  <div class="junto">
+  <h3 class="guia">Exportar en PDF o Word</h3>
+  <p><i>Úsala cuando necesitas la evaluación en papel, con su clave.</i></p>
+  <p>El PDF y el Word salen de las <b>mismas preguntas y la misma clave</b> que el XML: son documentos de apoyo. A Moodle se importa el XML.</p>
   <ol class="pasos">
-    <li>En la pantalla final pulsa <span class="btn">Exportar examen</span>. También puedes pulsar <span class="btn">PDF</span> en cualquier examen de <span class="btn">Mis materias</span>.</li>
-    <li>La pantalla tiene cuatro pestañas: <b>Examen</b> (lo que cambia cada vez), <b>Encabezado</b>, <b>Página</b> y <b>Preguntas</b>. En <b>Encabezado</b> puedes elegir un <b>perfil</b>; si ya tienes uno predeterminado, se aplica solo.</li>
-    <li>En <b>Examen</b>, completa <b>Datos de este examen</b>: materia, tipo de actividad, grupo y fecha. Todo es opcional.</li>
-    <li>Elige <b>cómo contestan los estudiantes</b> y el <b>Formato del archivo</b>: <i>PDF</i>, <i>Word (.docx)</i> o <i>PDF y Word</i> (un ZIP con los dos).</li>
-    <li>Mira la <b>vista previa</b> a la derecha: se actualiza al cambiar cualquier dato.</li>
-    <li>Pulsa el botón de abajo (<span class="btn">Exportar PDF</span> o <span class="btn">Exportar Word</span>). En la ventana elige el <b>documento</b> (en PDF, además, <b>impresión normal</b> o <b>modo folleto</b>) y pulsa <span class="btn">Descargar</span>. La ventana sigue abierta para descargar el siguiente.</li>
+    <li>En la pantalla final haz clic en <span class="btn">Exportar evaluación</span>, o en <span class="btn">Exportar</span> en cualquier evaluación de <span class="btn">Mis materias</span>.</li>
+    <li>Completa lo que quieras en las cuatro pestañas: <b>Evaluación</b>, <b>Encabezado</b>, <b>Página</b> y <b>Preguntas</b>. Todo se refleja en la vista previa; <span class="btn">Ampliar</span> la pone a todo el ancho.</li>
+    <li>Haz clic en <span class="btn">Exportar PDF</span> (o <span class="btn">Exportar Word</span>) y elige qué imprimir (guía siguiente).</li>
   </ol>
-  <figure class="fig"><img src="{{IMG:09-pdf.png}}" alt="Pantalla de exportar el examen con la vista previa"><figcaption><b>Exportar examen.</b> (1) Las cuatro pestañas. (2) Datos de este examen. (3) Cómo contestan los estudiantes (debajo, el formato del archivo: PDF, Word o los dos). (4) Vista previa de la página. (5) Puntos enteros (con la opción activada).</figcaption></figure>
+  <figure class="fig"><img src="{{IMG:09-pdf.png}}" alt="Pantalla Exportar evaluación"><figcaption><b>Evaluación.</b> (1) Las pestañas. (2) Datos de esta evaluación. (3) Cómo contestan los estudiantes; debajo, el formato (PDF, Word o los dos) y las versiones. (4) Vista previa. (5) Exportar.</figcaption></figure>
+  </div>
+  <div class="aviso importante"><span class="et">Importante</span><p>Si a una pregunta le falta la respuesta, la vista previa lo dice y no se puede exportar: complétala en el editor.</p></div>
 </section>
 
 <section>
-  <h4 style="margin-top:0;">Cómo contestan y qué se descarga</h4>
-  <table><tr><th style="width:32%">Cómo contestan</th><th>Documentos que puedes descargar, uno por uno</th></tr>
-    <tr><td><b>En el mismo examen</b></td><td><b>Examen</b> (cada pregunta con su espacio, sin respuestas) y <b>Clave</b> (cada respuesta con su letra <b>y</b> su texto, porque Moodle mezcla las opciones).</td></tr>
-    <tr><td><b>En una hoja de respuestas aparte</b></td><td><b>Hoja de preguntas</b> (sin espacios para escribir), <b>Hoja de respuestas</b> (con nombre y calificación) y <b>Clave</b>, que es esa misma hoja ya llena.</td></tr></table>
-  <h4>Modo folleto (solo PDF): ahorrar papel</h4>
-  <p>En <b>modo folleto</b> cada cara de la hoja lleva dos páginas, ya en el orden que toca para doblar. La letra tiene su propio tamaño (8,5 pt de fábrica; de 7 a 11), y debajo de la vista previa ves cuántas hojas gastarás.</p>
-  <ol class="pasos">
-    <li>Imprime a <b>doble cara</b>, volteando por el <b>borde corto</b>, a tamaño real (100 %) y sin activar el folleto de la impresora.</li>
-    <li>Si tu impresora no imprime sola por ambas caras: imprime las páginas <b>impares</b>, vuelve a poner las hojas volteadas por el borde corto e imprime las <b>pares</b>. Prueba antes con una sola hoja.</li>
-    <li>Apila las hojas en el orden en que salen y <b>dóblalas juntas por la mitad</b>.</li>
-  </ol>
-  <p>El modo folleto es solo del <b>PDF</b>: el Word se descarga siempre normal, también un documento a la vez.</p>
-  <h4>Encabezado y página</h4>
-  <figure class="fig"><img src="{{IMG:10-pdf-formato.png}}" alt="La pestaña Encabezado de la pantalla de exportar"><figcaption><b>Pestaña Encabezado.</b> (1) Institución y docente. (2) Hasta dos logos. Debajo, las indicaciones generales y lo que va en la primera hoja.</figcaption></figure>
+  <h4 style="margin-top:0;">Pestaña Encabezado</h4>
+  <figure class="fig estrecha"><img src="{{IMG:10-pdf-formato.png}}" alt="Pestaña Encabezado"><figcaption>(1) Institución y docente. (2) Hasta dos logos. Arriba, el <i>perfil de encabezado</i>.</figcaption></figure>
   <ul>
-    <li><b>En la primera hoja:</b> el cuadro de nombre, cédula, grupo, fecha y calificación, y el <b>cuadro de puntos por parte</b>: lo que vale cada una y un renglón para anotar lo obtenido al corregir (necesita «Dividir en partes»).</li>
-    <li><b>Papel:</b> Carta, Legal o A4. <b>Márgenes:</b> como los de Word (normales, estrechos, moderados o anchos).</li>
-    <li><b>Tipo de letra y tamaño</b> por separado para los títulos y para las preguntas (DejaVu Sans, Arial o Times New Roman; de 7 a 20 pt).</li>
-    <li><b>Espacio para responder:</b> el alto del recuadro de desarrollo (una celda en blanco con marco) y, si quieres, un recuadro para el procedimiento en las preguntas numéricas, en las de respuesta corta o en ambas.</li>
+    <li><b>Perfil:</b> elige uno para llenar todo con un clic, o <span class="btn">Guardar</span> lo que acabas de escribir.</li>
+    <li><b>Indicaciones generales</b>, el cuadro de <b>nombre, cédula, grupo y fecha</b> y la calificación en la primera hoja.</li>
+    <li><b>Cuadro de puntos por parte:</b> lo que vale cada parte y un renglón para anotar lo obtenido. Necesita <b>Dividir en partes</b> y sustituye la casilla de calificación.</li>
   </ul>
-  <h4>Preguntas</h4>
-  <figure class="fig"><img src="{{IMG:10b-pdf-preguntas.png}}" alt="La pestaña Preguntas de la pantalla de exportar"><figcaption><b>Pestaña Preguntas.</b> (1) Opciones y puntos. (2) Las partes del examen; si hay imágenes, debajo se elige su tamaño.</figcaption></figure>
+  <h4>Pestaña Página</h4>
+  <figure class="fig estrecha"><img src="{{IMG:10c-pdf-pagina.png}}" alt="Pestaña Página"><figcaption>(1) Tipo de letra y tamaño, por separado para títulos y preguntas. (2) Espacio para responder.</figcaption></figure>
   <ul>
-    <li><b>Mezclar el orden de las opciones:</b> en los documentos la clave suele ir en orden (1-a, 2-b, 3-c…) y en papel eso delata las respuestas. Cátedra baraja las opciones y la Columna B de los emparejamientos; la clave usa siempre las letras impresas.</li>
-    <li><b>Mostrar cuánto vale cada pregunta</b> (o solo el valor de cada parte) y <b>Puntos enteros:</b> el PDF usa solo números enteros (7 pts en vez de 6,67), con el mismo total, para calificar sin redondeos. Está activada de fábrica; ve «Puntos enteros en el PDF» más abajo.</li>
-    <li><b>Dividir en partes:</b> agrupa las preguntas por tipo («I PARTE: SELECCIÓN MÚLTIPLE…») con su indicación y su valor. Cambia el orden con las flechas, marca <b>En hoja nueva</b> y, si quieres, escribe tu propio nombre e indicación; lo que dejes vacío se escribe solo. Si un enunciado compartido tiene preguntas de varios tipos, se repite en cada parte (Cátedra lo avisa).</li>
-    <li><b>Tamaño de las imágenes:</b> pequeña, mediana o grande, cada una por separado. No cambia el examen ni el XML.</li>
-    <li><b>Fórmulas:</b> las sencillas salen como texto; las matrices, las integrales y sumas con límites y las fracciones compuestas se dibujan como en un libro. Si una tiene un comando que no se reconoce, queda escrita tal cual y Cátedra lo avisa.</li>
+    <li><b>Papel</b> Carta, Legal o A4, y <b>márgenes</b> como los de Word.</li>
+    <li><b>Letra:</b> DejaVu Sans, Arial o Times New Roman, de 7 a 20 pt.</li>
+    <li><b>Espacio:</b> el alto del recuadro de desarrollo y, si quieres, un recuadro para el procedimiento en las numéricas o de respuesta corta.</li>
+  </ul>
+</section>
+
+<section>
+  <h4 style="margin-top:0;">Pestaña Preguntas</h4>
+  <figure class="fig estrecha"><img src="{{IMG:10b-pdf-preguntas.png}}" alt="Pestaña Preguntas"><figcaption>(1) Opciones y puntos. (2) Las partes de la evaluación. (3) El resumen de los puntos enteros.</figcaption></figure>
+  <ul>
+    <li><b>Mezclar el orden de las opciones:</b> en los documentos la clave suele ir en orden (1-a, 2-b…) y en papel eso delata las respuestas. La clave usa siempre las letras impresas. Las opciones como «todas las anteriores» conservan su orden.</li>
+    <li><b>Mostrar cuánto vale cada pregunta</b> y <b>Puntos enteros</b> (ver más adelante).</li>
+    <li><b>Dividir en partes:</b> agrupa por tipo («I PARTE: SELECCIÓN MÚLTIPLE…»). Cambia el orden con las flechas, marca <b>En hoja nueva</b> y, si quieres, escribe tu nombre e indicación; lo que dejes vacío se escribe solo. Un enunciado compartido con preguntas de varios tipos sale una sola vez, con una parte por tipo debajo.</li>
+    <li><b>Imágenes:</b> cada una pequeña, mediana, grande o a todo el ancho, y a la izquierda, al centro o a la derecha.</li>
+    <li><b>Fórmulas:</b> las sencillas salen como texto; matrices, integrales, sumas y fracciones compuestas se dibujan como en un libro. Un comando que no se reconoce queda escrito y se avisa.</li>
   </ul>
   <h4>El Word</h4>
-  <p>Con <b>Word (.docx)</b> recibes el mismo examen en un archivo que puedes <b>editar</b> antes de imprimir: cambiar un texto, quitar una pregunta, ajustar el formato. Dice <b>exactamente lo mismo que el PDF</b>: las mismas preguntas, el mismo orden de las opciones, las mismas letras y la misma clave, porque los dos salen del mismo plan.</p>
-  <ul>
-    <li><b>Es editable de verdad.</b> Cada parte tiene un estilo de Word con nombre (<i>Cátedra enunciado</i>, <i>Cátedra parte</i>…) para cambiar su aspecto de una vez; los cuadros son tablas de Word y «Página X de Y» es un campo de Word.</li>
-    <li><b>La vista previa es la del PDF.</b> En Word la paginación puede variar un poco, porque Word reparte el texto a su manera.</li>
-    <li><b>Tipo de letra.</b> Arial y Times New Roman salen con su nombre. DejaVu Sans va <b>incrustada</b> en el archivo: Word de escritorio la respeta; Word en línea y Google Docs la cambian por otra parecida.</li>
-    <li><b>Con versiones</b>, recibes un Word por versión en el ZIP (o un PDF y un Word de cada una si eliges <i>PDF y Word</i>).</li>
-  </ul>
-  <figure class="fig"><img src="{{IMG:09b-formato.png}}" alt="El formato del archivo: PDF, Word o PDF y Word, y la nota de la vista previa"><figcaption><b>Formato del archivo.</b> (1) Elige PDF, Word o los dos en un ZIP. (2) Con Word, una nota recuerda que la vista previa es la del PDF.</figcaption></figure>
-  <div class="aviso importante"><span class="et">Ojo</span><p>Si editas el Word y lo vuelves a subir a Cátedra, las opciones salen en el orden en que quedaron en el archivo: el Word no está pensado como «ida y vuelta». Para cambiar un examen y volver a sacar su XML, edítalo en la revisión de Cátedra.</p></div>
-
-  <h4>Puntos enteros en el PDF</h4>
-  <p>En papel, un valor como 6,67 complica calificar y deja errores de redondeo. Con <b>Puntos enteros</b>, el PDF lleva <b>su propia copia</b> de los puntos, en enteros y con el mismo total. <b>El XML de Moodle no cambia</b>: allí los puntos siguen como en el editor y Moodle los suma solo.</p>
-  <ul>
-    <li><b>Cómo se reparten.</b> Si se puede, todas las preguntas de un mismo tipo valen lo mismo (por ejemplo 7, 3 y 10 en vez de 6,67, 3,33 y 10). Si no se puede, algunas del mismo tipo valen 1 punto más (las primeras) y la pantalla te lo dice.</li>
-    <li><b>Totales que sí cuadran.</b> Cuando no hay reparto en iguales (por ejemplo, 15 preguntas y 100 puntos), aparecen botones con totales cercanos que sí lo permiten, como «Usar 105 puntos». Elegirlos solo cambia el total del PDF.</li>
-    <li><b>Qué verás.</b> Encima de la vista previa, el panel <b>Puntos enteros</b> dice cuánto suma el PDF; al abrirlo, si difiere de Moodle te pone un ejemplo («la pregunta 1 vale 1,82 en Moodle y 2 en el PDF; el total es el mismo»). En ese mismo panel ves cada valor y puedes cambiar cualquiera con un número entero: lo que cambies manda y el total del PDF pasa a ser la suma de la lista.</li>
-    <li><b>Si prefieres medios puntos,</b> desmarca la opción (también puedes guardarla desmarcada en tu perfil de encabezado).</li>
-  </ul>
-  <div class="aviso importante"><span class="et">Importante</span><p>Con muchas preguntas, cada una vale cerca de 1 o 2 puntos y los enteros dan saltos grandes (de 1,82 a 2 es un 10 % más). Abre la lista una vez para revisar que el reparto te parezca justo.</p></div>
-  <div class="aviso consejo"><span class="et">Consejo</span><p>Si das clase en varios lugares, crea un <b>perfil de encabezado</b> por cada uno en <span class="btn">Mi perfil</span> y elígelo aquí con un clic. Con <span class="btn">Guardar perfil</span> también puedes guardar desde esta misma pantalla lo que acabas de escribir.</p></div>
+  <p>Con <b>Word (.docx)</b> recibes un archivo <b>editable</b> que dice lo mismo que el PDF: mismas preguntas, mismo orden de opciones y misma clave. Tiene estilos con nombre, tablas reales y «Página X de Y». La vista previa es la del PDF; en Word la paginación puede variar un poco. DejaVu Sans va incrustada (Word en línea y Google Docs la cambian).</p>
+  <div class="aviso importante"><span class="et">Ojo</span><p>Si editas el Word y lo vuelves a subir, las opciones salen en el orden del archivo. Para cambiar la evaluación y su XML, edítala en Cátedra.</p></div>
 </section>
 
-<section id="g-versiones" data-titulo="Sacar varias versiones de un examen">
-  <h3 style="margin-top:6mm;font-size:17pt;">Sacar varias versiones de un examen</h3>
-  <p><i>Úsala cuando tienes un examen grande (por ejemplo, 100 preguntas) y quieres varios parciales distintos en papel, cada uno con su clave.</i></p>
-  <p>El examen grande hace de <b>banco</b>. En Moodle sigues usando el XML completo y configuras allí el sorteo; para <b>papel</b>, Cátedra sortea las preguntas de cada versión.</p>
+<section id="g-imprimir" data-titulo="Imprimir y modo folleto">
+  <div class="junto">
+  <h3 class="guia">Imprimir y modo folleto</h3>
+  <p><i>Al exportar, Cátedra pregunta qué quieres imprimir: un documento cada vez.</i></p>
+  <table><tr><th style="width:32%">Cómo contestan</th><th>Documentos</th></tr>
+    <tr><td><b>En la misma evaluación</b></td><td><b>Evaluación</b> (con espacio para contestar, sin respuestas) y <b>Clave de respuestas</b> (letra <b>y</b> texto, porque Moodle mezcla las opciones).</td></tr>
+    <tr><td><b>En una hoja aparte</b></td><td><b>Hoja de preguntas</b>, <b>Hoja de respuestas</b> (con nombre y calificación) y <b>Clave</b>, que es esa hoja ya llena.</td></tr></table>
+  </div>
+  <div class="dos" style="align-items:start;">
+    <figure class="fig" style="margin:0;"><img src="{{IMG:09b-imprimir.png}}" alt="Ventana ¿Qué quieres imprimir?"><figcaption>(1) El documento. (2) Normal o folleto. (3) Vista previa.</figcaption></figure>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:09c-folleto.png}}" alt="Modo folleto"><figcaption><b>Folleto.</b> (1) Tamaño de su letra. (2) Cómo queda cada cara.</figcaption></figure>
+  </div>
+  <p style="margin-top:3mm;">Haz clic en <span class="btn">Descargar PDF</span> (o el Word). La ventana queda abierta para el siguiente documento.</p>
+  <h4>Modo folleto (solo PDF)</h4>
+  <p>Pone dos páginas en cada cara de la hoja, ya en el orden para doblar, y ahorra papel. Su letra es de 8,5 pt de fábrica (de 7 a 12) y debajo de la vista previa dice cuántas hojas usa. El Word sale siempre normal.</p>
   <ol class="pasos">
-    <li>Abre la pantalla de <b>Exportar examen</b> (desde la pantalla final o con <span class="btn">PDF</span> en <span class="btn">Mis materias</span>).</li>
-    <li>En <b>Versiones del examen</b>, marca <span class="btn">Sacar varias versiones de este examen</span>.</li>
-    <li>Elige <b>¿Cuántas versiones?</b> (hasta 12) y cómo se sortean:
-      <ul style="margin-top:1mm;"><li><b>Totalmente al azar:</b> pides, por ejemplo, 25 preguntas por versión y salen de cualquier tipo.</li><li><b>Elegir cuántas de cada tipo:</b> pides, por ejemplo, 10 de selección múltiple, 5 de emparejamiento y todas las de verdadero o falso. <span class="btn">Todas</span> deja ese tipo igual en cada versión.</li></ul></li>
-    <li>Deja marcado <b>No repetir preguntas entre versiones</b> y <b>Barajar el orden de las preguntas</b> si los quieres.</li>
-    <li>Pulsa <span class="btn">Sortear las versiones</span>.</li>
+    <li>Imprime a <b>doble cara</b>, volteando por el <b>borde corto</b>, a tamaño real (100 %) y sin activar el folleto de la impresora.</li>
+    <li>Sin doble cara automática: imprime las páginas <b>impares</b>, vuelve a poner las hojas volteadas por el borde corto e imprime las <b>pares</b>. Prueba antes con una hoja.</li>
+    <li>Apila las hojas en el orden en que salen y <b>dóblalas juntas por la mitad</b>.</li>
   </ol>
-  <div class="aviso importante"><span class="et">Importante</span><p>Si las preguntas <b>alcanzan</b>, ninguna se repite entre versiones. Si no alcanzan (por ejemplo, 4 versiones de 25 selección múltiple pero el examen solo tiene 50), Cátedra repite las menos posibles y <b>te lo avisa antes de sortear</b>.</p></div>
-  <figure class="fig"><img src="{{IMG:11-versiones-plan.png}}" alt="Sección de versiones con el plan"><figcaption><b>El plan.</b> (1) Activar. (2) Cuántas versiones. (3) Sortear por tipo. (4) Cuántas de cada tipo. (5) No repetir. (6) Sortear.</figcaption></figure>
+</section>
+
+<section id="g-enteros" data-titulo="Puntos enteros en el papel">
+  <h3 class="guia">Puntos enteros en el papel</h3>
+  <p>En papel, un valor como 6,67 complica calificar. Con <b>Puntos enteros</b> (pestaña <b>Preguntas</b>, activada de fábrica) el PDF y el Word llevan <b>su propia copia</b> de los puntos, en enteros y con el mismo total. <b>El Moodle XML no cambia.</b></p>
+  <ul>
+    <li><b>Cómo se reparten:</b> si se puede, todas las de un mismo tipo valen lo mismo (7, 3 y 10 en vez de 6,67, 3,33 y 10). Si no, algunas valen 1 punto más y la pantalla lo dice.</li>
+    <li><b>Totales que cuadran:</b> si no hay reparto en iguales, se ofrecen totales cercanos que sí lo permiten, como 105 en vez de 100. Solo cambian el PDF.</li>
+    <li><b>Tú decides:</b> el panel <b>Puntos enteros</b>, sobre la vista previa, muestra cada valor (y el de Moodle) y deja cambiar cualquiera.</li>
+  </ul>
+  <div class="aviso importante"><span class="et">Importante</span><p>Con muchas preguntas, cada una vale cerca de 1 o 2 puntos y los enteros dan saltos grandes. Revisa una vez la lista. Si prefieres medios puntos, desactiva la opción (también en tu perfil).</p></div>
+</section>
+
+<section id="g-versiones" data-titulo="Varias versiones">
+  <div class="junto">
+  <h3 class="guia">Varias versiones de una evaluación</h3>
+  <p><i>Una evaluación grande hace de banco para sacar varios parciales distintos en papel, cada uno con su clave. En Moodle sigues usando el XML completo y allí configuras el sorteo.</i></p>
+  <ol class="pasos">
+    <li>En <b>Exportar evaluación</b>, pestaña <b>Evaluación</b>, marca <span class="btn">Sacar varias versiones de esta evaluación</span>.</li>
+    <li>Elige <b>cuántas versiones</b> (hasta 12) y cómo se sortean: <b>Totalmente al azar</b> o <b>Elegir cuántas de cada tipo</b> (<span class="btn">Todas</span> deja ese tipo igual en cada versión).</li>
+    <li>Marca <b>No repetir preguntas entre versiones</b> y <b>Barajar el orden</b> si los quieres, y haz clic en <span class="btn">Sortear las versiones</span>.</li>
+  </ol>
+  <figure class="fig estrecha"><img src="{{IMG:11-versiones-plan.png}}" alt="Plan de las versiones"><figcaption>(1) Activar. (2) Cuántas. (3) Por tipo. (4) Cuántas de cada tipo. (5) No repetir. (6) Sortear.</figcaption></figure>
+  </div>
+  <p>Si las preguntas <b>alcanzan</b>, ninguna se repite. Si no, se repiten las menos posibles y se te avisa antes de sortear.</p>
 </section>
 
 <section>
-  <h4 style="margin-top:0;">Revisa cada versión</h4>
-  <p>Después de sortear, cada versión tiene su <b>pestaña</b> a la derecha, con su vista previa (la misma que saldrá en el PDF) y cuánto suma.</p>
-  <figure class="fig"><img src="{{IMG:12-versiones-revision.png}}" alt="Pestañas de las versiones y ajuste de puntos"><figcaption><b>Las versiones.</b> (1) Una pestaña por versión, con sus puntos. (2) El total que quieres. (3) <i>Ajustar todas</i>. (4) Puntos de cada pregunta.</figcaption></figure>
-  <h4>Que los puntos cuadren</h4>
-  <p>Cada versión suma los puntos de <i>sus</i> preguntas, que casi nunca son los 100 que quieres. Escribe el <b>total de puntos</b> deseado y pulsa <span class="btn">Ajustar esta versión</span> o <span class="btn">Ajustar todas</span>; elige si se reparte <b>según el tipo</b> o <b>en partes iguales</b>. Todo esto está en <b>Ajustar los puntos</b>, encima de la vista previa. Ahí mismo puedes cambiarlos uno por uno. Cátedra <b>nunca cambia puntos por su cuenta</b> y, al exportar, te avisa si alguna versión no suma el total. Con <b>Puntos enteros</b> activado, los puntos de cada versión salen en enteros y <i>Ajustar</i> también reparte en enteros.</p>
-  <h4>Descargar</h4>
-  <p>Pulsa <span class="btn">Exportar 4 versiones (ZIP)</span> (el número cambia según tus versiones). Recibes un archivo <span class="mono">.zip</span> con <b>un PDF por versión</b> (o un Word, o los dos, según el formato que elegiste), cada uno rotulado «VERSIÓN A», «VERSIÓN B»… también en su clave. Se descarga un documento a la vez; en PDF, normal o en modo folleto. La clave de cada versión es siempre la de <b>sus propias preguntas</b>.</p>
-  <div class="aviso consejo"><span class="et">Consejo</span><p>Puedes volver a pulsar <span class="btn">Sortear de nuevo</span> las veces que quieras hasta que te guste el resultado. Si cambiaste puntos a mano, Cátedra te pregunta antes de reemplazar las versiones.</p></div>
+  <h4 style="margin-top:0;">Revisa y descarga cada versión</h4>
+  <figure class="fig estrecha"><img src="{{IMG:12-versiones-revision.png}}" alt="Pestañas de las versiones y sus puntos"><figcaption>(1) Una pestaña por versión. (2) El total que quieres. (3) <i>Ajustar todas</i>. (4) <i>Ajustar los puntos</i>, pregunta por pregunta.</figcaption></figure>
+  <p>Cada versión suma los puntos de <i>sus</i> preguntas. En <b>Ajustar los puntos</b> escribe el total, elige cómo repartirlo y haz clic en <span class="btn">Ajustar esta versión</span> o <span class="btn">Ajustar todas</span>. Cátedra no cambia puntos por su cuenta.</p>
+  <p><span class="btn">Exportar 4 versiones (ZIP)</span> entrega un <span class="mono">.zip</span> con un documento por versión, rotulado «VERSIÓN A», «VERSIÓN B»…; la clave de cada una es la de sus preguntas.</p>
+  <div class="aviso consejo"><span class="et">Consejo</span><p>Puedes <span class="btn">Sortear de nuevo</span> cuantas veces quieras. Si cambiaste puntos a mano, antes te pregunta.</p></div>
 </section>
 
-<section id="g-materias" data-titulo="Ordenar tus exámenes por materia">
-  <h3 style="margin-top:6mm;font-size:17pt;">Ordenar tus exámenes por materia</h3>
-  <p><i>Úsala para encontrar, reabrir, descargar o reutilizar cualquier examen que hayas convertido.</i></p>
-  <p><span class="btn">Mis materias</span> es tu biblioteca: cada materia es un espacio con todos sus exámenes. Cada examen que generas queda guardado automáticamente.</p>
-  <figure class="fig"><img src="{{IMG:13-mis-materias.png}}" alt="Pantalla Mis materias"><figcaption><b>Mis materias.</b> (1) Una tarjeta por materia, con su color. (2) <i>Nueva materia</i>. (3) El asistente que propone en qué materia va cada examen sin materia.</figcaption></figure>
+<section id="g-materias" data-titulo="Mis materias">
+  <div class="junto">
+  <h3 class="guia">Mis materias</h3>
+  <p><i>Tu biblioteca: cada materia es un espacio con sus evaluaciones. Cada XML generado queda guardado.</i></p>
+  <figure class="fig"><img src="{{IMG:13-mis-materias.png}}" alt="Pantalla Mis materias"><figcaption>(1) Una tarjeta por materia. (2) <i>Nueva materia</i>. (3) El asistente que propone la materia de las evaluaciones sin materia.</figcaption></figure>
+  </div>
   <h4>Dentro de una materia</h4>
-  <figure class="fig"><img src="{{IMG:14-materia.png}}" alt="Lista de exámenes de una materia"><figcaption>(1) Buscador. (2) <i>Elegir</i> para mover o borrar varios. (3) <i>Reabrir</i> la revisión. (4) <i>PDF</i>. (5) <i>XML</i>. (6) <i>Organizar</i>. (7) <i>Nuevo examen en esta materia</i>.</figcaption></figure>
-  <ul>
-    <li><span class="btn">Reabrir</span> vuelve a la revisión del examen para corregirlo y generar de nuevo.</li>
-    <li><span class="btn">PDF</span> abre la pantalla de exportar; <span class="btn">XML</span> vuelve a descargar el archivo.</li>
-    <li><span class="btn">Organizar</span> cambia la materia o el tipo de actividad del examen, o lo borra.</li>
-    <li><span class="btn">Nuevo examen en esta materia</span> vuelve a la primera pantalla con la materia ya elegida.</li>
-  </ul>
+  <figure class="fig"><img src="{{IMG:14-materia.png}}" alt="Evaluaciones de una materia"><figcaption>(1) Buscador. (2) Marcar varias para moverlas o borrarlas. (3) <i>Reabrir</i> en el editor. (4) <i>Exportar</i> en PDF o Word. (5) Descargar el <i>XML</i>. (6) <i>Organizar</i>. (7) <i>Nueva evaluación en esta materia</i>.</figcaption></figure>
 </section>
 
 <section>
   <div class="dos" style="align-items:start;">
     <div>
       <h4 style="margin-top:0;">Crear y configurar una materia</h4>
-      <p>Pulsa <span class="btn">Nueva materia</span> (o el lápiz de su tarjeta para editarla). Puedes elegir su <b>color</b> y, opcionalmente, valores por defecto para el PDF: <b>perfil de encabezado</b>, <b>docente</b> y <b>grupo</b>. Al exportar un examen de esa materia, esos datos aparecen ya puestos.</p>
-      <p>Una materia se puede <b>archivar</b> (queda aparte, sin borrarla) o <b>borrar</b>. Borrar una materia <b>no borra sus exámenes</b>: pasan a «Sin materia».</p>
+      <p>Con <span class="btn">Nueva materia</span> (o <span class="btn">Editar materia</span>) eliges su color y, si quieres, valores para el papel: <b>perfil de encabezado</b>, <b>docente</b> y <b>grupo</b>. Se ponen solos al exportar sus evaluaciones.</p>
+      <p>Puedes <b>archivarla</b> o <b>borrarla</b>. Borrar una materia <b>no borra sus evaluaciones</b>: pasan a «Sin materia».</p>
     </div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:15-organizar.png}}" alt="Fila de un examen con el panel Organizar abierto"><figcaption><b>Organizar.</b> Cambia la materia o el tipo de actividad, o borra el examen.</figcaption></figure>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:15-organizar.png}}" alt="Panel Organizar de una evaluación"><figcaption><b>Organizar:</b> cambia la materia o el tipo de actividad, o borra la evaluación.</figcaption></figure>
   </div>
-  <h4>Exámenes sin materia y el asistente</h4>
-  <p>«Sin materia» reúne los exámenes que guardaste antes de tener materias o sin elegir una. Pulsa <span class="btn">Ordenarlos con ayuda</span> y Cátedra propone una materia para cada grupo según su categoría y el nombre del archivo; <b>tú decides</b> qué se mueve. <span class="btn">Todos los exámenes</span> es la lista completa, con buscador.</p>
-  <div class="aviso importante"><span class="et">Importante: el espacio</span><p>Cátedra guarda hasta <b>300 exámenes (400 MB)</b>. Al llenarse se borran primero los exámenes <b>sin materia</b>, los más antiguos antes. Te avisa al acercarse al límite y muestra cuánto espacio usas. Pasa a una materia lo que quieras conservar.</p></div>
+  <h4>Sin materia y el espacio</h4>
+  <p>«Sin materia» reúne las evaluaciones guardadas sin materia; <span class="btn">Ordenarlas con ayuda</span> propone una para cada grupo y <b>tú decides</b>. <span class="btn">Todas las evaluaciones</span> es la lista completa.</p>
+  <div class="aviso importante"><span class="et">Importante</span><p>Se guardan hasta <b>300 evaluaciones (400 MB)</b>. Al llenarse se borran primero las que <b>no tienen materia</b>, las más antiguas antes. Cátedra avisa al acercarse al límite. Pasa a una materia lo que quieras conservar.</p></div>
 </section>
 
-<section id="g-perfil" data-titulo="Guardar tus datos y encabezados en Mi perfil">
-  <h3 style="margin-top:6mm;font-size:17pt;">Guardar tus datos y encabezados en Mi perfil</h3>
-  <p><i>Úsala para no escribir tu nombre ni el encabezado de tu institución en cada examen.</i></p>
-  <p>El círculo con tus iniciales (arriba a la derecha) abre <span class="btn">Mi perfil</span>.</p>
-  <figure class="fig"><img src="{{IMG:16-mi-perfil.png}}" alt="Pantalla Mi perfil"><figcaption><b>Mi perfil.</b> (1) Tu nombre en los exámenes. (2) Cómo te llamas en el encabezado (Facilitador, Docente o Profesor). (3) <i>Nuevo perfil</i>. (4) Un perfil de encabezado guardado.</figcaption></figure>
-  <h4>Mis datos</h4>
-  <p>Escribe <b>tu nombre</b> y elige cómo se te llama en el encabezado: <b>Facilitador</b>, <b>Docente</b> o <b>Profesor</b>. Pulsa <span class="btn">Guardar</span>.</p>
-  <h4>Perfiles de encabezado</h4>
-  <div class="dos" style="grid-template-columns:1fr 1.1fr;align-items:start;">
-    <div><p>Un perfil guarda la <b>institución, la facultad, el departamento, hasta dos logos, las indicaciones generales y el formato de impresión</b>, con una vista previa de cómo sale. Crea uno por cada institución donde das clase.</p>
-    <ul><li><span class="btn">Nuevo perfil</span> crea uno; <span class="btn">Editar</span> lo cambia; <span class="btn">Duplicar</span> hace una copia para variarla; la papelera lo borra.</li><li>Marca como <b>predeterminado</b> el que uses casi siempre.</li><li>Los logos aceptan PNG, JPG, GIF o WebP; Cátedra los reduce y los guarda solo en tu equipo.</li></ul></div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:17-perfil-editor.png}}" alt="Ventana para editar un perfil de encabezado con vista previa"><figcaption><b>Editar perfil.</b> A la derecha, así sale el encabezado con un examen de ejemplo.</figcaption></figure>
+<section id="g-perfil" data-titulo="Mi perfil">
+  <div class="junto">
+  <h3 class="guia">Mi perfil</h3>
+  <p><i>Escribe una sola vez tu nombre y el encabezado de tu institución.</i></p>
+  <figure class="fig estrecha"><img src="{{IMG:16-mi-perfil.png}}" alt="Pantalla Mi perfil"><figcaption>(1) Tu nombre en las evaluaciones. (2) Cómo te llamas en el encabezado. (3) <i>Nuevo perfil</i>. (4) Un perfil guardado.</figcaption></figure>
   </div>
-  <div class="aviso consejo"><span class="et">Qué manda al exportar</span><p>Al abrir la pantalla de exportar, Cátedra usa primero los datos de la <b>materia</b> (su perfil, docente y grupo); si no, tu <b>perfil predeterminado</b> y tus datos; y si no, lo último que escribiste. Siempre puedes cambiarlo en ese examen.</p></div>
+  <h4>Perfiles de encabezado</h4>
+  <p>Guardan la institución, la facultad, el departamento, hasta dos logos, las indicaciones y el formato de impresión. Crea uno por cada institución donde das clase; puedes <span class="btn">Editar</span>, <span class="btn">Duplicar</span>, marcar uno como <b>predeterminado</b> (la estrella) o borrarlo.</p>
+  <figure class="fig estrecha"><img src="{{IMG:17-perfil-editor.png}}" alt="Editor de un perfil de encabezado"><figcaption><b>Editar perfil.</b> A la derecha, así sale con una evaluación de ejemplo.</figcaption></figure>
+  <div class="aviso consejo"><span class="et">Qué manda al exportar</span><p>Primero los datos de la <b>materia</b>; si no tiene, tu <b>perfil predeterminado</b> y tus datos; y si no, lo último que escribiste. Siempre puedes cambiarlo en esa evaluación.</p></div>
 </section>
 
 <section id="g-ayuda" data-titulo="El robot ayudante y la Guía">
-  <h3 style="margin-top:6mm;font-size:17pt;">El robot ayudante y la Guía</h3>
-  <p><i>Úsalos cuando no sabes por dónde empezar o quieres repasar qué hace cada parte.</i></p>
+  <h3 class="guia">El robot ayudante y la Guía</h3>
   <div class="dos" style="align-items:start;">
     <div><h4 style="margin-top:0;">El robot ayudante</h4>
-    <p>En la esquina inferior izquierda vive un pequeño robot. Cuando estás en una pantalla importante, saluda con la mano y te ofrece: <i>«¿No sabes por dónde empezar? ¡Déjame ayudarte!»</i>.</p>
-    <ul><li>Pulsa <span class="btn">Sí, enséñame</span> (o haz clic en el robot) y te muestra, paso a paso, para qué sirve cada parte de la pantalla.</li><li><span class="btn">No me ofrezcas más</span> lo silencia; sigue disponible si haces clic en él.</li><li><span class="tecla">Esc</span> cierra el recorrido.</li><li>Hay un recorrido para cargar, revisar, la pantalla final, Mis materias, Mi perfil y exportar el PDF.</li></ul></div>
-    <figure class="fig" style="margin:0;"><img src="{{IMG:21-robot.png}}" alt="El robot ayudante con su globo de ayuda" style="object-position:left bottom;"><figcaption><b>El robot ayudante</b> con su ofrecimiento.</figcaption></figure>
+    <p>Vive en la esquina inferior izquierda y te ofrece un <b>recorrido guiado</b> de cada pantalla.</p>
+    <ul><li><span class="btn">Sí, enséñame</span> (o un clic en él) empieza el recorrido.</li><li><span class="btn">No me ofrezcas más</span> lo silencia; sigue disponible si haces clic.</li><li><span class="tecla">Esc</span> cierra el recorrido.</li></ul></div>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:21-robot.png}}" alt="El robot ayudante"><figcaption><b>El robot ayudante.</b></figcaption></figure>
   </div>
-  <figure class="fig mitad" style="width:70%;"><img src="{{IMG:22-recorrido.png}}" alt="Un paso del recorrido guiado resaltando el indicador de pasos"><figcaption><b>Recorrido guiado.</b> Resalta una parte de la pantalla y explica para qué sirve.</figcaption></figure>
+  <figure class="fig estrecha"><img src="{{IMG:22-recorrido.png}}" alt="Un paso del recorrido guiado"><figcaption><b>Recorrido guiado.</b></figcaption></figure>
+  <h4>La Guía y Acerca de</h4>
+  <p><span class="btn">Guía</span> tiene las pestañas <b>¿Qué es?</b>, <b>Editor</b>, <b>PDF, Word y materias</b>, <b>Formato</b>, <b>Con otra IA</b> e <b>Importar en Moodle</b>. <span class="btn">Acerca de</span> muestra la versión, <b>Buscar actualizaciones</b>, la clave de Gemini, tu privacidad y los avisos legales.</p>
   <div class="dos" style="align-items:start;">
-    <figure class="fig" style="margin:0;"><img src="{{IMG:18-guia.png}}" alt="La Guía del sistema"><figcaption><b>Guía del sistema.</b></figcaption></figure>
-    <div><h4 style="margin-top:0;">La Guía</h4><p>El botón <span class="btn">Guía</span> abre una referencia con pestañas: <b>¿Qué es?</b>, <b>Revisión</b>, <b>PDF, Word y materias</b>, <b>Formato</b>, <b>Con otra IA</b> e <b>Importar</b>.</p><p>Dentro de la revisión, la tecla <span class="tecla">?</span> la abre directamente en la pestaña <b>Revisión</b>.</p></div>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:18-guia.png}}" alt="La Guía"><figcaption><b>Guía de uso.</b></figcaption></figure>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:19-acerca.png}}" alt="Acerca de"><figcaption><b>Acerca de.</b></figcaption></figure>
   </div>
 </section>
 
@@ -487,142 +552,139 @@ th { font-size: 7.8pt; letter-spacing: 0.1em; text-transform: uppercase; color: 
 <section class="sec" id="referencia" data-titulo="Referencia">
   <div class="ey">5 · Referencia</div><h2>Referencia</h2>
   <h3 style="margin-top:3mm;">Formatos que acepta</h3>
-  <table><tr><th style="width:28%">Formato</th><th>Notas</th></tr>
-    <tr><td><b>PDF</b></td><td>Digital (con texto) o escaneado. En los digitales se leen directamente del archivo el color, los resaltados, el subrayado y la negrita. Los escaneados se leen como imagen (hasta 15 páginas) y sus respuestas salen con confianza baja.</td></tr>
-    <tr><td><b>Word (.docx)</b></td><td>Se leen las marcas (color, resaltado, subrayado, negrita), las tablas y la numeración automática. Las ecuaciones de Word se convierten a LaTeX.</td></tr>
+  <table><tr><th style="width:24%">Formato</th><th>Notas</th></tr>
+    <tr><td><b>PDF</b></td><td>Digital o escaneado, hasta 150 páginas. En los digitales se leen del archivo el color, el resaltado, el subrayado y la negrita. Los escaneados se leen como imagen (hasta 15 páginas).</td></tr>
+    <tr><td><b>Word (.docx)</b></td><td>Se leen las marcas, las tablas y la numeración automática. Las ecuaciones se convierten a LaTeX.</td></tr>
     <tr><td><b>TXT</b></td><td>Texto plano con las preguntas numeradas o separadas.</td></tr>
-    <tr><td><b>Moodle XML</b></td><td>Se abre en el editor sin usar IA.</td></tr></table>
-  <p style="font-size:9.4pt;color:var(--pizarra);">No sirve para presentaciones, apuntes ni listas de vocabulario.</p>
-  <h3>Tipos de pregunta y cómo reconoce la respuesta</h3>
-  <p>Cátedra maneja los <b>7 tipos</b> de pregunta de Moodle: opción múltiple, verdadero/falso, emparejamiento, completar (cloze), ensayo, respuesta corta y numérica. La respuesta correcta se reconoce, en este orden de confianza, así:</p>
+    <tr><td><b>Moodle XML</b></td><td>Se abre en el editor sin IA.</td></tr></table>
+  <p style="font-size:9.4pt;color:var(--pizarra);">No sirve para presentaciones, libros, apuntes ni listas de vocabulario.</p>
+  <h3>Cómo reconoce la respuesta correcta</h3>
   <ul>
-    <li><b>Clave de respuestas</b> al final del documento, con la letra («1. c») o con el texto de la opción.</li>
-    <li><b>Marcas en el propio examen:</b> texto en color, resaltado, subrayado, negrita, o un ✓ / asterisco junto a la opción. En un PDF digital se leen del archivo, no las adivina la IA.</li>
-    <li><b>Cuadros con X</b>, donde cada fila se une con la columna marcada: se convierten en emparejamiento.</li>
-    <li><b>Sin respuesta marcada:</b> Cátedra no la inventa; la pregunta queda señalada para que la completes (o la sugiera la IA, si tú lo pides y lo aceptas).</li>
+    <li><b>Clave de respuestas</b> al final del documento, con la letra («1. c») o con el texto de la opción. Si trae una tabla <b>RESPUESTAS</b>, Cátedra la lee.</li>
+    <li><b>Marcas en la evaluación:</b> color, resaltado, subrayado, negrita, ✓ o asterisco. En un PDF digital las lee el programa, no la IA.</li>
+    <li><b>Cuadros con X</b>, donde cada fila se une con la columna marcada: se vuelven emparejamiento.</li>
+    <li><b>Sin respuesta marcada:</b> no se inventa; la pregunta queda incompleta.</li>
   </ul>
-  <p>Si el documento trae una tabla <b>RESPUESTAS</b> al final (Nº, tipo y respuesta correcta) y la IA no copió la clave de alguna pregunta, Cátedra la lee de la tabla; esas respuestas salen como «clave del documento», no como «interpretadas por la IA».</p>
+  <h3>Tipos de pregunta</h3>
   <table><tr><th style="width:24%">Tipo</th><th>Lo que conviene saber</th></tr>
-    <tr><td>Opción múltiple</td><td>Con varias respuestas correctas, cada incorrecta que el estudiante marque resta puntos (la nota no baja de 0). Las preguntas con una opción que depende de otras («todas las anteriores», «A y B») no se mezclan en Moodle.</td></tr>
-    <tr><td>Emparejamiento</td><td>La Columna B puede llevar opciones de más (distractores) que no son pareja de ningún concepto.</td></tr>
-    <tr><td>Completar</td><td>Puntos enteros, al menos uno por espacio; cada espacio necesita dos opciones o más. Si los puntos no se reparten por igual entre los espacios (por ejemplo 19 en 3), los primeros se quedan con el punto que sobra y Cátedra lo avisa.</td></tr>
-    <tr><td>Respuesta corta</td><td>Moodle no distingue mayúsculas y Cátedra también acepta la respuesta sin tildes (por ejemplo «pingüino» y «pinguino»). La respuesta se escribe tal cual, con apóstrofos o &amp; incluidos.</td></tr>
-    <tr><td>Numérica</td><td>Moodle compara el número exacto (tolerancia 0). Escríbelo sin separador de miles: 1000, no 1,000 ni 1.000; la coma y el punto se toman como decimal.</td></tr>
-  </table>
-  <h3>Límites y números útiles</h3>
-  <table><tr><th style="width:52%">Qué</th><th>Límite</th></tr>
-    <tr><td>Exámenes guardados en el Historial</td><td>300 (o 400 MB); aviso al llegar al 85 %</td></tr>
-    <tr><td>Materias</td><td>60</td></tr>
-    <tr><td>Perfiles de encabezado</td><td>30</td></tr>
-    <tr><td>Versiones de un examen en un mismo ZIP</td><td>12</td></tr>
-    <tr><td>Páginas de un PDF escaneado que se leen como imagen</td><td>15</td></tr>
-    <tr><td>Tamaño del archivo que se puede procesar</td><td>unos 40 MB</td></tr>
-    <tr><td>Tamaño de letra del PDF</td><td>de 7 a 20 pt</td></tr>
-    <tr><td>Alto del recuadro de ensayo, en renglones</td><td>de 2 a 24</td></tr></table>
+    <tr><td>Selección múltiple</td><td>Con varias correctas, cada incorrecta marcada resta puntos. Las que tienen opciones como «todas las anteriores» no se mezclan en Moodle.</td></tr>
+    <tr><td>Verdadero o falso</td><td>Una sola respuesta.</td></tr>
+    <tr><td>Emparejamiento</td><td>Al menos 2 parejas; admite opciones de más.</td></tr>
+    <tr><td>Completar</td><td>Puntos enteros, al menos uno por espacio; dos opciones o más por espacio.</td></tr>
+    <tr><td>Desarrollo</td><td>Respuesta abierta: la calificas tú en Moodle.</td></tr>
+    <tr><td>Respuesta corta</td><td>Moodle no distingue mayúsculas y Cátedra también acepta la respuesta sin tildes.</td></tr>
+    <tr><td>Numérica</td><td>Número exacto (tolerancia 0), sin separador de miles: 1000, no 1,000 ni 1.000.</td></tr></table>
 </section>
 
-<section style="break-before:page;">
-  <h3 style="margin-top:0;">Atajos de teclado</h3>
-  <p>Funcionan mientras revisas, sin estar escribiendo en un campo.</p>
+<section>
+  <h3 style="margin-top:0;">Límites</h3>
+  <table><tr><th style="width:56%">Qué</th><th>Límite</th></tr>
+    <tr><td>Evaluaciones guardadas</td><td>300 (o 400 MB); aviso al 85 %</td></tr>
+    <tr><td>Materias / perfiles de encabezado</td><td>60 / 30</td></tr>
+    <tr><td>Archivo que se puede procesar</td><td>40 MB; PDF de hasta 150 páginas</td></tr>
+    <tr><td>Páginas escaneadas leídas como imagen</td><td>15</td></tr>
+    <tr><td>Opciones por pregunta en el editor / al abrir un XML</td><td>de 2 a 10 / hasta 26</td></tr>
+    <tr><td>Imágenes por pregunta</td><td>5</td></tr>
+    <tr><td>Versiones en un ZIP</td><td>12</td></tr>
+    <tr><td>Letra del PDF / letra del folleto</td><td>7 a 20 pt / 7 a 12 pt</td></tr>
+    <tr><td>Alto del recuadro de desarrollo</td><td>2 a 24 renglones</td></tr></table>
+  <div class="junto">
+  <h3>Atajos de teclado</h3>
+  <p>Funcionan en el editor, sin estar escribiendo en un campo.</p>
   <table><tr><th style="width:24%">Tecla</th><th>Qué hace</th></tr>
-    <tr><td><span class="tecla">J</span></td><td>Siguiente pregunta</td></tr>
-    <tr><td><span class="tecla">K</span></td><td>Pregunta anterior</td></tr>
+    <tr><td><span class="tecla">J</span> <span class="tecla">K</span></td><td>Siguiente pregunta / anterior</td></tr>
     <tr><td><span class="tecla">Intro</span></td><td>Abrir o plegar la pregunta enfocada</td></tr>
     <tr><td><span class="tecla">I</span></td><td>Siguiente pregunta incompleta</td></tr>
     <tr><td><span class="tecla">R</span></td><td>Siguiente pregunta para revisar</td></tr>
-    <tr><td><span class="tecla">←</span> <span class="tecla">→</span></td><td>Dentro de «Pág. N»: pregunta anterior o siguiente (con <span class="tecla">Mayús</span>, la anterior o siguiente para revisar)</td></tr>
-    <tr><td><span class="tecla">?</span></td><td>Abrir la Guía en «Revisión»</td></tr>
+    <tr><td><span class="tecla">←</span> <span class="tecla">→</span></td><td>Dentro de «Pág. N»: anterior o siguiente (con <span class="tecla">Mayús</span>, para revisar)</td></tr>
+    <tr><td><span class="tecla">?</span></td><td>Abrir la Guía en «Editor»</td></tr>
     <tr><td><span class="tecla">Esc</span></td><td>Cerrar ventanas, menús y recorridos</td></tr>
-    <tr><td><span class="tecla">Ctrl</span>/<span class="tecla">⌘</span> + <span class="tecla">Z</span></td><td>Deshacer lo último (mientras se ve el aviso de abajo)</td></tr></table>
+    <tr><td><span class="tecla">Ctrl</span>/<span class="tecla">⌘</span> + <span class="tecla">Z</span></td><td>Deshacer lo último (mientras se ve el aviso)</td></tr></table>
+  </div>
   <h3>Nombres de archivo y carpetas</h3>
-  <table><tr><th style="width:42%">Qué</th><th>Nombre o ubicación</th></tr>
-    <tr><td>Instalador de macOS / Windows</td><td class="mono">Catedra.dmg · Catedra_Setup.exe</td></tr>
-    <tr><td>XML de Moodle</td><td class="mono">&lt;nombre del examen&gt;.xml · &lt;nombre&gt;_editado.xml</td></tr>
-    <tr><td>PDF del examen</td><td class="mono">&lt;nombre&gt;_examen.pdf · _preguntas.pdf · _hoja_de_respuestas.pdf · _clave.pdf (con «_folleto» al final en modo folleto)</td></tr>
-    <tr><td>Word del examen</td><td class="mono">los mismos nombres sin «_folleto», con .docx; con «PDF y Word»: &lt;nombre&gt;_examen_pdf_y_word.zip</td></tr>
+  <table><tr><th style="width:34%">Qué</th><th>Nombre o ubicación</th></tr>
+    <tr><td>Instaladores</td><td class="mono">Catedra.dmg · Catedra_Setup.exe</td></tr>
+    <tr><td>Moodle XML</td><td class="mono">&lt;nombre&gt;.xml · &lt;nombre&gt;_editado.xml</td></tr>
+    <tr><td>PDF</td><td class="mono">&lt;nombre&gt;_evaluacion.pdf · _preguntas.pdf · _hoja_de_respuestas.pdf · _clave.pdf (con «_folleto» al final)</td></tr>
+    <tr><td>Word</td><td class="mono">los mismos nombres sin «_folleto», con .docx</td></tr>
     <tr><td>Versiones</td><td class="mono">&lt;nombre&gt;_versiones.zip, con &lt;nombre&gt;_version_A_….pdf</td></tr>
     <tr><td>Tus datos (macOS)</td><td class="mono">~/Library/Application Support/ConversorMoodleXML/</td></tr>
     <tr><td>Tus datos (Windows)</td><td class="mono">%LOCALAPPDATA%\ConversorMoodleXML\</td></tr></table>
-  <p style="font-size:9.4pt;color:var(--pizarra);">La carpeta de datos conserva el nombre que tenía antes de llamarse Cátedra («Conversor a Moodle XML») para no perder el Historial ni la clave de nadie.</p>
-  <figure class="fig mitad"><img src="{{IMG:19-acerca.png}}" alt="Ventana Acerca de"><figcaption><b>Acerca de.</b> Versión instalada, <i>Buscar actualizaciones</i>, la clave de Gemini, privacidad y datos, y los avisos legales.</figcaption></figure>
+  <p style="font-size:9.4pt;color:var(--pizarra);">La carpeta conserva el nombre anterior a «Cátedra» para no perder las evaluaciones ni la clave de nadie.</p>
 </section>
 
 <!-- 6. ENTENDER -->
-<section class="sec" id="entender" data-titulo="Entender Cátedra">
+<section class="sec compacta" id="entender" data-titulo="Entender Cátedra">
   <div class="ey">6 · Entender Cátedra</div><h2>Entender Cátedra</h2>
-  <p class="lead">Las ideas detrás de lo que ves en pantalla: qué hace la IA, qué hace Cátedra por sí misma y qué pasa con tus archivos.</p>
-  <h3 style="margin-top:3mm;">Qué hace la IA y qué no</h3>
+  <p class="lead">Qué hace la IA, qué hace Cátedra por sí misma y qué pasa con tus archivos.</p>
   <div class="dos">
-    <div class="tarj"><h4>La IA hace</h4><ul><li>Ordena la estructura de tu documento en preguntas y opciones.</li><li>Si tú lo pides: sugiere una respuesta que falta, escribe retroalimentación, mejora la redacción.</li></ul></div>
-    <div class="tarj"><h4>Cátedra hace (en código)</h4><ul><li>Lee las marcas de respuesta (color, subrayado, ✓…).</li><li>Valida que el examen sea aceptado por Moodle.</li><li>Arma el XML, el PDF, el Word y las versiones.</li><li>Detecta preguntas repetidas.</li><li>Copia la clave de la tabla RESPUESTAS de tu documento cuando la IA no la copió.</li><li>Avisa de lo que Moodle recibiría distinto de lo que ves (puntos, números ambiguos, opciones que dependen de otras).</li></ul></div>
+    <div class="tarj"><h4>La IA hace</h4><ul><li>Ordena tu documento en preguntas y opciones.</li><li>Rechaza lo que no es una evaluación.</li><li>Si tú lo pides: sugiere una respuesta, escribe retroalimentación o mejora la redacción.</li></ul></div>
+    <div class="tarj"><h4>Cátedra hace (en código)</h4><ul><li>Lee las marcas de respuesta y la tabla de respuestas.</li><li>Detiene el material de estudio antes de usar la IA.</li><li>Valida la evaluación contra Moodle y arma el XML, el PDF, el Word y las versiones.</li><li>Avisa de lo que Moodle recibiría distinto de lo que ves.</li></ul></div>
   </div>
-  <div class="aviso importante"><span class="et">Un principio</span><p><b>La clave o la marca de tu documento manda.</b> Si tu examen no marca la respuesta, Cátedra no la inventa. Y todo lo que propone la IA queda visible, marcado y editable: nada se decide a tus espaldas.</p></div>
-  <h3>Origen y confianza de una respuesta</h3>
-  <p>Cada respuesta correcta sabe <b>de dónde salió</b> (la clave del documento, una marca del documento, la IA, tú, o una sugerencia de la IA que aceptaste) y <b>cuánta confianza</b> tiene (alta, media o baja). Cátedra solo te lo muestra cuando algo se sale de lo normal, para que tu atención vaya a donde hace falta. Por eso «Revisar primero» reúne las respuestas propuestas por la IA o con confianza baja.</p>
+  <div class="aviso importante"><span class="et">Un principio</span><p><b>La clave o la marca de tu documento manda.</b> Sin marca no se inventa respuesta, y todo lo que propone la IA queda visible, marcado y editable.</p></div>
+  <h3>De dónde sale cada respuesta</h3>
+  <p>Cátedra sabe si cada respuesta salió de la clave de tu documento, de una marca, de la IA, de una sugerencia que aceptaste o de ti. Solo te lo señala cuando conviene confirmarla, con la marca <b>Revisar</b>; el detalle está en «Revisar con el original».</p>
   <h3>Los PDF escaneados</h3>
-  <p>Un escaneo no tiene capa de texto, así que el código no puede comprobar ninguna marca y es la IA quien las ve en la imagen. Medimos que, en ese caso, puede devolver lo que <i>ella</i> cree correcto en lugar de lo que tú marcaste. Por eso, en un escaneado, <b>todas las respuestas salen con confianza baja</b> y hay un aviso: la defensa real es la revisión lado a lado con la página original.</p>
+  <p>Un escaneo no tiene texto: el código no puede comprobar ninguna marca y es la IA quien las ve. Puede devolver lo que <i>ella</i> cree correcto en lugar de lo que tú marcaste. Por eso todas sus respuestas quedan para revisar: compáralas con la página.</p>
   <h3>Privacidad y tus datos</h3>
   <ul>
-    <li><b>Tu archivo se procesa en tu equipo.</b> A la IA solo se envía lo necesario para ordenar las preguntas: el texto extraído y, cuando hace falta, imágenes de algunas páginas (código en captura, marcas dentro de una imagen o un PDF escaneado).</li>
-    <li><b>La clave gratuita de Gemini:</b> según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada en tu cuenta de Google) no. Si tus exámenes son confidenciales, activa la facturación.</li>
-    <li><b>El PDF original</b> vive solo en la memoria de la aplicación mientras está abierta (para mostrártelo al revisar); no se guarda en el Historial ni en ningún archivo.</li>
-    <li><b>Qué se guarda en tu equipo:</b> tus materias, tu nombre, tus perfiles de encabezado (con sus logos) y los exámenes convertidos con sus respuestas, en una base de datos local. Tu clave de Gemini se guarda <b>cifrada</b>, y solo se puede descifrar en tu equipo y con tu usuario.</li>
-    <li><b>Sin cuenta, sin cookies, sin analítica:</b> Cátedra no te rastrea ni te pide registrarte.</li>
+    <li><b>Tu archivo se procesa en tu equipo.</b> A la IA solo va lo necesario: el texto y, cuando hace falta, imágenes de algunas páginas.</li>
+    <li><b>Clave gratuita:</b> ver el aviso de la sección 2.</li>
+    <li><b>El PDF original</b> vive solo en memoria mientras la aplicación está abierta.</li>
+    <li><b>En tu equipo se guardan</b> tus materias, tu nombre, tus perfiles y las evaluaciones; tu clave, cifrada.</li>
+    <li><b>Sin cuenta, sin cookies, sin analítica.</b></li>
   </ul>
-  <p style="font-size:9.4pt;color:var(--pizarra);">El detalle completo, con las rutas exactas de tus datos, está en <b>Acerca de → Privacidad y datos</b>.</p>
+  <p style="font-size:9.4pt;color:var(--pizarra);">El detalle, con las rutas de tus datos, está en <b>Acerca de → Privacidad y datos</b>.</p>
 </section>
 
 <!-- 7. PROBLEMAS -->
-<section class="sec" id="problemas" data-titulo="Si algo sale mal">
+<section class="sec compacta" id="problemas" data-titulo="Si algo sale mal">
   <div class="ey">7 · Si algo sale mal</div><h2>Problemas frecuentes y soluciones</h2>
   <table><tr><th style="width:36%">Lo que ves</th><th>Qué hacer</th></tr>
-    <tr><td>«El PDF está protegido con contraseña y no se puede leer»</td><td>Ábrelo con la contraseña, quítale la protección (por ejemplo, <b>Imprimir → Guardar como PDF</b>) y súbelo de nuevo.</td></tr>
-    <tr><td>«El PDF parece dañado o no se puede leer»</td><td>Ábrelo en un lector de PDF y vuelve a guardarlo (<b>Imprimir → Guardar como PDF</b>), o prueba con otra copia del archivo.</td></tr>
-    <tr><td>«El servicio de IA está recibiendo demasiadas solicitudes en este momento»</td><td>Espera un minuto y vuelve a intentarlo. El plan gratuito de Gemini tiene límites de uso.</td></tr>
-    <tr><td>«El archivo es demasiado pesado para procesarlo»</td><td>Prueba con un PDF más liviano o divide el examen en partes.</td></tr>
-    <tr><td>«La solicitud tardó demasiado en responder»</td><td>Un examen muy largo puede tardar más de lo esperado: vuelve a intentarlo.</td></tr>
-    <tr><td>«La aplicación perdió su conexión interna segura»</td><td>Cierra Cátedra y vuelve a abrirla.</td></tr>
-    <tr><td>La clave de Gemini no se acepta</td><td>Cópiala de nuevo desde Google AI Studio, sin espacios al inicio ni al final, y comprueba tu conexión a internet: Cátedra la verifica con Google antes de guardarla.</td></tr>
-    <tr><td><span class="btn">Generar XML</span> no avanza</td><td>Hay preguntas <b style="color:#d31b44;">en rojo</b> (incompletas). El panel de la derecha dice cuántas son; usa <span class="tecla">I</span> para ir a la siguiente y complétala.</td></tr>
-    <tr><td>Un espacio de «Completar» tiene una sola opción</td><td><span class="btn">Generar XML</span> no avanza: cada espacio necesita al menos dos opciones (la correcta y otra). Agrega la que falta en la pregunta.</td></tr>
-    <tr><td>Un aviso dice que «1,000» puede ser 1000 o 1.000</td><td>Es un aviso, no un error: Moodle recibirá 1.000 (un decimal). Si querías mil, escríbelo sin separador: 1000.</td></tr>
-    <tr><td>Casi todas las respuestas dicen «Interpretada por la IA — revisar»</td><td>Si tu documento trae una tabla <b>RESPUESTAS</b>, Cátedra la lee y marca esas respuestas como «clave del documento». Si siguen apareciendo así, revisa que la tabla esté al final, con una fila por pregunta (número, tipo y respuesta) y tantas filas como preguntas.</td></tr>
-    <tr><td>El examen vale más o menos de lo que escribiste</td><td>Con <b>Según el tipo</b> el total es la suma de lo que escribiste en cada tipo. El botón <span class="btn">Puntos</span> dice cuánto suma ahora y <span class="btn">Deshacer</span> devuelve lo anterior.</td></tr>
-    <tr><td>Una pregunta no trae su respuesta</td><td>Márcala tú, o pulsa <span class="btn">Sugerir respuesta con IA</span> y decide si la aceptas.</td></tr>
-    <tr><td>Faltan preguntas respecto de tu documento</td><td>Mira «Preguntas que no se pudieron incluir» arriba de la lista: recupéralas con <i>Añadir con lo ya extraído</i> o agrégalas con <span class="btn">Añadir pregunta</span>.</td></tr>
-    <tr><td>Cerraste la ventana sin generar el XML</td><td>Al volver a abrir Cátedra pulsa <span class="btn">Retomar revisión</span>.</td></tr>
-    <tr><td>Moodle no importó alguna pregunta</td><td>Moodle indica cuántas se cargaron. Abre el XML en Cátedra (<span class="chip">.XML</span>), revisa esas preguntas y genera el archivo de nuevo.</td></tr>
-    <tr><td>Un logo no se acepta</td><td>Usa una imagen PNG, JPG, GIF o WebP.</td></tr>
-    <tr><td>En lugar del robot ves un ícono de birrete</td><td>Tu equipo no tiene WebGL disponible. No afecta a nada más: el ícono ofrece los mismos recorridos.</td></tr></table>
-  <div class="aviso problema"><span class="et">Si nada de esto ayuda</span><p>Cátedra guarda un <b>registro de errores</b> (sin el contenido de tus exámenes) en <span class="mono">errores.log</span>, dentro de la carpeta de datos (ver «Nombres de archivo y carpetas»). Su ruta exacta aparece en <b>Acerca de → Privacidad y datos</b>. Envía ese archivo, junto con una descripción de lo que hacías, a quien te dio la aplicación o abre una consulta en la página del proyecto en GitHub.</p></div>
+    <tr><td>«Esto no parece una evaluación»</td><td>Si subiste un libro o apuntes, elige otro archivo. Si es una evaluación (por ejemplo con lecturas largas), usa <b>Convertir de todos modos</b>.</td></tr>
+    <tr><td>El PDF «está protegido con contraseña»</td><td>Ábrelo con la contraseña, quita la protección (<b>Imprimir → Guardar como PDF</b>) y súbelo de nuevo.</td></tr>
+    <tr><td>El PDF «parece dañado»</td><td>Ábrelo en un lector, vuelve a guardarlo o prueba otra copia.</td></tr>
+    <tr><td>La IA «está recibiendo demasiadas solicitudes»</td><td>Espera un minuto. El plan gratuito tiene límites.</td></tr>
+    <tr><td>«El archivo es demasiado pesado»</td><td>Usa un archivo más liviano o divídelo.</td></tr>
+    <tr><td>«La solicitud tardó demasiado en responder»</td><td>Una evaluación muy larga puede tardar: vuelve a intentarlo.</td></tr>
+    <tr><td>«Perdió su conexión interna segura»</td><td>Cierra Cátedra y vuelve a abrirla.</td></tr>
+    <tr><td>La clave no se acepta</td><td>Cópiala de nuevo desde Google AI Studio, sin espacios, y comprueba tu internet.</td></tr>
+    <tr><td><span class="btn">Generar XML</span> no avanza</td><td>Hay preguntas <b class="marca-roja">incompletas</b> o una propuesta de la IA sin aceptar ni descartar. Usa <span class="tecla">I</span>.</td></tr>
+    <tr><td>Una pregunta pide revisar los puntos</td><td>Escribe 0 o más; en «Completar», un entero de al menos un punto por espacio.</td></tr>
+    <tr><td>«1,000» puede ser 1000 o 1.000</td><td>Moodle recibirá 1.000. Si querías mil, escribe 1000.</td></tr>
+    <tr><td>Faltan preguntas</td><td>Mira las no incluidas, arriba, o usa <span class="btn">Agregar pregunta</span>.</td></tr>
+    <tr><td>La vista previa muestra un error</td><td>A una pregunta le falta algo: complétala en el editor.</td></tr>
+    <tr><td>Cerraste sin generar el XML</td><td>Al abrir Cátedra, <span class="btn">Seguir editando</span>.</td></tr>
+    <tr><td>Moodle no importó alguna pregunta</td><td>Abre el XML en Cátedra, revisa esas preguntas y genéralo de nuevo.</td></tr>
+    <tr><td>Un logo no se acepta</td><td>Usa PNG, JPG, GIF o WebP.</td></tr>
+    <tr><td>En lugar del robot hay un birrete</td><td>Tu equipo no tiene WebGL; los recorridos funcionan igual.</td></tr></table>
+  <div class="aviso problema"><span class="et">Si nada de esto ayuda</span><p>Cátedra guarda un <b>registro de errores</b> (sin el contenido de tus evaluaciones) en <span class="mono">errores.log</span>; su ruta aparece en <b>Acerca de → Privacidad y datos</b>. Envíalo, con una descripción de lo que hacías, o abre una consulta en la página del proyecto en GitHub.</p></div>
 </section>
 
 <!-- 8. ACTUALIZAR, DESINSTALAR, GLOSARIO -->
-<section class="sec" id="glosario" data-titulo="Actualizar, desinstalar y glosario">
+<section class="sec compacta" id="glosario" data-titulo="Actualizar, desinstalar y glosario">
   <div class="ey">8 · Mantenimiento</div><h2>Actualizar, desinstalar y glosario</h2>
   <div class="dos" style="margin-top:3mm;">
-    <div class="tarj"><h3 class="tj">Actualizar</h3><p>Abre <span class="btn">Acerca de</span>: ahí ves tu versión y, con <span class="btn">Buscar actualizaciones</span>, si hay una nueva. Si la hay, el botón <span class="btn">Descargar</span> te lleva a la página de la versión para bajar el instalador. Cátedra también te avisa sola al abrirse. Tus exámenes, materias y perfiles se conservan.</p>
-    <p style="font-size:9.3pt;color:var(--pizarra);">Al abrir una versión nueva por primera vez puede actualizar tu base de datos y dejar una copia de seguridad previa. Si tu base de datos viene de una versión antigua, la 3.0 la reordena una sola vez para recuperar espacio; no se pierde nada.</p>
-    <p><b>Comprueba tu descarga.</b> Cada versión publica la <b>huella SHA-256</b> de sus instaladores (en las notas de la página de la versión y en el archivo <span class="mono">SHA256SUMS.txt</span>). En macOS escribe <span class="mono">shasum -a 256 Catedra.dmg</span> en Terminal; en Windows, <span class="mono">certutil -hashfile Catedra_Setup.exe SHA256</span>. Tiene que dar exactamente el mismo valor: si no, no instales ese archivo.</p></div>
-    <div class="tarj"><h3 class="tj">Desinstalar</h3><p><b>Windows:</b> desde «Aplicaciones» o «Agregar o quitar programas». El desinstalador te pregunta si también quieres borrar tu historial y tu clave guardados; la respuesta por defecto es <b>No</b>.</p><p><b>macOS:</b> arrastra Catedra desde Aplicaciones a la Papelera. Para borrar también tus datos, elimina la carpeta <span class="mono">ConversorMoodleXML</span> de <span class="mono">~/Library/Application Support/</span>.</p></div>
+    <div class="tarj"><h3 class="tj">Actualizar</h3><p>En <span class="btn">Acerca de</span> ves tu versión y, con <span class="btn">Buscar actualizaciones</span>, si hay una nueva (Cátedra también avisa al abrirse). Descarga el instalador y ejecútalo: tus evaluaciones, materias y perfiles se conservan.</p>
+    <p><b>Comprueba tu descarga.</b> Cada versión publica la huella SHA-256 de sus instaladores. En macOS: <span class="mono">shasum -a 256 Catedra.dmg</span>; en Windows: <span class="mono">certutil -hashfile Catedra_Setup.exe SHA256</span>. Debe coincidir.</p></div>
+    <div class="tarj"><h3 class="tj">Desinstalar</h3><p><b>Windows:</b> desde «Aplicaciones» o «Agregar o quitar programas». Pregunta si también borra tus evaluaciones y tu clave; por defecto, <b>No</b>.</p><p><b>macOS:</b> arrastra Catedra a la Papelera. Para borrar tus datos, elimina la carpeta <span class="mono">ConversorMoodleXML</span> de <span class="mono">~/Library/Application Support/</span>.</p></div>
   </div>
   <h3>Glosario</h3>
   <table><tr><th style="width:26%">Término</th><th>Qué significa</th></tr>
-    <tr><td><b>Banco de preguntas</b></td><td>El lugar de Moodle donde se guardan las preguntas de un curso, y de donde se agregan a los cuestionarios.</td></tr>
-    <tr><td><b>Categoría Moodle</b></td><td>La carpeta del banco de preguntas donde se importan las preguntas del archivo.</td></tr>
-    <tr><td><b>Clave</b></td><td>La lista de respuestas correctas de un examen.</td></tr>
-    <tr><td><b>Cloze / Completar</b></td><td>Pregunta con espacios para completar dentro del texto, cada uno con sus opciones o su respuesta.</td></tr>
-    <tr><td><b>Confianza</b></td><td>Qué tan segura fue la lectura de una respuesta: alta, media o baja.</td></tr>
-    <tr><td><b>Gemini / clave de API</b></td><td>La IA de Google que ordena las preguntas, y la contraseña personal con que Cátedra la usa a tu nombre.</td></tr>
-    <tr><td><b>Huella (SHA-256)</b></td><td>Un código que identifica un archivo exacto: sirve para comprobar que el instalador que descargaste es el que se publicó.</td></tr>
-    <tr><td><b>Materia</b></td><td>Un espacio de Cátedra que agrupa los exámenes de una asignatura.</td></tr>
-    <tr><td><b>Moodle XML</b></td><td>El formato de archivo que Moodle sabe importar al banco de preguntas.</td></tr>
-    <tr><td><b>Opción de más (distractor)</b></td><td>Una opción de la Columna B de un emparejamiento que no es la pareja de ningún concepto, para que no se adivine por descarte.</td></tr>
-    <tr><td><b>Origen</b></td><td>De dónde salió la respuesta de una pregunta: documento, marca, IA, tú o sugerencia.</td></tr>
-    <tr><td><b>Perfil de encabezado</b></td><td>Un conjunto guardado de institución, logos, indicaciones y formato para los PDF y Word.</td></tr>
-    <tr><td><b>Tolerancia</b></td><td>Cuánto puede alejarse una respuesta numérica de la correcta y seguir valiendo. En Cátedra es siempre 0: debe coincidir exacto.</td></tr>
-    <tr><td><b>Versión (de un examen)</b></td><td>Un parcial sorteado a partir de un examen grande, con su propia clave.</td></tr></table>
-  <p style="margin-top:6mm;font-size:9.4pt;color:var(--pizarra);">Cátedra es obra de los ingenieros César González y Vicente Urriola. Moodle es una marca registrada de Moodle Pty Ltd. Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas. Este manual se regenera con <span class="mono">scripts/generar_manual_usuario.py</span>.</p>
+    <tr><td><b>Banco de preguntas</b></td><td>Donde Moodle guarda las preguntas de un curso.</td></tr>
+    <tr><td><b>Categoría de Moodle</b></td><td>La carpeta del banco donde se importan.</td></tr>
+    <tr><td><b>Clave</b></td><td>La lista de respuestas correctas.</td></tr>
+    <tr><td><b>Completar (cloze)</b></td><td>Pregunta con espacios dentro del texto, cada uno con sus opciones.</td></tr>
+    <tr><td><b>Enunciado compartido</b></td><td>Un caso o texto del que salen varias preguntas.</td></tr>
+    <tr><td><b>Gemini / clave</b></td><td>La IA de Google y la contraseña personal con que Cátedra la usa.</td></tr>
+    <tr><td><b>Huella (SHA-256)</b></td><td>Código que identifica un archivo exacto.</td></tr>
+    <tr><td><b>Modo folleto</b></td><td>Dos páginas por cara, para doblar la hoja como un librito.</td></tr>
+    <tr><td><b>Moodle XML</b></td><td>El formato que Moodle importa al banco de preguntas.</td></tr>
+    <tr><td><b>Opción de más</b></td><td>Opción de la Columna B que no es pareja de ningún concepto.</td></tr>
+    <tr><td><b>Perfil de encabezado</b></td><td>Institución, logos, indicaciones y formato guardados para el papel.</td></tr>
+    <tr><td><b>Revisar</b></td><td>La marca de una pregunta que conviene confirmar, con su motivo.</td></tr>
+    <tr><td><b>Versión</b></td><td>Un parcial sorteado de una evaluación grande, con su clave.</td></tr></table>
+  <p style="margin-top:5mm;font-size:9.4pt;color:var(--pizarra);">Cátedra es obra de los ingenieros César González y Vicente Urriola. Moodle es una marca registrada de Moodle Pty Ltd. Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas.</p>
 </section>
 </body>
 </html>

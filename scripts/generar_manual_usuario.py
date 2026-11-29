@@ -47,10 +47,11 @@ def imagen_data_uri(nombre: str) -> str:
 
 def preparar_html(numeros: dict) -> str:
     html = PLANTILLA.read_text(encoding="utf-8")
-    html = html.replace("/*FUENTES*/", css_fuentes() + ".mk{position:absolute;font-size:1px;color:transparent;}").replace("<!--SIMBOLOS-->", simbolos_svg())
+    html = html.replace("/*FUENTES*/", css_fuentes() + ".mk{position:absolute;font:400 1px monospace;letter-spacing:0;color:transparent;white-space:nowrap;}").replace("<!--SIMBOLOS-->", simbolos_svg())
     html = re.sub(r"\{\{IMG:([^}]+)\}\}", lambda m: imagen_data_uri(m.group(1)), html)
-    # Una marca invisible al inicio de cada sección con id: así se sabe en qué página cae.
-    html = re.sub(r'(<section[^>]*\bid="([a-z0-9-]+)"[^>]*>)', lambda m: f'{m.group(1)}<span class="mk">§§{m.group(2)}§§</span>', html)
+    # Una marca invisible dentro del primer título de cada sección con id: así se sabe en qué página cae (al inicio de
+    # la sección se quedaría en la hoja anterior cuando el título salta a la siguiente).
+    html = re.sub(r'(<section[^>]*\bid="([a-z0-9-]+)".*?<h[23][^>]*>)', lambda m: f'{m.group(1)}<span class="mk">§§{m.group(2)}§§</span>', html, flags=re.S)
     html = re.sub(r'<span class="pg" data-pag="([a-z0-9-]+)"></span>',
                   lambda m: f'<span class="pg">{numeros.get(m.group(1), "")}</span>', html)
     return html
@@ -91,7 +92,7 @@ def paginas_de_secciones(pdf: Path) -> dict:
     numeros = {}
     try:
         for i in range(len(doc)):
-            texto = doc[i].get_textpage().get_text_range()
+            texto = re.sub(r"[ \t]", "", doc[i].get_textpage().get_text_range())      # el lector puede separar las letras
             for ident in re.findall(r"§§([a-z0-9-]+)§§", texto):
                 numeros.setdefault(ident, i + 1)
     finally:
@@ -105,6 +106,9 @@ def main() -> None:
     numeros = paginas_de_secciones(SALIDA)
     imprimir(preparar_html(numeros), SALIDA)
     verificados = paginas_de_secciones(SALIDA)
+    faltan = set(re.findall(r'data-pag="([a-z0-9-]+)"', PLANTILLA.read_text(encoding="utf-8"))) - set(verificados)
+    if faltan:
+        sys.exit(f"El índice quedaría sin número de página para: {', '.join(sorted(faltan))}")
     if verificados != numeros:
         # Poner los números no cambia el largo de nada, pero si cambiara, se imprime una vez más.
         imprimir(preparar_html(verificados), SALIDA)

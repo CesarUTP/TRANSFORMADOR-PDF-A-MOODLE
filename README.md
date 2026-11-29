@@ -24,7 +24,7 @@
 **Cátedra** (antes «Conversor a Moodle XML») lleva tus evaluaciones de punta a punta: convierte pruebas, cuestionarios y exámenes (**PDF**, Word o **TXT**) en un archivo **Moodle XML Question Format** listo para importar, los imprime en PDF con su clave, saca varias versiones y los ordena por materia. Corre como una app de escritorio nativa en Windows y macOS — **no hace falta saber nada técnico para usarla**.
 
 > [!TIP]
-> **Manual de usuario:** [**Cátedra: Manual de usuario (PDF)**](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf) explica, con capturas, cómo instalar, convertir un examen, revisarlo, importarlo en Moodle, imprimirlo en PDF o Word, sacar varias versiones y ordenarlo por materia.
+> **Manual de usuario:** [**Cátedra: Manual de usuario (PDF)**](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf) explica, con capturas de la 3.4, cómo instalar Cátedra, las tres formas de empezar, el editor, cómo importar en Moodle, imprimir en PDF o Word (también en modo folleto), sacar varias versiones y ordenar tus evaluaciones por materia.
 
 > [!TIP]
 > **Identidad visual:** el logo, los colores, las tipografías y el tono de Cátedra están en el [**Manual de identidad visual (PDF)**](docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf). Los archivos del logo (SVG) están en [`assets/marca/`](assets/marca/).
