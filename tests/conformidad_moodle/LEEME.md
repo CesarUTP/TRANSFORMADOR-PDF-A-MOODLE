@@ -5,6 +5,9 @@ Generado por `scripts/generar_conformidad_moodle.py`. Importa `conformidad_moodl
 deben importarse las **10 preguntas**. Con la 1.9 este archivo no se importaba (P03). Al terminar, borra la
 categoría «PRUEBA-conformidad (borrar)».
 
+**Confirmado en un Moodle real el 28-nov-2026** (Cátedra 3.3) con estas mismas preguntas, regeneradas con «Completar»
+(P06) en 4 puntos enteros, como lo escribe hoy el editor. El archivo guardado aquí es anterior y la trae con 2,5.
+
 Qué debe verse en la vista previa de cada pregunta:
 
 | Pregunta | Qué comprueba | Debe verse |
@@ -25,8 +28,8 @@ Qué debe verse en la vista previa de cada pregunta:
 Generado por `scripts/generar_conformidad_respuesta_corta.py` → `respuesta_corta_moodle.xml` (6 preguntas, categoría
 «PRUEBA-respuesta-corta (borrar)»). Hasta la 2.8 la respuesta se escribía con escapes HTML (`O&#x27;Higgins`,
 `AT&amp;T`) y, si Moodle compara el texto tal cual, el estudiante que escribía `O'Higgins` quedaba mal.
-**Sin confirmar en un Moodle real.** Importa el archivo, abre la vista previa de cada pregunta, escribe la respuesta
-y pulsa «Comprobar»: debe aceptarla.
+**Confirmado en un Moodle real el 28-nov-2026** (Cátedra 3.3). Para repetirlo: importa el archivo, abre la vista previa
+de cada pregunta, escribe la respuesta y pulsa «Comprobar»: debe aceptarla.
 
 | Pregunta | Escribe | Debe |
 |---|---|---|

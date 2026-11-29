@@ -292,9 +292,9 @@ ok(st.avisos == [], "0 es un puntaje válido: sin avisos")
 _, st = examen_puntos([10, -5, 10])
 ok(len(st.avisos) == 1 and "la 2: '-5'" in st.avisos[0] and "reparto por tipo" in st.avisos[0], f"un puntaje negativo se avisa ({st.avisos})")
 _, st = examen_puntos([10, "abc", float("nan"), float("inf"), True])
-ok(len(st.avisos) == 1 and st.avisos[0].startswith("4 pregunta(s)"), f"texto, NaN, infinito y booleano: un aviso que cuenta 4 ({st.avisos[0][:60]})")
+ok(len(st.avisos) == 1 and st.avisos[0].startswith("4 preguntas"), f"texto, NaN, infinito y booleano: un aviso que cuenta 4 ({st.avisos[0][:60]})")
 _, st = examen_puntos([10, "AUSENTE", 10])
-ok(len(st.avisos) == 1 and "no traían puntaje (la 2)" in st.avisos[0], f"una pregunta sin puntaje cuando las demás sí lo traen se avisa ({st.avisos})")
+ok(len(st.avisos) == 1 and "sin puntaje (la 2)" in st.avisos[0], f"una pregunta sin puntaje cuando las demás sí lo traen se avisa ({st.avisos})")
 _, st = examen_puntos(["AUSENTE", "AUSENTE"])
 ok(st.avisos == [], "ninguna trae puntaje (se usa el reparto por tipo, como siempre): sin avisos")
 xml_neg, _ = examen_puntos([10, -5, 10])
@@ -324,6 +324,33 @@ for t in ("def", "bed", "bee", "dye", "age", "Python", "H2O"):
     ok(not OPCION_POSICIONAL.search(t), f"«{t}» no es una opción posicional")
 for t in ("A y B", "B, C", "A e I", "C o D", "A,B", "la opción C", "Todas las anteriores", "Ambas"):
     ok(OPCION_POSICIONAL.search(t), f"«{t}» sí lo es")
+
+print("El total que se guarda es el que suma Moodle")
+_q = [{"num": 1, "type": "truefalse", "data": {"stem": "a"}, "points": 2.5},
+      {"num": 2, "type": "cloze", "data": {"text": "x [A: a / b] [B: c / d] [C: e / f]"}, "points": 2.5}]
+_, _st = build_xml(_q, {1: {"type": "truefalse", "answer": "Falso"}, 2: {"type": "cloze", "answer": "A. a; B. c; C. e"}}, grades=compute_grades(_q, 100))
+ok(_st.puntos_total == 5.5, f"2,5 + un «Completar» de 3 espacios (Moodle le da 3) = 5,5 ({_st.puntos_total})")
+
+print("Caracteres y textos difíciles (revisión del 28-nov-2026)")
+from lxml import etree as _etree  # noqa: E402
+from rutas_xml import validar_para_exportar  # noqa: E402
+
+_q = [{"num": 1, "type": "multichoice", "data": {"stem": "medio\ud83d emoji", "options": {"A": "a\udc00", "B": "b"}}}]
+_k = {1: {"type": "multichoice", "answer": "b"}}
+_x, _ = build_xml(_q, _k, category="cat\ud800")
+ok(_etree.fromstring(_x.encode("utf-8")) is not None and "medio emoji" in _x and "<![CDATA[a]]>" in _x,
+   "un emoji partido no impide generar el XML")
+validar_para_exportar(_q, _k)
+ok(_q[0]["data"]["stem"] == "medio emoji" and _q[0]["data"]["options"]["A"] == "a", "y se quita también de lo que se guarda")
+_x, _ = build_xml([{"num": 1, "type": "essay", "data": {"stem": "def f():\r\n\tif x:\r\treturn 1"}}], {1: {"type": "essay", "answer": ""}})
+ok("def f():<br>&nbsp;&nbsp;&nbsp;&nbsp;if x:<br>&nbsp;&nbsp;&nbsp;&nbsp;return 1" in _x, "la sangría con tabuladores y los saltos de Windows se conservan")
+_c = [{"num": 1, "type": "cloze", "data": {"text": "Moodle usa {1:SHORTANSWER:=x} y .a{color:red}; elige [A: a / b]"}, "points": 1}]
+_x, _ = build_xml(_c, {1: {"type": "cloze", "answer": "A. b"}})
+ok("&#123;1:SHORTANSWER:=x}" in _x and _x.count("{1:") == 1 and ".a{color:red}" in _x,
+   "una sintaxis de Moodle escrita en el texto no crea un espacio de más (las demás llaves no cambian)")
+for _txt, _num in (("\u22123", "-3"), ("\u22122,5", "-2.5")):
+    _x, _ = build_xml([{"num": 1, "type": "numerical", "data": {"stem": "n"}}], {1: {"type": "numerical", "answer": _txt}})
+    ok(f"<text>{_num}</text>" in _x, f"el signo menos de un PDF vale: «{_txt}» → {_num}")
 
 print("Numérica: «1,000» es ambiguo (mil o uno con tres decimales) y el separador de miles se explica")
 from answer_matching import miles_ambiguo, sin_separador_de_miles  # noqa: E402

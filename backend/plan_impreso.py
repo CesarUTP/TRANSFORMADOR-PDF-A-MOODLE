@@ -1430,17 +1430,15 @@ class _Armador:
         avisos: List[str] = []
         if self.txt.formulas_crudas:
             n = self.txt.formulas_crudas
-            avisos.append(f"{n} fórmula{'s' if n != 1 else ''} no se pudo{'ieron' if n != 1 else ''} "
-                          "escribir como texto y quedó con su notación LaTeX entre \\( y \\).")
+            avisos.append(f"{n} fórmula{'s' if n != 1 else ''} qued{'aron' if n != 1 else 'ó'} en LaTeX, entre \\( y \\).")
         if self.txt.sin_glifo:
             n = self.txt.sin_glifo
-            avisos.append(f"{n} carácter{'es' if n != 1 else ''} que la fuente del PDF no tiene se escribió como «?» "
-                          "(por ejemplo, emojis).")
+            avisos.append(f"{n} carácter{'es' if n != 1 else ''} que la fuente no tiene (p. ej. emojis) sale{'n' if n != 1 else ''} "
+                          "como «?».")
         for texto in dict.fromkeys(self.compartidos_partidos):
             inicio = " ".join(texto.split())
             inicio = inicio if len(inicio) <= 50 else inicio[:49].rstrip() + "…"
-            avisos.append(f"El enunciado compartido «{inicio}» sale más de una vez porque sus preguntas no quedan "
-                          "seguidas. Para que salga una sola, déjelas juntas en el editor.")
+            avisos.append(f"El enunciado compartido «{inicio}» sale más de una vez: pon sus preguntas juntas en el editor.")
         if self.logos_fallidos:
             avisos.append("No se pudo usar el logo " + " ni el ".join(sorted(set(self.logos_fallidos))) + ": se omitió.")
         if self.imagenes_fallidas:

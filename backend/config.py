@@ -65,7 +65,7 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 # ── Gemini API ──────────────────────────────────────────────────────────────
-# La clave de cada usuario se pega en el modal de bienvenida y se guarda
+# La clave de cada usuario se pega en la ventana «Clave de Gemini» y se guarda
 # cifrada en la carpeta de datos (ver credenciales.py). GEMINI_API_KEY
 # en el entorno o en un .env sigue sirviendo para desarrollo. Nunca va en
 # el código: la anterior quedó en el historial del repo y hubo que rotarla.
@@ -73,11 +73,7 @@ ENV_PATH = _app_data_dir() / ".env"
 # Mensaje único para cuando falta: lo muestra la app tal cual (ver
 # ia_reintentos.generar_con_reintentos), así el usuario sabe qué hacer en vez
 # de ver un error técnico de la API.
-MISSING_API_KEY_MESSAGE = (
-    "Falta configurar tu clave de Gemini. Ábrela desde «Acerca de», arriba a la "
-    "derecha (sección «Clave de Gemini»), y pega tu clave de Google AI Studio (se obtiene gratis en "
-    "https://aistudio.google.com/apikey)."
-)
+MISSING_API_KEY_MESSAGE = "Falta tu clave de Gemini. Agrégala en «Acerca de → Clave de Gemini» (es gratis)."
 # Se puede cambiar con la variable GEMINI_MODEL (p. ej. para comparar
 # modelos con tests/eval.py sin tocar el código).
 GEMINI_MODEL_NAME: str = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.1-flash-lite"
@@ -131,7 +127,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.3"
+APP_VERSION: str = "3.4"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.

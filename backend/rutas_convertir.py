@@ -17,15 +17,35 @@ from pathlib import Path
 from fastapi import APIRouter, File, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from extractor import pdf_has_embedded_images
-from extractor_docx import docx_tiene_imagenes
+from extractor import comprobar_paginas, extract_text_from_pdf, extract_text_from_txt, pdf_has_embedded_images
+from extractor_docx import docx_tiene_imagenes, leer_docx
 from importar_xml import importar_xml
+from material import motivo_de_material
 from pipeline import parse_document, normalize_document_with_ai
 from estado_servidor import _con_cupo, _nombre_nfc, _ndjson_progress_stream
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _material_en(raw_bytes: bytes, suffix: str, filename: str):
+    """La frase de material.motivo_de_material para este archivo, o None (también si no se pudo leer: eso lo dirá
+    la conversión)."""
+    try:
+        if suffix == ".pdf":
+            comprobar_paginas(raw_bytes)
+            texto = extract_text_from_pdf(raw_bytes)
+        elif suffix == ".docx":
+            texto = leer_docx(raw_bytes).texto_plano
+        elif suffix == ".txt":
+            texto = extract_text_from_txt(raw_bytes)
+        else:
+            return None
+        return motivo_de_material(texto)
+    except Exception as exc:  # noqa: BLE001 — un chequeo previo nunca impide convertir
+        logger.warning("No se pudo revisar si '%s' es material de estudio: %s", filename, exc)
+        return None
 
 
 @router.post("/api/check_special_cases")
@@ -41,21 +61,22 @@ async def api_check_special_cases(
     """
     filename = _nombre_nfc(file.filename) or "upload"
     suffix = Path(filename).suffix.lower()
+    raw_bytes = await file.read()
+    # Abrir y recorrer el documento es trabajo síncrono: fuera del event loop.
+    material = await run_in_threadpool(_material_en, raw_bytes, suffix, filename)
 
     if suffix == ".docx":
-        # Abrir y recorrer el Word es trabajo síncrono: fuera del event loop.
-        return {"has_special_images": await run_in_threadpool(docx_tiene_imagenes, await file.read())}
+        return {"has_special_images": await run_in_threadpool(docx_tiene_imagenes, raw_bytes), "material": material}
     if suffix != ".pdf":
-        return {"has_special_images": False}
+        return {"has_special_images": False, "material": material}
 
-    raw_bytes = await file.read()
     try:
         has_images = await run_in_threadpool(pdf_has_embedded_images, raw_bytes)
     except Exception as exc:
         logger.warning("No se pudo chequear imágenes en '%s': %s", filename, exc)
-        return {"has_special_images": False}
+        return {"has_special_images": False, "material": material}
 
-    return {"has_special_images": has_images}
+    return {"has_special_images": has_images, "material": material}
 
 
 @router.post("/api/parse")

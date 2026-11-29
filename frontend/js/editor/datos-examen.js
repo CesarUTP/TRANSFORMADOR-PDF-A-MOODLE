@@ -7,6 +7,7 @@ import { guardarBorrador } from '../borrador.js';
 import { estado } from '../estado.js';
 import { enlazarSelectMateria, llenarSelectMateria } from '../materias.js';
 import { nombreDeExamen } from './nuevo-logica.js';
+import { leerPuntos } from '../puntos.js';
 
 const $ = id => document.getElementById(id);
 
@@ -35,7 +36,7 @@ export function iniciarDatosExamen({ alCambiarTotal }) {
   $('nuevo-categoria').addEventListener('input', e => anotar({ category: e.target.value.trim() || 'mis-preguntas' }));
   $('nuevo-actividad').addEventListener('input', e => anotar({ actividad: e.target.value.trim() || null }));
   $('nuevo-puntos').addEventListener('change', e => {
-    const n = Number(e.target.value);
+    const n = leerPuntos(e.target.value);
     if (!(Number.isFinite(n) && n > 0)) {            // no válido: se queda el total que había
       e.target.value = estado.currentUploadMetadata?.total_points ?? '';
       return;

@@ -8,6 +8,7 @@ import { btnConvert, categoryInput, dropZone, fileIconEl, fileInput, fileNameEl,
 import { reiniciarPanelPuntos } from './editor/puntos-ui.js';
 import { renderEditor } from './editor/tarjetas.js';
 import { estado } from './estado.js';
+import { pedirClaveSiFalta } from './ui/clave.js';
 import { showPanel } from './navegacion.js';
 import { onProgressCount, onProgressQueue, onProgressStage, onUploadDone, onUploadProgress, startProgress, stopProgress } from './progreso.js';
 import { autoDistributePoints } from './puntos.js';
@@ -117,9 +118,8 @@ function goToEditorWithParsedData(parsedData, ptsVal) {
   // de siempre, sin pasos extra.
   // El PDF de esta sesión (el servidor lo conserva en memoria): habilita «Revisión con el original».
   estado.originalId = parsedData.original_id || null;
-  // Un XML importado trae los puntos de cada pregunta: se respetan (solo se reparten si faltan).
-  const tienePuntos = importado && parsedData.questions.every(q => Number(q.points) > 0);
-  if (!tienePuntos) autoDistributePoints(parsedData.questions, ptsVal, 'byType');
+  // Un XML importado trae sus puntos (también los de 0) y se respetan: repartirlos de nuevo cambiaba todas las notas.
+  if (!importado) autoDistributePoints(parsedData.questions, ptsVal, 'byType');
   reiniciarPanelPuntos();
   showPanel('editor', { enfocar: false });
   renderEditor(parsedData, { nuevo: true });
@@ -167,6 +167,8 @@ function lectorDeAvance() {
 }
 
 async function runStreamingConversion(endpoint, kind, ptsVal) {
+  // Toda conversión usa IA: por cualquier camino que se llegue, primero la clave.
+  if (!(await pedirClaveSiFalta('convertir'))) return;
   showPanel('progress');
   startProgress(kind);
 

@@ -7,21 +7,22 @@ import { showError } from './carga.js';
 import { irACompartido } from './editor/compartido.js';
 import { selectFilter } from './editor/filtros.js';
 import { buildReviewRail, refreshQuestionIssues, scrollToEditorCard } from './editor/panel.js';
-import { QUESTION_TYPE_DEFS, collectEditorData, propuestasPendientes } from './editor/tarjetas.js';
+import { QUESTION_TYPE_DEFS, collectEditorData, iconoDeTipo, propuestasPendientes } from './editor/tarjetas.js';
 import { estado } from './estado.js';
 import { mostrarExito } from './materias.js';
 import { showPanel } from './navegacion.js';
 import { stopProgress } from './progreso.js';
 import { showToast } from './ui/toast.js';
 import { animarCifras } from './ui/cuenta.js';
-import { avisosDelXml, crearIconos, describeArcSlice, detalleDeError, esc_html, friendlyHttpError, getCssVar, humanizeSkipReason, polarToCartesian, textColorOnFill } from './util.js';
+import { avisosDelXml, crearIconos, detalleDeError, esc_html, friendlyHttpError, humanizeSkipReason, scrollBehavior } from './util.js';
 
 // Recibe las preguntas TAL COMO se acaban de enviar a generar el XML
 // (con su `type` y `points` reales) y arma el resumen final: una sola
-// vista con preguntas y puntos por tipo (antes había tarjetas por tipo Y
-// un pastel que repetían el mismo dato).
+// vista con preguntas y puntos por tipo, más una barra con el peso de cada uno.
 function updateSuccessStats(questions) {
-  const fmt = n => Number(n).toFixed(2).replace(/\.?0+$/, '') + ' pts';
+  const numero = n => Number(n).toFixed(2).replace(/\.?0+$/, '');
+  const fmt = n => numero(n) + ' pts';
+  const plural = (n, palabra) => `${n} ${palabra}${n !== 1 ? 's' : ''}`;
   const counts = {};
   const sums = {};
   QUESTION_TYPE_DEFS.forEach(t => { counts[t.key] = 0; sums[t.key] = 0; });
@@ -35,11 +36,9 @@ function updateSuccessStats(questions) {
 
   const skippedCount = (estado.currentParseResult && estado.currentParseResult.skipped_questions)
     ? estado.currentParseResult.skipped_questions.length : 0;
-  const skippedNote = skippedCount > 0
-    ? ` · ${skippedCount} no incluida${skippedCount !== 1 ? 's' : ''}`
-    : '';
   document.getElementById('success-subtitle').textContent =
-    `${total} pregunta${total !== 1 ? 's' : ''}${skippedNote} · ${estado.downloadFilename}`;
+    `${plural(total, 'pregunta')} · ${numero(totalPts)} punto${Number(numero(totalPts)) !== 1 ? 's' : ''}`;
+  document.getElementById('success-archivo').textContent = estado.downloadFilename;
 
   // Omitidas: mismo motivo que en el editor. Ahora se puede volver a la
   // revisión para añadirlas (antes el texto decía "la próxima vez").
@@ -55,7 +54,7 @@ function updateSuccessStats(questions) {
       <div style="min-width:0;">
         <p style="font-weight:700;font-size:13.5px;color:var(--color-warning);margin:0 0 6px;">${skippedCount} pregunta${skippedCount !== 1 ? 's' : ''} no incluida${skippedCount !== 1 ? 's' : ''} en este XML</p>
         <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">${skippedItemsHtml}</ul>
-        <p style="margin:0;font-size:12px;">Para incluirlas, vuelve al editor y usa "Agregar pregunta", o corrige el documento original y conviértelo de nuevo.</p>
+        <p style="margin:0;font-size:12px;">Puedes ${skippedCount === 1 ? 'crearla' : 'crearlas'} en el editor con «Agregar pregunta».</p>
       </div>`;
     skippedNoticeEl.style.display = 'flex';
     crearIconos(skippedNoticeEl);
@@ -67,70 +66,42 @@ function updateSuccessStats(questions) {
     .map(t => ({ ...t, count: counts[t.key], subtotal: sums[t.key] || 0 }))
     .filter(t => t.count > 0);
 
-  document.getElementById('points-pie-legend').innerHTML = items.map(item => `
-    <span class="breakdown-swatch" style="background:${item.colorVar};"></span>
-    <span class="breakdown-label">${item.label}</span>
-    <span class="breakdown-count">${item.count} pregunta${item.count !== 1 ? 's' : ''}</span>
-    <span class="breakdown-points" style="color:${item.colorVar};">${fmt(item.subtotal)}</span>
-  `).join('') + `
-    <span class="breakdown-total"></span>
-    <span class="breakdown-total breakdown-label" style="font-weight:800;">Total</span>
-    <span class="breakdown-total breakdown-count">${total} pregunta${total !== 1 ? 's' : ''}</span>
-    <span class="breakdown-total breakdown-points" style="color:var(--color-text);">${fmt(totalPts)}</span>`;
+  // La barra solo aparece con 2 tipos o más con puntos (con uno sería una franja entera que no dice nada).
+  const conPuntos = items.filter(i => i.subtotal > 0);
+  const barra = document.getElementById('points-bar');
+  barra.hidden = conPuntos.length < 2;
+  barra.innerHTML = conPuntos.map(i => `<span style="flex-grow:${i.subtotal};background:${i.colorVar};" title="${i.label}: ${fmt(i.subtotal)}"></span>`).join('');
 
-  renderPointsPie(items);
-  animarCifras(document.getElementById('points-pie-legend'), '.breakdown-count, .breakdown-points');
+  const lista = document.getElementById('points-list');
+  lista.innerHTML = items.map(item => `<li>
+    ${iconoDeTipo(item.key, 'breakdown-icono')}
+    <span class="breakdown-label">${item.label}</span>
+    <span class="breakdown-count">${plural(item.count, 'pregunta')}</span>
+    <span class="breakdown-pct">${conPuntos.length > 1 ? `${Math.round(item.subtotal / totalPts * 100)}%` : ''}</span>
+    <span class="breakdown-points">${fmt(item.subtotal)}</span>
+  </li>`).join('');
+  crearIconos(lista);
+  document.getElementById('breakdown-total').textContent = `Total: ${fmt(totalPts)}`;
+  animarCifras(document.getElementById('points-chart-card'), '.breakdown-points, .breakdown-total');
+  return total;
 }
 
-// El pastel solo aparece con 2 tipos o más (con uno sería un círculo
-// entero que no dice nada). La lista de al lado ya lleva los números.
-// El color del texto de cada porción depende del tema: al cambiarlo se
-// vuelve a dibujar con los colores nuevos.
-let _ultimoPastel = null;
-window.addEventListener('themechange', () => { if (_ultimoPastel) renderPointsPie(_ultimoPastel); });
-
-function renderPointsPie(items) {
-  _ultimoPastel = items;
-  const svg = document.getElementById('points-pie-svg');
-  // Un tipo con 0 pts no tiene porción (dibujaría solo una raya); y si al
-  // final queda un solo tipo con puntos, el pastel sería un círculo entero.
-  items = items.filter(i => i.subtotal > 0);
-  if (items.length < 2) { svg.style.display = 'none'; return; }
-  svg.style.display = '';
-
-  const grandTotal = items.reduce((sum, i) => sum + i.subtotal, 0) || 1;
-  const cx = 100, cy = 100, r = 90;
-  // Separación entre porciones: un trazo del color de la tarjeta, de
-  // grosor PAREJO. Antes era un hueco angular (1,5°), que por geometría
-  // es una cuña: ancho en el borde y casi nulo hacia el centro.
-  const sepColor = 'var(--color-surface)';
-  const fmt = n => Number(n).toFixed(2).replace(/\.?0+$/, '') + ' pts';
-
-  let cursor = 0;
-  let svgHtml = '';
-
-  items.forEach(item => {
-    const pct = item.subtotal / grandTotal * 100;
-    const sweep = pct / 100 * 360;
-    const start = cursor;
-    const end = cursor + sweep;
-    cursor += sweep;
-
-    const colorHex = getCssVar(item.colorVar.slice(4, -1)); // "var(--x)" -> "--x"
-    const path = describeArcSlice(cx, cy, r, start, end);
-    svgHtml += `<path d="${path}" fill="${item.colorVar}" stroke="${sepColor}" stroke-width="2.5" stroke-linejoin="round">
-      <title>${item.label}: ${item.count} pregunta${item.count !== 1 ? 's' : ''} · ${fmt(item.subtotal)} (${pct.toFixed(1)}%)</title>
-    </path>`;
-
-    // Etiqueta directa solo si la porción es lo bastante ancha.
-    if (pct >= 8) {
-      const mid = start + (end - start) / 2;
-      const pos = polarToCartesian(cx, cy, r * 0.65, mid);
-      svgHtml += `<text x="${pos.x}" y="${pos.y}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="${textColorOnFill(colorHex)}" aria-hidden="true">${pct.toFixed(0)}%</text>`;
-    }
+// La línea de la tarjeta de Moodle: todo va en el archivo, o cuánto hay que revisar (y un botón que lleva allí).
+function pintarEstadoDelArchivo(total, omitidas, avisos) {
+  const linea = document.getElementById('success-estado');
+  const partes = [];
+  if (omitidas) partes.push(`${omitidas} pregunta${omitidas !== 1 ? 's' : ''} no incluida${omitidas !== 1 ? 's' : ''}`);
+  if (avisos) partes.push(`${avisos} aviso${avisos !== 1 ? 's' : ''}`);
+  linea.classList.toggle('is-aviso', partes.length > 0);
+  linea.innerHTML = partes.length
+    ? `<i data-lucide="triangle-alert" aria-hidden="true"></i><span>${partes.join(' · ')}</span><button type="button" class="text-link">Revisar</button>`
+    : `<i data-lucide="circle-check" aria-hidden="true"></i><span>${total === 1 ? 'La pregunta va en el archivo' : `Las ${total} preguntas van en el archivo`}</span>`;
+  crearIconos(linea);
+  linea.querySelector('button')?.addEventListener('click', () => {
+    const detalle = document.getElementById(omitidas ? 'success-skipped-notice' : 'success-avisos');
+    detalle.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    detalle.focus({ preventScroll: true });
   });
-
-  svg.innerHTML = svgHtml;
 }
 
 // Conversion Step 2: Generate XML
@@ -253,9 +224,10 @@ export async function generateXml() {
   try {
     // Después de guardar el nombre del archivo: el resumen lo muestra, y
     // si se calculaba antes salía un "•" suelto al final de la frase.
-    updateSuccessStats(questions);
+    const total = updateSuccessStats(questions);
     const historialGuardado = stats.historial_guardado !== false;
     mostrarAvisosDelXml(stats);
+    pintarEstadoDelArchivo(total, estado.currentParseResult?.skipped_questions?.length || 0, avisosDelXml(stats).length);
     const dlLabel = document.getElementById('btn-download-label');
     if (dlLabel) dlLabel.textContent = 'Descargar Moodle XML';
     showPanel('success');

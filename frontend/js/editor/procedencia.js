@@ -1,5 +1,5 @@
 /**
- * procedencia.js — de dónde sale la respuesta de cada pregunta y qué tan segura es.
+ * procedencia.js — de dónde sale la respuesta de cada pregunta y si conviene revisarla.
  *
  * Lógica pura (sin DOM, salvo el HTML que arma como texto): las pruebas de
  * pruebas.js la corren en Node y en el navegador. El backend escribe, dentro
@@ -11,126 +11,97 @@
  *   recuadro          [x0, y0, x1, y1] de la pregunta en esa página (para la 2.0:
  *                     aquí no se dibuja, solo se conserva intacto)
  *
- * Sin ellos la tarjeta se ve como siempre. «docente» lo pone ESTE módulo cuando
- * el docente cambia la respuesta correcta (ver respuestaCambio): la clave o la
- * marca del documento mandan, y lo que toca el docente queda dicho.
+ * En pantalla hay UNA sola marca, «Revisar», con el motivo escrito: antes cada
+ * señal tenía su etiqueta (origen, confianza, «revisar marca», «rescatada»…) y
+ * una pregunta llegaba a mostrar cuatro que decían casi lo mismo. El origen y la
+ * confianza se siguen guardando: de ellos salen los motivos. «docente» lo pone
+ * ESTE módulo cuando el docente cambia la respuesta correcta (ver
+ * respuestaCambio): lo que el docente corrige queda revisado.
  */
 import { esc_html } from '../util.js';
 
 export const ORIGENES = ['documento', 'marca', 'ia', 'docente', 'sugerida'];
-export const CONFIANZAS = ['alta', 'media', 'baja'];
 
-/** Nombre del filtro «Revisar primero» (se suma a los tipos de pregunta). */
+/** Nombre del filtro «Para revisar» (se suma a los tipos de pregunta). */
 export const FILTRO_REVISAR = 'revisar';
-/** Filtro «Posibles problemas»: preguntas con un aviso de calidad (calidad.js). */
-export const FILTRO_PROBLEMAS = 'problemas';
 
+// De dónde salió la respuesta, en palabras: solo lo muestra la «Revisión con el original».
 const ORIGEN = {
-  documento: {
-    texto: 'Clave del documento', icono: 'file-check', tono: 'neutral',
-    tip: 'La respuesta correcta está escrita en la clave o en el texto del documento.',
-  },
-  marca: {
-    texto: 'Marca del documento', icono: 'highlighter', tono: 'neutral',
-    tip: 'La respuesta se tomó de una marca del documento (color, resaltado, subrayado, negrita o X), leída por el programa sin que la IA la interprete.',
-  },
-  ia: {
-    texto: 'Interpretada por la IA — revisar', icono: 'sparkles', tono: 'aviso',
-    tip: 'El documento no marca la respuesta: la propuso la IA. Confírmala con tu documento antes de generar el XML.',
-  },
-  sugerida: {
-    texto: 'Sugerida por IA — verifica', icono: 'wand-sparkles', tono: 'aviso',
-    tip: 'La clave no traía esta respuesta: la propuso la IA y tú la aceptaste. Verifícala con tu documento antes de generar el XML.',
-  },
-  docente: {
-    texto: 'Editada por ti', icono: 'user-pen', tono: 'docente',
-    tip: 'Cambiaste la respuesta correcta de esta pregunta. Ya no depende del documento ni de la IA.',
-  },
-};
-
-const CONFIANZA = {
-  alta: {
-    texto: 'Confianza alta', icono: 'shield-check', tono: 'neutral',
-    tip: 'Se leyó con claridad. Aun así, compárala con tu documento.',
-  },
-  media: {
-    texto: 'Confianza media', icono: 'shield-half', tono: 'suave',
-    tip: 'Hay alguna duda en la lectura o en la respuesta: conviene compararla con el documento.',
-  },
-  baja: {
-    texto: 'Confianza baja', icono: 'shield-alert', tono: 'aviso',
-    tip: 'Poco segura: revísala con el documento antes de generar el XML.',
-  },
+  documento: { texto: 'De la clave del documento', icono: 'file-check' },
+  marca: { texto: 'De una marca del documento', icono: 'highlighter' },
+  ia: { texto: 'Deducida por la IA', icono: 'sparkles' },
+  sugerida: { texto: 'Sugerida por la IA', icono: 'wand-sparkles' },
+  docente: { texto: 'Editada por ti', icono: 'user-pen' },
 };
 
 export const origenValido = (v) => ORIGENES.includes(v);
-export const confianzaValida = (v) => CONFIANZAS.includes(v);
 export const paginaValida = (v) => Number.isInteger(v) && v > 0;
 
 /**
- * Las «chips» de procedencia de una pregunta, en el orden en que se muestran:
- * página, origen de la respuesta y confianza. Devuelve [] si no hay nada que
- * mostrar. `tipo` evita hablar de «respuesta» en un ensayo (no la tiene).
+ * Por qué conviene revisar una pregunta antes de generar el XML: lista de frases
+ * (vacía = nada que revisar). Lo más importante va primero. Un ensayo no tiene
+ * respuesta que confirmar, y lo que el docente ya corrigió está revisado.
  */
-export function chipsDeProcedencia(data, tipo) {
+export function motivosDeRevision(data, tipo) {
   const d = data && typeof data === 'object' ? data : {};
-  const chips = [];
-  if (paginaValida(d.page)) {
-    chips.push({
-      clave: 'pagina', texto: `Pág. ${d.page}`, icono: 'file-text', tono: 'neutral',
-      tip: 'Página del documento original',
-      aria: `Pág. ${d.page}, página del documento original`,
-    });
-  }
-  const docente = d.origen_respuesta === 'docente';
-  if (origenValido(d.origen_respuesta) && tipo !== 'essay') {
-    const o = ORIGEN[d.origen_respuesta];
-    chips.push({
-      clave: 'origen', valor: d.origen_respuesta, texto: o.texto, icono: o.icono, tono: o.tono, tip: o.tip,
-      aria: `Origen de la respuesta: ${o.texto}. ${o.tip}`,
-    });
-  }
-  // Si el docente editó la respuesta, la confianza de la lectura original ya
-  // no habla de lo que hay en pantalla: no se muestra.
-  if (confianzaValida(d.confianza) && !docente) {
-    const c = CONFIANZA[d.confianza];
-    chips.push({
-      clave: 'confianza', valor: d.confianza, texto: c.texto, icono: c.icono, tono: c.tono, tip: c.tip,
-      aria: `${c.texto} en la respuesta. ${c.tip}`,
-    });
-  }
-  return chips;
+  if (d.origen_respuesta === 'docente') return [];
+  const conRespuesta = tipo !== 'essay';
+  const baja = conRespuesta && d.confianza === 'baja';
+  const precisos = [
+    d.rescatada && 'La IA la había omitido: comprueba el enunciado, el tipo y la respuesta',
+    d.color_review_hint && 'La marca de la respuesta no se leyó con certeza',
+    d.low_confidence && 'Una imagen o parte del texto se leyó con dificultad',
+    d.from_table && 'Se armó a partir de un cuadro del documento',
+  ].filter(Boolean);
+  let principal = '';
+  if (conRespuesta && d.origen_respuesta === 'sugerida') principal = 'Aceptaste una respuesta sugerida por la IA: verifícala';
+  else if (conRespuesta && d.origen_respuesta === 'ia') {
+    principal = baja && !precisos.length ? 'La IA dedujo la respuesta con poca seguridad: compárala con tu documento'
+      : 'La IA dedujo la respuesta: confírmala con tu documento';
+  } else if (baja && !precisos.length) principal = 'La respuesta es dudosa: compárala con tu documento';
+  return principal ? [principal, ...precisos] : precisos;
+}
+
+/** ¿La pregunta lleva la marca «Revisar» por cómo se leyó? (los avisos de calidad los suma panel.js). */
+export function requiereRevision(data, tipo) {
+  return motivosDeRevision(data, tipo).length > 0;
+}
+
+/** Cuántas preguntas conviene revisar. */
+export function contarRevisarPrimero(preguntas) {
+  return (preguntas || []).filter(q => q && requiereRevision(q.data, q.type)).length;
 }
 
 /**
- * Lo que la tarjeta muestra de verdad: la página y solo lo que se SALE de lo
- * normal. «Clave del documento», «Marca del documento» y «Confianza alta» son
- * el caso corriente y salen en casi todas las tarjetas, así que se omiten: lo
- * que queda a la vista (IA, editada por ti, confianza media o baja) es lo que
- * pide atención. El detalle completo sigue en chipsDeProcedencia.
+ * La página del original ('' si la pregunta no la tiene). Con `original` (hay un PDF
+ * en esta sesión) es un BOTÓN que abre la «Revisión con el original»; sin él
+ * (Historial, Word, TXT) solo informa.
  */
-export function chipsVisibles(data, tipo) {
-  return chipsDeProcedencia(data, tipo).filter(c =>
-    c.clave === 'pagina'
-    || (c.clave === 'origen' && (c.valor === 'ia' || c.valor === 'docente' || c.valor === 'sugerida'))
-    || (c.clave === 'confianza' && c.valor !== 'alta'));
+export function paginaHtml(data, { original = false } = {}) {
+  const pagina = data && data.page;
+  if (!paginaValida(pagina)) return '';
+  const texto = `Pág. ${pagina}`;
+  const dentro = `<i data-lucide="file-text" aria-hidden="true"></i><span aria-hidden="true">${texto}</span>`;
+  if (original) {
+    return `<button type="button" class="proc-chip proc-pagina proc-boton" data-accion="verOriginal" data-este`
+      + ` title="Ver esta pregunta en el documento original" aria-label="${texto}: ver esta pregunta en el documento original">${dentro}</button>`;
+  }
+  return `<span class="proc-chip proc-pagina" role="img" title="Página del documento original" aria-label="${texto}, página del documento original">${dentro}</span>`;
 }
 
-/**
- * HTML de la fila de chips ('' si no hay ninguna). Los íconos los dibuja crearIconos().
- * Con `original` (hay un PDF en esta sesión) el chip de la página es un BOTÓN que
- * abre la «Revisión con el original»; sin él (Historial, Word, TXT) es solo informativo.
- */
-export function chipsHtml(chips, { original = false } = {}) {
-  return chips.map(c => {
-    const icono = `<i data-lucide="${esc_html(c.icono)}" aria-hidden="true"></i><span aria-hidden="true">${esc_html(c.texto)}</span>`;
-    const clases = `proc-chip proc-${esc_html(c.tono)} proc-${esc_html(c.clave)}`;
-    if (original && c.clave === 'pagina') {
-      return `<button type="button" class="${clases} proc-boton" data-accion="verOriginal" data-este`
-        + ` title="Ver esta pregunta en el documento original" aria-label="${esc_html(c.texto)}: ver esta pregunta en el documento original">${icono}</button>`;
-    }
-    return `<span class="${clases}" role="img" title="${esc_html(c.tip)}" aria-label="${esc_html(c.aria)}">${icono}</span>`;
-  }).join('');
+/** La marca «Revisar» con sus motivos ('' si no hay ninguno). Ícono y texto, nunca solo el color. */
+export function revisionHtml(motivos) {
+  if (!motivos || !motivos.length) return '';
+  const cuerpo = motivos.length === 1
+    ? `<p><strong>Revisar:</strong> ${esc_html(motivos[0])}</p>`
+    : `<p><strong>Revisar:</strong></p><ul>${motivos.map(m => `<li>${esc_html(m)}</li>`).join('')}</ul>`;
+  return `<div class="card-revisar" role="note"><i data-lucide="eye" aria-hidden="true"></i><div>${cuerpo}</div></div>`;
+}
+
+/** De dónde salió la respuesta ('' si no se sabe o es un ensayo). */
+export function origenHtml(data, tipo) {
+  const o = data && tipo !== 'essay' && origenValido(data.origen_respuesta) ? ORIGEN[data.origen_respuesta] : null;
+  return o ? `<span class="proc-chip proc-origen"><i data-lucide="${o.icono}" aria-hidden="true"></i><span>${o.texto}</span></span>` : '';
 }
 
 /**
@@ -190,53 +161,9 @@ export function marcarSiCambio(data, cambio, sugerida = false) {
   return data;
 }
 
-// ── Qué revisar primero ─────────────────────────────────────────────────
-/** Respuesta poco segura o propuesta por la IA, y que el docente aún no tocó. */
-export function necesitaRevisarPrimero(data) {
-  if (!data || data.origen_respuesta === 'docente') return false;
-  return data.confianza === 'baja' || data.origen_respuesta === 'ia' || data.origen_respuesta === 'sugerida';
-}
-
-/** Por qué conviene revisarla primero (texto corto para el mapa del examen), o ''. */
-export function motivoRevisarPrimero(data) {
-  if (!necesitaRevisarPrimero(data)) return '';
-  const ia = data.origen_respuesta === 'ia' || data.origen_respuesta === 'sugerida', baja = data.confianza === 'baja';
-  if (ia && baja) return 'respuesta interpretada por la IA con confianza baja';
-  return ia ? 'respuesta interpretada por la IA' : 'confianza baja en la respuesta';
-}
-
-/**
- * Cualquier motivo para marcar la pregunta «para revisar» (mapa del examen y
- * salto con R): los avisos de siempre, más lo anterior. El aviso viejo
- * `low_confidence` se deja de contar cuando llega `confianza` = baja: es la misma
- * señal y ya la cubre necesitaRevisarPrimero (que sí respeta al docente).
- */
-export function requiereRevision(data) {
-  if (!data) return false;
-  return !!(data.from_table || data.color_review_hint || data.rescatada
-    || (data.low_confidence && data.confianza !== 'baja')
-    || necesitaRevisarPrimero(data));
-}
-
-/** El aviso viejo «confianza baja» (imagen poco clara) solo se muestra si `confianza` no lo cubre. */
-export function mostrarAvisoConfianzaLegado(data) {
-  return !!(data && data.low_confidence && data.confianza !== 'baja');
-}
-
-/** El aviso viejo «respuesta por marca» se oculta cuando ya hay un origen que lo dice. */
-export function mostrarAvisoMarcaLegado(data) {
-  return !!(data && data.answer_from_marks && !origenValido(data.origen_respuesta));
-}
-
 /** ¿Una tarjeta entra en el filtro activo? (`all`, un tipo, o «revisar»). */
-export function coincideConFiltro(filtro, { tipo, revisar, problemas = false }) {
+export function coincideConFiltro(filtro, { tipo, revisar }) {
   if (filtro === 'all') return true;
   if (filtro === FILTRO_REVISAR) return !!revisar;
-  if (filtro === FILTRO_PROBLEMAS) return !!problemas;
   return tipo === filtro;
-}
-
-/** Cuántas preguntas conviene revisar primero. */
-export function contarRevisarPrimero(preguntas) {
-  return (preguntas || []).filter(q => necesitaRevisarPrimero(q && q.data)).length;
 }

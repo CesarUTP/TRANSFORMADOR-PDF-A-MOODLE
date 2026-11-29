@@ -114,7 +114,7 @@ def pdf_original(qs, clave) -> bytes:
     return buf.getvalue()
 
 
-# Una clave FALSA, guardada solo en la carpeta temporal, para que la aplicación se abra sin el paso de bienvenida
+# Una clave FALSA, guardada solo en la carpeta temporal, para que la aplicación no la pida al usar la IA
 # (la comprobación con Google no se hace: no se llama a Gemini).
 import credenciales  # noqa: E402
 

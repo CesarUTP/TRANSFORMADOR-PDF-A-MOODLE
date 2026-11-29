@@ -392,9 +392,8 @@ def _validate_matching(p: PreguntaMatching, target: List[str]) -> None:
         )
     elif len(pairs) < MIN_MATCHING_PAIRS:
         target.append(
-            f"Error: se encontraron solo {len(pairs)} par(es) en la clave "
-            f"del ítem Pregunta {num} (emparejamiento). Moodle requiere al menos "
-            f"{MIN_MATCHING_PAIRS} pares (<subquestion>)."
+            f"Error: la clave de la Pregunta {num} (emparejamiento) tiene {len(pairs)} de los "
+            f"{MIN_MATCHING_PAIRS} pares que Moodle pide."
         )
 
     if not col_a or not col_b:
@@ -406,13 +405,13 @@ def _validate_matching(p: PreguntaMatching, target: List[str]) -> None:
 
     if len(col_a) < MIN_MATCHING_PAIRS:
         target.append(
-            f"Error: Columna A tiene solo {len(col_a)} elemento(s) en "
-            f"Pregunta {num}. Se requieren al menos {MIN_MATCHING_PAIRS}."
+            f"Error: la Columna A de la Pregunta {num} necesita al menos {MIN_MATCHING_PAIRS} elementos "
+            f"(tiene {len(col_a)})."
         )
     if len(col_b) < MIN_MATCHING_PAIRS:
         target.append(
-            f"Error: Columna B tiene solo {len(col_b)} elemento(s) en "
-            f"Pregunta {num}. Se requieren al menos {MIN_MATCHING_PAIRS}."
+            f"Error: la Columna B de la Pregunta {num} necesita al menos {MIN_MATCHING_PAIRS} elementos "
+            f"(tiene {len(col_b)})."
         )
 
     # Regla: ningún elemento de las columnas puede quedar con texto vacío

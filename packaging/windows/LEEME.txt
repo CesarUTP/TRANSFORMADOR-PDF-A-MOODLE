@@ -62,8 +62,8 @@ defecto es "No": así una reinstalación conserva todo.
 API de Gemini (clave)
 ------------------------------------------------
 El ejecutable NO trae ninguna clave dentro: cada persona usa la suya.
-La primera vez que se abre, después del splash, aparece un paso de
-bienvenida que explica cómo obtenerla gratis en Google AI Studio
+La clave no se pide al abrir: la primera vez que algo usa la IA
+aparece una ventana que explica cómo obtenerla gratis en Google AI Studio
 (https://aistudio.google.com/apikey), con un botón que abre la página.
 Se pega en el cuadro de texto, la app la comprueba con Google y la
 guarda cifrada en:

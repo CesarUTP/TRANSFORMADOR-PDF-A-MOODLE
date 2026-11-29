@@ -1,10 +1,10 @@
 /**
  * clave.js — la clave de la API de Gemini de cada docente.
  *
- * Al abrir la app sin clave guardada aparece el modal de bienvenida como
- * paso obligatorio: explica cómo obtenerla gratis, abre Google AI Studio
- * y la comprueba con Google antes de guardarla. Después el mismo modal
- * se abre desde «Acerca de → API de Gemini» para cambiarla o quitarla.
+ * No se pide al abrir: «Crear desde cero» y «Editar un Moodle XML» no usan IA. Se pide la primera vez
+ * que algo la necesita (pedirClaveSiFalta: convertir un documento o una ayuda con IA) y, guardada, esa acción
+ * sigue sola. El mismo modal se abre desde «Acerca de → Clave de Gemini» para cambiarla o quitarla; allí se
+ * explica cómo obtenerla gratis, se abre Google AI Studio y se comprueba con Google antes de guardarla.
  *
  * La clave nunca vuelve al navegador: el backend solo informa si hay una
  * y sus 4 últimos caracteres.
@@ -29,11 +29,28 @@ const saveLabel = document.getElementById('btn-apikey-save-label');
 const revealBtn = document.getElementById('btn-apikey-reveal');
 
 let _estado = { configurada: false };
+let _motivo = '';                 // qué acción está esperando la clave ('' = abierto desde «Acerca de»)
+let _alResolver = null;           // la promesa de pedirClaveSiFalta
+let _comprobando = false;         // hay una pedirClaveSiFalta preguntando si hay clave
+
+// Lo que se lee arriba del modal, según por qué se abrió (textos fijos, sin datos de nadie).
+const INTRO = {
+  '': 'Cátedra usa la IA de Google (Gemini) para convertir documentos y en sus ayudas. Necesita tu propia <strong>clave de Gemini</strong>, que se consigue <strong>gratis</strong> en un par de minutos.',
+  convertir: 'Para convertir tu documento, Cátedra usa la IA de Google (Gemini) con tu propia <strong>clave</strong>: es <strong>gratis</strong> y se consigue en un par de minutos.',
+  ayuda: 'Esta ayuda usa la IA de Google (Gemini) con tu propia <strong>clave</strong>: es <strong>gratis</strong> y se consigue en un par de minutos.',
+};
+
+// En el inicio se dice antes de empezar que convertir necesita la clave.
+function _pintarAviso() {
+  const nota = document.getElementById('inicio-clave-nota');
+  if (nota) nota.hidden = !!_estado.configurada;
+}
 
 async function _pedirEstado() {
   const res = await apiFetch('/api/api-key');
   if (!res.ok) throw new Error('estado');
   _estado = await res.json();
+  _pintarAviso();
   return _estado;
 }
 
@@ -53,7 +70,7 @@ function _ocupado(si) {
     crearIconos(saveLabel);
   } else {
     saveBtn.removeAttribute('aria-busy');
-    saveLabel.textContent = _estado.configurada ? 'Guardar la nueva clave' : 'Guardar y comenzar';
+    saveLabel.textContent = _motivo ? 'Guardar y continuar' : _estado.configurada ? 'Guardar la nueva clave' : 'Guardar la clave';
   }
 }
 
@@ -66,15 +83,17 @@ function _ocultarClave() {
   document.getElementById('apikey-eye-off').style.display = 'none';
 }
 
-/**
- * `obligatorio`: sin clave no se puede usar la app, así que el modal no
- * tiene botón de cerrar ni se cierra con Escape o clic fuera.
- */
-function _abrir(obligatorio) {
-  modal.dataset.obligatorio = obligatorio ? 'true' : 'false';
-  closeBtn.hidden = obligatorio;
-  titleText.textContent = obligatorio ? 'Te damos la bienvenida a Cátedra' : 'Clave de Gemini';
-  document.getElementById('apikey-bienvenida').hidden = !obligatorio;
+// Responde (una sola vez) a quien está esperando la clave.
+function _resolver(hayClave) {
+  const f = _alResolver;
+  _alResolver = null;
+  _motivo = '';
+  if (f) f(hayClave);
+}
+
+function _abrir() {
+  titleText.textContent = _motivo ? 'Conecta tu clave de Gemini' : 'Clave de Gemini';
+  document.getElementById('apikey-intro').innerHTML = INTRO[_motivo];
   current.hidden = !_estado.configurada;
   if (_estado.configurada) {
     currentDetail.textContent = _estado.origen === 'entorno'
@@ -87,34 +106,42 @@ function _abrir(obligatorio) {
   _mostrarError('');
   _ocupado(false);
   modal.querySelector('.modal-body').scrollTop = 0;
-  abrirModal(modal, { foco: input });
+  abrirModal(modal, { foco: input, onClose: () => _resolver(false) });
 }
 
-/** Al arrancar: si no hay clave, el modal de bienvenida. */
-export async function comprobarClaveAlIniciar() {
-  try {
-    const e = await _pedirEstado();
-    if (!e.configurada) _abrir(true);
-  } catch (_) {
-    // Sin respuesta del backend no se puede saber; la conversión
-    // avisará igual si falta la clave.
-  }
+/** Al arrancar: solo se mira si hay clave, para avisarlo en el inicio. No se abre nada. */
+export async function revisarClaveAlIniciar() {
+  try { await _pedirEstado(); } catch (_) { /* la conversión avisará si falta */ }
 }
 
-/** Desde «Acerca de → API de Gemini». */
+/**
+ * Antes de una acción con IA (`motivo`: "convertir" o "ayuda"). Si hay clave responde que sí; si no, abre el
+ * modal y responde cuando se guarda (true) o se cierra (false). Si no se puede saber, deja pasar: el servidor
+ * dirá qué falta.
+ */
+export async function pedirClaveSiFalta(motivo) {
+  // Un doble clic mientras se comprueba no arranca la acción dos veces (gastaría la cuota dos veces).
+  if (_comprobando) return false;
+  _comprobando = true;
+  try { await _pedirEstado(); } catch (_) { return true; } finally { _comprobando = false; }
+  if (_estado.configurada) return true;
+  _resolver(false);
+  return new Promise(resolve => {
+    _alResolver = resolve;
+    _motivo = motivo;
+    _abrir();
+  });
+}
+
+/** Desde «Acerca de → Clave de Gemini». */
 export async function abrirAjustesClave() {
   try { await _pedirEstado(); } catch (_) { /* se abre con el último estado conocido */ }
-  _abrir(!_estado.configurada);
+  _motivo = '';
+  _abrir();
 }
 
 export function cerrarAjustesClave() {
-  if (modal.dataset.obligatorio === 'true') return;
   cerrarModal(modal);
-}
-
-/** Para Escape en app.js: el modal de bienvenida no se puede saltar. */
-export function claveObligatoria() {
-  return modal.dataset.obligatorio === 'true';
 }
 
 // ── Eventos ─────────────────────────────────────────────────────────────
@@ -168,11 +195,11 @@ form.addEventListener('submit', async e => {
     }
     _estado = data;
     input.value = '';
+    _pintarAviso();
     document.dispatchEvent(new CustomEvent('clave-cambiada'));
-    modal.dataset.obligatorio = 'false';
+    showToast(eraPrimeraVez ? 'Clave guardada' : 'Clave actualizada', 'success');
+    _resolver(true);          // antes de cerrar: cerrar sin guardar respondería «no»
     cerrarModal(modal);
-    showToast(eraPrimeraVez ? 'Clave guardada. Ya puedes convertir tus evaluaciones.' : 'Clave actualizada', 'success');
-    if (eraPrimeraVez) document.getElementById('drop-zone')?.focus();
   } catch (_) {
     _ocupado(false);
     _mostrarError('No se pudo conectar con la aplicación. Ciérrala y vuelve a abrirla.');
@@ -192,9 +219,9 @@ document.getElementById('btn-apikey-delete').addEventListener('click', async () 
     if (!res.ok) throw new Error('delete');
     _estado = await res.json();
     showToast('Clave quitada de este equipo', 'info');
+    _pintarAviso();
     document.dispatchEvent(new CustomEvent('clave-cambiada'));
-    // Sin clave (y sin .env de desarrollo), vuelve a ser paso obligatorio.
-    _abrir(!_estado.configurada);
+    _abrir();
   } catch (_) {
     showToast('No se pudo quitar la clave', 'error');
   }

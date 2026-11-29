@@ -9,7 +9,25 @@
  * sola (ver frontend/pruebas.html).
  */
 import { findClozeBrackets, splitAnswers, splitOptions } from './util.js';
-import { sinSeparadorDeMiles } from './numero-logica.js';
+import { conMenosNormal, sinSeparadorDeMiles } from './numero-logica.js';
+import { puntosEnMoodle } from './puntos.js';
+
+/**
+ * Puntos que el XML no escribiría tal cual: vacíos, negativos o, en «Completar», decimales o menos que sus espacios
+ * (Moodle suma pesos enteros, mínimo uno por espacio). Antes se sustituían al generar y la pantalla decía otra cosa.
+ * `undefined` = quien llama no trae puntos.
+ */
+function problemasDePuntos(q) {
+  if (!q || q.points === undefined) return [];
+  if (q.points === null || !Number.isFinite(Number(q.points))) return ['Escribe cuántos puntos vale (0 o más)'];
+  const puntos = Number(q.points);
+  if (puntos < 0) return ['Los puntos no pueden ser negativos'];
+  if (q.type === 'cloze' && typeof q.data?.text === 'string') {
+    const { huecos, enMoodle } = puntosEnMoodle(q.data.text, puntos);
+    if (Math.abs(enMoodle - puntos) > 1e-9) return [`«Completar» vale puntos enteros, mínimo ${huecos} (uno por espacio): Moodle le daría ${enMoodle}`];
+  }
+  return [];
+}
 
 // ── Preguntas incompletas (revisión en vivo) ───────────────────────────
 // Mismas reglas que el validador del backend (validator.py): lo que
@@ -76,11 +94,12 @@ export function questionIssues(q, key) {
     if (!ans) issues.push('Falta la respuesta');
   } else if (q.type === 'numerical') {
     if (!ans) issues.push('Falta la respuesta');
-    else if (isNaN(Number(ans.replace(',', '.')))) {
+    else if (isNaN(Number(conMenosNormal(ans).replace(',', '.')))) {
       const sin = sinSeparadorDeMiles(ans);
       issues.push(sin ? `La respuesta debe ser un número: escríbelo sin separador de miles (${sin})` : 'La respuesta debe ser un número');
     }
   }
+  problemasDePuntos(q).forEach(x => issues.push(x));
   return issues;
 }
 

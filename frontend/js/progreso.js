@@ -174,7 +174,7 @@ export function onProgressStage(ev) {
       _setProgressDetail(`Se detectaron ~${aiExpected} preguntas`);
       progressEstimatedTotal = elapsedSec + 3 + aiExpected * _getSecondsPerQuestion();
     } else {
-      _setProgressDetail(ev.images ? `Leyendo ${ev.images} página(s) como imagen` : '');
+      _setProgressDetail(ev.images ? `Leyendo ${ev.images} ${ev.images === 1 ? 'página' : 'páginas'} como imagen` : '');
     }
   } else if (ev.key === 'retry') {
     // Google saturado o límite por minuto: el backend espera y reintenta.

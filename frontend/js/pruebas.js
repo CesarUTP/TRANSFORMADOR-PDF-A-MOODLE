@@ -7,7 +7,7 @@
  * En archivo aparte y no dentro del HTML: la política de seguridad de las
  * páginas (backend/seguridad.py) no deja correr scripts en línea.
  */
-import { autoDistributePoints, aplicarPuntosPorTipo, fmtPoints, puntajeComunDe, puntajeValido, puntosPorTipo, sumaDePuntos, DEFAULT_TYPE_WEIGHTS } from './puntos.js';
+import { autoDistributePoints, aplicarPuntosPorTipo, fmtPoints, puntajeComunDe, puntajeValido, puntosPorTipo, sumaDePuntos, DEFAULT_TYPE_WEIGHTS, leerPuntos } from './puntos.js';
 import { alternativasDeTotal, esEntero, examenConPuntos, puntosParaPdf, repartirEnteros } from './puntos-pdf.js';
 import { questionIssues } from './validacion.js';
 import { construirClozeDesdeSegmentos, huecoDeEstructura, indicesUtilizables, parseClozeSegments } from './editor/cloze-segmentos.js';
@@ -160,11 +160,20 @@ prueba('sin el texto de la pregunta (versiones) no se toca el reparto', () => {
   igual(qs[0].points, 6.3);
 });
 
-prueba('calidad: avisa si «Completar» no vale lo que dice en Moodle', () => {
-  const q = (puntos, huecos) => ({ num: 1, type: 'cloze', points: puntos, data: completar(huecos).data });
-  igual(detectarProblemas([q(6, 3)]), [[]]);
-  igual(detectarProblemas([q(5.71, 3)])[0].length, 1);
-  igual(detectarProblemas([q(1, 3)])[0][0].includes('valdrá 3 puntos'), true);
+prueba('puntos: lo que el XML no escribiría tal cual deja la pregunta incompleta (vacío, negativo, «Completar»)', () => {
+  const vf = puntos => questionIssues({ num: 1, type: 'truefalse', points: puntos, data: { stem: 'x' } }, { answer: 'Falso' });
+  igual([vf(0), vf(1.5), vf(undefined)], [[], [], []]);
+  igual(vf(null), ['Escribe cuántos puntos vale (0 o más)']);
+  igual(vf(-2), ['Los puntos no pueden ser negativos']);
+  const c = puntos => questionIssues({ num: 1, type: 'cloze', points: puntos, data: completar(3).data }, { answer: 'A. a; B. a; C. a' })
+    .filter(x => x.startsWith('«Completar»'));
+  igual([c(6), c(3)], [[], []]);
+  igual(c(2.5), ['«Completar» vale puntos enteros, mínimo 3 (uno por espacio): Moodle le daría 3']);
+  igual([c(0).length, c(1).length, c(5.71).length], [1, 1, 1]);
+});
+prueba('puntos: el campo se lee con coma o punto; vacío o con letras no es un 0', () => {
+  igual(['1,5', '1.5', ' 2 ', '0', '.5', '3.', '−1'].map(leerPuntos), [1.5, 1.5, 2, 0, 0.5, 3, -1]);
+  igual(['', '  ', 'abc', '1,5,0', '1 5', undefined].map(leerPuntos), [null, null, null, null, null, null]);
 });
 
 // ── Emparejamiento: opciones de más (distractores) ─────────────────
@@ -247,6 +256,10 @@ prueba('numérica: un número con separadores de miles de verdad se explica sin 
   for (const [txt, esperado] of casos) igual(sinSeparadorDeMiles(txt), esperado, `sinSeparadorDeMiles(${JSON.stringify(txt)})`);
 });
 
+prueba('numérica: el signo menos de un PDF («−3») es un número, como en el servidor', () => {
+  igual(questionIssues({ num: 1, type: 'numerical', data: { stem: 'x' } }, { answer: '\u22123,5' }), []);
+  igual(avisoDeMilesAmbiguo('\u22121,000').includes('puede ser -1000 o -1.000'), true);
+});
 prueba('numérica: el aviso en vivo y el mensaje del validador', () => {
   igual(avisoDeMilesAmbiguo('3,5'), '');
   igual(avisoDeMilesAmbiguo('1,000').includes('puede ser 1000 o 1.000') && avisoDeMilesAmbiguo('1,000').includes('sin separador de miles'), true);
@@ -527,12 +540,11 @@ prueba('detalleDeError: un objeto con errors se conserva y uno con message da el
   igual(detalleDeError(null, 'respaldo'), 'respaldo');
 });
 
-prueba('humanizeSkipReason: un motivo desconocido va como detalle tras una frase clara', () => {
-  const t = humanizeSkipReason('Error: algo raro con la Pregunta 3 (zzz).');
-  igual(t.startsWith('Esta pregunta no pasó la verificación'), true);
-  igual(t.includes('(detalle: algo raro con la Pregunta 3 (zzz).)'), true);
-  igual(humanizeSkipReason('').includes('detalle'), false);
-  igual(humanizeSkipReason('no tiene una respuesta correcta especificada').startsWith('No se encontró'), true);
+prueba('humanizeSkipReason: frases cortas; un motivo desconocido va tal cual, sin el prefijo técnico', () => {
+  igual(humanizeSkipReason('Error: algo raro con la Pregunta 3 (zzz).'), 'No pasó la comprobación: algo raro con la Pregunta 3 (zzz).');
+  igual(humanizeSkipReason(''), 'No pasó la comprobación.');
+  igual(humanizeSkipReason('no tiene una respuesta correcta especificada'), 'El documento no marca su respuesta.');
+  igual(humanizeSkipReason('Es arrastrar y soltar: no se puede editar aquí.'), 'Es arrastrar y soltar: no se puede editar aquí.');
 });
 
 prueba('crearIconos no falla sin la biblioteca de íconos ni sin root', () => {
@@ -575,46 +587,52 @@ prueba('avisosDelXml: el motivo del Historial va primero y lo raro se ignora', (
   igual(avisosDelXml({ historial_guardado: false }).length, 1);
 });
 
-// ── De dónde sale la respuesta y qué tan segura es (editor/procedencia.js) ──
-const textos = (chips) => chips.map(c => c.texto);
+// ── De dónde sale la respuesta y si conviene revisarla (editor/procedencia.js) ──
+const motivos = (d, tipo = 'multichoice') => proc.motivosDeRevision(d, tipo);
+const DEDUCIDA = 'La IA dedujo la respuesta: confírmala con tu documento';
 
-prueba('procedencia: sin campos no hay chips (la tarjeta se ve como siempre)', () => {
-  igual(proc.chipsDeProcedencia({}, 'multichoice'), []);
-  igual(proc.chipsDeProcedencia(null, 'multichoice'), []);
-  igual(proc.chipsDeProcedencia({ stem: 'x', low_confidence: true }, 'truefalse'), []);
-  igual(proc.chipsHtml([]), '');
+prueba('revisar: lo normal no lleva ninguna marca (clave o marca del documento, sin campos, o confianza media suya)', () => {
+  igual([motivos({}), motivos(null), motivos({ origen_respuesta: 'documento', confianza: 'alta' }),
+    motivos({ origen_respuesta: 'marca', confianza: 'alta', answer_from_marks: true }), motivos({ origen_respuesta: 'documento', confianza: 'media' })],
+  [[], [], [], [], []]);
+  igual(proc.revisionHtml([]), '');
 });
-prueba('procedencia: página, origen y confianza salen en ese orden y con texto claro', () => {
-  const chips = proc.chipsDeProcedencia({ page: 3, origen_respuesta: 'documento', confianza: 'alta' }, 'multichoice');
-  igual(textos(chips), ['Pág. 3', 'Clave del documento', 'Confianza alta']);
-  igual(chips[0].tip, 'Página del documento original');
-  igual(chips.every(c => c.icono && c.tip && c.aria.length > c.texto.length), true);
+prueba('revisar: una pregunta de la IA tiene UN motivo, no «origen» y «confianza» por separado', () => {
+  igual(motivos({ origen_respuesta: 'ia', confianza: 'media' }), [DEDUCIDA]);
+  igual(motivos({ origen_respuesta: 'ia', confianza: 'baja' }), ['La IA dedujo la respuesta con poca seguridad: compárala con tu documento']);
+  igual(motivos({ origen_respuesta: 'sugerida', confianza: 'baja' }), ['Aceptaste una respuesta sugerida por la IA: verifícala']);
+  igual(motivos({ origen_respuesta: 'documento', confianza: 'baja' }), ['La respuesta es dudosa: compárala con tu documento']);
 });
-prueba('procedencia: los tres orígenes y las tres confianzas tienen su etiqueta', () => {
-  const o = (v) => textos(proc.chipsDeProcedencia({ origen_respuesta: v }, 'multichoice'));
-  igual(o('documento'), ['Clave del documento']);
-  igual(o('marca'), ['Marca del documento']);
-  igual(o('ia'), ['Interpretada por la IA — revisar']);
-  igual(o('docente'), ['Editada por ti']);
-  const c = (v) => textos(proc.chipsDeProcedencia({ confianza: v }, 'multichoice'));
-  igual([c('alta'), c('media'), c('baja')], [['Confianza alta'], ['Confianza media'], ['Confianza baja']]);
+prueba('revisar: las señales concretas dicen qué mirar y no se repiten con «poca seguridad»', () => {
+  igual(motivos({ origen_respuesta: 'ia', confianza: 'baja', color_review_hint: true }), [DEDUCIDA, 'La marca de la respuesta no se leyó con certeza']);
+  igual(motivos({ origen_respuesta: 'documento', confianza: 'baja', low_confidence: true }), ['Una imagen o parte del texto se leyó con dificultad']);
+  igual(motivos({ low_confidence: true }), ['Una imagen o parte del texto se leyó con dificultad']);
+  igual(motivos({ from_table: true }, 'matching'), ['Se armó a partir de un cuadro del documento']);
+  igual(motivos({ rescatada: true }), ['La IA la había omitido: comprueba el enunciado, el tipo y la respuesta']);
 });
-prueba('procedencia: nunca solo color (cada chip trae ícono y texto) y lo dudoso se marca como «aviso»', () => {
-  const chips = proc.chipsDeProcedencia({ origen_respuesta: 'ia', confianza: 'baja' }, 'cloze');
-  igual(chips.map(c => c.tono), ['aviso', 'aviso']);
-  const html = proc.chipsHtml(chips);
-  igual(html.includes('data-lucide="sparkles"') && html.includes('data-lucide="shield-alert"'), true);
-  igual(html.includes('aria-label="'), true);
-  igual(html.includes('Interpretada por la IA — revisar'), true);
+prueba('revisar: lo que el docente corrigió queda revisado; un ensayo no habla de su respuesta', () => {
+  igual(motivos({ origen_respuesta: 'docente', confianza: 'baja', color_review_hint: true, from_table: true }), []);
+  igual(motivos({ origen_respuesta: 'ia', confianza: 'baja' }, 'essay'), []);
+  igual(motivos({ low_confidence: true }, 'essay'), ['Una imagen o parte del texto se leyó con dificultad']);
 });
-prueba('procedencia: «docente» oculta la confianza; un ensayo no habla de origen de respuesta', () => {
-  igual(textos(proc.chipsDeProcedencia({ page: 2, origen_respuesta: 'docente', confianza: 'baja' }, 'multichoice')), ['Pág. 2', 'Editada por ti']);
-  igual(textos(proc.chipsDeProcedencia({ page: 2, origen_respuesta: 'documento' }, 'essay')), ['Pág. 2']);
+prueba('revisar: la marca lleva ícono y texto, admite varios motivos y no inyecta HTML', () => {
+  const una = proc.revisionHtml([DEDUCIDA]);
+  igual(una.includes('data-lucide="eye"') && una.includes('<strong>Revisar:</strong>') && !una.includes('<ul>'), true);
+  igual(proc.revisionHtml([DEDUCIDA, 'Parece repetida con la pregunta 2']).split('<li>').length - 1, 2);
+  igual(proc.revisionHtml(['<img onerror=x>']).includes('<img'), false);
 });
-prueba('procedencia: valores raros se ignoran (y nada se inyecta como HTML)', () => {
-  igual(proc.chipsDeProcedencia({ page: 0, origen_respuesta: 'otro', confianza: 'altísima' }, 'multichoice'), []);
-  igual(proc.chipsDeProcedencia({ page: '<img onerror=x>', origen_respuesta: '"><b>' }, 'multichoice'), []);
-  igual(proc.chipsDeProcedencia({ page: 2.5 }, 'multichoice'), []);
+prueba('página: solo con un número válido; botón únicamente si hay original en esta sesión', () => {
+  igual([proc.paginaHtml({ page: 0 }), proc.paginaHtml({ page: 2.5 }), proc.paginaHtml({ page: '<img>' }), proc.paginaHtml(null)], ['', '', '', '']);
+  const sin = proc.paginaHtml({ page: 3 });
+  const con = proc.paginaHtml({ page: 3 }, { original: true });
+  igual(sin.includes('Pág. 3') && !sin.includes('<button'), true);
+  igual(con.includes('data-accion="verOriginal"') && con.includes('ver esta pregunta en el documento original'), true);
+});
+prueba('original: dice de dónde salió la respuesta (también lo normal); un ensayo o un valor raro, nada', () => {
+  const o = (v, tipo = 'multichoice') => proc.origenHtml({ origen_respuesta: v }, tipo).replace(/<[^>]+>/g, '');
+  igual([o('documento'), o('marca'), o('ia'), o('sugerida'), o('docente')],
+    ['De la clave del documento', 'De una marca del documento', 'Deducida por la IA', 'Sugerida por la IA', 'Editada por ti']);
+  igual([o('"><b>'), o('ia', 'essay')], ['', '']);
 });
 
 prueba('respuesta cambiada: sin cambio (foco, clic) no cuenta; sin referencia tampoco', () => {
@@ -650,40 +668,15 @@ prueba('marcarSiCambio: pone «docente» solo si cambió y deja confianza, page 
   igual(proc.marcarSiCambio({}, true), { origen_respuesta: 'docente' });
 });
 
-prueba('revisar primero: confianza baja u origen IA, salvo que el docente ya la editó', () => {
-  igual(proc.necesitaRevisarPrimero({ confianza: 'baja' }), true);
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'ia', confianza: 'alta' }), true);
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'documento', confianza: 'media' }), false);
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'marca' }), false);
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'docente', confianza: 'baja' }), false);
-  igual(proc.necesitaRevisarPrimero({}), false);
-  igual(proc.necesitaRevisarPrimero(undefined), false);
-  igual(proc.motivoRevisarPrimero({ confianza: 'baja' }), 'confianza baja en la respuesta');
-  igual(proc.motivoRevisarPrimero({ origen_respuesta: 'ia' }), 'respuesta interpretada por la IA');
-  igual(proc.motivoRevisarPrimero({ origen_respuesta: 'ia', confianza: 'baja' }), 'respuesta interpretada por la IA con confianza baja');
-  igual(proc.motivoRevisarPrimero({ confianza: 'alta' }), '');
-});
-prueba('revisar primero: se suma a los avisos de siempre sin duplicar el de confianza baja', () => {
-  igual(proc.requiereRevision({ from_table: true }), true);
-  igual(proc.requiereRevision({ low_confidence: true }), true);                       // sin campos nuevos: como antes
-  igual(proc.requiereRevision({ low_confidence: true, confianza: 'alta' }), true);
-  igual(proc.requiereRevision({ low_confidence: true, confianza: 'baja', origen_respuesta: 'docente' }), false);
-  igual(proc.requiereRevision({ origen_respuesta: 'ia' }), true);
-  igual(proc.requiereRevision({ origen_respuesta: 'documento', confianza: 'alta' }), false);
-  igual(proc.mostrarAvisoConfianzaLegado({ low_confidence: true }), true);
-  igual(proc.mostrarAvisoConfianzaLegado({ low_confidence: true, confianza: 'baja' }), false);
-  igual(proc.mostrarAvisoMarcaLegado({ answer_from_marks: true }), true);
-  igual(proc.mostrarAvisoMarcaLegado({ answer_from_marks: true, origen_respuesta: 'marca' }), false);
-});
-prueba('filtro «Revisar primero» reutiliza el filtro por tipo: todas, un tipo o las dudosas', () => {
+prueba('filtro «Para revisar» reutiliza el filtro por tipo: todas, un tipo o las marcadas', () => {
   const preg = [
     { type: 'multichoice', data: { origen_respuesta: 'ia' } },
-    { type: 'truefalse', data: { confianza: 'baja' } },
+    { type: 'truefalse', data: { origen_respuesta: 'documento', confianza: 'baja' } },
     { type: 'truefalse', data: { origen_respuesta: 'documento', confianza: 'alta' } },
     { type: 'essay', data: {} },
     { type: 'cloze', data: { origen_respuesta: 'docente', confianza: 'baja' } },
   ];
-  const ver = (f) => preg.filter(q => proc.coincideConFiltro(f, { tipo: q.type, revisar: proc.necesitaRevisarPrimero(q.data) })).length;
+  const ver = (f) => preg.filter(q => proc.coincideConFiltro(f, { tipo: q.type, revisar: proc.requiereRevision(q.data, q.type) })).length;
   igual([ver('all'), ver('truefalse'), ver(proc.FILTRO_REVISAR), ver('cloze')], [5, 2, 2, 1]);
   igual(proc.contarRevisarPrimero(preg), 2);
   igual(proc.contarRevisarPrimero(null), 0);
@@ -814,7 +807,7 @@ prueba('completar: estado viejo (sin huecos) o que ya no concuerda se reconstruy
   igual(parseClozeSegments('Es [A: uno / dos]', 'A. dos', [{ letra: 'A', options: ['uno', 'dos'], correct_idx: [0] }])[1].correctIndices, [1]);
 });
 
-// ── Tarjetas plegables (editor/plegado-logica.js) y chips visibles ──────────
+// ── Tarjetas plegables (editor/plegado-logica.js) ───────────────────────────
 prueba('plegado: sin avisos solo se abre la primera; con avisos, las que piden revisión (tope MAX_ABIERTAS)', () => {
   igual(abiertasPorDefecto([{}, {}, {}]), [true, false, false]);
   igual(abiertasPorDefecto([{}, { revisar: true }, {}, { incompleta: true }]), [false, true, false, true]);
@@ -834,20 +827,6 @@ prueba('plegado: el resumen se recorta a una línea con «…» y colapsa espaci
   igual(largo.length <= 40 && largo.endsWith('…'), true);
   igual(recortar('corto', 10), 'corto');
 });
-prueba('chips visibles: solo la página y lo que se sale de lo normal', () => {
-  const t = (d, tipo = 'multichoice') => textos(proc.chipsVisibles(d, tipo));
-  igual(t({ page: 3, origen_respuesta: 'documento', confianza: 'alta' }), ['Pág. 3']);
-  igual(t({ page: 3, origen_respuesta: 'marca', confianza: 'alta' }), ['Pág. 3']);
-  igual(t({ page: 3, origen_respuesta: 'marca', confianza: 'media' }), ['Pág. 3', 'Confianza media']);
-  igual(t({ origen_respuesta: 'ia', confianza: 'baja' }), ['Interpretada por la IA — revisar', 'Confianza baja']);
-  igual(t({ origen_respuesta: 'docente', confianza: 'baja' }), ['Editada por ti']);
-  igual(t({}), []);
-});
-prueba('chips visibles: no cambian lo que chipsDeProcedencia sabe (el detalle completo sigue ahí)', () => {
-  igual(textos(proc.chipsDeProcedencia({ page: 3, origen_respuesta: 'documento', confianza: 'alta' }, 'multichoice')),
-    ['Pág. 3', 'Clave del documento', 'Confianza alta']);
-});
-
 // ── Revisión con el original (ui/original-logica.js) ─────────────────────────
 prueba('original: la dirección de la imagen lleva página, vista, recuadro y zoom', () => {
   const rec = [0.1, 0.2, 0.6, 0.3];
@@ -875,17 +854,6 @@ prueba('original: pasar a la contigua y a la siguiente «para revisar»', () => 
   igual([vecino(marcas, 0, 1, true), vecino(marcas, 1, 1, true), vecino(marcas, 4, 1, true), vecino(marcas, 4, -1, true), vecino(marcas, 5, -1, true), vecino(marcas, 1, -1, true)], [1, 4, -1, 1, 4, -1]);
   igual(vecino([], 0, 1), -1);
 });
-prueba('original: el chip «Pág. N» es botón solo si hay original en esta sesión', () => {
-  const chips = proc.chipsDeProcedencia({ page: 3, origen_respuesta: 'ia' }, 'multichoice');
-  const sin = proc.chipsHtml(chips);
-  const con = proc.chipsHtml(chips, { original: true });
-  igual(sin.includes('<button'), false);
-  igual(con.split('<button').length - 1, 1);
-  igual(con.includes('data-accion="verOriginal"') && con.includes('ver esta pregunta en el documento original'), true);
-  // el de origen sigue siendo informativo
-  igual(con.includes('role="img"'), true);
-});
-
 // ── Enunciado compartido (editor/compartido-logica.js) ─────────────────────
 const conCtx = (...textos) => textos.map((c, i) => ({ num: i + 1, type: 'truefalse', data: c === null ? { stem: `P${i + 1}` } : { stem: `P${i + 1}`, contexto: c } }));
 const contextos = qs => qs.map(q => contextoDe(q));
@@ -1245,13 +1213,9 @@ prueba('IA asistida: lo aceptado queda «sugerida» y con confianza baja; lo edi
   proc.marcarSiCambio(d3, false, true);
   igual(d3.origen_respuesta, undefined);
 });
-prueba('IA asistida: lo sugerido sale en «Revisar primero» y con su etiqueta', () => {
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'sugerida', confianza: 'baja' }), true);
-  igual(proc.necesitaRevisarPrimero({ origen_respuesta: 'docente', confianza: 'baja' }), false);
-  igual(textos(proc.chipsVisibles({ origen_respuesta: 'sugerida', confianza: 'baja' }, 'multichoice')), ['Sugerida por IA — verifica', 'Confianza baja']);
-  igual(proc.motivoRevisarPrimero({ origen_respuesta: 'sugerida', confianza: 'baja' }), 'respuesta interpretada por la IA con confianza baja');
-  igual(proc.coincideConFiltro('problemas', { tipo: 'x', problemas: true }), true);
-  igual(proc.coincideConFiltro('problemas', { tipo: 'x', problemas: false }), false);
+prueba('IA asistida: lo aceptado queda marcado «Revisar» y se quita si el docente lo cambia', () => {
+  igual(proc.motivosDeRevision({ origen_respuesta: 'sugerida', confianza: 'baja' }, 'multichoice'), ['Aceptaste una respuesta sugerida por la IA: verifícala']);
+  igual(proc.requiereRevision({ origen_respuesta: 'docente', confianza: 'baja' }, 'multichoice'), false);
 });
 prueba('IA asistida: la propuesta se lee en palabras', () => {
   const q = { data: { options: { A: 'Marte', B: 'Júpiter' }, col_a: { 1: 'Perú' }, col_b: { a: 'Lima' } } };

@@ -5,8 +5,8 @@
  * PROPONERLA. Reglas del producto que aquí se cumplen:
  *   · nunca se aplica sola: se muestra la propuesta (con su motivo) y solo «Aceptar»
  *     la pone en la tarjeta;
- *   · queda marcada: la pregunta sale con origen «Sugerida por IA — verifica» y
- *     confianza baja (y entra en «Revisar primero») mientras el docente no la edite;
+ *   · queda marcada: la pregunta sale con origen «Revisar» (origen «sugerida») y
+ *     mientras el docente no la edite;
  *   · es reversible: «Deshacer» devuelve la respuesta que había.
  * El servidor valida la propuesta contra las opciones de la pregunta (backend/ayuda_ia.py).
  */
@@ -16,6 +16,7 @@ import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html } from '../util.js';
 import { collectEditorData } from './tarjetas.js';
 import { describirSugerencia } from './sugerencias-logica.js';
+import { pedirClaveSiFalta } from '../ui/clave.js';
 
 const MAX_SIMULTANEAS = 2;
 let enCurso = 0;
@@ -96,7 +97,7 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
     <p class="q-ia-cambios-titulo"><i data-lucide="wand-sparkles" aria-hidden="true"></i> Respuesta sugerida por la IA <span class="opcional">— no se aplica hasta que la aceptes</span></p>
     <p class="q-ia-cambios-texto"><strong>${esc_html(texto)}</strong></p>
     ${datos.motivo ? `<p class="card-note"><strong>Motivo:</strong> ${esc_html(datos.motivo)}</p>` : ''}
-    <p class="card-note">La pregunta no tenía respuesta: esta es una propuesta de la IA, verifícala antes de aceptarla. Si la aceptas, queda marcada «Sugerida por IA».</p>
+    <p class="card-note">La pregunta no tenía respuesta: esta es una propuesta de la IA, verifícala antes de aceptarla. Si la aceptas, queda marcada «Revisar».</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
       <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Descartar</button>
@@ -113,7 +114,7 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
     }
     box.remove();
     // La firma de la respuesta recién puesta: mientras siga igual, el origen es «sugerida»;
-    // si el docente la cambia después, pasa a «Editada por ti» (ver collectEditorData).
+    // si el docente la cambia después, la marca se quita (ver collectEditorData).
     const firmas = [];
     collectEditorData({ conImagenes: false, firmas });
     card.dataset.firmaSugerida = firmas[pos - 1];
@@ -137,6 +138,7 @@ export async function sugerirRespuesta(btn) {
     showToast(`Ya hay ${MAX_SIMULTANEAS} peticiones a la IA en curso. Espera a que termine una y vuelve a intentarlo.`, 'info');
     return;
   }
+  if (!(await pedirClaveSiFalta('ayuda')) || !card.isConnected) return;
   const pos = tarjetas().indexOf(card);
   const { questions, answer_key } = collectEditorData();
   const pregunta = questions[pos];

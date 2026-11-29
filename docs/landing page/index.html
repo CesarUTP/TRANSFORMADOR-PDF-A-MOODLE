@@ -124,7 +124,7 @@
               <div class="paso__texto">
                 <div class="paso__cabeza"><span class="paso__num" aria-hidden="true">1</span><h3>Sube tu documento</h3></div>
                 <p>Arrástralo o búscalo en tu equipo: PDF, Word, TXT o un XML de Moodle. No necesita un formato especial; basta con que las preguntas estén numeradas o separadas.</p>
-                <p class="paso__nota">Un PDF escaneado se lee como imagen (hasta 15 páginas) y todas sus respuestas quedan con confianza baja, para que las verifiques.</p>
+                <p class="paso__nota">Un PDF escaneado se lee como imagen (hasta 15 páginas) y todas sus respuestas quedan marcadas «Revisar», para que las verifiques.</p>
               </div>
               <figure class="figura">
                 <div class="figura__marco"><img src="img/paso-sube.webp" width="1270" height="500" loading="lazy" alt="Pantalla inicial de Cátedra: una zona para arrastrar el examen, con los formatos PDF, DOCX, TXT y XML."></div>
@@ -138,13 +138,12 @@
                 <p>Cada pregunta indica su página: ábrela y compárala con lo que Cátedra leyó. Las respuestas que tu documento marca (color, subrayado, marca de verificación) las resuelve el código; lo que interpreta la IA queda señalado.</p>
                 <dl class="leyenda">
                   <div><dt><span class="marca-ia marca-ia--pagina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Pág. 3</span></dt><dd>En qué página de tu PDF está la pregunta.</dd></div>
-                  <div><dt><span class="marca-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Interpretada por la IA, revisar</span></dt><dd>La IA ordenó esta parte: confírmala.</dd></div>
-                  <div><dt><span class="marca-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16.5v.01"/></svg>Confianza baja</span></dt><dd>Mírala primero.</dd></div>
+                  <div><dt><span class="marca-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Revisar</span></dt><dd>Conviene confirmarla, y dice por qué.</dd></div>
                 </dl>
               </div>
               <figure class="figura">
                 <div class="figura__marco"><img src="img/paso-revisa.webp" width="1235" height="550" loading="lazy" alt="Pantalla de revisión: una fila por pregunta con su tipo y su respuesta, y a la derecha un mapa del examen con las preguntas incompletas y las que conviene revisar."></div>
-                <figcaption><b>Figura 3.</b> La revisión: una fila por pregunta; la que pide atención se abre sola y muestra de dónde salió y qué tanto confiar. Datos de ejemplo.</figcaption>
+                <figcaption><b>Figura 3.</b> La revisión: una fila por pregunta; la que pide atención se abre sola y dice por qué. Datos de ejemplo.</figcaption>
               </figure>
             </li>
 
@@ -203,7 +202,7 @@
               <div>
                 <p class="vf__afirmacion">Necesitas una clave de la IA de Google (Gemini).</p>
                 <div class="vf__burbujas"><span class="burbuja burbuja--marcada"><i></i>Verdadero</span><span class="burbuja"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>Google ofrece un nivel sin costo, con límites de uso</b> (consúltalo en AI Studio). Cátedra te explica cómo conseguirla la primera vez que la abres y la guarda cifrada en tu equipo.</p>
+                <p class="vf__explicacion"><b>Google ofrece un nivel sin costo, con límites de uso</b> (consúltalo en AI Studio). Se usa para convertir documentos y en las ayudas con IA; crear desde cero o editar un XML no la necesita. Cátedra te explica cómo conseguirla cuando haga falta y la guarda cifrada en tu equipo.</p>
               </div>
             </li>
             <li>
@@ -294,8 +293,8 @@
             <details>
               <summary>¿Qué necesito para empezar?</summary>
               <div class="faq__respuesta">
-                <p>Una computadora con <b>macOS con chip Apple (M1 o posterior)</b> o con <b>Windows</b>, tus exámenes y una clave de la API de Gemini, la IA de Google.</p>
-                <p>La clave se consigue en <a href="https://aistudio.google.com/apikey" rel="noopener">Google AI Studio</a>. Cátedra te guía la primera vez, la comprueba con Google y la guarda cifrada en tu equipo.</p>
+                <p>Una computadora con <b>macOS con chip Apple (M1 o posterior)</b> o con <b>Windows</b>, tus exámenes y, para convertirlos, una clave de la API de Gemini, la IA de Google.</p>
+                <p>La clave se consigue en <a href="https://aistudio.google.com/apikey" rel="noopener">Google AI Studio</a>. Cátedra te la pide la primera vez que vaya a usar la IA, la comprueba con Google y la guarda cifrada en tu equipo.</p>
               </div>
             </details>
             <details>

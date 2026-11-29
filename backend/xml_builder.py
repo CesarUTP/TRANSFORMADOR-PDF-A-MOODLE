@@ -62,7 +62,9 @@ def compute_grades(
 # editor) o un \x0b (salto de línea "manual" de Word pegado a mano) rompía
 # TODA la exportación con "CData section not finished" — un examen entero
 # se perdía por un carácter en una sola pregunta.
-_CONTROL_INVALIDO = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+# Tampoco admite «medio carácter» (un sustituto suelto, p. ej. un emoji partido al copiar): impedía generar el XML.
+_CONTROL_INVALIDO = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+_SUSTITUTO = re.compile("[\ud800-\udfff]")
 
 
 # Escapes de una opción de «Completar» (ver escape_cloze_syntax dentro de _cloze_a_moodle).
@@ -77,6 +79,35 @@ def _saltos_de_word(text: str, por: str) -> str:
 
 def _sin_control(text: str) -> str:
     return _CONTROL_INVALIDO.sub("", _saltos_de_word(text, " "))
+
+
+def quitar_sustitutos(valor):
+    """Quita los sustitutos sueltos de los textos de `valor` (listas y diccionarios se limpian en su sitio) y lo
+    devuelve. No son caracteres: ni el XML, ni el PDF, ni la base de datos pueden guardarlos."""
+    if isinstance(valor, str):
+        return _SUSTITUTO.sub("", valor)
+    if isinstance(valor, dict):
+        for k, v in valor.items():
+            valor[k] = quitar_sustitutos(v)
+    elif isinstance(valor, list):
+        valor[:] = [quitar_sustitutos(v) for v in valor]
+    return valor
+
+
+def _lineas_normales(text: str) -> str:
+    """Un solo tipo de salto de línea («\r\n», «\r» y los manuales de Word pasan a «\n»)."""
+    return _saltos_de_word(text, "\n").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _con_sangria(linea: str) -> str:
+    """Los espacios y tabuladores del comienzo como &nbsp; (un tabulador, cuatro): el HTML los juntaría en uno y el
+    código perdería la sangría."""
+    return re.sub(r"^[ \t]+", lambda m: "&nbsp;" * len(m.group(0).replace("\t", "    ")), linea)
+
+
+# El comienzo de un espacio de Moodle («{1:SHORTANSWER:…»). Escrito en el texto de «Completar», fuera de los espacios,
+# Moodle lo leería como otro espacio.
+_SINTAXIS_CLOZE = re.compile(r"\{(?=[0-9]*:[A-Za-z_]+:)")
 
 
 # La clase del bloque HTML con el enunciado compartido.
@@ -108,9 +139,8 @@ def texto_html(text: str) -> str:
     colapsa a uno solo y el código pierde la sangría, y antes el enunciado
     entero se veía corrido en un solo renglón (la retroalimentación sí
     convertía el salto de línea, pero el enunciado no)."""
-    escapado = esc(_saltos_de_word(str(text), "\n"))
-    lineas = [re.sub(r"^ +", lambda m: "&nbsp;" * len(m.group(0)), ln) for ln in escapado.split("\n")]
-    return "<br>".join(lineas)
+    escapado = esc(_lineas_normales(str(text)))
+    return "<br>".join(_con_sangria(ln) for ln in escapado.split("\n"))
 
 
 def strip_accents(s: str) -> str:
@@ -157,11 +187,8 @@ def _html_fuera_de_huecos(texto: str, inicio_de_linea: bool) -> str:
     texto_html: si no, el HTML colapsa la sangría del código y el enunciado se
     ve en un solo renglón). `inicio_de_linea`: el trozo empieza al comienzo de
     una línea (no justo después de un hueco)."""
-    lineas = html.escape(_sin_control(_saltos_de_word(texto, "\n")).replace("\r\n", "\n"), quote=False).split("\n")
-    lineas = [
-        re.sub(r"^ +", lambda m: "&nbsp;" * len(m.group(0)), ln) if (i > 0 or inicio_de_linea) else ln
-        for i, ln in enumerate(lineas)
-    ]
+    escapado = _SINTAXIS_CLOZE.sub("&#123;", html.escape(_sin_control(_lineas_normales(texto)), quote=False))
+    lineas = [_con_sangria(ln) if (i > 0 or inicio_de_linea) else ln for i, ln in enumerate(escapado.split("\n"))]
     return "<br>".join(lineas)
 
 
@@ -309,7 +336,8 @@ def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
             out.append(_html_fuera_de_huecos(cloze_text[last:h.inicio], last == 0))
             # Un hueco armado ya lleva sus opciones escapadas (escape_cloze_syntax);
             # el corchete original que se deja tal cual sí se escapa aquí.
-            out.append(hueco if replacement is not None else html.escape(_sin_control(hueco), quote=False))
+            out.append(hueco if replacement is not None
+                       else _SINTAXIS_CLOZE.sub("&#123;", html.escape(_sin_control(hueco), quote=False)))
         else:
             out.append(cloze_text[last:h.inicio])
             out.append(hueco)
@@ -391,6 +419,11 @@ def _repartir_fraccion(n: int) -> List[float]:
     return [5.0] * n
 
 
+def plural(n, uno: str, varios: str = "") -> str:
+    """«1 pregunta», «3 preguntas», «2.5 puntos»: los avisos no usan «(s)»."""
+    return f"{n:g} {uno if n == 1 else (varios or uno + 's')}"
+
+
 def _avisar_reparto_fracciones(stats: QuestionStats, num: int, correctas: int, incorrectas: int,
                                es_unica: bool) -> None:
     """Avisa (sin bloquear) cuando el reparto del 100 % entre las opciones de una
@@ -401,11 +434,11 @@ def _avisar_reparto_fracciones(stats: QuestionStats, num: int, correctas: int, i
         if cantidad in _REPARTO_EXACTO or cantidad <= 0:
             continue
         if cantidad <= 19:
-            aviso = (f"La pregunta {num} (selección múltiple) tiene {cantidad} opciones {que}: Moodle solo acepta "
-                     f"ciertos porcentajes, así que el 100 % se reparte entre 10 % y 5 % en vez de partes iguales.")
+            aviso = (f"Pregunta {num}: Moodle no reparte el 100 % en partes iguales entre {cantidad} opciones {que}; "
+                     f"unas valen 10 % y 5 % las demás.")
         else:
-            aviso = (f"La pregunta {num} (selección múltiple) tiene {cantidad} opciones {que}: son más de las 20 que Moodle "
-                     f"permite repartir, así que cada una vale 5 %. Considera dividir la pregunta.")
+            aviso = (f"Pregunta {num}: tiene {cantidad} opciones {que}, más de las 20 que Moodle reparte; cada una "
+                     f"vale 5 %. Conviene dividirla.")
         stats.avisos.append(aviso)
         logger.warning(aviso)
 
@@ -448,14 +481,13 @@ def _avisar_puntos_no_validos(stats: QuestionStats, questions: List[dict], pregu
     if malos:
         detalle = "; ".join(f"la {n}: {str(v)[:20]!r} → {nota:g}" for n, v, nota in malos[:4])
         stats.avisos.append(
-            f"{len(malos)} pregunta(s) traen un puntaje que no sirve (negativo o que no es un número) y recibieron el "
-            f"reparto por tipo en su lugar ({detalle}{'…' if len(malos) > 4 else ''}). El total de la evaluación puede no ser el "
-            f"que fijaste: revisa los puntos en el editor.")
+            f"{plural(len(malos), 'pregunta')} con un puntaje no válido ({detalle}{'…' if len(malos) > 4 else ''}): se usó "
+            f"el reparto por tipo. Revisa los puntos.")
     if ausentes:
         detalle = ", ".join(f"{n}" for n, _ in ausentes[:8])
         stats.avisos.append(
-            f"{len(ausentes)} pregunta(s) no traían puntaje (la {detalle}{'…' if len(ausentes) > 8 else ''}) y recibieron el "
-            f"reparto por tipo. El total de la evaluación puede no ser el que fijaste: revisa los puntos en el editor.")
+            f"{plural(len(ausentes), 'pregunta')} sin puntaje (la {detalle}{'…' if len(ausentes) > 8 else ''}): se usó "
+            f"el reparto por tipo. Revisa los puntos.")
     for a in stats.avisos[antes:]:
         logger.warning(a)
 
@@ -471,11 +503,8 @@ def _avisar_puntos_cloze(stats: QuestionStats, num: int, raw_text: str, grade_va
     en_moodle = sum(_pesos_cloze(huecos, round(grade_val) if grade_val > 0 else None))
     if abs(en_moodle - grade_val) <= 0.06 * grade_val and grade_val > 0:
         return
-    aviso = (
-        f"La pregunta {num} (Completar) tiene {grade_val:g} punto(s) en el editor, pero Moodle le dará "
-        f"{en_moodle} ({huecos} espacio(s), mínimo 1 punto por espacio): el total de la evaluación en Moodle "
-        f"será distinto al del editor. Ajusta los puntos al importar."
-    )
+    aviso = (f"Pregunta {num} (Completar): en Moodle valdrá {plural(en_moodle, 'punto')}, no {plural(grade_val, 'punto')} "
+             f"(mínimo 1 punto por espacio; tiene {huecos}). El total cambiará.")
     stats.avisos.append(aviso)
     logger.warning(aviso)
 
@@ -565,6 +594,11 @@ def build_xml(
         # _nota_de descarta Infinity/NaN (Infinity pasaba "q_points >= 0" y
         # quedaba como <defaultgrade>inf</defaultgrade> en el XML).
         grade_val = notas_finales[i]
+        if isinstance(p, PreguntaCloze):     # Moodle ignora su <defaultgrade>: suma los pesos de sus espacios
+            espacios = max(1, len(find_cloze_brackets(p.text or "")))
+            stats.puntos_total += sum(_pesos_cloze(espacios, round(grade_val) if grade_val > 0 else None))
+        else:
+            stats.puntos_total += grade_val
 
         # ── multichoice ──
         # Spec: <answer fraction="100"/"0"> for each choice, <single>, <shuffleanswers>
@@ -854,34 +888,26 @@ def build_xml(
 
     if miles_dudosos:
         ejemplos = "; ".join(f"la {n} («{t}» se guardó como {leido}, no como {alterno})" for n, t, (leido, alterno) in miles_dudosos[:3])
-        aviso = (
-            f"{len(miles_dudosos)} pregunta(s) numérica(s) tienen un número que puede leerse de dos maneras: {ejemplos}"
-            f"{'…' if len(miles_dudosos) > 3 else ''}. La coma o el punto se tomaron como decimal; si querías decir otra cosa, "
-            f"escribe el número sin separador de miles. Moodle compara el número exacto (tolerancia 0)."
-        )
+        aviso = (f"Número ambiguo en {ejemplos}{'…' if len(miles_dudosos) > 3 else ''}. Si querías el otro, escríbelo sin "
+                 f"separador de miles (Moodle compara con tolerancia 0).")
         stats.avisos.append(aviso)
         logger.warning(aviso)
 
     if sin_mezclar:
-        aviso = (
-            f"{len(sin_mezclar)} pregunta(s) de selección múltiple tienen una opción que depende de su posición "
-            f"(«todas las anteriores», «A y B»…): en Moodle NO se mezclan sus opciones "
-            f"(la {', '.join(map(str, sin_mezclar[:8]))}{'…' if len(sin_mezclar) > 8 else ''}). Si prefieres mezclarlas, "
-            f"cambia esa opción por un texto que no dependa de las demás."
-        )
+        de = "de la" if len(sin_mezclar) == 1 else "de las"
+        aviso = (f"En Moodle NO se mezclan las opciones {de} {', '.join(map(str, sin_mezclar[:8]))}"
+                 f"{'…' if len(sin_mezclar) > 8 else ''}: alguna depende del orden («todas las anteriores», «A y B»).")
         stats.avisos.append(aviso)
         logger.warning(aviso)
 
     if desiguales:
         # Un solo aviso para todas: con el reparto automático son la mayoría de las de «Completar».
         ejemplos = "; ".join(f"la {n}: {', '.join(map(str, w))}" for n, w in desiguales[:3])
-        aviso = (
-            f"En {len(desiguales)} pregunta(s) de «Completar» los puntos no se reparten por igual entre sus espacios "
-            f"(Moodle solo admite puntos enteros por espacio; los primeros se quedan con el punto que sobra): {ejemplos}"
-            f"{'…' if len(desiguales) > 3 else ''}. El total de cada pregunta no cambia."
-        )
+        aviso = (f"Espacios de «Completar» con distinto valor ({ejemplos}{'…' if len(desiguales) > 3 else ''}): Moodle "
+                 f"solo admite enteros. El total de la pregunta no cambia.")
         stats.avisos.append(aviso)
         logger.warning(aviso)
 
+    stats.puntos_total = round(stats.puntos_total, 2)
     xml_parts.append('</quiz>')
     return "\n".join(xml_parts), stats

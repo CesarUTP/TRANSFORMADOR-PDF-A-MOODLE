@@ -1,7 +1,7 @@
 /**
  * original.js — «Revisión con el original»: un modal con el recorte de la página
  * del documento donde está la pregunta, y junto a él la respuesta que propone la
- * app con su origen y su confianza.
+ * app, de dónde salió y, si conviene revisarla, el motivo.
  *
  * Se abre desde el chip «Pág. N» de cada tarjeta (solo si el servidor conserva el
  * PDF de esta sesión: ver backend/originales.py; en el Historial, con Word o TXT el
@@ -13,7 +13,7 @@ import { apiFetch } from '../api.js';
 import { collectEditorData } from '../editor/tarjetas.js';
 import { resumenDe, abrirTarjeta } from '../editor/plegado.js';
 import { scrollToEditorCard } from '../editor/panel.js';
-import { chipsDeProcedencia, chipsHtml, necesitaRevisarPrimero, requiereRevision } from '../editor/procedencia.js';
+import { origenHtml, requiereRevision, revisionHtml } from '../editor/procedencia.js';
 import { estado } from '../estado.js';
 import { crearIconos } from '../util.js';
 import { abrirModal, cerrarModal } from './modales.js';
@@ -77,8 +77,7 @@ function _estadoImagen(texto, { error = false } = {}) {
 }
 
 function _marcas() {
-  return ctx.datos.map(d => !!d.card.dataset.revisar || d.card.dataset.review === '1'
-    || (d.q && (necesitaRevisarPrimero(d.q.data) || requiereRevision(d.q.data))));
+  return ctx.datos.map(d => d.card.dataset.review === '1' || !!(d.q && requiereRevision(d.q.data, d.q.type)));
 }
 
 function _actualizarPie() {
@@ -97,16 +96,17 @@ function _mostrar() {
   $('orig-titulo').textContent = `Pregunta ${q ? q.num : ctx.pos + 1}${d.pagina ? ` · Pág. ${d.pagina}` : ''}`;
   $('orig-posicion').textContent = `${ctx.pos + 1} de ${ctx.datos.length}`;
 
-  // La respuesta que propone la app, con su origen y su confianza (aquí SIEMPRE
-  // completos, también «Clave del documento» y «Confianza alta»).
+  // La respuesta que propone la app, de dónde salió y por qué revisarla (lo mismo que dice su tarjeta).
   const r = resumenDe(d.card, { largoEnunciado: 400, largoRespuesta: 300 });
   $('orig-enunciado').textContent = r.enunciado || 'Sin enunciado';
   const resp = $('orig-respuesta');
   resp.textContent = tipo === 'essay' ? 'Respuesta abierta: se califica a mano en Moodle.'
     : (r.falta ? 'Sin respuesta marcada todavía.' : r.respuesta);
   resp.classList.toggle('falta', !!r.falta && tipo !== 'essay');
-  const chips = chipsDeProcedencia(q ? q.data : {}, tipo).filter(c => c.clave !== 'pagina');
-  $('orig-chips').innerHTML = chipsHtml(chips);
+  const motivos = d.card.dataset.motivo ? d.card.dataset.motivo.split(' · ') : [];
+  // Si la marca ya dice que fue la IA, la etiqueta de origen lo repetiría.
+  const loDiceLaMarca = motivos.length && ['ia', 'sugerida'].includes(q?.data?.origen_respuesta);
+  $('orig-chips').innerHTML = (loDiceLaMarca ? '' : origenHtml(q && q.data, tipo)) + revisionHtml(motivos);
   crearIconos($('orig-chips'));
 
   // Recorte o página completa. Sin recuadro solo hay página completa.

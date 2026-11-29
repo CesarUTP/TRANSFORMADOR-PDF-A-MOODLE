@@ -10,13 +10,12 @@ import { faltaRespuesta, questionIssues } from '../validacion.js';
 import { detectarProblemas } from './calidad.js';
 import { actualizarResumenesDeGrupos, mostrarSuGrupo } from './compartido.js';
 import { refreshFilterChips } from './filtros.js';
-import { chipsVisibles, chipsHtml, motivoRevisarPrimero, necesitaRevisarPrimero, requiereRevision } from './procedencia.js';
+import { motivosDeRevision, paginaHtml, revisionHtml } from './procedencia.js';
 
 // ── Panel de revisión (mapa del examen) ────────────────────────────────
 // Un cuadrito por pregunta VISIBLE (respeta el filtro activo): la actual
-// resaltada, las que traen un aviso ("confianza baja", "revisar marca de
-// color", "convertida de tabla") en color de advertencia, y clic para
-// saltar a ella. Se reconstruye cuando cambian las tarjetas (render,
+// resaltada, las que llevan la marca «Revisar» en color de advertencia, y clic
+// para saltar a ella. Se reconstruye cuando cambian las tarjetas (render,
 // borrar, añadir, filtrar) y se actualiza con el scroll.
 function _visibleEditorCards() {
   return Array.from(document.querySelectorAll('#editor-questions-container .editor-card'))
@@ -38,20 +37,17 @@ export function scrollToEditorCard(card, { enfocar = false } = {}) {
   if (enfocar) card.focus({ preventScroll: true });
 }
 
-// Pone al día lo que depende de DÓNDE sale la respuesta: la fila de chips
-// (página, origen, confianza) y las marcas del mapa y del filtro «Revisar
-// primero». Corre tras cada edición (con retraso), así que «Editada por ti»
-// aparece sin volver a dibujar la tarjeta. Solo toca el DOM si algo cambió.
-function _actualizarProcedencia(card, q) {
-  const data = q ? q.data : null;
-  const chips = chipsVisibles(data, q && q.type);
-  const html = chipsHtml(chips, { original: !!estado.originalId });
+// Pone al día la fila de la pregunta: «Pág. N» y la marca «Revisar» con sus motivos
+// (cómo se leyó la respuesta, y los avisos de calidad de calidad.js). Corre tras
+// cada edición (con retraso), así que la marca se quita al corregir la respuesta
+// sin volver a dibujar la tarjeta. Solo toca el DOM si algo cambió.
+function _actualizarRevision(card, q, calidad) {
+  const motivos = [...(q ? motivosDeRevision(q.data, q.type) : []), ...calidad];
+  const html = paginaHtml(q && q.data, { original: !!estado.originalId }) + revisionHtml(motivos);
   let fila = card.querySelector(':scope > .card-procedencia');
   if (html && !fila) {
     fila = document.createElement('div');
     fila.className = 'card-procedencia';
-    fila.setAttribute('role', 'group');
-    fila.setAttribute('aria-label', 'De dónde sale la respuesta');
     card.querySelector(':scope > .card-head')?.insertAdjacentElement('afterend', fila);
   }
   if (fila && fila.dataset.html !== html) {
@@ -60,37 +56,8 @@ function _actualizarProcedencia(card, q) {
     crearIconos(fila);
   }
   if (fila && !html) fila.remove();
-  const revisar = necesitaRevisarPrimero(data);
-  if (revisar) { card.dataset.revisar = '1'; card.dataset.motivo = motivoRevisarPrimero(data); }
-  else { delete card.dataset.revisar; delete card.dataset.motivo; }
-  if (requiereRevision(data)) card.dataset.review = '1'; else delete card.dataset.review;
-}
-
-// Avisos de calidad de una tarjeta: una nota ámbar bajo su cabecera (no bloquea nada).
-function _actualizarCalidad(card, lista) {
-  const texto = lista.join(' · ');
-  if (lista.length) {
-    card.dataset.calidad = texto;
-    // La marca «para revisar» del mapa y de la fila plegada la comparten con los avisos de siempre.
-    card.dataset.review = '1';
-    if (!card.dataset.motivo) card.dataset.motivo = lista[0];
-  } else {
-    delete card.dataset.calidad;
-  }
-  let box = card.querySelector(':scope > .card-calidad');
-  if (!lista.length) { box?.remove(); return; }
-  if (!box) {
-    box = document.createElement('div');
-    box.className = 'card-calidad';
-    box.setAttribute('role', 'note');
-    (card.querySelector(':scope > .card-issues') || card.querySelector(':scope > .card-procedencia') || card.querySelector(':scope > .card-head'))
-      .insertAdjacentElement('afterend', box);
-  }
-  if (box.dataset.texto !== texto) {
-    box.dataset.texto = texto;
-    box.innerHTML = lista.map(t => `<span><i data-lucide="triangle-alert" aria-hidden="true"></i>${esc_html(t)}</span>`).join('');
-    crearIconos(box);
-  }
+  if (motivos.length) { card.dataset.review = '1'; card.dataset.motivo = motivos.join(' · '); }
+  else { delete card.dataset.review; delete card.dataset.motivo; }
 }
 
 // Marca cada tarjeta (borde rojo + qué le falta) y devuelve cuántas
@@ -108,9 +75,8 @@ export function refreshQuestionIssues() {
   cards.forEach((card, i) => {
     const q = questions[i];
     const issues = q ? questionIssues(q, answer_key[q.num]) : [];
-    if (q) _actualizarProcedencia(card, q);
-    // Un aviso de calidad cuenta como «para revisar» (cuadrito ámbar, «Revisar», atajo R).
-    _actualizarCalidad(card, problemas[i] || []);
+    // Un aviso de calidad es un motivo más de «Revisar» (cuadrito ámbar, filtro, atajo R).
+    _actualizarRevision(card, q, problemas[i] || []);
     // «Sugerir respuesta con IA» solo cuando a la pregunta le falta la respuesta.
     card.classList.toggle('sin-respuesta', faltaRespuesta(issues));
     if (q) actualizarEstado(card);
@@ -190,22 +156,15 @@ export function buildReviewRail() {
   rail.classList.toggle('sin-preguntas', vacio);
   document.getElementById('btn-generate-xml')?.setAttribute('aria-disabled', String(vacio));
   actualizarResumenesDeGrupos();
-  // El contador del filtro «Revisar primero» baja cuando el docente edita una
-  // respuesta dudosa. Solo se cambia el número: la lista no se vuelve a filtrar
-  // para que la pregunta que se está editando no desaparezca bajo el cursor.
-  // «Posibles problemas»: aparece y desaparece con los avisos de calidad. Si cambia la presencia del
-  // chip hay que rehacer la barra; si no, solo su número (la lista no se vuelve a filtrar al escribir).
-  const nProblemas = document.querySelectorAll('#editor-questions-container .editor-card[data-calidad]').length;
-  const chipProblemas = document.querySelector('#filter-chips-bar .filter-chip[data-filter="problemas"]');
-  if (!!chipProblemas !== nProblemas > 0) refreshFilterChips();
-  else if (chipProblemas) {
-    const num = chipProblemas.querySelector('.count');
-    if (num && num.textContent !== `(${nProblemas})`) num.textContent = `(${nProblemas})`;
-  }
-  const chipRevisar = document.querySelector('#filter-chips-bar .filter-chip[data-filter="revisar"] .count');
-  if (chipRevisar) {
-    const n = document.querySelectorAll('#editor-questions-container .editor-card[data-revisar="1"]').length;
-    if (chipRevisar.textContent !== `(${n})`) chipRevisar.textContent = `(${n})`;
+  // «Para revisar»: aparece y desaparece según queden preguntas con la marca. Si cambia la presencia del
+  // filtro hay que rehacer la barra; si no, solo su número (la lista no se vuelve a filtrar al escribir,
+  // para que la pregunta que se está editando no desaparezca bajo el cursor).
+  const nRevisar = document.querySelectorAll('#editor-questions-container .editor-card[data-review="1"]:not(.is-incomplete)').length;
+  const chipRevisar = document.querySelector('#filter-chips-bar .filter-chip[data-filter="revisar"]');
+  if (!!chipRevisar !== nRevisar > 0) refreshFilterChips();
+  else if (chipRevisar) {
+    const num = chipRevisar.querySelector('.count');
+    if (num && num.textContent !== `(${nRevisar})`) num.textContent = `(${nRevisar})`;
   }
   const cards = _visibleEditorCards();
   // Si la grilla quedó igual, ni se toca (se conserva también el cuadrito
@@ -219,11 +178,7 @@ export function buildReviewRail() {
       title="Pregunta ${esc_html(c.dataset.qnum)}${esc_html(tip)}" aria-label="Pregunta ${esc_html(c.dataset.qnum)}${esc_html(tip)}">${esc_html(c.dataset.qnum)}</button></div>`;
   }).join(''));
   const missing = cards.filter(c => c.dataset.issues).length;
-  const pendientes = cards.filter(c => !c.dataset.issues && c.dataset.review === '1');
-  const pending = pendientes.length;
-  // De esas, cuántas tienen una respuesta dudosa (confianza baja o propuesta por
-  // la IA): se dice con palabras, no solo con el color del aviso.
-  const dudosas = pendientes.filter(c => c.dataset.revisar === '1').length;
+  const pending = cards.filter(c => !c.dataset.issues && c.dataset.review === '1').length;
   // Íconos dibujados (Lucide), no glifos ✕/⚠ de texto.
   const nextMissing = document.getElementById('rail-incomplete-next');
   nextMissing.classList.toggle('visible', missing > 0);
@@ -231,8 +186,8 @@ export function buildReviewRail() {
   nextMissing.title = 'Ir a la siguiente pregunta incompleta';
   const next = document.getElementById('rail-review-next');
   next.classList.toggle('visible', pending > 0);
-  _ponerHtml(next, `<i data-lucide="eye"></i><span>${pending === 1 ? '1 pregunta para revisar' : `${pending} preguntas para revisar`}${dudosas ? ` · ${dudosas === 1 ? '1 con respuesta dudosa' : `${dudosas} con respuesta dudosa`}` : ''}</span>`);
-  next.title = 'Ir a la siguiente pregunta con aviso';
+  _ponerHtml(next, `<i data-lucide="eye"></i><span>${pending === 1 ? '1 pregunta para revisar' : `${pending} preguntas para revisar`}</span>`);
+  next.title = 'Ir a la siguiente pregunta para revisar';
   const errShort = document.getElementById('rail-error-short');
   errShort.classList.toggle('visible', missing > 0);
   _ponerHtml(errShort, `<i data-lucide="circle-alert"></i>${missing}`);
@@ -240,7 +195,7 @@ export function buildReviewRail() {
   const warnShort = document.getElementById('rail-warn-short');
   warnShort.classList.toggle('visible', pending > 0);
   _ponerHtml(warnShort, `<i data-lucide="eye"></i>${pending}`);
-  warnShort.setAttribute('aria-label', `${pending} para revisar${dudosas ? `, ${dudosas} con respuesta dudosa` : ''}`);
+  warnShort.setAttribute('aria-label', `${pending} para revisar`);
   _railCurrent = -1;
   updateReviewProgress();
 }

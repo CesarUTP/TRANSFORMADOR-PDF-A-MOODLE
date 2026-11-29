@@ -46,7 +46,7 @@ flowchart TB
     end
     subgraph IA["3 · Orden con IA"]
         C["🤖 Gemini<br/>ordena la estructura<br/>sin inventar respuestas"]
-        C2["🧩 Modelo de preguntas<br/>con origen y confianza<br/>de cada respuesta"]
+        C2["🧩 Modelo de preguntas<br/>con el origen<br/>de cada respuesta"]
     end
     D["✅ Validador<br/>(el mismo del XML)"]
     subgraph REV["4 · Revisión: tú decides"]
@@ -80,7 +80,7 @@ flowchart TB
     class G,H,I,J salida
 ```
 
-<sub>La IA solo interviene en el paso 3 (y en las ayudas opcionales del paso 4); todo lo demás —marcas, validación, XML, PDF, versiones— lo hace código propio. Un PDF escaneado no tiene texto que leer: se envía como imagen y todas sus respuestas quedan con confianza baja para que las verifiques contra el original.</sub>
+<sub>La IA solo interviene en el paso 3 (y en las ayudas opcionales del paso 4); todo lo demás —marcas, validación, XML, PDF, versiones— lo hace código propio. Un PDF escaneado no tiene texto que leer: se envía como imagen y todas sus respuestas quedan marcadas «Revisar» para que las verifiques contra el original.</sub>
 
 </div>
 
@@ -101,7 +101,7 @@ flowchart TB
 - **Ordenar el examen**: en la revisión se suben, bajan y duplican preguntas (un grupo con enunciado compartido no se parte al mover). En el PDF y el Word se elige el orden de las partes, se puede escribir su nombre e indicación propios, y añadir un recuadro para el procedimiento en preguntas numéricas y de respuesta corta.
 - **Un enunciado para varias preguntas** («del siguiente caso responda las preguntas 1 a 5»): la IA lo reconoce y se puede crear o corregir en la revisión. En el PDF y el Word sale una sola vez, con los números impresos; en el Moodle XML va dentro de cada pregunta del grupo.
 - **Marcas leídas del PDF, no adivinadas**: color, resaltado, subrayado, negrita, ✓ y cuadros con X — resueltas **en código**, no por la IA.
-- **PDF escaneados**: "Leer el PDF con IA" lee las páginas como imagen (hasta 15); como el código no puede comprobar ninguna marca, todas sus respuestas salen con confianza baja y un aviso («Escaneado: verifica cada respuesta contra el original»).
+- **PDF escaneados**: "Leer el PDF con IA" lee las páginas como imagen (hasta 15); como el código no puede comprobar ninguna marca, todas sus respuestas quedan marcadas «Revisar», con un aviso («Escaneado: verifica cada respuesta contra el original»).
 - **Tres formas de empezar** (3.2): convertir un documento (PDF, Word o TXT), **crear el examen desde cero** en el editor —sin IA; las preguntas llegan en blanco y el puntaje se reparte solo hasta que lo toques— o editar un Moodle XML.
 - **Importar un Moodle XML** existente (uno de la app o exportado de tu banco de preguntas) al editor, sin IA: se corrige y se vuelve a generar. Lo que no se puede editar (calculadas, arrastrar y soltar…) queda entre las «no incluidas», con su motivo ([`backend/importar_xml.py`](backend/importar_xml.py)).
 - **Exportar el examen en PDF** (2.1): junto al XML, un botón genera el examen impreso —con docente, materia, tipo de actividad, grupo y fecha que el docente escribe— y su **clave de respuestas** en páginas aparte (o solo uno de los dos). Es un documento de apoyo: sale de las mismas preguntas y la misma clave que el XML, así que no puede discrepar de él; la clave pone letra Y texto de cada respuesta porque Moodle mezcla las opciones. Las fórmulas `\( … \)` sencillas se escriben como texto (x², ½, √, α), las demás se dibujan (3.2) y lo que no se entiende queda en LaTeX con un aviso ([`backend/exportar_pdf.py`](backend/exportar_pdf.py), [`backend/latex_texto.py`](backend/latex_texto.py); ReportLab y la fuente DejaVu Sans, que viaja en `backend/fuentes/`). Desde la 2.2 se eligen los márgenes (como los de Word) y las opciones de selección múltiple y la Columna B de los emparejamientos se **mezclan** (la clave del documento suele ir 1-a, 2-b, 3-c…, y en papel eso delata las respuestas); la clave usa siempre las letras impresas. La pantalla trae **vista previa** de la página, **perfiles de encabezado** guardados con nombre (institución, logos, docente y formato) y se abre también desde cada examen del **Historial**; se puede ocultar el valor de cada pregunta (queda el de cada parte) y elegir el alto del recuadro en blanco donde se contesta cada ensayo. También se elige el tipo de letra (DejaVu Sans, Arial —Liberation Sans— o Times New Roman —Liberation Serif—) y el tamaño de los títulos y encabezados por un lado y de las preguntas por otro.
@@ -115,8 +115,9 @@ flowchart TB
 - **Mapa del examen** siempre a la vista: la pregunta actual, las **incompletas en rojo** y las que conviene mirar con **borde ámbar discontinuo**. *Generar XML* no avanza mientras haya incompletas.
 - **La primera pregunta a la vista**: avisos en una línea y herramientas plegadas (Mostrar por tipo · Puntos); *Añadir pregunta* va al final.
 - **Nada se pierde**: *Deshacer* al borrar una pregunta o repartir puntos, la revisión **se guarda sola** (*Retomar revisión* al volver a abrir la app), *Volver a la revisión* desde la pantalla final y *Descartar* con confirmación.
-- **Revisión con el original** (PDF): el chip «Pág. N» abre un modal con el recorte de la página donde está la pregunta, resaltado, junto a la respuesta que propone la app con su origen y su confianza; zoom, «página completa» y paso a la anterior/siguiente (o «para revisar») sin cerrar. El PDF vive **solo en memoria** mientras la app está abierta (nada del original va al Historial) ([`backend/originales.py`](backend/originales.py), [`frontend/js/ui/original.js`](frontend/js/ui/original.js)).
-- **IA asistida, siempre marcada**: cuando la clave no trae una respuesta, «Sugerir respuesta con IA» la propone con su motivo; el código la valida contra las opciones de la pregunta y solo se aplica si el docente la acepta (queda como «Sugerida por IA», confianza baja). Además, avisos de calidad **sin IA**: preguntas repetidas, opciones iguales, opciones que dependen de las demás («todas las anteriores», que Moodle desordena) ([`frontend/js/editor/calidad.js`](frontend/js/editor/calidad.js)).
+- **Revisión con el original** (PDF): el chip «Pág. N» abre un modal con el recorte de la página donde está la pregunta, resaltado, junto a la respuesta que propone la app, de dónde salió y, si conviene revisarla, por qué; zoom, «página completa» y paso a la anterior/siguiente (o «para revisar») sin cerrar. El PDF vive **solo en memoria** mientras la app está abierta (nada del original va al Historial) ([`backend/originales.py`](backend/originales.py), [`frontend/js/ui/original.js`](frontend/js/ui/original.js)).
+- **IA asistida, siempre marcada**: cuando la clave no trae una respuesta, «Sugerir respuesta con IA» la propone con su motivo; el código la valida contra las opciones de la pregunta y solo se aplica si el docente la acepta (queda marcada «Revisar»). Además, avisos de calidad **sin IA**, que aparecen como motivo de esa misma marca: preguntas repetidas, opciones iguales, opciones que dependen de las demás («todas las anteriores», que Moodle desordena) ([`frontend/js/editor/calidad.js`](frontend/js/editor/calidad.js)).
+- **Una sola marca, «Revisar»**: lo que conviene confirmar (respuesta deducida o sugerida por la IA, lectura dudosa, pregunta armada de un cuadro o recuperada, posibles problemas) lleva una marca ámbar con el motivo escrito; lo incompleto, en rojo. Lo demás no lleva etiquetas ([`frontend/js/editor/procedencia.js`](frontend/js/editor/procedencia.js)).
 - **Preguntas plegables**: cada pregunta es una fila con su resumen; solo se abren las que piden revisión.
 - **Atajos de teclado**: <kbd>J</kbd>/<kbd>K</kbd> siguiente/anterior, <kbd>I</kbd> siguiente incompleta, <kbd>R</kbd> siguiente para revisar, <kbd>?</kbd> abre la guía.
 - **Constructor visual de Cloze**: sin escribir corchetes a mano.
@@ -127,7 +128,9 @@ flowchart TB
 - **Exportar también en Word** (2.8): la pantalla de exportar (ahora «Exportar examen») tiene el selector *Formato del archivo*: **PDF**, **Word (.docx)** o **PDF y Word** en un ZIP; con versiones, un archivo por versión. El Word es **editable** (estilos de párrafo con nombre, tablas reales, «Página X de Y» con campos de Word, un encabezado por sección) y dice **exactamente lo mismo** que el PDF: los dos salen del mismo *plan* ([`backend/plan_impreso.py`](backend/plan_impreso.py)), que decide una sola vez el orden de las preguntas, el barajado y las letras de las opciones, la clave, las indicaciones, las fórmulas y las medidas; [`backend/exportar_pdf.py`](backend/exportar_pdf.py) y [`backend/exportar_docx.py`](backend/exportar_docx.py) solo lo dibujan. Arial y Times New Roman se escriben con su nombre en el Word (el PDF usa Liberation Sans y Liberation Serif, que miden lo mismo: las líneas se parten en los mismos sitios); **DejaVu Sans** va incrustada en el .docx (Word de escritorio la respeta; Word en línea y Google Docs la cambian). Casillas y burbujas son imágenes pequeñas. La vista previa sigue siendo la del PDF y en Word la paginación puede variar un poco. Si el docente edita el Word y lo vuelve a subir a Cátedra, las opciones salen en el orden del archivo (no se promete «ida y vuelta»). Pruebas: [`tests/test_exportar_docx.py`](tests/test_exportar_docx.py) (cada texto del plan está en el Word, mismas palabras que el PDF, fuentes incrustadas que se desofuscan a la original, rutas) y [`tests/pdf_regresion.py`](tests/pdf_regresion.py) (el PDF no cambió ni un píxel con el refactor).
 - **Varias versiones de un examen** (2.5): un examen grande hace de **banco** (el XML de Moodle sigue siendo el del examen completo, y allí el sorteo lo hace Moodle). Para papel, la pantalla de exportar el PDF —ahora una **vista a pantalla completa**, no un diálogo— tiene la sección *Versiones del examen*: se piden N versiones y cuántas preguntas lleva cada una, **totalmente al azar** o **por tipo** (por ejemplo, todas las de verdadero o falso, 25 de selección múltiple y 10 de emparejamiento). Si las preguntas alcanzan, ninguna se repite entre versiones; si no, se repiten las menos posibles y se avisa antes de sortear. Cada versión tiene su pestaña con su vista previa y su suma de puntos, que se puede ajustar (según el tipo o en partes iguales, o pregunta por pregunta) para que cuadre con el total deseado; la app no cambia puntos por su cuenta. Se descarga un **ZIP con un PDF por versión** (examen y clave, o folleto, hoja y clave: todas igual), cada uno rotulado «VERSIÓN A», «VERSIÓN B»… también en su clave. El sorteo se hace en la interfaz (con semilla, para que la vista previa y el PDF coincidan) y el servidor arma cada versión a partir del examen completo: la clave de una versión es siempre la de sus preguntas ([`backend/versiones.py`](backend/versiones.py), [`frontend/js/versiones-logica.js`](frontend/js/versiones-logica.js), [`frontend/js/ui/versiones.js`](frontend/js/ui/versiones.js)).
 - **Puntos enteros en el PDF** (2.7): en papel, un valor como 6,67 complica calificar y deja errores de redondeo. La opción *Puntos enteros* (activada de fábrica; en la pestaña *Preguntas* y guardada con el perfil de encabezado) hace que el PDF —y cada versión— use **su propia copia de los puntos, en enteros y con el mismo total**. **El Moodle XML no cambia**: allí los puntos siguen como en el editor y Moodle los suma solo. Si se puede, todas las preguntas de un mismo tipo valen lo mismo (7, 3 y 10 en vez de 6,67, 3,33 y 10); si no, algunas valen 1 punto más y la pantalla lo dice y ofrece totales cercanos que sí cuadran (por ejemplo 90 o 105 en vez de 100). Un panel muestra cuánto vale cada pregunta en el PDF frente a Moodle y deja cambiar cualquiera; el servidor nunca redondea, rechaza decimales si se pidieron enteros ([`frontend/js/puntos-pdf.js`](frontend/js/puntos-pdf.js), [`frontend/js/ui/puntos-pdf.js`](frontend/js/ui/puntos-pdf.js)).
-- **API de Gemini propia**: la primera vez, un paso de bienvenida explica cómo obtener la clave gratis en Google AI Studio, la comprueba con Google y la guarda **cifrada** en el equipo (Mac y Windows). Se cambia o se quita desde *Acerca de → API de Gemini*.
+- **API de Gemini propia**: no se pide al abrir. La primera vez que algo usa la IA, una ventana explica cómo obtener la clave gratis en Google AI Studio, la comprueba con Google, la guarda **cifrada** en el equipo (Mac y Windows) y la acción sigue sola. Crear desde cero y editar un XML funcionan sin clave. Se cambia o se quita desde *Acerca de → Clave de Gemini*.
+- **Solo evaluaciones**: un libro o material de estudio con preguntas de repaso no se convierte. Antes de usar la IA, el código detiene los documentos largos con muy pocas preguntas para su tamaño (o con ISBN) y pregunta al docente ([`backend/material.py`](backend/material.py)); además, la IA los rechaza.
+- **Los puntos que ves son los de Moodle**: se escriben con coma o punto; lo que el XML no escribiría tal cual (vacío, negativo, «Completar» con decimales) deja la pregunta incompleta, y Mis materias guarda la suma real.
 - **Word (.docx)**: además de PDF y TXT. Las marcas (color, resaltado, subrayado, negrita), las tablas y la numeración automática se leen del documento, y las ecuaciones de Word se convierten a LaTeX ([`backend/extractor_docx.py`](backend/extractor_docx.py)).
 - **Imágenes en Moodle**: la imagen de cada pregunta (de un PDF o un Word) se asigna a su pregunta en código y va incrustada en el XML (`<file encoding="base64">` + `@@PLUGINFILE@@`); cuando la imagen queda entre dos preguntas decide el enunciado («el siguiente código» frente a «el código»), y las preguntas encadenadas sobre la misma imagen («¿Cuántos errores tiene el código?» / «Escribe cuáles son») la reciben las dos (`comparte_imagen_anterior` de la IA). En la revisión se puede quitar, mover a otra pregunta (flechas o arrastrar y soltar) o agregar una propia ([`backend/imagenes.py`](backend/imagenes.py), [`frontend/js/editor/imagenes.js`](frontend/js/editor/imagenes.js)).
 - **Mejorar redacción**: botón por pregunta que corrige ortografía, tildes y claridad del enunciado con la IA; el código comprueba que números, fórmulas y líneas de código siguen iguales, y el docente ve la propuesta con las diferencias y la acepta o descarta (lo mismo con «Escribir con IA») ([`backend/ayuda_ia.py`](backend/ayuda_ia.py)).
@@ -156,7 +159,7 @@ Los instaladores están en la página de [**la última versión**](https://githu
 - **macOS:** `Catedra.dmg` — ábrelo y arrastra **Cátedra** a la carpeta Aplicaciones. Está compilado para **Macs con chip Apple** (M1 o posterior); no funciona en un Mac con procesador Intel.
 - **Windows:** `Catedra_Setup.exe` — instalador con acceso directo y desinstalador (se sube a la versión cuando está compilado).
 
-La primera vez la app pide tu clave de la API de Gemini (gratis; explica cómo obtenerla). Si vienes del **Conversor a Moodle XML** (hasta la 2.3), tus exámenes, materias, perfil y clave se conservan.
+Cátedra te pide tu clave de la API de Gemini (gratis; explica cómo obtenerla) la primera vez que algo usa la IA; crear desde cero o editar un XML no la necesita. Si vienes del **Conversor a Moodle XML** (hasta la 2.3), tus exámenes, materias, perfil y clave se conservan.
 
 ### Desde el código
 
@@ -164,8 +167,8 @@ La primera vez la app pide tu clave de la API de Gemini (gratis; explica cómo o
 1️⃣  Descarga o clona el proyecto
 2️⃣  Doble clic en iniciar.command (macOS) o iniciar.bat (Windows)
 3️⃣  La primera vez instala todo solo (unos minutos); después abre directo
-4️⃣  La primera vez pega tu clave de la API de Gemini (gratis; la app explica cómo obtenerla)
-5️⃣  Elige: convertir un documento, crear desde cero o editar un XML → revisa → exporta: el XML de Moodle, el PDF o el Word, o varias versiones
+4️⃣  Elige: convertir un documento, crear desde cero o editar un XML → revisa → exporta: el XML de Moodle, el PDF o el Word, o varias versiones
+5️⃣  Cuando algo use la IA por primera vez, pega tu clave de la API de Gemini (gratis; la app explica cómo obtenerla)
 ```
 
 En Moodle: **Banco de preguntas → Importar**.
@@ -174,7 +177,7 @@ En Moodle: **Banco de preguntas → Importar**.
 > ¿Quieres un instalador de verdad, sin que el usuario final necesite Python?
 > · **Windows** → [`packaging/windows/LEEME.txt`](packaging/windows/LEEME.txt) (`Setup.exe` con ícono, acceso directo y desinstalador)
 > · **macOS** → [`packaging/macos/LEEME.txt`](packaging/macos/LEEME.txt) (`.dmg` que se arrastra a Aplicaciones)
-> Los dos compilan desde el código del repositorio. La app **no trae ninguna API key**: al abrirla por primera vez pide la del usuario (ver "La API de Gemini").
+> Los dos compilan desde el código del repositorio. La app **no trae ninguna API key**: pide la del usuario cuando algo va a usar la IA (ver "La API de Gemini").
 
 ---
 
@@ -534,7 +537,7 @@ En un PDF digital, `extract_text()` pierde justo las marcas de respuesta más co
 1. **El texto que recibe el modelo lleva las marcas anotadas** — `⟦rojo⟧Lista (list)⟦/rojo⟧`, `⟦resaltado⟧…`, `⟦subrayado⟧…`, `⟦negrita⟧…` — y las tablas con su estructura (`| Evento | … | x |`).
 2. **`mark_resolver.py` decide en código** cuáles son las respuestas marcadas; el modelo solo estructura (qué es enunciado, qué es opción). También resuelve verdadero/falso marcado (`( X ) Verdadero`, o la palabra en color) y **marcas mezcladas**: un docente que subraya en una pregunta, resalta en otra y pone negrita en la siguiente igual queda cubierto.
 3. **Una marca se aplica solo si funciona como sistema de respuestas**: algunas opciones marcadas (no todas), en al menos 2 preguntas y el 30 % de las ubicadas. Así la negrita de los títulos no reemplaza la clave.
-4. **El editor dice de dónde salió cada respuesta**: un aviso corto arriba, la etiqueta **respuesta por marca** en esas preguntas y **revisar marca** donde la IA tuvo que interpretar.
+4. **El editor lo dice**: un aviso corto arriba y la marca **Revisar** donde la IA tuvo que interpretar.
 
 ### Configuración (variables de entorno o `.env`)
 
@@ -610,7 +613,7 @@ El mismo mensaje de error muestra la ruta. Ese archivo es lo primero que hay que
 
 <br>
 
-La app **no trae ninguna API key incluida**: cada usuario usa la suya. La primera vez que se abre aparece un paso de bienvenida que explica cómo obtenerla **gratis** en [Google AI Studio](https://aistudio.google.com/apikey), con un botón que abre la página directo. La clave se **comprueba con Google** antes de guardarse (listar modelos: no gasta tokens) y queda **cifrada** en la carpeta de datos de la app:
+La app **no trae ninguna API key incluida**: cada usuario usa la suya. La primera vez que algo usa la IA (convertir un documento o una ayuda del editor) aparece una ventana que explica cómo obtenerla **gratis** en [Google AI Studio](https://aistudio.google.com/apikey), con un botón que abre la página directo. La clave se **comprueba con Google** antes de guardarse (listar modelos: no gasta tokens) y queda **cifrada** en la carpeta de datos de la app:
 
 - macOS: `~/Library/Application Support/ConversorMoodleXML/clave.dat`
 - Windows: `%LOCALAPPDATA%\ConversorMoodleXML\clave.dat`

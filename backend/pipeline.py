@@ -59,15 +59,14 @@ logger = logging.getLogger(__name__)
 # Aviso genérico cuando el PDF tiene texto en color pero todavía no se sabe
 # (o no se pudo determinar) si ese color marca respuestas. _marks_notice lo
 # reemplaza por uno concreto cuando las marcas se resolvieron en código.
-COLOR_MARKS_NOTICE = "Hay marcas de color que no se pudieron leer. Revisa las preguntas con «revisar marca»."
+COLOR_MARKS_NOTICE = "Hay marcas de color que no se pudieron leer. Revisa las preguntas marcadas «Revisar»."
 
 # Un PDF escaneado no tiene capa de texto: ni el color ni ninguna otra marca se
 # puede leer en código, solo la ve el modelo en la imagen. Medido (tests/eval x10,
 # marcas en rojo contrafácticas): devolvió lo que él cree correcto en 8,7 de 9
 # preguntas en vez de lo que el docente marcó. El aviso lo dice sin rodeos.
 SCANNED_MARKS_NOTICE = (
-    "Escaneado: verifica cada respuesta contra el original. Si las respuestas están marcadas por color "
-    "u otra marca, la IA las lee de la imagen y puede reemplazarlas por lo que ella cree correcto."
+    "Escaneado: verifica cada respuesta contra el original. La IA puede cambiar una marca por lo que cree correcto."
 )
 
 # Nombre de la marca en el aviso: cualquier color es simplemente "color".
@@ -80,7 +79,7 @@ def _marks_notice(mark: Any, applied: int, n_table: int, n_uncertain: int,
     (color, resaltado, subrayado, negrita o X en un cuadro). applied y
     n_table cuentan las preguntas que llegan al editor con la respuesta
     leída de la marca; n_uncertain no se usa en el texto (esas preguntas ya
-    llevan su propia etiqueta «revisar marca»)."""
+    llevan su propia marca «Revisar»)."""
     kinds = []
     if mark and applied:
         kinds.append(_MARK_LABELS.get(mark, "color"))
@@ -875,9 +874,8 @@ def _finalize_common(
     completeness_notice = None
     if estimated_question_count >= 3 and processed_total < estimated_question_count * 0.6:
         completeness_notice = (
-            f"El documento original parecía tener alrededor de {estimated_question_count} "
-            f"preguntas, pero solo se identificaron {processed_total}. Puede que algunas se "
-            f"hayan pasado por alto — revisa el documento original para confirmar que no falte nada."
+            f"El documento parece tener unas {estimated_question_count} preguntas y se leyeron "
+            f"{processed_total}. Revisa que no falte ninguna."
         )
     if aviso_paginas:
         completeness_notice = f"{aviso_paginas} {completeness_notice}" if completeness_notice else aviso_paginas

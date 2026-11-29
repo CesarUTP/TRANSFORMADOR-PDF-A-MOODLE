@@ -127,7 +127,7 @@ def no_es_examen_error() -> HTTPException:
             "message": "El archivo no parece ser una evaluación:",
             "errors": [
                 "No se detectaron preguntas y respuestas reales, destinadas a evaluar, en el documento.",
-                "Verifica que subiste el archivo correcto (no una presentación, un manual, un artículo, etc.).",
+                "Verifica que subiste el archivo correcto: un libro, apuntes o material de estudio no se convierten, aunque traigan preguntas de repaso.",
             ],
         },
     )

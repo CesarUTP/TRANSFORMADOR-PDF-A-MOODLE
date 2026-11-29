@@ -162,18 +162,19 @@ export function actualizarResumen(card) {
 
 /**
  * Marca de «Revisar» en la fila plegada, según los avisos que ya calcula el
- * panel (data-revisar / data-review). Solo toca el DOM si algo cambió.
+ * panel (data-review). Solo toca el DOM si algo cambió.
  */
 export function actualizarEstado(card) {
   const caja = card.querySelector('.card-estado');
   if (!caja) return;
-  const clave = card.dataset.revisar === '1' ? 'dudosa' : card.dataset.review === '1' ? 'revisar' : '';
+  const clave = card.dataset.review === '1' ? 'revisar' : '';
+  // El motivo puede cambiar sin que cambie la marca.
+  caja.title = clave ? card.dataset.motivo || '' : '';
   if (caja.dataset.clave === clave) return;
   caja.dataset.clave = clave;
   caja.replaceChildren();
   if (!clave) return;
   caja.innerHTML = '<i data-lucide="eye" aria-hidden="true"></i><span>Revisar</span>';
-  caja.title = card.dataset.motivo || 'Tiene un aviso para revisar';
   crearIconos(caja);
 }
 
@@ -187,7 +188,7 @@ export function aplicarPlegado(abiertas = null) {
     ? cards.map((_, i) => !!abiertas[i])
     : abiertasPorDefecto(cards.map(c => ({
       incompleta: c.classList.contains('is-incomplete'),
-      revisar: c.dataset.revisar === '1' || c.dataset.review === '1',
+      revisar: c.dataset.review === '1',
     })));
   cards.forEach((c, i) => {
     if (lista[i]) _abrir(c); else { c.removeAttribute('data-abierta'); actualizarResumen(c); _sincronizar(c); }

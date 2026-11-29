@@ -262,7 +262,7 @@ r = _importar(_pregunta("multichoice", _resp(10, "A") * 1 + _resp(5, "B") + _res
 ok(not _avisos(r), "el reparto 10 % / 5 % (el de esta aplicación con muchas opciones) no se avisa")
 # Respuesta corta: alternativas
 r = _importar(_pregunta("shortanswer", _resp(100, "mar") + _resp(50, "océano") + _resp(0, "*")))
-ok(r["answer_key"][1]["answer"] == "mar" and "acepta 1 respuesta(s) más" in _avisos(r) and "océano" in _avisos(r), "respuesta corta: la alternativa al 50 % se avisa")
+ok(r["answer_key"][1]["answer"] == "mar" and "acepta 1 respuesta más" in _avisos(r) and "océano" in _avisos(r), "respuesta corta: la alternativa al 50 % se avisa")
 r = _importar(_pregunta("shortanswer", _resp(100, "Panamá") + _resp(100, "Panama") + _resp(100, "PANAMÁ") + _resp(0, "*")))
 ok(not _avisos(r), "la variante sin tildes (y la de mayúsculas) no se avisa: la hace esta aplicación")
 # Numérica: tolerancia
@@ -271,11 +271,25 @@ ok(r["answer_key"][1]["answer"] == "9.8" and "±0.5" in _avisos(r), "numérica c
 r = _importar(_pregunta("numerical", _resp(100, "9.8", "<tolerance>0</tolerance>")))
 ok(not _avisos(r), "numérica con tolerancia 0: sin aviso")
 # Retroalimentación por opción
+_muchas = lambda n: _pregunta("multichoice", "".join(_resp(100 if i == 0 else 0, f"o{i}") for i in range(n)), "<single>true</single>")
+r = _importar(_muchas(26))
+ok(len(r["questions"][0]["data"]["options"]) == 26 and not r["skipped_questions"], "26 opciones: entran todas")
+try:
+    r = _importar(_muchas(27)); motivo = " ".join(x for s in r["skipped_questions"] for x in s["reasons"]); entraron = len(r["questions"])
+except Exception as e:  # noqa: BLE001 — con una sola pregunta, el importador responde con el error
+    motivo, entraron = str(getattr(e, "detail", e)), 0
+ok(entraron == 0 and "27 opciones" in motivo and "máximo es 26" in motivo, f"27 opciones: no se recortan en silencio, se explica ({motivo[:90]})")
+_con = lambda nota, q: q.replace("</questiontext>", f"</questiontext><defaultgrade>{nota}</defaultgrade>", 1)
+_mc = _pregunta("multichoice", _resp(100, "a") + _resp(0, "b"), "<single>true</single>")
+_cl = _pregunta("cloze", "", "").replace("<p>Enunciado</p>", "<p>Es {3:MULTICHOICE:=x~y} y {2:MULTICHOICE:=z~w}</p>")
+r = _importar(_con(8, _mc), _con(0, _mc), _mc, _con(9, _cl))
+ok([q.get("points") for q in r["questions"]] == [8, 0, 1, 5] and r["puntos_total"] == 14,
+   f"puntos de un XML: se respetan los de 0, sin <defaultgrade> vale 1 (como en Moodle) y «Completar» suma sus pesos ({[q.get('points') for q in r['questions']]})")
 fb = lambda t: f'<feedback format="html"><text><![CDATA[<p>{t}</p>]]></text></feedback>'
 r = _importar(_pregunta("multichoice", _resp(100, "Roma", fb("¡Correcto!")) + _resp(0, "Lima", fb("Incorrecto.")), "<single>true</single>"))
 ok(not _avisos(r), "«¡Correcto!» e «Incorrecto.» (los de esta aplicación): sin aviso")
 r = _importar(_pregunta("multichoice", _resp(100, "Roma", fb("Es la capital desde 1871")) + _resp(0, "Lima", fb("Lima es de Perú")), "<single>true</single>"))
-ok("retroalimentación propia en 2 opción(es)" in _avisos(r) and "capital desde 1871" in _avisos(r), "retroalimentación propia de cada opción: se avisa")
+ok("retroalimentación propia de 2 opciones" in _avisos(r) and "capital desde 1871" in _avisos(r), "retroalimentación propia de cada opción: se avisa")
 r = _importar(_pregunta("cloze", "", "").replace("<p>Enunciado</p>", "<p>Es {1:MULTICHOICE:=Roma#sí~Lima#no}</p>"))
 ok("retroalimentación propia en sus espacios" in _avisos(r), "«Completar» con retroalimentación en un hueco (#…): se avisa")
 r = _importar(_pregunta("cloze", "", "").replace("<p>Enunciado</p>", "<p>Es {1:MULTICHOICE:=Roma~Lima}</p>"))

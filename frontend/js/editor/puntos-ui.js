@@ -9,7 +9,7 @@
 import { _openCollapsiblePanel, togglePanel } from './paneles.js';
 import { renderEditor, syncParseResultFromDOM } from './tarjetas.js';
 import { estado } from '../estado.js';
-import { aplicarPuntosPorTipo, autoDistributePoints, fmtPoints, puntajeValido, puntosPorTipo, sumaDePuntos } from '../puntos.js';
+import { aplicarPuntosPorTipo, autoDistributePoints, fmtPoints, puntajeValido, puntosPorTipo, sumaDePuntos, leerPuntos } from '../puntos.js';
 import { showToast } from '../ui/toast.js';
 
 // ── Panel "Distribuir puntos" ──────────────────────────────────────────
@@ -32,7 +32,7 @@ export function _editorTotalPoints() {
 function leerPuntosPorTipo() {
   const porTipo = {};
   document.querySelectorAll('.points-type-input').forEach(inp => {
-    const v = inp.value.trim() === '' ? NaN : Number(inp.value);
+    const v = leerPuntos(inp.value);
     porTipo[inp.dataset.type] = puntajeValido(v) ? v : null;
   });
   return porTipo;
@@ -145,7 +145,7 @@ export function updatePointsAssignedLabel() {
   const label = document.getElementById('points-assigned-label');
   if (!label) return;
   let sum = 0;
-  document.querySelectorAll('.q-points').forEach(inp => { sum += parseFloat(inp.value) || 0; });
+  document.querySelectorAll('.q-points').forEach(inp => { sum += leerPuntos(inp.value) || 0; });
   const total = _editorTotalPoints();
   label.textContent = `${fmtPoints(sum)} / ${fmtPoints(total)} pts`;
   // Si la suma no coincide con el total, el botón lo señala (sin bloquear).
@@ -167,7 +167,7 @@ export function actualizarVistaPorTipo() {
   const items = tarjetas.map(card => ({
     type: card.dataset.qtype,
     huecos: card.dataset.qtype === 'cloze' ? Math.max(1, card.querySelectorAll('.cloze-blank-card').length) : 0,
-    actual: parseFloat(card.querySelector('.q-points')?.value) || 0,
+    actual: leerPuntos(card.querySelector('.q-points')?.value) || 0,
   }));
   const porTipo = leerPuntosPorTipo();
   const puntos = puntosPorTipo(items, porTipo);

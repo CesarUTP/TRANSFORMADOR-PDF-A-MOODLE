@@ -13,12 +13,13 @@ import { _editorTotalPoints, sincronizarPanelPuntos } from './puntos-ui.js';
 import { apiFetch } from '../api.js';
 import { MAX_POR_PREGUNTA, imagenesDeTarjeta, imagenesHtml, prepararImagenes } from './imagenes.js';
 import { estado, notificar } from '../estado.js';
-import { autoDistributePoints, fmtPoints, puntajeComunDe, puntosEnMoodle } from '../puntos.js';
+import { autoDistributePoints, fmtPoints, puntajeComunDe, puntosEnMoodle, leerPuntos } from '../puntos.js';
 import { pintarDatosExamen } from './datos-examen.js';
 import { MAX_OPCIONES, MIN_OPCIONES, conOpcionNueva, preguntaEnBlanco, sinOpcion } from './nuevo-logica.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers, textoConFormulas, tieneFormulas } from '../util.js';
-import { chipsVisibles, chipsHtml, copiaSinImagenes, firmaRespuesta, marcarSiCambio, mostrarAvisoConfianzaLegado, mostrarAvisoMarcaLegado, motivoRevisarPrimero, necesitaRevisarPrimero, requiereRevision, respuestaCambio } from './procedencia.js';
+import { copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml } from './procedencia.js';
+import { pedirClaveSiFalta } from '../ui/clave.js';
 
 // estado.currentParseResult es la única fuente de datos que usa renderEditor()
 // para redibujar TODAS las tarjetas de golpe (al añadir una pregunta, o
@@ -511,7 +512,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
       <div class="skipped-body">
         ${skippedItems}
         <p class="skipped-reason" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--color-border-subtle);">
-          Para incluirlas: usa «Agregar con lo ya extraído» cuando aparezca (se agrega en su lugar), corrige el documento original y vuelve a convertirlo, o créalas con «Agregar pregunta».
+          Usa «Agregar con lo ya extraído», créalas con «Agregar pregunta» o corrige el documento y vuelve a convertirlo.
         </p>
       </div>
     </details>`;
@@ -524,16 +525,16 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   // respuestas cuando el documento las marca. Neutro: el violeta es de
   // "Completar" y no se reutiliza para otro significado.
   // Documento escaneado (PDF sin capa de texto): el código no puede comprobar ninguna
-  // marca, así que todas las respuestas de la IA van con confianza baja y este
+  // marca, así que todas las respuestas de la IA quedan «para revisar» y este
   // letrero lo dice. Reemplaza al aviso genérico de marcas (dice lo mismo, en general).
   const escaneadoHtml = data.escaneado
-    ? `<div class="callout is-warning"><i data-lucide="scan-line"></i><p><strong>Escaneado: verifica cada respuesta contra el original.</strong> La IA lee las marcas de la imagen y puede reemplazarlas por lo que ella cree correcto; por eso todas sus respuestas salen con confianza baja. ${estado.originalId ? 'Abre el original desde «Pág. N» en cada pregunta.' : ''}</p></div>` : '';
+    ? `<div class="callout is-warning"><i data-lucide="scan-line"></i><p><strong>Escaneado: verifica cada respuesta contra el original.</strong> La IA puede leer mal las marcas; todas quedan para revisar. ${estado.originalId ? 'Abre el original desde «Pág. N» en cada pregunta.' : ''}</p></div>` : '';
   const colorNoticeHtml = data.color_marks_notice && !data.escaneado
     ? `<div class="callout"><i data-lucide="highlighter"></i><p>${esc_html(data.color_marks_notice)}</p></div>` : '';
 
   // XML de Moodle abierto en el editor: las respuestas son las del archivo; ninguna IA interpretó nada.
   const importadoHtml = data.importado
-    ? `<div class="callout"><i data-lucide="file-code-2"></i><p><strong>Abierto desde un Moodle XML.</strong> Las respuestas son las del archivo (ninguna IA las interpretó). Corrige lo que quieras y vuelve a generar el XML.</p></div>` : '';
+    ? `<div class="callout"><i data-lucide="file-code-2"></i><p><strong>Abierto desde un Moodle XML.</strong> Las respuestas son las del archivo, sin IA.</p></div>` : '';
 
   const noticesHtml = (skippedHtml || completenessHtml || colorNoticeHtml || escaneadoHtml || importadoHtml)
     ? `<div class="editor-notices">${importadoHtml}${escaneadoHtml}${skippedHtml}${completenessHtml}${colorNoticeHtml}</div>` : '';
@@ -575,7 +576,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
             <span class="type-name" style="color:${def.colorVar};">${esc_html(def.label)}</span>
             <div class="points-type-calc">
               <span class="points-type-count">${delTipo.length} ${delTipo.length === 1 ? 'pregunta' : 'preguntas'} ×</span>
-              <input type="number" class="form-input points-type-input" data-type="${esc_html(t)}" min="${esCompletar ? 1 : 0}" step="${esCompletar ? 1 : 0.5}" value="${comun === null ? '' : esc_html(comun)}" placeholder="${comun === null ? 'varía' : ''}" aria-label="Puntos de cada pregunta de ${esc_html(def.label)}${comun === null ? ' (hoy valen distinto)' : ''}"${esCompletar ? ' title="Completar vale puntos enteros: al menos uno por espacio"' : ''} />
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-input points-type-input" data-type="${esc_html(t)}" value="${comun === null ? '' : esc_html(comun)}" placeholder="${comun === null ? 'varía' : ''}" aria-label="Puntos de cada pregunta de ${esc_html(def.label)}${comun === null ? ' (hoy valen distinto)' : ''}"${esCompletar ? ' title="Completar vale puntos enteros: al menos uno por espacio"' : ''} />
               <span class="points-type-sub" data-type="${esc_html(t)}">—</span>
             </div>
           </div>`;
@@ -675,7 +676,8 @@ const PARA_QUE = {
   numerical: ['hash', 'Un número exacto'],
 };
 
-// El ícono de un tipo sobre su color: el mismo en las tarjetas para añadir y en cada pregunta.
+// El ícono de un tipo sobre su color: el mismo en las tarjetas para añadir, en cada pregunta y en el resumen final.
+export { _iconoDeTipo as iconoDeTipo };
 function _iconoDeTipo(tipo, clase) {
   const t = QUESTION_TYPE_DEFS.find(x => x.key === tipo);
   if (!t) return '';
@@ -710,10 +712,6 @@ function _miniaturas(sq) {
   if (!imgs.length) return '';
   return `<div class="skipped-imgs">${imgs.map((im, k) =>
     `<img src="data:${im.mime};base64,${im.b64}" alt="Imagen ${k + 1} de esta pregunta">`).join('')}</div>`;
-}
-
-function _flagBadge(cls, icon, text, tip) {
-  return `<span class="type-badge ${cls}" title="${esc_html(tip)}"><i data-lucide="${icon}"></i> ${text}</span>`;
 }
 
 // Ensayo, respuesta corta, numérica y verdadero/falso comparten la misma
@@ -794,20 +792,13 @@ function _ordenHtml(N, mov) {
 }
 
 function _cardHtml(q, i, keyInfo, mov) {
-  const needsReview = requiereRevision(q.data);
-  const flags = [
-    q.data.from_table && _flagBadge('flag-review', 'table-2', 'convertida de tabla', 'Cátedra detectó un cuadro en el documento original y lo convirtió en esta pregunta de emparejamiento. Revísala con cuidado antes de generar el XML.'),
-    q.data.color_review_hint && _flagBadge('flag-review', 'palette', 'revisar marca', 'Esta pregunta viene de una página con respuestas marcadas (color, resaltado, subrayado o negrita), pero Cátedra no pudo leer la marca con certeza. Compara las opciones correctas con el documento original.'),
-    mostrarAvisoConfianzaLegado(q.data) && _flagBadge('flag-review', 'eye-off', 'confianza baja', 'La IA no pudo leer con total claridad una imagen que esta pregunta necesita (código o marca borrosa o cortada). Compárala con el documento original.'),
-    mostrarAvisoMarcaLegado(q.data) && _flagBadge('flag-neutral', 'highlighter', 'respuesta por marca', 'La respuesta se tomó directamente de la marca del documento (color, resaltado, subrayado, negrita o X en un cuadro), leída del PDF sin que la IA la interprete.'),
-    q.data.rescatada && _flagBadge('flag-review', 'list-plus', 'rescatada', 'La IA no había incluido esta pregunta; se agregó con lo que se pudo extraer del documento. Revisa su enunciado, su tipo y su respuesta.'),
-  ].filter(Boolean).join('');
-  const chips = chipsHtml(chipsVisibles(q.data, q.type), { original: !!estado.originalId });
+  const motivos = motivosDeRevision(q.data, q.type);
+  const procedencia = paginaHtml(q.data, { original: !!estado.originalId }) + revisionHtml(motivos);
 
   // num y type ya vienen saneados (_sanearDatos); se escapan igual, por si
   // algún día se llama a esta función con datos sin pasar por ahí.
   const N = esc_html(q.num), T = esc_html(q.type);
-  let html = `<article class="editor-card" tabindex="-1" data-idx="${i}" data-qnum="${N}" data-qtype="${T}"${needsReview ? ' data-review="1"' : ''}${necesitaRevisarPrimero(q.data) ? ` data-revisar="1" data-motivo="${esc_html(motivoRevisarPrimero(q.data))}"` : ''} aria-labelledby="q-title-${i}">
+  let html = `<article class="editor-card" tabindex="-1" data-idx="${i}" data-qnum="${N}" data-qtype="${T}"${motivos.length ? ` data-review="1" data-motivo="${esc_html(motivos.join(' · '))}"` : ''} aria-labelledby="q-title-${i}">
     <div class="card-head">
       ${_iconoDeTipo(q.type, 'card-tipo-icono')}
       <div class="card-title">
@@ -819,15 +810,14 @@ function _cardHtml(q, i, keyInfo, mov) {
       <span class="card-estado"></span>
       ${_ordenHtml(N, mov)}
       <div class="card-meta">
-        <input type="number" class="q-points form-input" step="${q.type === 'cloze' ? 1 : 0.01}" min="0" value="${q.points != null ? esc_html(q.points) : ''}" aria-label="Puntos de la pregunta ${N}" title="Puntos que vale esta pregunta" />
+        <input type="text" inputmode="decimal" autocomplete="off" class="q-points form-input" value="${q.points != null ? esc_html(q.points) : ''}" aria-label="Puntos de la pregunta ${N}" title="Puntos que vale esta pregunta" />
         <span class="pts-unit" aria-hidden="true">pts</span>
         <button type="button" class="btn btn-icon btn-danger-text" data-accion="deleteQuestionCard" data-este aria-label="Eliminar la pregunta ${N}" title="Eliminar pregunta">
           <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
         </button>
       </div>
     </div>
-    ${chips ? `<div class="card-procedencia" role="group" aria-label="De dónde sale la respuesta">${chips}</div>` : ''}
-    ${flags ? `<div class="card-flags">${flags}</div>` : ''}`;
+    ${procedencia ? `<div class="card-procedencia">${procedencia}</div>` : ''}`;
 
   if (q.type !== 'cloze') {
     // El enunciado se ESCAPA: un examen con "<" o "</textarea>" rompía la
@@ -995,6 +985,7 @@ async function _pedirIA(btn, url, cuerpo, aplicar, ocupado) {
     showToast(`Ya hay ${MAX_IA_SIMULTANEAS} peticiones a la IA en curso. Espera a que termine una y vuelve a intentarlo.`, 'info');
     return;
   }
+  if (!(await pedirClaveSiFalta('ayuda')) || !card.isConnected) return;
   const pos = Array.from(document.querySelectorAll('.editor-card')).indexOf(card);
   const { questions, answer_key } = collectEditorData();
   const pregunta = questions[pos];
@@ -1276,7 +1267,7 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     // de "Distribuir puntos") — se manda tal cual al backend, que ya
     // no decide el puntaje, solo lo usa.
     const pointsEl = card.querySelector('.q-points');
-    newQ.points = pointsEl ? (parseFloat(pointsEl.value) || 0) : 0;
+    newQ.points = pointsEl ? leerPuntos(pointsEl.value) : 0;   // null = vacío o no es un número: no se inventa un 0
 
     // Detect type from card badge
     const badgeEl = card.querySelector('.type-badge');

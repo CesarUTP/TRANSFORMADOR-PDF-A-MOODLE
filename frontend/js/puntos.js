@@ -12,6 +12,15 @@ import { findClozeBrackets } from './util.js';
 
 export const fmtPoints = n => Number(n).toFixed(2).replace(/\.?0+$/, '');
 
+/**
+ * El puntaje escrito en un campo, con coma o punto («1,5» = 1.5); null si está vacío o no es un número. Los campos
+ * de puntos son de texto a propósito: uno numérico del navegador convertía «1,5» en 15, o lo dejaba vacío, sin avisar.
+ */
+export function leerPuntos(texto) {
+  const t = String(texto ?? '').trim().replace(/\u2212/g, '-').replace(',', '.');
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : null;
+}
+
 // Pesos por defecto para "Distribuir puntos → Por tipo". Reflejan los
 // mismos valores que TYPE_WEIGHTS en backend/config.py (el backend los
 // usa como red de seguridad si una pregunta llega sin `points`; aquí

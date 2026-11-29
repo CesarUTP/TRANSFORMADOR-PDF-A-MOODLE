@@ -350,10 +350,15 @@ def clave_de_columna(columna: Dict[str, str], letra: str) -> Optional[str]:
 _NUMERO = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
+def _con_menos_normal(texto: str) -> str:
+    """El número sin espacios y con el signo menos de teclado: un PDF suele traer «−3» con el signo matemático."""
+    return str(texto or "").strip().replace("\u2212", "-")
+
+
 def normalizar_numero(texto: str) -> Optional[str]:
     """«3,5» → «3.5» (la coma decimal es común al copiar un documento en
     español, pero Moodle solo entiende el punto); None si no es un número."""
-    t = str(texto or "").strip().replace(",", ".")
+    t = _con_menos_normal(texto).replace(",", ".")
     return t if _NUMERO.fullmatch(t) else None
 
 
@@ -367,7 +372,7 @@ _CON_MILES = re.compile(r"[+-]?[0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]+)?")
 
 def miles_ambiguo(texto: str) -> Optional[Tuple[str, str]]:
     """(cómo se guarda, cómo quedaría sin separador) si `texto` es ambiguo («1,000» → («1.000», «1000»)); None si no."""
-    t = str(texto or "").strip()
+    t = _con_menos_normal(texto)
     if not _MILES_AMBIGUO.fullmatch(t):
         return None
     return t.replace(",", "."), re.sub(r"[.,]", "", t, count=1)
@@ -376,7 +381,7 @@ def miles_ambiguo(texto: str) -> Optional[Tuple[str, str]]:
 def sin_separador_de_miles(texto: str) -> Optional[str]:
     """El número sin separadores de miles si `texto` los lleva («1,234.5» → «1234.5», «1.234.567» → «1234567»);
     None si no los lleva. Sirve para explicarle al docente cómo escribirlo."""
-    t = str(texto or "").strip()
+    t = _con_menos_normal(texto)
     if not _CON_MILES.fullmatch(t):
         return None
     seps = [(m.start(), m.group()) for m in re.finditer(r"[.,]", t)]

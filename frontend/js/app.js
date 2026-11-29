@@ -37,13 +37,14 @@ import { abrirAcerca } from './ui/acerca.js';
 import { abrirExportarPdf, iniciarExportarPdf } from './ui/exportar-pdf.js';
 import { iniciarOriginal, verOriginal } from './ui/original.js';
 import { avisarSiHayVersionNueva } from './ui/actualizacion.js';
-import { claveObligatoria, comprobarClaveAlIniciar } from './ui/clave.js';
-import { cerrarConfirmacion } from './ui/confirmar.js';
+import { pedirClaveSiFalta, revisarClaveAlIniciar } from './ui/clave.js';
+import { confirmar, cerrarConfirmacion } from './ui/confirmar.js';
 import { cerrarModal, closeDisclaimer, closeHelp, fileFingerprint, modalActivo, onTabKeydown, openDisclaimer, openHelp, switchTab } from './ui/modales.js';
 import { applyTheme } from './ui/tema.js';
 import { barraDeSubida, subir } from './subida.js';
 import { showToast } from './ui/toast.js';
 import { crearIconos } from './util.js';
+import { leerPuntos } from './puntos.js';
 
 // ── Vistas que se actualizan solas cuando cambia el examen ──────────────
 // Añadir, borrar o repartir puntos solo tiene que llamar a notificar():
@@ -93,9 +94,8 @@ applyTheme(false);
 // ¿Quedó una revisión a medias la última vez? Se ofrece retomarla.
 mostrarAvisoBorrador();
 
-// Cliente nuevo (sin clave de la API de Gemini guardada): lo primero es el modal de
-// bienvenida para pegarla.
-comprobarClaveAlIniciar();
+// La clave de Gemini no se pide al abrir, sino cuando algo la necesita; aquí solo se mira para avisarlo en el inicio.
+revisarClaveAlIniciar();
 // Unos segundos después, sin estorbar el arranque: ¿hay versión nueva?
 setTimeout(avisarSiHayVersionNueva, 4000);
 document.getElementById('btn-acerca').addEventListener('click', abrirAcerca);
@@ -124,8 +124,6 @@ document.addEventListener('keydown', e => {
   const activo = modalActivo();
   if (!activo) return;
   e.preventDefault();
-  // El modal de bienvenida (sin clave) no se puede saltar.
-  if (activo.id === 'modal-apikey' && claveObligatoria()) return;
   if (activo.id === 'modal-confirm') cerrarConfirmacion();
   else if (activo.id === 'vista-materias') escapeEnBiblioteca();   // dentro de una materia sube un nivel
   else cerrarModal(activo);
@@ -247,7 +245,7 @@ document.getElementById('btn-disclaimer-continue').addEventListener('click', () 
 });
 
 document.getElementById('btn-error-normalize').addEventListener('click', () => {
-  const ptsVal = parseFloat(pointsInput.value) || 100;
+  const ptsVal = leerPuntos(pointsInput.value) || 100;
   runNormalizeWithAI(ptsVal);
 });
 
@@ -259,10 +257,10 @@ btnConvert.addEventListener('click', async () => {
   // Un XML de Moodle se abre tal cual (sin IA ni aviso de imágenes); sus puntos vienen en el XML.
   if (/\.xml$/i.test(estado.selectedFile.name)) {
     btnConvert.disabled = true;
-    try { await runImportXml(parseFloat(pointsInput.value) || 100); } finally { btnConvert.disabled = !estado.selectedFile; }
+    try { await runImportXml(leerPuntos(pointsInput.value) || 100); } finally { btnConvert.disabled = !estado.selectedFile; }
     return;
   }
-  const ptsVal = parseFloat(pointsInput.value);
+  const ptsVal = leerPuntos(pointsInput.value) ?? NaN;
   if (isNaN(ptsVal) || ptsVal <= 0) {
     pointsError.style.display = 'block';
     pointsInput.setAttribute('aria-invalid', 'true');
@@ -271,6 +269,8 @@ btnConvert.addEventListener('click', async () => {
   }
   pointsError.style.display = 'none';
   pointsInput.removeAttribute('aria-invalid');
+  // Sin clave de Gemini se pide ahora, antes de subir nada; al guardarla la conversión sigue sola.
+  if (!(await pedirClaveSiFalta('convertir')) || estado.selectedFile !== elegido) return;
 
   // Aviso previo de "caso especial" (imágenes incrustadas: código en
   // captura, marcas de respuesta solo por color) — solo para PDF, y
@@ -279,7 +279,7 @@ btnConvert.addEventListener('click', async () => {
   // usuario decida si prefiere normalizar el documento con el Prompt IA
   // de la guía antes de continuar.
   const fp = fileFingerprint(estado.selectedFile);
-  if (/\.(pdf|docx)$/i.test(estado.selectedFile.name) && estado.disclaimerAcknowledgedFor !== fp) {
+  if (/\.(pdf|docx|txt)$/i.test(estado.selectedFile.name) && estado.disclaimerAcknowledgedFor !== fp) {
     // Este chequeo sube el PDF entero: con archivos grandes tarda, así
     // que el botón se bloquea (sin doble clic) y bajo el nombre del
     // archivo aparece una barra con el avance real de la subida.
@@ -301,6 +301,18 @@ btnConvert.addEventListener('click', async () => {
       });
       if (checkRes.status === 200) {
         const checkData = JSON.parse(checkRes.text);
+        // Un libro o material de estudio no es una evaluación: se detiene y decide el docente (sin gastar la clave).
+        if (checkData.material && sigueIgual()) {
+          barra.fin();      // el archivo ya se revisó: detrás de la pregunta no sigue contando
+          const seguir = await confirmar({
+            titulo: 'Esto no parece una evaluación',
+            mensaje: `${checkData.material} Cátedra convierte evaluaciones; de un material de estudio saldrían preguntas que no pensabas poner.`,
+            confirmar: 'Convertir de todos modos',
+            cancelar: 'Elegir otro archivo',
+          });
+          if (!sigueIgual()) return;
+          if (!seguir) { clearFile(); dropZone.focus(); return; }
+        }
         if (checkData.has_special_images && sigueIgual()) {
           estado.pendingConversionPoints = ptsVal;
           openDisclaimer();

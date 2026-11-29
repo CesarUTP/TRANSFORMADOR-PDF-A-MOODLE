@@ -31,8 +31,8 @@ ahí queda "instalada" como cualquier app de Mac.
 API de Gemini (clave)
 ------------------------------------------------
 La app NO trae ninguna clave adentro: cada persona usa la suya. La
-primera vez que se abre, después del splash, aparece un paso de
-bienvenida que explica cómo obtenerla gratis en Google AI Studio
+clave no se pide al abrir: la primera vez que algo usa la IA
+aparece una ventana que explica cómo obtenerla gratis en Google AI Studio
 (https://aistudio.google.com/apikey), con un botón que abre la página.
 Se pega en el cuadro de texto, la app la comprueba con Google y la
 guarda cifrada en:

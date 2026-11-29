@@ -40,7 +40,7 @@ from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
 from extractor import escribir_exponente
 from schema_adapter import adapt
 from validator import partition_questions
-from xml_builder import strip_accents, CLASE_CONTEXTO
+from xml_builder import strip_accents, CLASE_CONTEXTO, plural
 
 logger = logging.getLogger(__name__)
 
@@ -149,7 +149,7 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
         try:
             archivos[nombre] = base64.b64decode("".join((f.text or "").split()), validate=True)
         except (binascii.Error, ValueError):
-            avisos.append(f"La pregunta {num} trae una imagen dañada («{nombre[:40]}») y no se importó.")
+            avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» está dañada y no se importó.")
     usados = [n for n in re.findall(r"@@PLUGINFILE@@/([^\"'>\s]+)", html_texto)]
     orden = [n for n in dict.fromkeys(usados) if n in archivos] or list(archivos)
     salida: List[Dict[str, str]] = []
@@ -158,15 +158,15 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
         ext = _tipo_imagen(datos)
         if ext is None or len(datos) > MAX_BYTES_IMAGEN:
             motivo = "no es PNG ni JPEG" if ext is None else "pesa más de 2 MB"
-            avisos.append(f"La pregunta {num} trae una imagen («{nombre[:40]}») que {motivo}: no se importó.")
+            avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» {motivo} y no se importó.")
             continue
         try:
             Image.open(io.BytesIO(datos)).verify()
         except Exception:  # noqa: BLE001 — una imagen rara no debe romper la importación
-            avisos.append(f"La pregunta {num} trae una imagen («{nombre[:40]}») que no se pudo leer: no se importó.")
+            avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» no se pudo leer y no se importó.")
             continue
         if len(salida) >= imagenes.MAX_POR_PREGUNTA:
-            avisos.append(f"La pregunta {num} tiene más de {imagenes.MAX_POR_PREGUNTA} imágenes: solo se importaron las primeras.")
+            avisos.append(f"Pregunta {num}: solo se importaron las primeras {imagenes.MAX_POR_PREGUNTA} imágenes.")
             break
         salida.append({"name": f"pregunta{num}-{len(salida) + 1}.{ext}",
                        "mime": "image/png" if ext == "png" else "image/jpeg",
@@ -289,37 +289,34 @@ def _avisar_perdidas(qn, num: int, tipo: str, avisos: List[str]) -> None:
             if parciales:
                 t, f = parciales[0]
                 avisos.append(
-                    f"La pregunta {num} da crédito parcial a {len(parciales)} opción(es) (p. ej. {_cita(t)} vale {f:g} %): "
-                    "aquí solo cuenta como correcta la que vale 100 %, las demás quedan como incorrectas."
+                    f"Pregunta {num}: da crédito parcial a {plural(len(parciales), 'opción', 'opciones')} (p. ej. {_cita(t)}: "
+                    f"{f:g} %). Aquí solo cuenta la que vale 100 %."
                     + ("" if any(f >= _CIEN for _, f, _ in datos) else " Ninguna vale 100 %: revisa cuál es la correcta."))
         else:
             positivas = {round(f, 1) for _, f, _ in datos if f > 0}
             if len(positivas) > 1 and not positivas <= {10.0, 5.0}:
                 avisos.append(
-                    f"La pregunta {num} reparte la nota entre sus respuestas correctas con porcentajes distintos "
-                    f"({', '.join(f'{x:g} %' for x in sorted(positivas, reverse=True))}): al exportar se repartirá por partes iguales.")
+                    f"Pregunta {num}: sus correctas valen distinto "
+                    f"({', '.join(f'{x:g} %' for x in sorted(positivas, reverse=True))}); al exportar valdrán por partes iguales.")
     elif tipo in ("shortanswer", "numerical"):
         principal = next((t for t, f, _ in datos if f >= _CIEN and t.strip() and t.strip() != "*"), None)
         propias = {principal.strip().lower(), strip_accents(principal).strip().lower()} if principal is not None else set()
         otras = [t for t, f, _ in datos if f > 0 and t.strip() and t.strip() != "*" and t.strip().lower() not in propias]
         if otras:
-            avisos.append(
-                f"La pregunta {num} acepta {len(otras)} respuesta(s) más en Moodle (p. ej. {_cita(otras[0])}): "
-                "solo se importa la principal.")
+            avisos.append(f"Pregunta {num}: Moodle acepta {plural(len(otras), 'respuesta')} más (p. ej. {_cita(otras[0])}); "
+                          "solo se importa la principal.")
         if tipo == "numerical":
             tol = [t for t in (_numero(a.findtext("tolerance")) for _, f, a in datos if f > 0) if t]
             if tol:
-                avisos.append(f"La pregunta {num} tiene una tolerancia de ±{max(tol):g}: no se conserva, "
-                              "al exportar la respuesta se tomará exacta.")
+                avisos.append(f"Pregunta {num}: la tolerancia ±{max(tol):g} no se conserva; la respuesta será exacta.")
 
     if tipo in ("multichoice", "truefalse", "shortanswer", "numerical"):
         propios = {FEEDBACK_CORRECT.strip(), FEEDBACK_INCORRECT.strip()}
         con_retro = [r for r in (html_a_texto(_texto_de(a, "feedback"), _formato_de(a, "feedback")) for _, _, a in datos)
                      if r.strip() and r.strip() not in propios]
         if con_retro:
-            avisos.append(
-                f"La pregunta {num} tiene retroalimentación propia en {len(con_retro)} opción(es) ({_cita(con_retro[0])}): "
-                "no se importa, al exportar cada opción llevará «¡Correcto!» o «Incorrecto.».")
+            avisos.append(f"Pregunta {num}: la retroalimentación propia de {plural(len(con_retro), 'opción', 'opciones')} "
+                          f"({_cita(con_retro[0])}) no se importa.")
 
 
 _CONTEXTO = re.compile(r'''^\s*<div\b[^>]*\bclass\s*=\s*["'][^"']*\b''' + CLASE_CONTEXTO
@@ -351,13 +348,16 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
     }
     imgs = _imagenes_de(qn, completo, num, avisos, del_enunciado)
     if _IMAGEN_AJENA.search(completo):
-        avisos.append(f"La pregunta {num} muestra una imagen enlazada desde internet o escrita dentro del texto: "
-                      "no se importa. Agrégala en el editor.")
+        avisos.append(f"Pregunta {num}: una imagen enlazada desde internet o escrita en el texto no se importa; "
+                      "agrégala en el editor.")
 
     if tipo == "multichoice":
         resp = _respuestas(qn)
         if not resp:
             return None, "no tiene respuestas"
+        con_texto = sum(1 for t, _ in resp if t.strip())
+        if con_texto > 26:      # una letra por opción: antes las que pasaban de la Z desaparecían sin aviso
+            return None, f"selección múltiple con {con_texto} opciones (el máximo es 26)"
         unica = (qn.findtext("single") or "true").strip().lower() != "false"
         _avisar_perdidas(qn, num, tipo, avisos)
         # Respuesta única: correcta solo la de 100 %. Varias respuestas: Moodle reparte el 100 % entre
@@ -376,8 +376,8 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
         _avisar_perdidas(qn, num, tipo, avisos)
         resp = [t for t, f in _respuestas(qn) if f >= _CIEN and t.strip() and t.strip() != "*"]
         if resp and _COMODIN.search(resp[0]):
-            avisos.append(f"La pregunta {num} usa «*» como comodín de Moodle ({_cita(resp[0])}): al exportar, el asterisco "
-                          "se tomará como un carácter normal. Revisa la respuesta.")
+            avisos.append(f"Pregunta {num}: el comodín «*» de Moodle ({_cita(resp[0])}) se tomará como un asterisco. "
+                          "Revisa la respuesta.")
         # «\*» es un asterisco de verdad (así lo escribe xml_builder): vuelve a ser «*».
         resp = [t.replace("\\*", "*") for t in resp]
         return {**base, "tipo": "shortanswer", "respuesta_texto": resp[0] if resp else "",
@@ -412,8 +412,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
             return None, ("completar con espacios de respuesta corta o numérica (aquí solo se editan los espacios con opciones)")
         texto, huecos = convertido
         if retro:
-            avisos.append(f"La pregunta {num} tiene retroalimentación propia en sus espacios (el texto después de «#»): "
-                          "no se importa.")
+            avisos.append(f"Pregunta {num}: la retroalimentación propia en sus espacios no se importa.")
         return {**base, "tipo": "cloze", "enunciado": texto, "huecos": huecos}, imgs
     return None, _NO_SOPORTADOS.get(tipo, f"de un tipo que esta aplicación no edita («{tipo or 'desconocido'}»)")
 
@@ -427,6 +426,19 @@ def _categoria(raiz) -> Optional[str]:
             ultimo = ruta.rstrip("/").split("/")[-1].strip()
             return ultimo or None
     return None
+
+
+def _puntos_en_moodle(qn) -> Optional[float]:
+    """Lo que vale la pregunta EN MOODLE: en «Completar», la suma de los pesos de sus espacios (Moodle ignora su
+    <defaultgrade>); en las demás, <defaultgrade>, que si falta es 1. None si el archivo trae algo que no es un número."""
+    if qn.get("type") == "cloze":
+        pesos = re.findall(r"\{(\d*):[A-Za-z_]+:", _texto_de(qn, "questiontext"))
+        return float(sum(int(p or 1) for p in pesos)) if pesos else None
+    crudo = (qn.findtext("defaultgrade") or "").strip()
+    try:
+        return float(crudo) if crudo else 1.0
+    except ValueError:
+        return None
 
 
 def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
@@ -453,18 +465,15 @@ def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
             no_incluidas.append({
                 "num": len(payloads) + len(no_incluidas) + 1, "type": qn.get("type") or "?",
                 "preview": (" ".join((texto or nombre).split()))[:160],
-                "reasons": [f"Esta pregunta es {extra}: no se puede editar aquí y no se incluyó."],
+                "reasons": [f"Es {extra}: no se puede editar aquí."],
                 "recoverable_data": None, "_tras_payload": len(payloads),
             })
             continue
         payloads.append(payload)
         if extra:
             imgs_por_num[num] = extra
-        try:
-            g = float(qn.findtext("defaultgrade") or 0)
-        except ValueError:
-            g = 0.0
-        if math.isfinite(g) and 0 < g <= 100_000:   # «inf», «nan» o un disparate: sin puntos propios
+        g = _puntos_en_moodle(qn)
+        if g is not None and math.isfinite(g) and 0 <= g <= 100_000:   # «inf», «nan» o un disparate: sin puntos propios
             puntos[num] = round(g, 7)            # los mismos decimales que escribe xml_builder
 
     if not payloads:

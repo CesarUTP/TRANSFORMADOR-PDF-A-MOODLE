@@ -201,7 +201,7 @@ def main() -> None:
         c.foto("05b-opciones-de-mas.png", [("#tj0 .matching-distractor-row", 1), ("#tj0 [data-accion='addMatchingDistractorRow']", 2, "der", 0, -4)], elemento="#tj0 .matching-box")
         page.evaluate("document.getElementById('tj2').scrollIntoView({block:'center'})")
         c.esperar(500)
-        c.foto("05c-avisos.png", [("#tj2 .card-calidad", 1, "izq", -26, 0), ("#tj2 .q-nu-answer ~ .card-note", 2, "izq", -26, -4)], elemento="#tj2")
+        c.foto("05c-avisos.png", [("#tj2 .card-revisar", 1, "izq", -26, 0), ("#tj2 .q-nu-answer ~ .card-note", 2, "izq", -26, -4)], elemento="#tj2")
 
         print("3. Revisar con el original (PDF de ejemplo en la memoria de la app)")
         page.evaluate("""async (id) => {
@@ -336,10 +336,11 @@ def main() -> None:
         c.esperar(1800)
         c.foto("22-recorrido.png", clip={"x": 100, "y": 60, "width": 1080, "height": 440})
 
-        print("8. Bienvenida (sin clave)")
+        print("8. Pedir la clave (sin clave, al convertir)")
         page.evaluate("""async () => { const { apiFetch } = await import('/js/api.js'); await apiFetch('/api/api-key', { method: 'DELETE' }); }""")
         page.reload()
         c.esperar(1800)
+        page.evaluate("""async () => { const { pedirClaveSiFalta } = await import('/js/ui/clave.js'); pedirClaveSiFalta('convertir'); }""")
         page.wait_for_selector("#modal-apikey.open")
         c.foto("23-bienvenida.png", elemento="#modal-apikey .modal-box")
         navegador.close()

@@ -1,5 +1,5 @@
 {
-  "version": "3.3",
+  "version": "3.4",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.3: arregla el arranque en Windows, los exponentes que se perdían al leer PDF, Word y XML, respuestas que se marcaban solas, la clave impresa que se salía de la hoja, exportaciones que fallaban y enunciados repetidos en versiones. Avisa antes de reemplazar una evaluación sin terminar."
+  "notas": "Versión 3.4: corrige puntos que no coincidían con Moodle (1,5 quedaba en 15) y fallos del XML; detiene libros y material de estudio; pide la clave de Gemini solo al usar la IA; una sola marca «Revisar»; pantalla final nueva y avisos más cortos."
 }

@@ -13,7 +13,6 @@
  * pura (sin DOM): se prueba en Node (pruebas.js).
  */
 
-import { puntosEnMoodle } from '../puntos.js';
 import { avisoDeMilesAmbiguo } from '../numero-logica.js';
 
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -97,9 +96,9 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
       }
       const posicionales = Object.entries(opciones).filter(([, t]) => DEPENDE_DEL_ORDEN.test(String(t)));
       if (posicionales.length) {
-        avisos[i].push(`La opción ${posicionales[0][0]} depende del orden («${String(posicionales[0][1]).trim().slice(0, 40)}»): en esta pregunta las opciones no se mezclarán, ni en Moodle ni en el papel`);
+        avisos[i].push(`La opción ${posicionales[0][0]} depende del orden: las opciones no se mezclarán`);
       } else if (POSICION.test(String(d.stem || ''))) {
-        avisos[i].push('El enunciado se refiere a una opción por su letra: Moodle mezcla el orden de las opciones');
+        avisos[i].push('El enunciado cita una opción por su letra, y Moodle las mezcla');
       }
       const clave = (answerKey || {})[q.num] || {};
       const marcadas = Array.isArray(clave.correct_idx) ? clave.correct_idx : [];
@@ -113,21 +112,13 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
       });
     } else if (q.type === 'matching') {
       const dobleB = opcionesRepetidas(d.col_b);
-      if (dobleB.length) avisos[i].push(`Dos elementos de la columna B son iguales (${dobleB[0][0]} y ${dobleB[0][1]}): la pareja es ambigua`);
+      if (dobleB.length) avisos[i].push(`La columna B repite un elemento (${dobleB[0][0]} y ${dobleB[0][1]})`);
       const dobleA = opcionesRepetidas(d.col_a);
-      if (dobleA.length) avisos[i].push(`Dos elementos de la columna A son iguales (${dobleA[0][0]} y ${dobleA[0][1]})`);
+      if (dobleA.length) avisos[i].push(`La columna A repite un elemento (${dobleA[0][0]} y ${dobleA[0][1]})`);
     } else if (q.type === 'numerical') {
       const aviso = avisoDeMilesAmbiguo(((answerKey || {})[q.num] || {}).answer);
       if (aviso) avisos[i].push(aviso);
     } else if (q.type === 'cloze') {
-      // Moodle ignora los puntos de «Completar»: vale la suma de los pesos ENTEROS de sus huecos.
-      const dados = Number(q.points);
-      if (dados > 0 && typeof d.text === 'string') {
-        const { huecos: nHuecos, enMoodle } = puntosEnMoodle(d.text, dados);
-        if (Math.abs(enMoodle - dados) > 1e-9) {
-          avisos[i].push(`En Moodle valdrá ${enMoodle} punto${enMoodle === 1 ? '' : 's'}, no ${dados}: «Completar» solo admite puntos enteros (mínimo 1 por espacio; esta tiene ${nHuecos}) y el total de la evaluación cambiará`);
-        }
-      }
       const huecos = ((answerKey || {})[q.num] || {}).huecos;
       if (Array.isArray(huecos)) {
         huecos.forEach((h, k) => {

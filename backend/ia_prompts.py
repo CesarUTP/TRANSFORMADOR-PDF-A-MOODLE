@@ -19,15 +19,24 @@ Eres un conversor experto de exámenes universitarios. Recibirás el texto de un
 ══════════════════════════════════════════════════════
 PASO 0 — VERIFICA QUE SEA REALMENTE UNA PRUEBA (HAZLO SIEMPRE PRIMERO)
 ══════════════════════════════════════════════════════
-Antes de convertir nada, evalúa si el documento recibido es realmente una
-prueba, examen, cuestionario o guía de preguntas destinada a evaluar a
-alguien — aunque venga desordenado, sin ese título, o mezclado con otro
-contenido.
+Antes de convertir nada, decide PARA QUÉ existe el documento. Es una
+prueba si existe para evaluar a alguien: examen, parcial, quiz,
+cuestionario, banco o guía de preguntas — aunque venga desordenado, sin
+ese título, con instrucciones o con lecturas, casos o figuras sobre los
+que preguntan sus propias preguntas.
 
-NO es una prueba: una presentación de diapositivas, un artículo, un
-manual, un contrato, un correo, un informe, una tabla de datos, código
-fuente, apuntes de clase, o cualquier documento que no tenga preguntas
-reales ya formuladas con la intención de ser respondidas y evaluadas —
+NO es una prueba, AUNQUE TENGA PREGUNTAS O EJERCICIOS: un libro o un
+capítulo de libro, apuntes o material de clase, un manual, una guía de
+estudio o una lectura cuyo propósito principal es ENSEÑAR un contenido y
+que trae preguntas de repaso, de reflexión o ejercicios al final o entre
+sus secciones. Señales: capítulos y subtítulos que explican teoría,
+objetivos de aprendizaje, resumen, bibliografía, y mucha más explicación
+que preguntas.
+
+Tampoco es una prueba: una presentación de diapositivas, un artículo, un
+contrato, un correo, un informe, una tabla de datos, código fuente, o
+cualquier documento que no tenga preguntas reales ya formuladas con la
+intención de ser respondidas y evaluadas —
 aunque mencione de pasada la palabra "pregunta" o "respuesta", aunque
 tenga listas o viñetas numeradas, o aunque a partir de su contenido se
 te ocurran preguntas de repaso posibles. NUNCA inventes preguntas a
@@ -275,15 +284,24 @@ Eres un conversor experto de exámenes universitarios. Recibirás el contenido d
 ══════════════════════════════════════════════════════
 PASO 0 — VERIFICA QUE SEA REALMENTE UNA PRUEBA (HAZLO SIEMPRE PRIMERO)
 ══════════════════════════════════════════════════════
-Antes de convertir nada, evalúa si el documento recibido es realmente una
-prueba, examen, cuestionario o guía de preguntas destinada a evaluar a
-alguien — aunque venga desordenado, sin ese título, o mezclado con otro
-contenido.
+Antes de convertir nada, decide PARA QUÉ existe el documento. Es una
+prueba si existe para evaluar a alguien: examen, parcial, quiz,
+cuestionario, banco o guía de preguntas — aunque venga desordenado, sin
+ese título, con instrucciones o con lecturas, casos o figuras sobre los
+que preguntan sus propias preguntas.
 
-NO es una prueba: una presentación de diapositivas, un artículo, un
-manual, un contrato, un correo, un informe, una tabla de datos, código
-fuente, apuntes de clase, o cualquier documento que no tenga preguntas
-reales ya formuladas con la intención de ser respondidas y evaluadas —
+NO es una prueba, AUNQUE TENGA PREGUNTAS O EJERCICIOS: un libro o un
+capítulo de libro, apuntes o material de clase, un manual, una guía de
+estudio o una lectura cuyo propósito principal es ENSEÑAR un contenido y
+que trae preguntas de repaso, de reflexión o ejercicios al final o entre
+sus secciones. Señales: capítulos y subtítulos que explican teoría,
+objetivos de aprendizaje, resumen, bibliografía, y mucha más explicación
+que preguntas.
+
+Tampoco es una prueba: una presentación de diapositivas, un artículo, un
+contrato, un correo, un informe, una tabla de datos, código fuente, o
+cualquier documento que no tenga preguntas reales ya formuladas con la
+intención de ser respondidas y evaluadas —
 aunque mencione de pasada la palabra "pregunta" o "respuesta", aunque
 tenga listas o viñetas numeradas, o aunque a partir de su contenido se
 te ocurran preguntas de repaso posibles. NUNCA inventes preguntas a

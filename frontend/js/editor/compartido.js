@@ -11,6 +11,7 @@ import { abiertasEnOrden } from './plegado.js';
 import { estado } from '../estado.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, scrollBehavior } from '../util.js';
+import { leerPuntos } from '../puntos.js';
 
 const NOTA = 'En el PDF y el Word sale una sola vez, antes de sus preguntas. En Moodle va dentro de cada una. Si lo dejas vacío y sin imágenes, no sale.';
 const CAMPO = 'Escribe el caso, texto o situación del que se pregunta. No escribas los números de las preguntas: se agregan solos.';
@@ -238,7 +239,7 @@ export function actualizarResumenesDeGrupos() {
     const resumen = grupo.querySelector(':scope > .grupo-resumen');
     if (!resumen) return;
     const cards = [...grupo.querySelectorAll(':scope > .editor-card')];
-    const puntos = Math.round(cards.reduce((a, c) => a + (parseFloat(c.querySelector('.q-points')?.value) || 0), 0) * 100) / 100;
+    const puntos = Math.round(cards.reduce((a, c) => a + (leerPuntos(c.querySelector('.q-points')?.value) || 0), 0) * 100) / 100;
     const mal = cards.filter(c => c.dataset.issues).length;
     const revisar = cards.filter(c => !c.dataset.issues && c.dataset.review === '1').length;
     const html = `<i data-lucide="chevron-right" aria-hidden="true"></i>

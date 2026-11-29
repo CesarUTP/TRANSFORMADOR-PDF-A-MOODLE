@@ -13,16 +13,21 @@
 const AMBIGUO = /^[+-]?[1-9]\d{0,2}[.,]\d{3}$/;
 const CON_MILES = /^[+-]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?$/;
 
+/** El número sin espacios y con el signo menos de teclado: un PDF suele traer «−3» con el signo matemático. */
+export function conMenosNormal(texto) {
+  return String(texto ?? '').trim().replace(/\u2212/g, '-');
+}
+
 /** {leido, alterno} si el número es ambiguo («1,000» → {leido: '1.000', alterno: '1000'}); null si no. */
 export function milesAmbiguo(texto) {
-  const t = String(texto ?? '').trim();
+  const t = conMenosNormal(texto);
   if (!AMBIGUO.test(t)) return null;
   return { leido: t.replace(',', '.'), alterno: t.replace(/[.,]/, '') };
 }
 
 /** El número sin separadores de miles si los lleva («1,234.5» → '1234.5'); null si no los lleva. */
 export function sinSeparadorDeMiles(texto) {
-  const t = String(texto ?? '').trim();
+  const t = conMenosNormal(texto);
   if (!CON_MILES.test(t)) return null;
   const seps = [...t.matchAll(/[.,]/g)].map(m => ({ pos: m.index, c: m[0] }));
   if (seps.length < 2) return null;
@@ -35,5 +40,5 @@ export function sinSeparadorDeMiles(texto) {
 export function avisoDeMilesAmbiguo(texto) {
   const a = milesAmbiguo(texto);
   if (!a) return '';
-  return `«${String(texto).trim()}» puede ser ${a.alterno} o ${a.leido}: Moodle lo recibirá como ${a.leido} (un decimal), no como ${a.alterno}. Si quieres ${a.alterno}, escríbelo sin separador de miles`;
+  return `«${String(texto).trim()}» puede ser ${a.alterno} o ${a.leido}. Se tomará ${a.leido}; si es ${a.alterno}, escríbelo sin separador de miles`;
 }

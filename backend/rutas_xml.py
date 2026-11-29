@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 import answer_matching
 from database import save_conversion
 from validator import validate_questions
-from xml_builder import build_xml, compute_grades
+from xml_builder import build_xml, compute_grades, quitar_sustitutos
 from estado_servidor import (
     ERROR_LOG_PATH, _avisos_para_cabecera, _content_disposition, _detalle_tecnico, _nombre_base, _nombre_nfc,
 )
@@ -61,6 +61,9 @@ def validar_para_exportar(questions: List[Dict[str, Any]], parsed_answer_key: Di
     # validate_questions la salta sin revisar su forma (type/data/imágenes),
     # así que aceptarla aquí tal cual dejaría pasar cualquier dato sin
     # validar, viniendo directo de la petición HTTP.
+    # Un emoji partido (sustituto suelto) hacía fallar la generación entera: se quita de todos los textos.
+    quitar_sustitutos(questions)
+    quitar_sustitutos(parsed_answer_key)
     campos_no_permitidos = [q.get("num", "?") for q in questions if isinstance(q, dict) and "error" in q]
     if campos_no_permitidos:
         raise HTTPException(
@@ -134,9 +137,11 @@ def _generate_xml_sync(req: GenerateXmlRequest, parsed_answer_key: Dict[int, Any
     # permisos).
     aviso_historial = None
     historial_id = None
+    # Mis materias muestra lo que el XML suma de verdad, no el total que se pidió al principio.
+    total_real = stats.puntos_total if stats.puntos_total > 0 else req.total_points
     try:
         historial_id = save_conversion(
-            req.filename, req.category, req.total_points, xml_content, editor_json,
+            req.filename, req.category, total_real, xml_content, editor_json,
             req.materia_id, " ".join((req.actividad or "").split())[:160] or None,
         )
     except (sqlite3.Error, OSError) as exc:
@@ -156,7 +161,10 @@ async def api_generate_xml(req: GenerateXmlRequest):
     except ValueError:
         raise HTTPException(status_code=422, detail="Las claves de answer_key deben ser enteros.")
 
-    req.filename = _nombre_nfc(req.filename)
+    req.filename = _nombre_nfc(quitar_sustitutos(req.filename))
+    req.category = quitar_sustitutos(req.category)
+    req.actividad = quitar_sustitutos(req.actividad)
+    quitar_sustitutos(req.answer_key)
     try:
         xml_content, stats, grades, aviso_historial, historial_id = await run_in_threadpool(_generate_xml_sync, req, parsed_answer_key)
 
@@ -173,7 +181,7 @@ async def api_generate_xml(req: GenerateXmlRequest):
             "essay":       stats.essay,
             "shortanswer": stats.shortanswer,
             "numerical":   stats.numerical,
-            "total_points": req.total_points,
+            "total_points": stats.puntos_total,
             # Avisos del constructor (texto) y estado del guardado en el Historial.
             "avisos": _avisos_para_cabecera(getattr(stats, "avisos", None)),
             "historial_guardado": aviso_historial is None,

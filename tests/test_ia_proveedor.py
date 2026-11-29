@@ -85,10 +85,12 @@ def sha(texto: str) -> str:
 # Hashes tomados ANTES de partir formatter.py (1.8). Si cambia un solo
 # carácter de un prompt o del esquema, esto falla: el contenido de los
 # prompts no se toca al refactorizar.
+# 28-nov-2026: PASO 0 de los dos modos cambiado A PROPÓSITO (se convertían capítulos de libro con preguntas de
+# repaso); comprobado con Gemini real. Ver backend/material.py.
 print("Prompts y esquema: SHA-256 fijado (el modo JSON cambió con el enunciado compartido; lo demás, como en la 1.8)")
 HASHES = {
-    "SYSTEM_PROMPT": "a31f91e140b2f2c48463a3716e757c6965ef9223014d500b54890a5a7227e874",
-    "SYSTEM_PROMPT_JSON": "29637724c572a09ff189b450347751229ede127a4438f025dc1a151e2165a017",
+    "SYSTEM_PROMPT": "28407d436e206029531055f101604fdcd0001ed336b218fb6c5b410b15c6ae9b",
+    "SYSTEM_PROMPT_JSON": "00f8c3b54b88874bf13b0a7ec0867bf9325d1e352a2dd24c892a74201d3ed0d7",
     "RESPONSE_SCHEMA": "89ede6555f8ded107453ec3cbd675a37288309f881f854cf74ef7762d0380f7c",
     "PREFIJO_FALTANTES": "092bc52283fcdf65819c9121eef23752e0e91fb5c665214c33b8566805aefc44",
     "PROMPT_RETRO": "d92380ddc6c74478deaa134b3e06a7d8ce8524cb2edd5856c3103c7223dd1853",

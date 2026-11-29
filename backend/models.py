@@ -12,6 +12,8 @@ class QuestionStats(BaseModel):
     essay: int = 0
     shortanswer: int = 0
     numerical: int = 0
+    # Lo que va a sumar la evaluación EN MOODLE (en «Completar» cuentan los pesos enteros de sus espacios).
+    puntos_total: float = 0.0
     # Avisos del constructor para el docente (no bloquean el XML): p. ej. una
     # pregunta de «Completar» que en Moodle valdrá distinto que en el editor.
     avisos: List[str] = Field(default_factory=list)

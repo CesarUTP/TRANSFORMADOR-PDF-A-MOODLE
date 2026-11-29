@@ -116,7 +116,7 @@
             <span class="inicio-icono" aria-hidden="true"><i data-lucide="file-up"></i></span>
             <span class="inicio-nombre">Convertir un documento</span>
             <span class="inicio-texto">Ya tienes la evaluación escrita. Cátedra ordena las preguntas y tú las revisas.</span>
-            <span class="inicio-extra"><span class="file-ext">PDF</span><span class="file-ext">WORD</span><span class="file-ext">TXT</span></span>
+            <span class="inicio-extra"><span class="file-ext">PDF</span><span class="file-ext">WORD</span><span class="file-ext">TXT</span><span id="inicio-clave-nota" class="inicio-dato" hidden>Necesita tu clave de Gemini</span></span>
             <span class="inicio-ir">Elegir archivo <i data-lucide="arrow-right" aria-hidden="true"></i></span>
           </button>
         </li>
@@ -219,7 +219,7 @@
               Puntaje total
             </label>
             <div style="position:relative;">
-              <input id="points-input" class="form-input" type="number" min="1" step="0.5" value="100" style="padding-right:50px;" aria-describedby="points-error" />
+              <input id="points-input" class="form-input" type="text" inputmode="decimal" autocomplete="off" value="100" style="padding-right:50px;" aria-describedby="points-error" />
               <span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--color-text-muted);font-weight:800;" aria-hidden="true">pts</span>
             </div>
           </div>
@@ -317,7 +317,7 @@
         </div>
         <div class="form-group">
           <label class="field-label" for="nuevo-puntos">Puntaje total</label>
-          <input type="number" id="nuevo-puntos" class="form-input" min="1" step="0.5">
+          <input type="text" inputmode="decimal" autocomplete="off" id="nuevo-puntos" class="form-input">
         </div>
         <div class="form-group">
           <label class="field-label" for="nuevo-categoria">Categoría de Moodle</label>
@@ -337,65 +337,97 @@
     </section>
 
     <!-- ── PANEL 4: SUCCESS ── -->
-    <section id="panel-success"  class="glass-card animate-fadeIn" aria-labelledby="success-title" style="display:none;">
-      <div style="padding:32px;">
-        <!-- Header -->
-        <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
-          <div style="width:54px;height:54px;background:var(--color-success-bg);border:1px solid var(--color-success);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <i data-lucide="check" style="width:28px;height:28px;color:var(--color-success);"></i>
-          </div>
-          <div style="min-width:0;">
-            <h2 id="success-title" class="screen-title" tabindex="-1">Tu evaluación está lista</h2>
-            <p id="success-subtitle" style="font-size:var(--text-md);color:var(--color-text-muted);margin-top:2px;overflow-wrap:anywhere;"></p>
-          </div>
-          </div>
-
-        <!-- Acciones arriba de todo: Descargar ya no queda bajo el pliegue
-             cuando hay preguntas omitidas. -->
-        <div class="success-actions">
-          <button type="button" id="btn-download" class="btn btn-success btn-lg">
-            <i data-lucide="download" class="ico-18"></i>
-            <span id="btn-download-label">Descargar Moodle XML</span>
-          </button>
-          <button type="button" id="btn-exportar-pdf" class="btn btn-ghost btn-lg" data-accion="abrirExportarPdf">
-            <i data-lucide="file-text" class="ico-16"></i>
-            Exportar evaluación
-          </button>
-          <button type="button" id="btn-back-to-review" class="btn btn-ghost btn-lg">
-            <i data-lucide="arrow-left" class="ico-16"></i>
-            Volver al editor
-          </button>
+    <section id="panel-success" class="animate-fadeIn" aria-labelledby="success-title" style="display:none;">
+      <header class="final-cab">
+        <span class="final-sello" aria-hidden="true"><i data-lucide="check"></i></span>
+        <div class="final-cab-texto">
+          <h2 id="success-title" class="inicio-titulo" tabindex="-1">Tu evaluación está lista</h2>
+          <p id="success-subtitle" class="final-sub"></p>
         </div>
-        <p class="success-next">Siguiente paso: impórtalo en Moodle, en <em>Banco de preguntas → Importar</em>. <button type="button" class="text-link" data-accion="openHelp" data-arg="moodle">Ver cómo, paso a paso</button><br>Para tenerlo en papel o guardar la clave, usa <strong>Exportar evaluación</strong> (PDF o Word): es un documento de apoyo, lo que se importa a Moodle sigue siendo el XML.</p>
+        <button type="button" id="btn-back-to-review" class="btn btn-ghost">
+          <i data-lucide="arrow-left" class="ico-16"></i>
+          Volver al editor
+        </button>
+      </header>
 
-        <!-- Mis materias: en cuál quedó guardado (se puede cambiar) y, si el Historial se llena, el aviso. -->
-        <div id="exito-materia" class="exito-materia" hidden>
-          <i data-lucide="library" aria-hidden="true"></i>
-          <label for="exito-materia-sel">Guardada en</label>
-          <select id="exito-materia-sel" class="form-input"></select>
-          <button type="button" class="text-link" data-accion="abrirBiblioteca">Ver Mis materias</button>
-        </div>
-        <div id="exito-uso" class="callout is-warning" role="status" hidden style="margin-bottom:20px;"></div>
-
-        <!-- Preguntas omitidas: se rellena en updateSuccessStats(). -->
-        <div id="success-skipped-notice" class="callout is-warning" style="display:none;margin-bottom:20px;"></div>
-
-        <!-- Avisos no bloqueantes del servidor al generar el XML (constructor,
-             Historial): se rellena en mostrarAvisosDelXml(). -->
-        <div id="success-avisos" class="callout is-warning" role="status" style="display:none;margin-bottom:20px;"></div>
-
-        <!-- Desglose por tipo: preguntas y puntos, con el pastel cuando
-             hay 2 tipos o más. Una sola vista (antes había tarjetas Y un
-             pastel que repetían el mismo dato). -->
-        <div id="points-chart-card" class="breakdown-card">
-          <p class="breakdown-title">Preguntas y puntos por tipo</p>
-          <div class="breakdown-body">
-            <svg id="points-pie-svg" viewBox="0 0 200 200" style="width:168px;height:168px;flex-shrink:0;" role="img" aria-label="Distribución de puntos por tipo de pregunta"></svg>
-            <div id="points-pie-legend" class="breakdown-list"></div>
+      <!-- Los dos destinos van primero: Descargar no queda bajo el pliegue aunque haya preguntas omitidas
+           (la tarjeta de Moodle avisa y lleva hasta el detalle). -->
+      <div class="final-destinos">
+        <article class="destino destino-moodle" aria-labelledby="destino-moodle-titulo">
+          <div class="destino-cab">
+            <span class="destino-icono" aria-hidden="true"><i data-lucide="file-code-2"></i></span>
+            <div class="destino-nombre">
+              <h3 id="destino-moodle-titulo">Para Moodle</h3>
+              <p id="success-archivo" class="destino-archivo"></p>
+            </div>
           </div>
-        </div>
+          <ol class="destino-pasos">
+            <li><span>Abre el <strong>Banco de preguntas</strong> de tu curso.</span></li>
+            <li><span>Entra en <strong>Importar</strong>.</span></li>
+            <li><span>Elige <strong>Formato XML de Moodle</strong> y sube el archivo.</span></li>
+          </ol>
+          <button type="button" class="text-link destino-ayuda" data-accion="openHelp" data-arg="moodle">Ver cómo, paso a paso</button>
+          <div class="destino-pie">
+            <p id="success-estado" class="destino-estado" role="status"></p>
+            <button type="button" id="btn-download" class="btn btn-success btn-lg">
+              <i data-lucide="download" class="ico-18"></i>
+              <span id="btn-download-label">Descargar Moodle XML</span>
+            </button>
+          </div>
+        </article>
 
-        <button type="button" id="btn-reset-success" class="btn btn-ghost btn-block">
+        <article class="destino" aria-labelledby="destino-papel-titulo">
+          <div class="destino-cab">
+            <span class="destino-icono" aria-hidden="true"><i data-lucide="printer"></i></span>
+            <div class="destino-nombre">
+              <h3 id="destino-papel-titulo">Para imprimir</h3>
+              <p class="destino-archivo">PDF o Word</p>
+            </div>
+          </div>
+          <ul class="destino-lista">
+            <li><i data-lucide="key-round" aria-hidden="true"></i>La evaluación y su clave</li>
+            <li><i data-lucide="clipboard-list" aria-hidden="true"></i>Hoja de respuestas aparte</li>
+            <li><i data-lucide="shuffle" aria-hidden="true"></i>Varias versiones con sorteo</li>
+            <li><i data-lucide="book-open" aria-hidden="true"></i>Modo folleto (solo en PDF)</li>
+          </ul>
+          <div class="destino-pie">
+            <p class="destino-estado">Es un documento de apoyo: a Moodle se importa el XML.</p>
+            <button type="button" id="btn-exportar-pdf" class="btn btn-primary btn-lg" data-accion="abrirExportarPdf">
+              <i data-lucide="file-text" class="ico-18"></i>
+              Exportar evaluación
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Preguntas omitidas: se rellena en updateSuccessStats(). -->
+      <div id="success-skipped-notice" class="callout is-warning final-aviso" tabindex="-1" style="display:none;"></div>
+
+      <!-- Avisos no bloqueantes del servidor al generar el XML (constructor,
+           Historial): se rellena en mostrarAvisosDelXml(). -->
+      <div id="success-avisos" class="callout is-warning final-aviso" role="status" tabindex="-1" style="display:none;"></div>
+
+      <!-- Mis materias: en cuál quedó guardado (se puede cambiar) y, si el Historial se llena, el aviso. -->
+      <div id="exito-materia" class="exito-materia" hidden>
+        <i data-lucide="library" aria-hidden="true"></i>
+        <label for="exito-materia-sel">Guardada en</label>
+        <select id="exito-materia-sel" class="form-input"></select>
+        <button type="button" class="text-link" data-accion="abrirBiblioteca">Ver Mis materias</button>
+      </div>
+      <div id="exito-uso" class="callout is-warning final-aviso" role="status" hidden></div>
+
+      <!-- Desglose por tipo: una barra con el peso de cada uno (con 2 tipos o más) y su lista. -->
+      <div id="points-chart-card" class="breakdown-card">
+        <div class="breakdown-cab">
+          <h3 class="breakdown-title">Preguntas y puntos por tipo</h3>
+          <p id="breakdown-total" class="breakdown-total"></p>
+        </div>
+        <div id="points-bar" class="breakdown-bar" aria-hidden="true"></div>
+        <ul id="points-list" class="breakdown-list"></ul>
+      </div>
+
+      <div class="final-pie">
+        <button type="button" id="btn-reset-success" class="btn btn-ghost">
           <i data-lucide="refresh-cw" class="ico-16"></i>
           Empezar otra evaluación
         </button>
@@ -564,7 +596,8 @@
               <h3>Qué puedes hacer</h3>
               <ul class="guia-lista">
                 <li><strong>Convertir a Moodle XML</strong> pruebas, parciales y quices de los 7 tipos de pregunta, con imágenes, fórmulas y retroalimentación, validados contra lo que Moodle acepta.</li>
-                <li><strong>Revisar contra el original.</strong> En un PDF, cada pregunta se compara con el recorte de su página, con la respuesta que propone Cátedra, su origen y su confianza. Lo dudoso se marca para que lo veas primero.</li>
+                <li><strong>Solo evaluaciones.</strong> Si subes un libro, apuntes o material de estudio, aunque traiga preguntas de repaso, Cátedra se detiene: te lo pregunta antes de usar la IA o lo rechaza.</li>
+                <li><strong>Revisar contra el original.</strong> En un PDF, cada pregunta se compara con el recorte de su página, con la respuesta que propone Cátedra y de dónde salió. Lo que conviene confirmar lleva la marca «Revisar», con su motivo.</li>
                 <li><strong>Apoyarte en la IA sin que decida por ti.</strong> Sugerir una respuesta que falta, escribir la retroalimentación, mejorar la redacción y avisar de preguntas repetidas: siempre lo ves antes y solo se aplica si lo aceptas.</li>
                 <li><strong>Corregir un XML que ya tienes.</strong> Abre un Moodle XML (de esta aplicación o de tu banco de preguntas) en el mismo editor, sin IA, y vuelve a generarlo.</li>
                 <li><strong>Imprimir la evaluación en PDF o en Word.</strong> Con tu institución, logos y datos; con su clave, o con hoja de respuestas aparte. Cada documento se descarga por separado; el PDF, normal o en modo folleto. Las opciones se mezclan para que la clave no delate las respuestas. El Word es editable y dice exactamente lo mismo que el PDF.</li>
@@ -593,7 +626,7 @@
                 <li><strong>Clave de respuestas</strong> al final del documento, con la letra («1. c») o el texto de la opción.</li>
                 <li><strong>Marcas en la propia evaluación:</strong> texto en color, resaltado, subrayado, negrita, o un ✓ / asterisco junto a la opción. En un PDF digital se leen directamente del archivo, no las adivina la IA.</li>
                 <li><strong>Cuadros con X,</strong> donde cada fila se une con la columna marcada (se convierten en emparejamiento).</li>
-                <li><strong>Sin respuesta marcada:</strong> Cátedra no la inventa; la pregunta queda señalada para que la completes. Si quieres, pídele una propuesta a la IA con <strong>Sugerir respuesta con IA</strong>: la ves con su motivo y solo se aplica si la aceptas; queda marcada «Sugerida por IA».</li>
+                <li><strong>Sin respuesta marcada:</strong> Cátedra no la inventa; la pregunta queda señalada para que la completes. Si quieres, pídele una propuesta a la IA con <strong>Sugerir respuesta con IA</strong>: la ves con su motivo y solo se aplica si la aceptas; queda marcada «Revisar».</li>
               </ul>
             </section>
 
@@ -615,12 +648,12 @@
 
             <section class="guia-sec">
               <h3>Revisar con el original</h3>
-              <p>Si tu evaluación es un PDF, el botón <strong>Pág. N</strong> de cada pregunta abre el <strong>recorte de la página</strong> donde está la pregunta, resaltado, y junto a él la respuesta que propone Cátedra con su origen y su confianza (aquí sí ves siempre «Clave del documento» y «Confianza alta»).</p>
+              <p>Si tu evaluación es un PDF, el botón <strong>Pág. N</strong> de cada pregunta abre el <strong>recorte de la página</strong> donde está la pregunta, resaltado, y junto a él la respuesta que propone Cátedra, de dónde salió (la clave o una marca del documento, la IA o tú) y, si conviene confirmarla, por qué.</p>
               <ul class="guia-lista">
                 <li>Cambia entre <em>Recorte</em> y <em>Página completa</em>, y acércalo con el zoom. Si no se pudo ubicar la pregunta en la página (dos columnas, escaneado, página girada), se muestra la página completa.</li>
                 <li>Pasa a la pregunta <em>Anterior</em> o <em>Siguiente</em> (<kbd>←</kbd> <kbd>→</kbd>), o a la anterior o siguiente <em>para revisar</em> (<kbd>Mayús</kbd> + <kbd>←</kbd> <kbd>→</kbd>), sin cerrar. <kbd>Esc</kbd> cierra y te deja en la última pregunta que miraste.</li>
                 <li>El original solo está <strong>mientras la aplicación está abierta</strong>: no se guarda en Mis materias. Al reabrir una evaluación desde Mis materias, o con Word o TXT, «Pág. N» solo informa.</li>
-                <li><strong>PDF escaneado</strong> (sin texto): la IA lee las marcas de la imagen y puede reemplazarlas por lo que ella cree correcto, así que todas sus respuestas salen con confianza baja y un aviso arriba. Compara cada una con el original.</li>
+                <li><strong>PDF escaneado</strong> (sin texto): la IA lee las marcas de la imagen y puede reemplazarlas por lo que ella cree correcto, así que todas sus respuestas quedan marcadas «Revisar», con un aviso arriba. Compara cada una con el original.</li>
               </ul>
             </section>
 
@@ -636,26 +669,22 @@
             </section>
 
             <section class="guia-sec">
-              <h3>Etiquetas de cada pregunta</h3>
-              <p>Se muestran solo cuando algo se sale de lo normal: «Clave del documento», «Marca del documento» y «Confianza alta» no aparecen porque son el caso corriente.</p>
+              <h3>Las marcas de cada pregunta</h3>
+              <p>Una pregunta sin marcas está lista. Solo hay dos que piden algo de ti, y las dos dicen por qué:</p>
               <ul class="guia-etiquetas">
-                <li><span class="proc-chip proc-neutral"><i data-lucide="file-text"></i><span>Pág. 3</span></span><span>Página del documento original donde está la pregunta.</span></li>
-                <li><span class="proc-chip proc-aviso"><i data-lucide="sparkles"></i><span>Interpretada por la IA — revisar</span></span><span>El documento no marca la respuesta: la propuso la IA. Confírmala con tu documento.</span></li>
-                <li><span class="proc-chip proc-aviso"><i data-lucide="shield-alert"></i><span>Confianza baja</span></span><span>La lectura fue poco segura (imagen borrosa o marca dudosa). «Confianza media» es una duda menor.</span></li>
-                <li><span class="proc-chip proc-aviso"><i data-lucide="wand-sparkles"></i><span>Sugerida por IA — verifica</span></span><span>La clave no traía la respuesta: la propuso la IA y tú la aceptaste. Si luego la cambias, pasa a «Editada por ti».</span></li>
-                <li><span class="proc-chip proc-docente"><i data-lucide="user-pen"></i><span>Editada por ti</span></span><span>Cambiaste la respuesta correcta; ya no depende del documento ni de la IA.</span></li>
-                <li><span class="type-badge flag-review"><i data-lucide="palette"></i> revisar marca</span><span>El documento tiene marcas en esa página, pero no se pudieron leer con certeza.</span></li>
-                <li><span class="type-badge flag-review"><i data-lucide="table-2"></i> convertida de tabla</span><span>Un cuadro del documento se convirtió en emparejamiento.</span></li>
+                <li><span class="card-issues guia-incompleta"><i data-lucide="circle-alert"></i><span>Falta marcar la respuesta correcta</span></span><span><strong>Incompleta (rojo).</strong> Falta algo y no se puede generar el XML hasta completarlo.</span></li>
+                <li><div class="card-revisar"><i data-lucide="eye"></i><p><strong>Revisar:</strong> La IA dedujo la respuesta</p></div><span><strong>Revisar (ámbar).</strong> Está completa, pero conviene confirmarla. Puede ser porque la IA dedujo o sugirió la respuesta, porque una marca o una imagen se leyó con dificultad, porque se armó a partir de un cuadro o porque la IA la había omitido; o por un posible problema (pregunta repetida, opciones iguales…). Si corriges la respuesta, la marca de lectura desaparece.</span></li>
+                <li><span class="proc-chip proc-pagina"><i data-lucide="file-text"></i><span>Pág. 3</span></span><span>No es una marca: es la página del documento original. En un PDF, haz clic para compararla.</span></li>
               </ul>
             </section>
 
             <section class="guia-sec">
               <h3>Herramientas</h3>
               <ul class="guia-lista">
-                <li><strong>Mostrar:</strong> deja ver solo un tipo de pregunta, <em>Revisar primero</em> (respuestas propuestas por la IA o con confianza baja que aún no tocaste) o <em>Posibles problemas</em>. Las preguntas ocultas igual se incluyen en el XML.</li>
-                <li><strong>Posibles problemas:</strong> avisos que Cátedra detecta sin IA: preguntas repetidas o casi repetidas, opciones iguales, una opción que depende de las demás («todas las anteriores», «A y B») —Moodle <em>mezcla</em> el orden de las opciones y dejaría de tener sentido— emparejamientos o espacios con elementos repetidos, una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales) y una pregunta de «Completar» con puntos decimales (Moodle solo admite enteros). Son avisos: no bloquean nada.</li>
+                <li><strong>Mostrar:</strong> deja ver solo un tipo de pregunta o las que están <em>Para revisar</em>. Las preguntas ocultas igual se incluyen en el XML.</li>
+                <li><strong>Posibles problemas:</strong> Cátedra detecta sin IA preguntas repetidas o casi repetidas, opciones iguales, una opción que depende de las demás («todas las anteriores», «A y B») —Moodle <em>mezcla</em> el orden de las opciones y dejaría de tener sentido— emparejamientos o espacios con elementos repetidos y una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales). Aparecen como motivo de <em>Revisar</em> y no bloquean nada.</li>
                 <li><strong>Sugerir respuesta con IA:</strong> aparece solo en las preguntas a las que les falta la respuesta. La IA propone una (con su motivo), tú decides: <em>Aceptar</em> o <em>Descartar</em>, y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
-                <li><strong>Puntos:</strong> muestra cuánto suman frente al total de la evaluación (en ámbar si no coinciden). Al abrirlo eliges cómo repartirlos: <em>Igual para todas</em> divide el total de la evaluación entre todas las preguntas; <em>Según el tipo</em> te deja escribir cuántos puntos vale <strong>cada pregunta</strong> de cada tipo, y el total de la evaluación es la suma (10 de selección múltiple a 2 puntos y 5 de completar a 5 puntos valen 45). Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo. Las preguntas de <em>Completar</em> valen puntos <strong>enteros</strong>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Al aplicar puedes <em>Deshacer</em>; también puedes cambiar los puntos de cada pregunta a mano.</li>
+                <li><strong>Puntos:</strong> muestra cuánto suman frente al total de la evaluación (en ámbar si no coinciden). Al abrirlo eliges cómo repartirlos: <em>Igual para todas</em> divide el total de la evaluación entre todas las preguntas; <em>Según el tipo</em> te deja escribir cuántos puntos vale <strong>cada pregunta</strong> de cada tipo, y el total de la evaluación es la suma (10 de selección múltiple a 2 puntos y 5 de completar a 5 puntos valen 45). Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo. Las preguntas de <em>Completar</em> valen puntos <strong>enteros</strong>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Al aplicar puedes <em>Deshacer</em>; también puedes cambiar los puntos de cada pregunta a mano, con coma o punto. Una pregunta sin puntos, con puntos negativos o un <em>Completar</em> con decimales queda incompleta: así lo que ves es lo que recibe Moodle.</li>
                 <li><strong>Enunciado compartido:</strong> cuando de un mismo caso, texto, figura o situación salen varias preguntas. Se ve como un <em>marco</em>: lo que está dentro va con ese enunciado y lo de fuera son preguntas independientes. Si el documento lo dice («del siguiente enunciado responda las preguntas 1 a 5»), la IA intenta reconocerlo; revísalo. Para crearlo, elige <em>Enunciado compartido</em> entre los tipos de pregunta, escribe el texto y agrégale sus preguntas una a una; con <em>Terminar enunciado compartido</em> vuelves a las preguntas independientes, y <em>Agregar pregunta a este enunciado</em> lo retoma. Con <em>Agregar imagen</em> en su cabecera (o soltándola ahí) adjuntas figuras que salen con el enunciado. La flecha de la cabecera <em>pliega</em> sus preguntas. Si las preguntas ya existen, usa <em>O ponlo en preguntas que ya tienes</em> y elige hasta cuál llega. No escribas los números de las preguntas: se agregan solos. En el PDF y el Word sale una sola vez antes del grupo; en Moodle va dentro de cada pregunta, para que se entienda aunque se mezclen.</li>
                 <li><strong>Mover y duplicar:</strong> las flechas de cada pregunta la suben o la bajan y el botón de al lado la duplica (la copia queda justo después, con su respuesta y sus puntos: revisa el total). Las preguntas de un enunciado compartido se mueven dentro de su grupo; el grupo completo, con las flechas de su bloque. Con un filtro puesto, las flechas se esconden.</li>
                 <li><strong>Opciones de más en un emparejamiento:</strong> <em>Agregar opción de más</em> agrega una opción de la Columna B que no es la pareja de ningún concepto, para que no se adivine por descarte. Aparece con borde discontinuo y se conserva al exportar.</li>
@@ -1698,11 +1727,8 @@ Ahora convierte el examen adjunto a este formato.</pre>
     </form>
   </div>
 
-  <!-- ════════════════ API DE GEMINI (bienvenida y ajustes) ════════════════
-       La primera vez que se abre la app, sin clave guardada, aparece
-       como paso obligatorio (sin botón de cerrar). Después se abre desde
-       «Acerca de → API de Gemini» para cambiarla o quitarla.
-       Lógica en ui/clave.js. -->
+  <!-- ════════════════ CLAVE DE GEMINI (al usar la IA y ajustes) ════════════════
+       No se pide al abrir la app: aparece cuando algo va a usar la IA (ver js/ui/clave.js). -->
   <!-- ════════════════ ACERCA DE ════════════════
        Versión y actualizaciones, API de Gemini, privacidad, información
        legal, avisos de terceros y créditos. Se rellena en ui/acerca.js. -->
@@ -1751,7 +1777,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <p ><strong>Cátedra</strong> (antes «Conversor a Moodle XML») es tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel, todo en tu propio equipo.</p>
               <ul class="guia-caminos">
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="list-checks"></i></span><span><strong>Moodle XML listo para importar,</strong> de pruebas en PDF, Word o TXT, con los 7 tipos de pregunta, imágenes, fórmulas y retroalimentación, validado contra lo que Moodle acepta y con avisos cuando algo se vería distinto allí (puntos, orden de las opciones, números ambiguos).</span></li>
-                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página, con el origen y la confianza de la respuesta. Nada se decide solo.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página, con el origen de la respuesta y, si conviene revisarla, el motivo. Nada se decide solo.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> sugerir respuestas faltantes, escribir retroalimentación, mejorar la redacción y detectar preguntas repetidas; siempre visible y editable.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>
@@ -1866,9 +1892,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
         </button>
       </div>
       <div class="modal-body apikey-body">
-        <p id="apikey-intro" class="apikey-intro">
-          <span id="apikey-bienvenida"><strong>Cátedra es tu espacio para gestionar tus evaluaciones:</strong> del documento a Moodle y al papel. </span>Para leer tus evaluaciones usa la IA de Google (Gemini) y necesita tu propia <strong>clave de Gemini</strong>, que se obtiene <strong>gratis</strong> en un par de minutos.
-        </p>
+        <p id="apikey-intro" class="apikey-intro">Cátedra usa la IA de Google (Gemini) y necesita tu propia <strong>clave de Gemini</strong>.</p>
 
         <div id="apikey-current" class="apikey-current" hidden>
           <i data-lucide="check-circle-2" class="ico-18"></i>
@@ -1918,7 +1942,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
           <p class="field-error" id="apikey-error" role="alert" hidden></p>
           <p class="field-hint" id="apikey-hint">Antes de guardarla se comprueba con Google. Queda guardada cifrada en este equipo y solo se usa para hablar con Google.</p>
           <button type="submit" id="btn-apikey-save" class="btn btn-primary btn-block">
-            <span id="btn-apikey-save-label">Guardar y comenzar</span>
+            <span id="btn-apikey-save-label">Guardar la clave</span>
           </button>
         </form>
       </div>
