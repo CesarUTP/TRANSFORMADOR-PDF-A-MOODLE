@@ -1,64 +1,59 @@
 /**
- * profe-3d.js — el personaje 3D del asistente flotante (ui/asistente.js): un robot redondo y amable.
+ * profe-3d.js — el personaje 3D del asistente flotante (ui/asistente.js): el robot «insignia».
  *
- * Está armado entero con código (three.js): ningún modelo ni imagen descargados. Cabeza esférica blanca con un visor
- * azul marino donde se dibujan dos ojos felices (arcos celestes) y dos mejillas ámbar, antena con una bolita ámbar,
- * cuerpo ovalado con una placa ámbar y dos brazos: el derecho de la pantalla saluda, el izquierdo cuelga relajado.
- * Respira, parpadea, sigue el puntero con la mirada y la cámara (paralaje) y SACA LA MANO para saludar.
+ * Es el ícono de Cátedra hecho robot, armado entero con código (three.js): ningún modelo ni imagen descargados.
+ * Cabeza blanca de cantos redondos con una pantalla azul marino donde se dibujan dos ojos felices y una sonrisa
+ * (arcos celestes), una oreja ámbar a cada lado, antena con una bolita ámbar, cuerpo azul marino con la «C» ámbar
+ * del logo en el pecho y dos manos sueltas: la derecha de la pantalla saluda y la izquierda descansa.
+ * Respira, parpadea, sigue el puntero con la mirada y la cámara (paralaje) y SACA LA MANO para saludar, pero NO todo
+ * el rato: solo unos segundos al aparecer o saludar, y mientras lo señalan con el cursor o el teclado. Después vuelve
+ * a su postura y se queda quieto (un movimiento automático que no se puede parar distrae; WCAG 2.2.2: 5 segundos).
  * Formas simples y un solo color por pieza (la paleta de Cátedra: azul marino, ámbar y celeste): no añadir detalles
  * sin que el usuario lo pida. El nombre del archivo y de crearProfe() se conservan de cuando era un profe de carne y hueso.
  * Si el equipo no tiene WebGL, crearProfe() devuelve null y el asistente muestra un ícono en su lugar.
  */
 import {
-  BufferGeometry, CapsuleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group,
+  BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group,
   HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry,
   SRGBColorSpace, TorusGeometry, WebGLRenderer,
 } from '../vendor/three/three-profe.js';
 
 const COLOR = {
-  cabeza: '#f1f5f9', cuerpo: '#e2e8f0', brazo: '#cbd5e1', mano: '#f1f5f9', metal: '#94a3b8',
-  visor: '#1e3a5f', ojo: '#7dd3fc', ambar: '#fbbf24',
+  blanco: '#f8fafc', marino: '#1e3a5f', metal: '#94a3b8', ambar: '#fbbf24', celeste: '#7dd3fc',
 };
 
-/** Radio de la cabeza: todo lo demás se mide con él. */
-const R = 1;
-
 /** Material mate de un solo color. */
-const mate = (color, rugosidad = 0.5, metal = 0) => new MeshStandardMaterial({ color: new Color(color), roughness: rugosidad, metalness: metal });
+const mate = (color, rugosidad = 0.45, metal = 0.04) => new MeshStandardMaterial({
+  color: new Color(color), roughness: rugosidad, metalness: metal, side: DoubleSide,
+});
 
-function malla(geometria, material, pos = [0, 0, 0], escala = [1, 1, 1]) {
+function malla(geometria, material, pos = [0, 0, 0], escala = [1, 1, 1], giro = [0, 0, 0]) {
   const m = new Mesh(geometria, material);
   m.position.set(...pos);
   m.scale.set(...escala);
+  m.rotation.set(...giro);
   return m;
 }
 
-/** Profundidad de la esfera de la cabeza en (x, y): lo pegado a la cara (visor, ojos, mejillas) no flota ni se hunde. */
-const zEsfera = (x, y, extra = 0) => Math.sqrt(Math.max(0, R * R - x * x - y * y)) + extra;
-
 /**
- * El visor: una pastilla curva (un rectángulo muy redondeado) pegada a la esfera de la cabeza. Se arma con anillos
- * concéntricos y cada punto se proyecta sobre la esfera, así sigue su curvatura.
+ * Una caja de cantos redondos (superelipsoide) de semiejes a, b y c. `eV` y `eH` dicen cuán cuadrada se ve de perfil
+ * y de frente: cuanto menores, más cuadrada (1 sería un elipsoide).
  */
-function visorSobreEsfera(mitadAncho, mitadAlto, anillos = 10, lados = 64) {
-  const pos = [];
-  const punto = (s, th) => {
-    const c = Math.cos(th), sn = Math.sin(th);
-    const x = s * mitadAncho * Math.sign(c) * Math.pow(Math.abs(c), 2 / 3.4);
-    const y = s * mitadAlto * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 3.4);
-    return [x, y, zEsfera(x, y, 0.008)];
-  };
-  pos.push(0, 0, zEsfera(0, 0, 0.008));
-  for (let k = 1; k <= anillos; k++) {
-    for (let i = 0; i < lados; i++) pos.push(...punto(k / anillos, (i / lados) * Math.PI * 2));
+function cajaRedonda(a, b, c, eV, eH, columnas = 64, filas = 40) {
+  const potencia = (w, e) => Math.sign(w) * Math.pow(Math.abs(w), e);
+  const pos = [], idx = [];
+  for (let j = 0; j <= filas; j++) {
+    const v = -Math.PI / 2 + (Math.PI * j) / filas;
+    for (let i = 0; i <= columnas; i++) {
+      const u = -Math.PI + (2 * Math.PI * i) / columnas;
+      const radio = potencia(Math.cos(v), eV);
+      pos.push(a * radio * potencia(Math.sin(u), eH), b * potencia(Math.sin(v), eV), c * radio * potencia(Math.cos(u), eH));
+    }
   }
-  const idx = [];
-  for (let i = 0; i < lados; i++) idx.push(0, 1 + i, 1 + ((i + 1) % lados));
-  for (let k = 1; k < anillos; k++) {
-    const a = 1 + (k - 1) * lados, b = 1 + k * lados;
-    for (let i = 0; i < lados; i++) {
-      const j = (i + 1) % lados;
-      idx.push(a + i, b + i, b + j, a + i, b + j, a + j);
+  for (let j = 0; j < filas; j++) {
+    for (let i = 0; i < columnas; i++) {
+      const p = j * (columnas + 1) + i, q = p + columnas + 1;
+      idx.push(p, p + 1, q, p + 1, q + 1, q);
     }
   }
   const g = new BufferGeometry();
@@ -68,91 +63,70 @@ function visorSobreEsfera(mitadAncho, mitadAlto, anillos = 10, lados = 64) {
   return g;
 }
 
-/** Un brazo completo: hombro → codo → mano. `lado` 1 = derecho de la pantalla, -1 = izquierdo. */
-function armarBrazo(lado) {
-  const brazo = mate(COLOR.brazo, 0.55);
-  const hombro = new Group();
-  hombro.position.set(lado * 0.98, -1.28, 0.05);
-  hombro.add(malla(new SphereGeometry(0.16, 18, 14), brazo));
-  hombro.add(malla(new CapsuleGeometry(0.15, 0.5, 8, 18), brazo, [0, 0.4, 0]));
-  const codo = new Group();
-  codo.position.set(0, 0.78, 0);
-  codo.add(malla(new SphereGeometry(0.15, 16, 12), brazo));
-  codo.add(malla(new CapsuleGeometry(0.135, 0.42, 8, 18), brazo, [0, 0.34, 0]));
-  const mano = new Group();
-  mano.position.set(0, 0.78, 0);
-  mano.add(malla(new SphereGeometry(0.22, 22, 16), mate(COLOR.mano, 0.45)));
-  codo.add(mano);
-  hombro.add(codo);
-  return { hombro, codo, mano };
+/** Un arco de luz sobre la pantalla, centrado: hacia arriba (ojo feliz) o hacia abajo (sonrisa). */
+function arcoDeLuz(radio, grosor, apertura, haciaAbajo = false) {
+  const giro = (haciaAbajo ? -Math.PI / 2 : Math.PI / 2) - apertura / 2;
+  return malla(new TorusGeometry(radio, grosor, 14, 40, apertura), new MeshBasicMaterial({ color: COLOR.celeste }),
+    [0, 0, 0], [1, 1, 0.6], [0, 0, giro]);
 }
 
 // ── El personaje ────────────────────────────────────────────────────────
+const REPOSO = { derecha: [1.12, -1.2, 0.3], izquierda: [-1.12, -1.2, 0.3] };
+const SALUDO = [1.46, -0.22, 0.42];            // la mano derecha, levantada junto a la cabeza
+
 function armarPersonaje() {
   const raiz = new Group();
 
-  // Cuerpo ovalado con una placa ámbar al frente.
+  // Cabeza: la caja blanca con la pantalla, la cara, las orejas y la antena.
+  const cabeza = new Group();
+  cabeza.position.set(0, 0.42, 0);
+  cabeza.add(malla(cajaRedonda(1.22, 0.98, 0.82, 0.38, 0.34), mate(COLOR.blanco, 0.38)));
+  cabeza.add(malla(cajaRedonda(0.98, 0.66, 0.2, 0.42, 0.36), mate(COLOR.marino, 0.22, 0.25), [0, -0.04, 0.72]));
+
+  // Ojos felices («^ ^»): cada uno en su grupo para que, al parpadear, se aplaste en su sitio.
+  const ojos = [-1, 1].map(lado => {
+    const ojo = new Group();
+    ojo.position.set(lado * 0.38, 0.02, 0.94);
+    const arco = arcoDeLuz(0.19, 0.055, 2.2);
+    arco.position.y = -0.03;
+    ojo.add(arco);
+    cabeza.add(ojo);
+    return ojo;
+  });
+  const sonrisa = new Group();
+  sonrisa.position.set(0, -0.14, 0.94);
+  sonrisa.add(arcoDeLuz(0.15, 0.035, 1.9, true));
+  cabeza.add(sonrisa);
+
+  for (const lado of [-1, 1]) {
+    cabeza.add(malla(new CylinderGeometry(0.27, 0.27, 0.2, 32), mate(COLOR.ambar, 0.35), [lado * 1.25, -0.02, 0], [1, 1, 1], [0, 0, Math.PI / 2]));
+  }
+
+  const antena = new Group();
+  antena.position.set(0, 0.96, 0);
+  antena.add(malla(new CylinderGeometry(0.04, 0.04, 0.32, 12), mate(COLOR.metal, 0.35, 0.3), [0, 0.14, 0]));
+  antena.add(malla(new SphereGeometry(0.12, 20, 16), mate(COLOR.ambar, 0.3), [0, 0.36, 0]));
+  cabeza.add(antena);
+  raiz.add(cabeza);
+
+  // Cuerpo azul marino con la «C» del logo: tres cuartos de aro, abierta hacia la derecha.
   const cuerpo = new Group();
-  cuerpo.position.set(0, -1.62, 0);
-  cuerpo.add(malla(new SphereGeometry(1, 40, 30), mate(COLOR.cuerpo, 0.5, 0.04), [0, 0, 0], [0.96, 0.84, 0.7]));
-  const placa = new Group();                       // sigue la curva del pecho: un poco inclinada hacia arriba
-  placa.position.set(0, 0.56, 0.5);
-  placa.rotation.x = -0.5;
-  const pastilla = malla(new CapsuleGeometry(0.1, 0.4, 6, 14), mate(COLOR.ambar, 0.4), [0, 0, 0], [1, 1, 0.5]);
-  pastilla.rotation.z = Math.PI / 2;
-  placa.add(pastilla);
-  cuerpo.add(placa);
+  cuerpo.position.set(0, -1.08, 0);
+  cuerpo.add(malla(cajaRedonda(0.86, 0.62, 0.56, 0.5, 0.55), mate(COLOR.marino, 0.4)));
+  cuerpo.add(malla(new TorusGeometry(0.25, 0.085, 16, 48, Math.PI * 1.5), mate(COLOR.ambar, 0.35), [0, 0.08, 0.56], [1, 1, 0.55], [0, 0, Math.PI / 4]));
   raiz.add(cuerpo);
 
-  // Los dos brazos: el derecho de la pantalla sube y saluda; el izquierdo queda relajado al costado.
-  const derecho = armarBrazo(1);
-  const izquierdo = armarBrazo(-1);
-  raiz.add(derecho.hombro, izquierdo.hombro);
+  const mano = (radio, pos) => malla(new SphereGeometry(radio, 24, 18), mate(COLOR.blanco), pos);
+  const derecha = mano(0.26, REPOSO.derecha);
+  const izquierda = mano(0.23, REPOSO.izquierda);
+  raiz.add(derecha, izquierda);
 
-  // Cabeza: una esfera blanca con visor, ojos felices, mejillas y antena.
-  const cabeza = new Group();
-  cabeza.position.set(0, 0.12, 0);
-  cabeza.add(malla(new SphereGeometry(R, 56, 40), mate(COLOR.cabeza, 0.4, 0.05)));
-  cabeza.add(new Mesh(visorSobreEsfera(0.875, 0.4), new MeshStandardMaterial({ color: new Color(COLOR.visor), roughness: 0.18, metalness: 0.35, side: DoubleSide })));
-
-  // Ojos felices: dos arcos celestes («^ ^») sobre el visor. Parpadean aplastándose.
-  const ojos = new Group();
-  const luz = new MeshBasicMaterial({ color: COLOR.ojo });
-  for (const lado of [-1, 1]) {
-    const x = lado * 0.37, y = -0.03;
-    const ojo = new Group();
-    ojo.position.set(x, y, zEsfera(x, y, 0.02));
-    ojo.rotation.y = Math.atan2(x, zEsfera(x, y));          // sigue la curvatura de la cabeza
-    const arco = malla(new TorusGeometry(0.2, 0.046, 12, 36, 2.0), luz);
-    arco.rotation.z = Math.PI / 2 - 1.0;                     // centrado: un arco que sube y baja
-    arco.position.y = -0.1;
-    ojo.add(arco);
-    ojos.add(ojo);
-  }
-  cabeza.add(ojos);
-
-  // Mejillas ámbar (dos puntos pequeños en el borde bajo del visor).
-  const mejillas = new Group();
-  for (const lado of [-1, 1]) {
-    const x = lado * 0.66, y = -0.24;
-    mejillas.add(malla(new SphereGeometry(0.045, 12, 10), new MeshBasicMaterial({ color: COLOR.ambar }), [x, y, zEsfera(x, y, 0.02)]));
-  }
-  cabeza.add(mejillas);
-
-  // Antena con una bolita ámbar.
-  const antena = new Group();
-  antena.position.set(0, R - 0.02, 0);
-  antena.add(malla(new CylinderGeometry(0.035, 0.035, 0.3, 10), mate(COLOR.metal, 0.4, 0.2), [0, 0.15, 0]));
-  antena.add(malla(new SphereGeometry(0.095, 16, 12), mate(COLOR.ambar, 0.35), [0, 0.34, 0]));
-  cabeza.add(antena);
-
-  raiz.add(cabeza);
-  return { raiz, cabeza, cuerpo, hombro: derecho.hombro, codo: derecho.codo, mano: derecho.mano, hombroIzq: izquierdo.hombro, codoIzq: izquierdo.codo, ojos, mejillas, antena };
+  return { raiz, cabeza, cuerpo, derecha, izquierda, ojos, sonrisa, antena };
 }
 
 /**
- * Crea el personaje dentro de `lienzo` (un <canvas>). Devuelve { saludar, mirar, parar, reanudar, destruir } o null
- * si no hay WebGL. `animado: false` dibuja un solo cuadro (para quien pide menos movimiento).
+ * Crea el personaje dentro de `lienzo` (un <canvas>). Devuelve { saludar, despertar, sostener, mirar, parar, reanudar,
+ * destruir } o null si no hay WebGL. `animado: false` dibuja un solo cuadro (para quien pide menos movimiento).
  */
 export function crearProfe(lienzo, { animado = true } = {}) {
   let renderer;
@@ -172,16 +146,16 @@ export function crearProfe(lienzo, { animado = true } = {}) {
 
   const escena = new Scene();
   // Luz sencilla: cielo suave, una luz principal y un contraluz para el volumen.
-  escena.add(new HemisphereLight(0xffffff, 0xbfd0ea, 1.7));
+  escena.add(new HemisphereLight(0xffffff, 0xbfd0ea, 1.6));
   const principal = new DirectionalLight(0xffffff, 1.7);
   principal.position.set(2.5, 3.5, 5.5);
   escena.add(principal);
   const contraluz = new DirectionalLight(0xdbeaff, 0.8);
-  contraluz.position.set(-2, 2.5, -4);
+  contraluz.position.set(-3, 2, -3);
   escena.add(contraluz);
 
   const camara = new PerspectiveCamera(30, 1, 0.1, 60);
-  const CAM = { x: 0, y: -0.3, z: 8.4, mira: -0.55 };
+  const CAM = { x: 0, y: -0.12, z: 8.1, mira: -0.12 };
   camara.position.set(CAM.x, CAM.y, CAM.z);
   camara.lookAt(0, CAM.mira, 0);
 
@@ -191,49 +165,56 @@ export function crearProfe(lienzo, { animado = true } = {}) {
   // Estado de la animación.
   let t = 0, saludo = 0, alza = 0, parpadeo = 0, proximoParpadeo = 2.4;
   let objetivoX = 0, objetivoY = 0, miraX = 0, miraY = 0;
+  let quedan = 0, sostenido = false, vida = 0;      // segundos despierto, señalado, y cuánto se mueve (0 a 1)
   let corriendo = false, raf = 0, previo = 0, destruido = false;
+
+  const activo = () => sostenido || quedan > 0 || saludo > 0;
+  const enReposo = () => !activo() && vida < 0.01 && alza < 0.01 && parpadeo <= 0 && Math.abs(miraX) < 0.01 && Math.abs(miraY) < 0.01;
 
   function cuadro(dt) {
     t += dt;
     const k = Math.min(1, dt * 6);
     if (saludo > 0) saludo -= dt;
+    if (quedan > 0) quedan -= dt;
+    const vivo = activo();
+    vida += ((vivo ? 1 : 0) - vida) * Math.min(1, dt * 5);          // se detiene y arranca sin saltos
     alza += ((saludo > 0 ? 1 : 0) - alza) * Math.min(1, dt * 4.5);
     const e = alza * alza * (3 - 2 * alza);                                              // suavizado
 
     // Respiración y balanceo suave.
-    const resp = Math.sin(t * 1.7);
-    p.cuerpo.scale.y = 1 + resp * 0.012;
-    p.raiz.position.y = resp * 0.02;
-    miraX += (objetivoX - miraX) * k;
-    miraY += (objetivoY - miraY) * k;
-    p.cabeza.rotation.y = miraX * 0.55;
-    p.cabeza.rotation.x = -miraY * 0.3 + Math.sin(t * 6) * 0.04 * e;
-    p.cabeza.rotation.z = Math.sin(t * 0.8) * 0.02 - miraX * 0.05 + Math.sin(t * 5) * 0.025 * e;
-    p.cuerpo.rotation.y = miraX * 0.14;
+    const resp = Math.sin(t * 1.7) * vida;
+    p.raiz.position.y = resp * 0.025;
+    p.raiz.rotation.y = -0.12 + miraX * 0.06;
+    miraX += ((vivo ? objetivoX : 0) - miraX) * k;                  // antes de detenerse vuelve a mirar al frente
+    miraY += ((vivo ? objetivoY : 0) - miraY) * k;
+    p.cabeza.rotation.y = miraX * 0.45;
+    p.cabeza.rotation.x = -miraY * 0.25 + Math.sin(t * 6) * 0.035 * e;
+    p.cabeza.rotation.z = Math.sin(t * 0.8) * 0.018 * vida - miraX * 0.05 + Math.sin(t * 5) * 0.025 * e;
+    p.cuerpo.rotation.y = miraX * 0.16;
     // La antena se bambolea un poco (más al saludar).
-    p.antena.rotation.z = Math.sin(t * 2.3) * 0.05 + Math.sin(t * 9) * 0.1 * e;
-    p.antena.rotation.x = Math.sin(t * 1.9) * 0.04;
+    p.antena.rotation.z = Math.sin(t * 2.3) * 0.05 * vida + Math.sin(t * 9) * 0.1 * e;
+    p.antena.rotation.x = Math.sin(t * 1.9) * 0.04 * vida;
     // Paralaje: la cámara se mueve un poco con el puntero, así se nota el volumen.
-    camara.position.x = CAM.x + miraX * 0.55;
-    camara.position.y = CAM.y - miraY * 0.28;
+    camara.position.x = CAM.x + miraX * 0.5;
+    camara.position.y = CAM.y - miraY * 0.25;
     camara.lookAt(0, CAM.mira, 0);
 
-    // Brazo: del costado (colgando) a levantado, con la mano moviéndose de lado a lado.
-    p.hombro.rotation.z = MathUtils.lerp(-2.95, -0.8, e);
-    p.hombro.rotation.x = MathUtils.lerp(0, 0.1, e);
+    // La mano derecha: de su sitio sube junto a la cabeza y se mueve de lado a lado.
     const ola = Math.sin(t * 10) * e;
-    p.codo.rotation.z = MathUtils.lerp(0.12, 0.75, e) + ola * 0.2;
-    p.mano.rotation.z = ola * 0.45;
-    // El otro brazo, relajado: cuelga y se mece apenas con la respiración (algo más abierto al saludar).
-    p.hombroIzq.rotation.z = 2.95 + resp * 0.018 - 0.03 * e;
-    p.codoIzq.rotation.z = -0.12 - resp * 0.015;
+    p.derecha.position.set(
+      MathUtils.lerp(REPOSO.derecha[0], SALUDO[0], e) + ola * 0.17,
+      MathUtils.lerp(REPOSO.derecha[1] + resp * 0.04, SALUDO[1], e) + Math.abs(ola) * -0.06,
+      MathUtils.lerp(REPOSO.derecha[2], SALUDO[2], e),
+    );
+    // La otra descansa y flota apenas, a destiempo de la respiración.
+    p.izquierda.position.y = REPOSO.izquierda[1] + Math.sin(t * 1.7 + 1.2) * 0.045 * vida;
 
-    // Cara: parpadeo y mejillas que se agrandan un poco al saludar.
-    proximoParpadeo -= dt;
+    // Cara: parpadeo (solo mientras está despierto) y una sonrisa que se agranda al saludar.
+    if (vivo) proximoParpadeo -= dt;
     if (proximoParpadeo <= 0) { parpadeo = 0.15; proximoParpadeo = 2.6 + Math.random() * 3.2; }
     if (parpadeo > 0) parpadeo -= dt;
-    p.ojos.scale.y = parpadeo > 0 ? 0.1 : 1;
-    p.mejillas.children.forEach(m => m.scale.setScalar(1 + 0.6 * e));
+    p.ojos.forEach(ojo => { ojo.scale.y = parpadeo > 0 ? 0.12 : 1; });
+    p.sonrisa.scale.setScalar(1 + 0.35 * e);
     renderer.render(escena, camara);
   }
 
@@ -244,14 +225,25 @@ export function crearProfe(lienzo, { animado = true } = {}) {
     if (dt < 1 / 34) return;          // unos 30 cuadros por segundo bastan para un ícono
     previo = ahora;
     cuadro(dt);
+    if (enReposo()) {                 // quieto, en su postura exacta, y sin gastar nada hasta que lo despierten
+      vida = alza = miraX = miraY = 0;
+      cuadro(0);
+      parar();
+    }
   }
 
-  function reanudar() {
-    if (destruido || corriendo) return;
-    if (!animado) { cuadro(0.016); return; }
+  function arrancar() {
+    if (destruido || corriendo || !animado) return;
     corriendo = true;
     previo = performance.now();
     raf = requestAnimationFrame(bucle);
+  }
+
+  /** Vuelve a dibujarlo (tras estar escondido) y sigue moviéndose solo si se había quedado a medias. */
+  function reanudar() {
+    if (destruido || corriendo) return;
+    cuadro(0);
+    if (!enReposo()) arrancar();
   }
 
   function parar() {
@@ -267,7 +259,15 @@ export function crearProfe(lienzo, { animado = true } = {}) {
     /** El robot saca la mano y saluda durante unos segundos. */
     saludar(segundos = 2.6) {
       saludo = segundos;
-      if (!animado) { alza = 1; cuadro(0.016); }
+      if (!animado) { alza = 1; cuadro(0.016); return; }
+      arrancar();
+    },
+    /** Se mueve unos segundos (al aparecer en una pantalla) y vuelve a quedarse quieto. */
+    despertar(segundos) { quedan = Math.max(quedan, segundos); arrancar(); },
+    /** Mientras lo señalan (cursor o teclado) sigue moviéndose; al soltarlo se detiene enseguida. */
+    sostener(si) {
+      sostenido = !!si;
+      if (sostenido) arrancar(); else quedan = 0;
     },
     /** Hacia dónde mira: x e y entre -1 y 1 (0 = al frente). */
     mirar(x, y) { objetivoX = MathUtils.clamp(x, -1, 1); objetivoY = MathUtils.clamp(y, -1, 1); if (!animado) cuadro(0.016); },

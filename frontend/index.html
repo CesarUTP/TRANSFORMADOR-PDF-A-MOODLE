@@ -4,6 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Cátedra se abre siempre en claro: así no parpadea en oscuro antes de cargar los estilos. El modo lo fija
+       después `color-scheme` en el CSS según el tema elegido. -->
+  <meta name="color-scheme" content="light" />
   <title>Cátedra</title>
   <link rel="icon" type="image/png" href="img/icono.png">
   <meta name="description"
@@ -35,7 +38,9 @@
     <div class="header-inner">
       <!-- Logo + Branding -->
       <div class="logo-container">
-        <img src="img/icono.png" class="logo-img" alt="" width="44" height="44">
+        <!-- El logo del tema: la versión clara o la oscura (manual de identidad). Se ve solo una (base.css). -->
+        <img src="img/logo-claro.svg" class="logo-img solo-claro" alt="" width="44" height="44">
+        <img src="img/logo-oscuro.svg" class="logo-img solo-oscuro" alt="" width="44" height="44">
         <div style="min-width:0;">
           <h1 class="brand-title">Cátedra</h1>
           <p class="brand-sub">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p>
@@ -520,9 +525,10 @@
         <button type="button" id="asistente-silencio" class="btn btn-quiet btn-sm">No me ofrezcas más</button>
       </div>
     </div>
-    <button type="button" id="asistente-boton" class="asistente-boton" aria-label="Ayuda: te explico esta pantalla paso a paso" title="¿Necesitas ayuda? Te explico esta pantalla">
+    <!-- Sin `title`: su letrero del sistema tapaba el globo, que ya sale al pasar el cursor o llegar con el teclado. -->
+    <button type="button" id="asistente-boton" class="asistente-boton" aria-label="Ayuda: te explico esta pantalla paso a paso">
       <canvas id="asistente-canvas" aria-hidden="true"></canvas>
-      <i data-lucide="graduation-cap" class="asistente-respaldo" aria-hidden="true"></i>
+      <i data-lucide="bot" class="asistente-respaldo" aria-hidden="true"></i>
     </button>
   </div>
 
@@ -1801,7 +1807,8 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <div class="acerca-lado">
           <section class="acerca-identidad" aria-labelledby="acerca-h-version">
           <div class="acerca-app">
-            <img src="img/icono.png" alt="" width="64" height="64">
+            <img src="img/logo-claro-grande.svg" class="solo-claro" alt="" width="64" height="64">
+            <img src="img/logo-oscuro-grande.svg" class="solo-oscuro" alt="" width="64" height="64">
             <div>
               <h3 id="acerca-h-version" class="acerca-app-name">Cátedra</h3>
               <p class="acerca-app-version">Versión <span id="acerca-version">—</span></p>

@@ -1,5 +1,5 @@
 {
-  "version": "3.4",
+  "version": "3.5",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.4: corrige puntos que no coincidían con Moodle (1,5 quedaba en 15) y fallos del XML; detiene libros y material de estudio; pide la clave de Gemini solo al usar la IA; una sola marca «Revisar»; pantalla final nueva y avisos más cortos."
+  "notas": "Versión 3.5: robot ayudante nuevo, que se queda quieto después de saludar; recorridos guiados corregidos y en el orden de cada pantalla; logo y colores según el modo claro u oscuro, con textos que se leen mejor. Al agregar una pregunta, el cursor va al enunciado."
 }

@@ -131,7 +131,11 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         _exigir("Cátedra" in pagina, "la página principal no es la de Cátedra")
         refs = [r for r in re.findall(r'(?:src|href)="((?:css|js|img|fonts)/[^"#?]+)"', pagina)]
         _exigir(len(refs) > 3, "la página no referencia sus archivos")
-        for r in refs + ["js/editor/tarjetas.js", "legal/avisos-terceros.txt"]:
+        # También lo que la página no nombra: los módulos que se importan entre sí (el robot y los recorridos) y el
+        # logo de la pantalla de arranque, que el launcher lee del disco y sustituye en silencio si no está.
+        otros = ["js/editor/tarjetas.js", "legal/avisos-terceros.txt", "img/logo-claro-grande.svg", "img/logo-oscuro-grande.svg",
+                 "js/ui/profe-3d.js", "js/vendor/three/three-profe.js", "js/ui/tour.js", "js/vendor/driver/driver.js.iife.js"]
+        for r in refs + otros:
             _exigir(len(cliente.pedir("/" + r, con_token=False)) > 0, f"{r} está vacío")
 
     def importar() -> None:

@@ -279,8 +279,9 @@ _SPLASH_STYLE = """
       display: grid; place-items: center;
       margin-bottom: 28px;
     }
-    .logo { display: block; width: 64px; height: 64px; margin: 0 0 24px -3px; }
+    .logo { display: block; width: 64px; height: 64px; margin: 0 0 24px; }
     h1 {
+      color: #1e3a5f;
       font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif;
       font-size: 30px;
       font-weight: 800;
@@ -369,12 +370,12 @@ _MARK_SVG = """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" strok
       </svg>"""
 
 def _icono_data_uri() -> str:
-    """El ícono oficial (assets/Icon.ico, exportado a frontend/img/icono.png)
-    incrustado en el HTML: la splash se carga sin servidor, así que no puede
-    pedirlo por URL. Si falta, se usa el ícono de documento de siempre."""
+    """El logo en su versión clara (la splash, como la app al abrirse, es clara;
+    manual de identidad) incrustado en el HTML: la splash se carga sin servidor,
+    así que no puede pedirlo por URL. Si falta, se usa el ícono de documento."""
     try:
-        with open(os.path.join(BUNDLE_DIR, "frontend", "img", "icono.png"), "rb") as f:
-            return "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+        with open(os.path.join(BUNDLE_DIR, "frontend", "img", "logo-claro-grande.svg"), "rb") as f:
+            return "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode("ascii")
     except OSError:
         return ""
 

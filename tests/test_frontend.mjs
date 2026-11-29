@@ -105,10 +105,12 @@ console.log('Recorridos guiados (frontend/js/ui/tour-logica.js):');
     let bien = true;
     for (const [i, p] of t.pasos.entries()) {
       if (!p.titulo || !p.texto) { bien = false; falla(`${nombre} paso ${i + 1}: sin título o sin texto`); }
-      if (p.el === null) continue;
-      for (const m of String(p.el).matchAll(/#([\w-]+)|\.([\w-]+)|\[data-accion="([\w]+)"\]/g)) {
-        const token = m[1] ? `id="${m[1]}"` : m[2] ? m[2] : `data-accion="${m[3]}"`;
-        if (!hay(token)) { bien = false; falla(`${nombre} paso ${i + 1}: «${p.el}» no existe (falta ${token})`); }
+      // El elemento que se resalta y las condiciones del paso (`si` / `sin`).
+      for (const selector of [p.el, p.si, p.sin].filter(Boolean)) {
+        for (const m of String(selector).matchAll(/#([\w-]+)|\.([\w-]+)|\[data-accion="([\w]+)"\]/g)) {
+          const token = m[1] ? `id="${m[1]}"` : m[2] ? m[2] : `data-accion="${m[3]}"`;
+          if (!hay(token)) { bien = false; falla(`${nombre} paso ${i + 1}: «${selector}» no existe (falta ${token})`); }
+        }
       }
     }
     if (bien) ok(`${nombre}: ${t.pasos.length} pasos`);

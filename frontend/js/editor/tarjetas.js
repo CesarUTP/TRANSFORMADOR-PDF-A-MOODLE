@@ -163,7 +163,9 @@ export function irAPreguntaNueva(num) {
     const card = document.querySelector(`.editor-card[data-qnum="${num}"]`);
     if (!card) return;
     scrollToEditorCard(card);
-    const campo = card.querySelector('textarea, input[type="text"]');
+    // El enunciado, nunca los puntos: desde la 3.4 son un campo de texto que va antes en la tarjeta y se
+    // quedaba con el cursor (lo que se escribía no llegaba al enunciado).
+    const campo = card.querySelector('textarea') || card.querySelector('input[type="text"]:not(.q-points)');
     (campo || card).focus({ preventScroll: true });
     if (campo && campo.select) campo.select();
   });

@@ -16,14 +16,25 @@ import { MENSAJES, contextoDeAyuda, debeSaludar } from './tour-logica.js';
 const $ = id => document.getElementById(id);
 const ESPERA_SALUDO_MS = 1600;
 const DURACION_GLOBO_MS = 16000;
+// Cuánto se mueve el robot al aparecer en una pantalla donde no saluda: con lo que tarda en detenerse, menos de 5 s.
+const SEGUNDOS_AL_APARECER = 3.8;
 
 let contexto = null;
 let profe = null;
-let temporizadorAtencion = 0;
 let temporizadorSaludo = 0;
 let temporizadorGlobo = 0;
 const yaOfrecidos = new Set();
-const reducidoMovimiento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+// ¿Lo están señalando? Entonces se mueve; si no, está quieto salvo unos segundos al aparecer o saludar.
+let conCursor = false;
+let conTeclado = false;
+
+function sostenerRobot() { if (profe) profe.sostener(conCursor || conTeclado); }
+
+function soltarRobot() {
+  conCursor = false;
+  conTeclado = false;
+  sostenerRobot();
+}
 
 /** El robot saca la mano y saluda (y da un saltito el botón entero, por si el 3D no está). */
 function saludar(segundos) {
@@ -62,38 +73,31 @@ function actualizar() {
   contexto = nuevo;
   raiz.hidden = !contexto;
   document.body.classList.toggle('con-asistente', !!contexto);
-  if (!contexto) { cerrarGlobo(); clearTimeout(temporizadorSaludo); clearInterval(temporizadorAtencion); if (profe) profe.parar(); return; }
+  if (!contexto) { cerrarGlobo(); clearTimeout(temporizadorSaludo); soltarRobot(); if (profe) profe.parar(); return; }
   if (profe) profe.reanudar();
-  buscarAtencion();
   if (!cambio) return;
   cerrarGlobo();
   clearTimeout(temporizadorSaludo);
   if (debeSaludar(estadoDelTour(), contexto, yaOfrecidos)) {
+    // El robot espera quieto y se mueve con el saludo (si venía moviéndose de la pantalla anterior, se detiene: así
+    // un movimiento no se encadena con el siguiente).
+    sostenerRobot();
     const para = contexto;
     temporizadorSaludo = setTimeout(() => {
       if (contexto !== para || hayTourActivo()) return;
       yaOfrecidos.add(para);
       abrirGlobo({ auto: true });
     }, ESPERA_SALUDO_MS);
+  } else if (profe) {
+    profe.despertar(SEGUNDOS_AL_APARECER);
   }
-}
-
-/** Mientras el recorrido de esta pantalla no se haya hecho, el robot vuelve a sacar la mano de vez en cuando para que se note. */
-function buscarAtencion() {
-  clearInterval(temporizadorAtencion);
-  if (reducidoMovimiento || !contexto) return;
-  temporizadorAtencion = setInterval(() => {
-    if (!contexto || hayTourActivo() || document.hidden || globoAbierto()) return;
-    const estadoTour = estadoDelTour();
-    const hecho = contexto === 'biblioteca' ? ['biblioteca', 'bibliotecaLista'].some(n => estadoTour.vistos.includes(n)) : estadoTour.vistos.includes(contexto);
-    if (!hecho && !estadoTour.descartado) saludar(2.2);
-  }, 24000);
 }
 
 function empezar() {
   if (!contexto) return;
   yaOfrecidos.add(contexto);
   cerrarGlobo();
+  soltarRobot();                      // el recorrido lo tapa: no llega el aviso de que el cursor se fue
   iniciarTour(contexto);
 }
 
@@ -103,20 +107,35 @@ export function iniciarAsistente() {
   const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   crearIconos(raiz);
 
-  // El robot 3D (si hay WebGL); si no, queda el ícono de birrete.
+  // El robot 3D (si hay WebGL); si no, queda el ícono de robot.
   try { profe = crearProfe($('asistente-canvas'), { animado: !reducido }); } catch (_) { profe = null; }
   raiz.classList.toggle('sin-3d', !profe);
 
   const boton = $('asistente-boton');
   boton.addEventListener('click', empezar);
   $('asistente-si').addEventListener('click', empezar);
-  $('asistente-cerrar').addEventListener('click', cerrarGlobo);
-  $('asistente-silencio').addEventListener('click', () => { silenciarOfertas(); cerrarGlobo(); });
+  // Al cerrar el globo con el ratón desaparece bajo el cursor: se suelta el robot para que no siga moviéndose.
+  $('asistente-cerrar').addEventListener('click', () => { cerrarGlobo(); soltarRobot(); });
+  $('asistente-silencio').addEventListener('click', () => { silenciarOfertas(); cerrarGlobo(); soltarRobot(); });
   // Con el cursor o el teclado encima, el globo aparece y no se va.
   boton.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') abrirGlobo(); });
   boton.addEventListener('focus', () => { if (boton.matches(':focus-visible')) abrirGlobo(); });
-  raiz.addEventListener('pointerenter', () => clearTimeout(temporizadorGlobo));
-  raiz.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && globoAbierto()) temporizadorGlobo = setTimeout(cerrarGlobo, 1200); });
+  raiz.addEventListener('pointerenter', e => {
+    clearTimeout(temporizadorGlobo);
+    if (e.pointerType === 'mouse') { conCursor = true; sostenerRobot(); }
+  });
+  raiz.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse') return;
+    conCursor = false;
+    sostenerRobot();
+    if (globoAbierto()) temporizadorGlobo = setTimeout(cerrarGlobo, 1200);
+  });
+  raiz.addEventListener('focusin', e => { conTeclado = e.target.matches(':focus-visible'); sostenerRobot(); });
+  raiz.addEventListener('focusout', e => {
+    if (raiz.contains(e.relatedTarget)) return;
+    conTeclado = false;
+    sostenerRobot();
+  });
   // Escape cierra el globo si el foco está dentro del asistente.
   raiz.addEventListener('keydown', e => { if (e.key === 'Escape' && globoAbierto()) { e.stopPropagation(); cerrarGlobo(); boton.focus(); } });
 

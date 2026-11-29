@@ -13,16 +13,24 @@
      partes internas del control. */
   color-scheme: dark;
 
-  /* Color Palette — Dark Mode Default (Rich Deep Slate & Electric Cyan) */
+  /* Los dos temas salen del manual de identidad (docs/identidad, «Color»). Oscuro: fondo #090d16 y UNA sola
+     superficie (#131c31) para tarjetas, campos, ventanas y cabecera. */
   --color-bg:             #090d16;
-  --color-bg-alt:         #0f172a;
+  --color-bg-alt:         #131c31;
   --color-surface:        #131c31;
-  --color-surface-hover:  #1e293b;
+  --color-surface-hover:  #1b2742;
   /* Sólidas a propósito: sin vidrio ni desenfoque (ver DESIGN.md, "Sin
      Halo"). Una tarjeta se separa del fondo por su borde y su tono, no
      por un blur decorativo que además cuesta rendimiento. */
-  --color-surface-card:   #111a2e;
-  --color-surface-modal:  #0f172a;
+  --color-surface-card:   #131c31;
+  --color-surface-modal:  #131c31;
+  --color-header:         #131c31;
+  /* El nombre «Cátedra»: blanco sobre oscuro, azul marino sobre claro. */
+  --color-brand:          #f8fafc;
+  /* La ficha del robot ayudante: aquí un azul medio, para que se distingan su cuerpo azul marino y su cabeza blanca. */
+  --color-robot-bg:       #335c8c;
+  --color-robot-border:   #4a77aa;
+  --color-robot-icon:     #ffffff;
   --color-dropzone-bg:    rgba(19, 28, 49, 0.25);
   --color-tabstrip-bg:    rgba(0, 0, 0, 0.1);
   --color-border:         rgba(255, 255, 255, 0.12);
@@ -61,7 +69,7 @@
   --color-warning:        #f59e0b;
   --color-warning-bg:     rgba(245, 158, 11, 0.12);
   --color-error:          #f43f5e;
-  --color-error-bg:       rgba(244, 63, 94, 0.12);
+  --color-error-bg:       #2f1426;      /* sólido y oscuro: el texto rojo encima pasa 4,5:1 (al 12 % quedaba en 4,15) */
   --color-error-solid:    #be123c;
 
   --color-mc:             #38bdf8;
@@ -131,6 +139,11 @@
   --color-surface-hover:  #f8fafc;
   --color-surface-card:   #ffffff;
   --color-surface-modal:  #ffffff;
+  --color-header:         #ffffff;
+  --color-brand:          #1e3a5f;
+  --color-robot-bg:       #e0f2fe;
+  --color-robot-border:   #bae6fd;
+  --color-robot-icon:     #1e3a5f;
   --color-dropzone-bg:    rgba(2, 132, 199, 0.05);
   --color-tabstrip-bg:    rgba(15, 23, 42, 0.03);
   --color-border:         #cbd5e1;
@@ -146,7 +159,7 @@
   --color-primary-glow:   rgba(2, 132, 199, 0.15);
 
   --color-accent:         #0273ae;
-  --color-accent-glow:   rgba(2, 132, 199, 0.1);
+  --color-accent-glow:   rgba(2, 132, 199, 0.06);       /* más suave: el texto azul encima debe leerse (4,5:1) */
   --color-on-accent:     #ffffff;
 
   --color-success:        #047d58;
@@ -179,7 +192,7 @@
   --color-sa-bg:          rgba(15, 118, 110, 0.12);
   --color-sa-border:      rgba(15, 118, 110, 0.3);
   --color-nu:             #c2410c;
-  --color-nu-bg:          rgba(194, 65, 12, 0.12);
+  --color-nu-bg:          rgba(194, 65, 12, 0.08);
   --color-nu-border:      rgba(194, 65, 12, 0.3);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -187,6 +200,13 @@
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
   --shadow-glow: 0 8px 18px rgba(15, 23, 42, 0.16);
 }
+
+/* Casillas, botones de opción y deslizadores sin color propio toman el acento del tema (no el del sistema). */
+html { accent-color: var(--color-accent); }
+
+/* Lo que cambia con el tema (el logo): solo se ve la versión que toca. */
+html[data-theme="light"] .solo-oscuro,
+html[data-theme="dark"] .solo-claro { display: none; }
 
 /* ── BASE STYLES & RESET ─────────────────────────────────────────────── */
 * { box-sizing: border-box; margin: 0; padding: 0; }

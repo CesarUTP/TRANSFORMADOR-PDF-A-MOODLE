@@ -8,7 +8,7 @@
   border-bottom: 1px solid var(--color-border);
   /* Opaco a propósito: al ser sticky, el contenido que scrollea debajo
      (tarjetas, avisos) no debe verse "fantasma" a través del header. */
-  background: var(--color-bg-alt);
+  background: var(--color-header);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -47,7 +47,7 @@
   font-weight: 800;
   letter-spacing: -0.5px;
   line-height: 1.2;
-  color: var(--color-text);
+  color: var(--color-brand);
 }
 .brand-sub {
   font-size: 12px;
@@ -722,11 +722,11 @@ select.form-input {
 .acerca-identidad h3, .acerca-identidad p { margin: 0; }
 .acerca-app { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .acerca-app img { flex-shrink: 0; border-radius: 14px; }
-.acerca-app-name { font-family: var(--font-heading); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+.acerca-app-name { font-family: var(--font-heading); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; color: var(--color-brand); }
 .acerca-app-version { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .acerca-estado { font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-muted); }
 .acerca-estado:empty { display: none; }
-.acerca-estado[data-tono="al-dia"] { color: var(--color-success-solid); }
+.acerca-estado[data-tono="al-dia"] { color: var(--color-success); }
 .acerca-estado[data-tono="nueva"] { color: var(--color-text); font-weight: 600; }
 .acerca-estado[data-tono="error"] { color: var(--color-warning); }
 .acerca-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1360,13 +1360,13 @@ strong.txt-fuerte { color: var(--color-text); }
   .vpdf-pestanas { margin: 0 -14px 16px; padding: 4px 14px 0; }
   .vpdf-previa .pdf-vista-marco, .vpdf-previa .pdf-vista-marco img { width: 100%; max-height: none; }
   .vpdf-previa { overflow: visible; border-left: 0; border-top: 1px solid var(--color-border); padding: 16px 14px 24px; }
-  .vpdf-pie { padding: 10px 14px; flex-wrap: wrap; }
+  /* El robot flotante (aquí más pequeño) cabe en la esquina de abajo a la izquierda del pie. */
+  .vpdf-pie { padding: 10px 14px 10px 100px; min-height: 100px; flex-wrap: wrap; }
   .vpdf-pie-mensajes { flex: 1 1 100%; }
 }
-/* En el celular el robot flotante ocupa la esquina de abajo a la izquierda: «Cerrar» (arriba) hace de cancelar. */
+/* En el celular «Cerrar» (arriba) hace de cancelar y «Exportar» ocupa todo el ancho que deja el robot. */
 @media (max-width: 640px) {
-  .vpdf-pie #btn-pdf-exportar { flex: 1; margin-left: 78px; }
-  .vpdf-pie-mensajes { padding-left: 78px; }
+  .vpdf-pie #btn-pdf-exportar { flex: 1; }
   .ver-tipo { grid-template-columns: minmax(0, 1fr) 72px auto; }
   .ver-pregunta { grid-template-columns: 28px minmax(0, 1fr) 72px; }
 }
@@ -1511,18 +1511,18 @@ strong.txt-fuerte { color: var(--color-text); }
 .asistente { position: fixed; left: 20px; bottom: 20px; z-index: 1100; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; pointer-events: none; }
 .asistente[hidden] { display: none; }
 .asistente > * { pointer-events: auto; }
+/* La ficha del robot: un cuadro de cantos redondos, como el ícono de la app; su color sigue el tema (base.css). */
 .asistente-boton {
-  position: relative; width: 104px; height: 104px; padding: 0; border-radius: var(--radius-full); cursor: pointer; overflow: hidden;
-  border: 4px solid #1f6fb2; -webkit-tap-highlight-color: transparent;
-  background: radial-gradient(circle at 50% 28%, #ffffff 0%, #e6f0fb 62%, #cfe0f5 100%);
-  box-shadow: 0 12px 26px rgba(3, 7, 18, 0.34), 0 0 0 4px rgba(31, 111, 178, 0.16);
-  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease;
+  position: relative; width: 104px; height: 104px; padding: 0; border-radius: 28px; cursor: pointer; overflow: hidden;
+  border: 1.5px solid var(--color-robot-border); background: var(--color-robot-bg); -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 10px 24px rgba(3, 7, 18, 0.2);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
-.asistente-boton:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 16px 30px rgba(3, 7, 18, 0.4), 0 0 0 5px rgba(31, 111, 178, 0.24); }
+.asistente-boton:hover { transform: translateY(-3px) scale(1.04); border-color: var(--color-accent); box-shadow: 0 14px 28px rgba(3, 7, 18, 0.26); }
 .asistente-boton:active { transform: scale(0.96); }
 .asistente-boton:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .asistente-boton canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.asistente-respaldo { display: none; position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; color: #1f6fb2; }
+.asistente-respaldo { display: none; position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; color: var(--color-robot-icon); }
 .asistente.sin-3d canvas { display: none; }
 .asistente.sin-3d .asistente-respaldo { display: block; }
 /* Al saludar: un saltito y un vaivén. */
@@ -1533,11 +1533,12 @@ strong.txt-fuerte { color: var(--color-text); }
 .asistente-burbuja {
   position: relative; width: 290px; max-width: calc(100vw - 40px); padding: 14px 16px 14px; margin-left: 4px;
   background: var(--color-surface-modal); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg); transform-origin: 30px 100%; animation: asistenteBurbuja var(--dur-enter) var(--ease-out);
+  box-shadow: var(--shadow-lg); transform-origin: 48px 100%; animation: asistenteBurbuja var(--dur-enter) var(--ease-out);
 }
 .asistente-burbuja[hidden] { display: none; }
+/* La punta del globo cae sobre el centro de la ficha. */
 .asistente-burbuja::after {
-  content: ''; position: absolute; left: 34px; bottom: -8px; width: 14px; height: 14px; transform: rotate(45deg);
+  content: ''; position: absolute; left: 40px; bottom: -8px; width: 14px; height: 14px; transform: rotate(45deg);
   background: var(--color-surface-modal); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border);
 }
 @keyframes asistenteBurbuja { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
@@ -1546,8 +1547,13 @@ strong.txt-fuerte { color: var(--color-text); }
 .asistente-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .asistente-cerrar { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-subtle); cursor: pointer; }
 .asistente-cerrar:hover { color: var(--color-text); background: var(--color-surface-hover); }
-@media (prefers-reduced-motion: reduce) { .asistente-boton.saludando, .asistente-burbuja { animation: none; } }
-@media (max-width: 1139.98px) { body.editor-active .asistente { bottom: calc(92px + env(safe-area-inset-bottom)); } }
-@media (max-width: 480px) { .asistente { left: 12px; bottom: 12px; } .asistente-boton { width: 76px; height: 76px; border-width: 3px; } }
+@media (prefers-reduced-motion: reduce) {
+  .asistente-boton.saludando, .asistente-burbuja { animation: none; }
+  .asistente-boton:hover, .asistente-boton:active { transform: none; }     /* señalado: cambia el borde, no se mueve */
+}
+/* Sube sobre la barra inferior del editor, salvo cuando una pantalla completa (Mis materias, Mi perfil, exportar) la tapa. */
+@media (max-width: 1139.98px) { body.editor-active:not(:has(#vista-materias.open, #vista-perfil.open, #vista-pdf.open)) .asistente { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+/* En ventanas angostas el robot se encoge para tapar menos. */
+@media (max-width: 900px) { .asistente { left: 12px; bottom: 12px; } .asistente-boton { width: 76px; height: 76px; border-radius: 20px; } .asistente-burbuja::after { left: 27px; } }
 
 .pdf-vista-nota { margin: 0; flex-shrink: 0; }

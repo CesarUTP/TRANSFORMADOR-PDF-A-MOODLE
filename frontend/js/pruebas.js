@@ -1511,6 +1511,13 @@ prueba('Recorridos: se saltan los pasos cuyo elemento no está en pantalla', () 
   igual(pasosVisibles([], () => true), []);
 });
 
+prueba('Recorridos: `si` y `sin` eligen cómo se explica el mismo lugar', () => {
+  const pasos = [{ el: '#a', si: '#x', titulo: 'con' }, { el: '#a', sin: '#x', titulo: 'sin' }];
+  igual(pasosVisibles(pasos, s => s === '#a' || s === '#x').map(p => p.titulo), ['con']);
+  igual(pasosVisibles(pasos, s => s === '#a').map(p => p.titulo), ['sin']);
+  igual(pasosVisibles(pasos, s => s === '#x'), [], 'sin su elemento no sale aunque cumpla la condición');
+});
+
 prueba('Recorridos: «Mis materias» elige el de la raíz o el de una lista', () => {
   igual(nombreDeTour('biblioteca', { hayLista: false }), 'biblioteca');
   igual(nombreDeTour('biblioteca', { hayLista: true }), 'bibliotecaLista');

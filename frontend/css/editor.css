@@ -79,7 +79,7 @@ body.editor-active .review-rail { display: flex; }
 .rail-item:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 /* "Para revisar": borde discontinuo además del color, para que no
    dependa solo del ámbar (que además se parece al de Emparejamiento). */
-.rail-item.needs-review { border: 1.5px dashed var(--color-warning); color: var(--color-warning); }
+.rail-item.needs-review { border: 1.5px dashed var(--color-warning); color: var(--color-warning); background: var(--color-warning-bg); }
 /* Incompleta (falta enunciado, opciones o respuesta): rojo con fondo, y
    manda sobre el aviso de "para revisar". */
 .rail-item.incomplete { border: 1.5px solid var(--color-error); color: var(--color-error); background: var(--color-error-bg); font-weight: 800; }

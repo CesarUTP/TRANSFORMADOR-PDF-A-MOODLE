@@ -26,6 +26,7 @@ PLANTILLA = RAIZ / "docs" / "identidad" / "fuente" / "manual.html"
 SALIDA_PDF = RAIZ / "docs" / "identidad" / "Catedra-Manual-de-Identidad-Visual.pdf"
 CARPETA_MARCA = RAIZ / "assets" / "marca"
 FUENTES = RAIZ / "frontend" / "fonts"
+ICONOS = RAIZ / "frontend" / "js" / "vendor" / "lucide.min.js"
 
 # ── El logo ─────────────────────────────────────────────────────────────────
 # Geometría en un lienzo de 100 × 100 (la misma de scripts/generar_iconos.py): una C de radio 29 y trazo 11, abierta a la
@@ -65,22 +66,23 @@ def logo_svg(variante: str) -> str:
             f"<title>Cátedra</title>{_contenido_logo(variante)}</svg>\n")
 
 
-ROBOT = """<circle cx="50" cy="50" r="48" fill="#1e63b8"/><circle cx="50" cy="50" r="46" fill="#e8f0fe"/>
-<g clip-path="url(#robot-recorte)"><path d="M72 80 C82 76 84 66 81 58" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-<circle cx="80.5" cy="54" r="5.2" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.8"/>
-<path d="M28 82 C22 88 22 94 24 100" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-<ellipse cx="50" cy="88" rx="23" ry="20" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="43" y="74" width="14" height="5" rx="2.5" fill="#fbbf24"/>
-<circle cx="50" cy="46" r="24" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/><rect x="29" y="37" width="42" height="18" rx="9" fill="#1e3a5f"/>
-<path d="M36.5 48.5 Q41 41.5 45.5 48.5" fill="none" stroke="#7dd3fc" stroke-width="2.8" stroke-linecap="round"/>
-<path d="M54.5 48.5 Q59 41.5 63.5 48.5" fill="none" stroke="#7dd3fc" stroke-width="2.8" stroke-linecap="round"/>
-<circle cx="34.5" cy="51.5" r="1.8" fill="#fbbf24"/><circle cx="65.5" cy="51.5" r="1.8" fill="#fbbf24"/>
-<path d="M50 22 V16" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="14" r="3" fill="#fbbf24"/></g>"""
+ROBOT = """<rect x="1" y="1" width="98" height="98" rx="27" fill="#e0f2fe" stroke="#bae6fd" stroke-width="1.4"/>
+<path d="M50 20 V13" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="11" r="3.2" fill="#fbbf24"/>
+<rect x="17.5" y="34" width="7" height="14" rx="2.5" fill="#fbbf24"/><rect x="75.5" y="34" width="7" height="14" rx="2.5" fill="#fbbf24"/>
+<rect x="21.5" y="19" width="57" height="44" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<rect x="28" y="26" width="44" height="30" rx="10" fill="#1e3a5f"/>
+<path d="M35.5 40 Q40 33 44.5 40" fill="none" stroke="#7dd3fc" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M55.5 40 Q60 33 64.5 40" fill="none" stroke="#7dd3fc" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M45 46 Q50 51 55 46" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/>
+<rect x="32" y="65" width="36" height="27" rx="11" fill="#1e3a5f"/>
+<path d="M54.4 74.1 A6.2 6.2 0 1 0 54.4 82.9" fill="none" stroke="#fbbf24" stroke-width="3.6" stroke-linecap="round"/>
+<circle cx="23" cy="81" r="5.6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<circle cx="83" cy="63" r="6.2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>"""
 
 
 def simbolos_svg() -> str:
     """Los símbolos que el HTML reutiliza con <use href="#...">."""
-    s = ['<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>',
-         '<clipPath id="robot-recorte"><circle cx="50" cy="50" r="46"/></clipPath>']
+    s = ['<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>']
     for v in VARIANTES:
         s.append(f'<symbol id="logo-{v}" viewBox="0 0 100 100">{_contenido_logo(v)}</symbol>')
     s.append(f'<symbol id="logo-incompleto" viewBox="0 0 100 100">{_contenido_logo("principal", renglones=False)}</symbol>')
@@ -129,8 +131,9 @@ PALETAS = {
         ("Blanco", "#ffffff", "Los renglones del símbolo y el texto sobre azul marino."),
     ],
     "interfaz": [
-        ("Azul Cátedra", "#0369a1", "Acción principal: botones, enlaces y paso activo."),
-        ("Azul señal", "#38bdf8", "Acento de la interfaz en modo oscuro y detalles."),
+        ("Azul Cátedra", "#0369a1", "Acción principal: botones y paso activo."),
+        ("Azul de acento", "#0273ae", "Foco, enlaces y selección en modo claro."),
+        ("Azul señal", "#38bdf8", "Acento del modo oscuro."),
         ("Tinta", "#0f172a", "Texto principal sobre fondo claro."),
         ("Pizarra", "#475569", "Texto secundario y descripciones."),
         ("Fondo", "#f1f5f9", "El fondo de la aplicación en modo claro."),
@@ -141,10 +144,27 @@ PALETAS = {
         ("Éxito", "#047d58", "Confirmaciones y «listo»."),
         ("Aviso", "#ac5f05", "Algo que conviene revisar."),
         ("Error", "#d31b44", "Algo que impide continuar."),
+        ("Verde de acción", "#047857", "Convertir, generar y aceptar."),
     ],
     "tipos": [
-        ("Opción múltiple", "#0270a9", ""), ("Verdadero/Falso", "#047854", ""), ("Emparejamiento", "#a25904", ""),
-        ("Completar", "#6d28d9", ""), ("Ensayo", "#be185d", ""), ("Respuesta corta", "#0f766e", ""), ("Numérica", "#c2410c", ""),
+        ("Selección múltiple", "#0270a9", ""), ("Verdadero o falso", "#047854", ""), ("Emparejamiento", "#a25904", ""),
+        ("Completar", "#6d28d9", ""), ("Desarrollo", "#be185d", ""), ("Respuesta corta", "#0f766e", ""), ("Numérica", "#c2410c", ""),
+    ],
+    # Modo oscuro (frontend/css/base.css).
+    "oscuro": [
+        ("Fondo", "#090d16", "El fondo de la aplicación."),
+        ("Superficie", "#131c31", "Tarjetas, ventanas, campos y cabecera."),
+        ("Texto", "#f8fafc", "Texto principal."),
+        ("Texto suave", "#94a3b8", "Descripciones."),
+        ("Azul señal", "#38bdf8", "Acento."),
+        ("Éxito", "#10b981", "Listo."),
+        ("Aviso", "#f59e0b", "Revisar."),
+        ("Error", "#f43f5e", "Impide continuar."),
+    ],
+    # Los ocho colores que el docente elige para una materia (materias-logica.js).
+    "materias": [
+        ("Azul", "#0270a9", ""), ("Verde", "#047854", ""), ("Ámbar", "#a25904", ""), ("Violeta", "#6d28d9", ""),
+        ("Rosa", "#be185d", ""), ("Turquesa", "#0f766e", ""), ("Naranja", "#c2410c", ""), ("Gris", "#606f85", ""),
     ],
 }
 
@@ -177,6 +197,8 @@ def tabla_contrastes() -> str:
         ("#fbbf24", "#ffffff", "Ámbar sobre blanco (evitarlo para texto)"),
         ("#ffffff", "#0369a1", "Texto blanco sobre Azul Cátedra"),
         ("#0369a1", "#ffffff", "Azul Cátedra sobre blanco"),
+        ("#f8fafc", "#131c31", "Texto sobre una superficie (modo oscuro)"),
+        ("#94a3b8", "#131c31", "Texto suave sobre una superficie (modo oscuro)"),
     ]
     filas = []
     for fg, bg, texto in pares:
@@ -229,6 +251,10 @@ def main() -> None:
         "<!--PALETA_ESTADOS-->": muestras(PALETAS["estados"], angosta=True),
         "<!--PALETA_TIPOS-->": muestras(PALETAS["tipos"], compacta=True),
         "<!--CONTRASTES-->": tabla_contrastes(),
+        "<!--PALETA_OSCURA-->": muestras(PALETAS["oscuro"], angosta=True),
+        "<!--COLORES_MATERIA-->": muestras(PALETAS["materias"], compacta=True),
+        # Los íconos de la aplicación (Lucide), dibujados al abrir la página antes de imprimirla.
+        "<!--ICONOS-->": "<script>" + ICONOS.read_text(encoding="utf-8") + "</script><script>lucide.createIcons();</script>",
     }
     for marca, valor in sustituciones.items():
         if marca not in html:
