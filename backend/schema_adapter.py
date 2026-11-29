@@ -156,21 +156,22 @@ def _resolve_mc_from_key(clave: str, opts: List[dict]) -> List[int]:
         return []
     labels = [_norm(o.get("letra_original")) for o in opts]
     letters = _key_letters(clave)
-    if not letters:
+    if letters:
+        idxs = [_index_for_label(L, labels, len(opts)) for L in letters]
+        if all(i is not None for i in idxs):
+            return idxs
+    else:
         # "C. Rusia" / "c) Ambas": rótulo + texto → vale si ambos coinciden.
         m = re.match(r"^\s*([A-Za-z]|\d{1,2})\s*[.)\-:]\s*(.+)$", clave)
         if m:
-            letters = [m.group(1).lower()]
-            idx = _index_for_label(letters[0], labels, len(opts))
+            idx = _index_for_label(m.group(1).lower(), labels, len(opts))
             if idx is not None and _norm(opts[idx].get("texto")) == _norm(m.group(2)):
                 return [idx]
-            letters = []
-        # Clave con el texto de la(s) opción(es).
-        wanted = [_norm(x) for x in split_answers(clave)]
-        hits = [i for i, o in enumerate(opts) if _norm(o.get("texto")) in wanted]
-        return hits if len(hits) == len(wanted) else []
-    idxs = [_index_for_label(L, labels, len(opts)) for L in letters]
-    return idxs if all(i is not None for i in idxs) else []
+    # Clave con el texto de la(s) opción(es), también cuando parece un rótulo y no hay ninguno así: «6», con las
+    # opciones «A. 6» y «B. 3» (antes la respuesta salía como deducida por la IA).
+    wanted = [_norm(x) for x in split_answers(clave)]
+    hits = [i for i, o in enumerate(opts) if _norm(o.get("texto")) in wanted]
+    return hits if len(hits) == len(wanted) else []
 
 
 def _index_for_label(label: str, labels: List[str], n: int):

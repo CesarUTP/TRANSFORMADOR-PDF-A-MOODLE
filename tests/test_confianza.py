@@ -147,6 +147,13 @@ payload_sig = {"preguntas": [
     {"orden": 5, "tipo": "numerical", "clave_texto": "50", "_rescatada": True},
 ]}
 resc, doc = confianza.senales_del_payload(payload_sig)
+
+from schema_adapter import _resolve_mc_from_key  # noqa: E402
+_ops = [{"letra_original": L, "texto": t} for L, t in zip("ABC", ("6", "3", "9"))]
+ok(_resolve_mc_from_key("6", _ops) == [0] and _resolve_mc_from_key("6 | 9", _ops) == [0, 2],
+   "clave con el TEXTO de una opción numérica → se resuelve desde el documento")
+ok(_resolve_mc_from_key("b", _ops) == [1] and _resolve_mc_from_key("7", _ops) == [] and _resolve_mc_from_key("d", _ops) == [],
+   "un rótulo sigue siendo un rótulo; lo que no es rótulo ni texto no se adivina")
 ok(resc == {4, 5}, "rescatadas: numeradas como schema_adapter (por «orden»)")
 ok(doc == {2, 5}, "respuesta corta o numérica con clave_texto → desde el documento (no la de opción múltiple, que ya trae from_key)")
 

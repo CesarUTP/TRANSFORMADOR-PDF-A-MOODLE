@@ -813,7 +813,7 @@ D. Diseñar interfaces gráficas de usuario</div>
             <div class="caja-guia caja-compacta">
               <span class="type-badge guia-tipo truefalse"><i data-lucide="circle-check" aria-hidden="true"></i>2. Verdadero o falso</span>
               <div class="code-block mt-8">Pregunta 2:
-Afirmación: La arquitectura REST utiliza el protocolo HTTP para comunicarse.</div>
+La arquitectura REST utiliza el protocolo HTTP para comunicarse.</div>
             </div>
 
             <div class="caja-guia caja-compacta">
@@ -830,14 +830,14 @@ Columna B:
 a. Creacional
 b. Comportamiento
 c. Estructural</div>
-              <p class="nota-pie">La Columna A (números) y la Columna B (letras) son independientes entre sí: la letra correcta para cada número se indica únicamente en <strong>RESPUESTAS</strong>, no por su posición en la lista. Un elemento "3" puede corresponder perfectamente a la letra "a" si esa es la pareja real.</p>
+              <p class="nota-pie">La Columna B puede tener elementos de más, que no son pareja de ninguno. La Columna A (números) y la Columna B (letras) son independientes entre sí: la letra correcta para cada número se indica únicamente en <strong>RESPUESTAS</strong>, no por su posición en la lista. Un elemento "3" puede corresponder perfectamente a la letra "a" si esa es la pareja real.</p>
             </div>
 
             <div class="caja-guia caja-compacta">
               <span class="type-badge guia-tipo cloze"><i data-lucide="text-cursor-input" aria-hidden="true"></i>4. Completar</span>
               <div class="code-block mt-8">Pregunta 4:
 En Python, la palabra clave para definir una función es [A: def / function / void] y para las clases es [B: class / struct / type].</div>
-              <p class="nota-pie">Cada espacio admite <strong>una</strong> respuesta correcta (el caso más común, el estudiante ve un desplegable) o <strong>varias a la vez</strong> si la pregunta pide "selecciona todas las que correspondan" (el estudiante ve casillas de verificación) — se indica en RESPUESTAS, no en la pregunta.</p>
+              <p class="nota-pie">Separa las opciones con <code class="inline"> / </code> (con un espacio a cada lado); cada espacio lleva al menos dos. Cada espacio admite <strong>una</strong> respuesta correcta (el caso más común, el estudiante ve un desplegable) o <strong>varias a la vez</strong> si la pregunta pide "selecciona todas las que correspondan" (el estudiante ve casillas de verificación) — se indica en RESPUESTAS, no en la pregunta.</p>
             </div>
 
             <div class="caja-guia caja-compacta">
@@ -859,6 +859,24 @@ Explica con tus propias palabras las causas principales de la Revolución France
               <div class="code-block mt-8">Pregunta 7:
 ¿Cuánto es 15 multiplicado por 4?</div>
               <p class="nota-pie">Para preguntas cuya respuesta es un número. En RESPUESTAS va solo el número (por ejemplo, «60»), sin palabras ni unidades y <strong>sin separador de miles</strong> (1000, no 1,000 ni 1.000: la coma y el punto se toman como decimal). Moodle compara el número exacto (tolerancia 0).</p>
+            </div>
+
+            <div class="caja-guia caja-compacta">
+              <span class="type-badge guia-tipo"><i data-lucide="book-open" aria-hidden="true"></i>Enunciado compartido</span>
+              <div class="code-block mt-8">Lee el siguiente caso y responde las preguntas 8 a 9:
+Una tienda vende 40 cuadernos a la semana y gana 2 dólares por cada uno.
+
+Pregunta 8:
+¿Cuántos dólares gana en una semana?
+
+Pregunta 9:
+Explica qué pasaría con la ganancia si vendiera la mitad.</div>
+              <p class="nota-pie">Cuando un mismo caso, texto o situación sirve para <strong>varias preguntas seguidas</strong>, escríbelo una sola vez, antes de la primera, con la línea que dice qué preguntas lo usan. Cada una lleva además su fila en RESPUESTAS. Revisa en el editor que el marco abarque las preguntas correctas.</p>
+            </div>
+
+            <div class="caja-guia caja-compacta">
+              <span class="type-badge guia-tipo"><i data-lucide="sigma" aria-hidden="true"></i>Fórmulas y justificaciones</span>
+              <p class="nota-pie">Escribe las fórmulas en LaTeX entre <code class="inline">\( … \)</code> (no con <code class="inline">$</code>); los exponentes sencillos pueden ir como texto: x², 10⁶. Si quieres retroalimentación, agrégala bajo la pregunta en una línea que empiece con <code class="inline">Justificación:</code></p>
             </div>
 
             <div style="background:var(--color-surface);border:1px solid var(--color-accent);border-radius:var(--radius-md);padding:14px;">
@@ -886,7 +904,7 @@ Nº Tipo Respuesta correcta
         <div class="tab-panel" id="modal-panel-prompt" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
             <p style="font-size:13.5px;color:var(--color-text-muted);flex:1 1 260px;margin:0;">
-              <strong class="txt-fuerte">Alternativa, normalmente no hace falta.</strong> Si Cátedra no reconoce bien tu documento, pega estas instrucciones en la IA que prefieras junto con la evaluación, guarda la respuesta como .txt y súbela con <em>Convertir un documento</em>.
+              <strong class="txt-fuerte">Alternativa, normalmente no hace falta.</strong> Si Cátedra no reconoce bien tu documento, pega estas instrucciones en la IA que prefieras junto con la evaluación, guarda la respuesta como .txt y súbela con <em>Convertir un documento</em>. Compara las respuestas con tu original: Cátedra no puede saber si esa IA inventó alguna.
             </p>
             <button type="button" id="btn-copy-prompt" class="btn btn-ghost btn-sm" style="white-space:nowrap;flex-shrink:0;">
               <i data-lucide="copy" id="copy-icon" class="ico-14"></i>
@@ -894,13 +912,16 @@ Nº Tipo Respuesta correcta
             </button>
           </div>
 
-          <pre id="ai-prompt-text" class="code-block">Tengo adjunta una evaluación (examen, prueba o quiz). Necesito que la conviertas al siguiente formato de texto plano para poder procesarla con un programa. Sigue estas reglas EXACTAMENTE. Eres un TRANSCRIPTOR, no un solucionador de exámenes: nunca inventes ni deduzcas una respuesta que no esté marcada explícitamente en el original (con ✓, círculo, negrita, subrayado o una clave de respuestas ya incluida).
+          <pre id="ai-prompt-text" class="code-block">Tengo adjunta una evaluación (examen, prueba o quiz). Necesito que la conviertas al siguiente formato de texto plano para poder procesarla con un programa. Sigue estas reglas EXACTAMENTE. Eres un TRANSCRIPTOR, no un solucionador de exámenes: nunca inventes ni deduzcas una respuesta que no esté marcada explícitamente en el original (con ✓, círculo, negrita, subrayado, resaltado, color o una clave de respuestas ya incluida). La marca o la clave del original mandan, aunque te parezcan equivocadas: no las corrijas.
+
+Si el documento NO es una evaluación (por ejemplo, un libro, apuntes o material de estudio, aunque traiga preguntas de repaso), no lo conviertas: dímelo.
 
 ── CUERPO DEL EXAMEN ─────────────────────────────────────────
 
 Cada pregunta debe comenzar con:
   Pregunta N:
-(donde N es el número correlativo, empezando en 1)
+(donde N es el número correlativo, empezando en 1, aunque el original no numere las preguntas o las numere mal)
+Transcribe TODAS las preguntas, también las que no tienen ninguna respuesta marcada.
 
 TIPO 1 – Selección múltiple:
 Pregunta 1:
@@ -909,12 +930,13 @@ A. Primera opción
 B. Segunda opción
 C. Tercera opción
 D. Cuarta opción
-(si el examen original tiene 5 o 6 opciones, consérvalas todas: sigue con E. F. — nunca elimines opciones para forzar que sean exactamente 4)
+(rotula SIEMPRE las opciones A. B. C. D., aunque el original use a), números o viñetas, y no copies junto a ellas la marca de la respuesta)
+(si el examen original tiene 5 o 6 opciones, consérvalas todas: sigue con E. F. — nunca elimines opciones para forzar que sean exactamente 4; consérvalas en el mismo orden)
 (si la pregunta acepta MÁS DE UNA respuesta correcta a la vez — "selecciona todas las que correspondan" — eso se indica en RESPUESTAS, no aquí en el cuerpo)
 
-TIPO 2 – Cierto o Falso:
+TIPO 2 – Verdadero o falso:
 Pregunta 2:
-Afirmación: Escribe aquí el enunciado que puede ser verdadero o falso.
+Escribe aquí la afirmación que puede ser verdadera o falsa.
 
 TIPO 3 – Emparejamiento:
 Pregunta 3:
@@ -930,14 +952,17 @@ a. Definición o pareja de alguno de los conceptos
 b. Definición o pareja de alguno de los conceptos
 c. Definición o pareja de alguno de los conceptos
 (el número y la letra son solo identificadores de lista — NO asumas que 1 va con a, 2 con b, etc. La pareja real de cada número se indica aparte, en RESPUESTAS)
+(la Columna B puede tener elementos de más, que no son pareja de ninguno: consérvalos. Cada columna lleva al menos 2 elementos)
 
 TIPO 4 – Completar (cloze):
 Pregunta 4:
 El enunciado con espacios en blanco se escribe así: el concepto de [A: opción correcta / opción incorrecta 1 / opción incorrecta 2] es fundamental para [B: otra respuesta correcta / distractor 1 / distractor 2].
+(separa las opciones con " / ", con un espacio a cada lado, y nombra los espacios A, B, C... en orden)
+(usa SOLO las opciones que trae el original, por ejemplo un banco de palabras que se repite en cada espacio; NUNCA inventes opciones incorrectas. Si la pregunta tiene un solo espacio y el original no da opciones, transcríbela como respuesta corta, dejando ______ en su lugar. Si tiene varios espacios sin opciones, pon en cada uno solo la respuesta marcada: yo agregaré las demás)
 (el orden de las opciones dentro de los corchetes no importa — la correcta se identifica por su texto en RESPUESTAS, no por ir primero)
 (cada espacio puede aceptar una sola respuesta correcta, o varias a la vez si dice "selecciona todas las que correspondan" — eso también se indica en RESPUESTAS)
 
-TIPO 5 – Ensayo (respuesta abierta, se califica manualmente en Moodle):
+TIPO 5 – Desarrollo (respuesta abierta, se califica manualmente en Moodle; en RESPUESTAS se escribe "ensayo"):
 Pregunta 5:
 Una instrucción abierta que pide explicar, describir, analizar u opinar ("Explica...", "Describe...", "Analiza...", "Da tu opinión sobre..."). Nunca tiene una única respuesta correcta.
 
@@ -949,7 +974,30 @@ TIPO 7 – Numérica:
 Pregunta 7:
 Una pregunta cuya respuesta es puramente un número (un cálculo, una cantidad).
 
-(Cierto/Falso, Ensayo, Respuesta corta y Numérica se ven igual en el cuerpo — solo un enunciado sin decoración. Lo que los distingue es la intención: una AFIRMACIÓN a juzgar es cierto/falso; una instrucción abierta multi-oración es ensayo; una pregunta que espera una palabra es respuesta corta; una pregunta que espera un número es numérica.)
+(Verdadero o falso, Desarrollo, Respuesta corta y Numérica se ven igual en el cuerpo — solo un enunciado sin decoración. Lo que los distingue es la intención: una AFIRMACIÓN a juzgar es verdadero o falso; una instrucción abierta de varias oraciones es de desarrollo; una pregunta que espera una palabra es respuesta corta; una pregunta que espera un número es numérica.)
+
+── ENUNCIADO COMPARTIDO (un material para varias preguntas) ──
+
+Si un mismo caso, texto, tabla, código o situación sirve para dos o más preguntas seguidas, escríbelo UNA sola vez, justo antes de la primera de ellas y con una línea que diga qué preguntas lo usan, con TU numeración:
+
+Lee el siguiente caso y responde las preguntas 8 a 9:
+(aquí va el caso completo, tal como está en el original)
+
+Pregunta 8:
+Primera pregunta sobre el caso
+
+Pregunta 9:
+Segunda pregunta sobre el caso
+
+(no repitas el caso dentro de cada pregunta ni uses esa línea para un material que solo necesita una: en ese caso va dentro de su enunciado)
+
+── TEXTO, FÓRMULAS, CÓDIGO E IMÁGENES ────────────────────────
+
+- Copia el contenido tal como está: no lo resumas, reescribas ni corrijas.
+- Escribe las fórmulas en LaTeX entre \( y \), por ejemplo \(\frac{x^2}{2}\) o \(\sqrt{3}\). Nunca con signos $. Los exponentes y subíndices sencillos pueden ir como texto (x², 10⁶, H₂O), pero no los pierdas: 10⁶ no es 106. Dentro de las opciones de completar no uses LaTeX.
+- El código va línea por línea y con su misma sangría, sin marcas ```. Si está en una imagen, transcríbelo exactamente.
+- Si una pregunta depende de una figura que no se puede escribir, transcribe su texto igual, sin describir ni inventar la figura (la imagen la agrego yo después).
+- Si el original explica por qué una respuesta es correcta, copia esa explicación debajo de su pregunta, en una línea que empiece con "Justificación:". Nunca la pongas en la sección RESPUESTAS ni la escribas tú.
 
 ── SECCIÓN RESPUESTAS (siempre al final) ─────────────────────
 
@@ -982,15 +1030,21 @@ Ejemplo real de cómo debe verse un emparejamiento completo (nota que el orden N
 - Las preguntas deben salir en el MISMO ORDEN en que aparecen en el documento original (de principio a fin) — nunca las agrupes por tipo ni las reordenes.
 - En la sección RESPUESTAS usa EXACTAMENTE las palabras: múltiple, ciertofalso, emparejamiento, completar, ensayo, respuestacorta, numerico.
 - Para ciertofalso escribe "Verdadero" o "Falso" (con mayúscula inicial).
-- Para múltiple copia el texto íntegro de la opción correcta tal como aparece en la pregunta (nunca solo la letra). Si la pregunta acepta MÁS DE UNA respuesta correcta a la vez, escribe el texto completo de cada una separado por " | " (ej. "Opción B | Opción D"). Si es una sola (el caso más común), escribe solo esa, sin "|".
+- Cada respuesta ocupa su propia línea y empieza con el número de su pregunta.
+- Para múltiple copia el texto íntegro de la opción correcta tal como aparece en la pregunta (nunca solo la letra, y sin la letra delante: "Rust", no "C. Rust"). Si la pregunta acepta MÁS DE UNA respuesta correcta a la vez, escribe el texto completo de cada una separado por " | " (ej. "Opción B | Opción D"). Si es una sola (el caso más común), escribe solo esa, sin "|".
 - Para emparejamiento escribe SOLO pares "número-letra" separados por "; " (ej. "1-c; 2-a; 3-b") — NUNCA reescribas el texto de las columnas en esta línea, y NUNCA asumas que el orden es 1-a, 2-b, 3-c: usa la correspondencia real marcada en el examen original, sea cual sea el orden.
 - Si el examen original ya trae la clave en formato "1-c, 2-a, 3-b" o similar, transcríbela tal cual, sin reinterpretarla.
+- Si un concepto de un emparejamiento no tiene pareja marcada, no lo pongas en la línea: no la deduzcas.
 - Para completar, documenta CADA espacio por separado con el formato "Letra. respuesta"; si hay varios espacios, sepáralos con "; " (ej. "A. respuesta1; B. respuesta2") — no solo el primero. Si un espacio acepta varias respuestas correctas a la vez, sepáralas con " | " dentro de esa misma letra (ej. "A. opción1 | opción3").
 - Para ensayo, NUNCA resuelvas la pregunta ni escribas "SIN_RESPUESTA" — deja una nota breve tipo "respuesta abierta, se califica manualmente" en RESPUESTAS.
-- Para numerico, escribe SOLO el número tal como está en el original (por ejemplo, «60»). Si el original lo escribió en palabras o con una unidad, transcríbelo exactamente como aparece, sin convertirlo ni inventar un valor.
+- Para numerico, escribe SOLO el número tal como está en el original (por ejemplo, «60»). Si el original lo escribió en palabras o con una unidad, transcríbelo exactamente como aparece, sin convertirlo ni inventar un valor. No agregues separadores de miles; si el original trae miles y decimales juntos (1,234.5), escríbelo sin el de miles (1234.5). Los negativos van con el signo - del teclado.
 - Si una pregunta (que no sea ensayo) no tiene respuesta marcada en el original, escribe "SIN_RESPUESTA" en su lugar — nunca la resuelvas tú.
 - No agregues numeración extra, bullets, ni markdown. Solo texto plano.
+- Responde ÚNICAMENTE con el contenido del archivo: sin saludos, sin explicaciones y sin bloques de código.
 - Mantén tildes y caracteres especiales del español (á, é, í, ó, ú, ñ).
+
+── ÚLTIMA COMPROBACIÓN ───────────────────────────────────────
+Antes de responder, revisa una por una las filas de RESPUESTAS: si no puedes señalar la marca o la clave del original que respalda una respuesta, escribe SIN_RESPUESTA, aunque tú sepas cuál es la correcta.
 
 Ahora convierte el examen adjunto a este formato.</pre>
         </div>
