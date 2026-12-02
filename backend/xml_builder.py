@@ -813,6 +813,13 @@ def build_xml(
             xml_parts.append('    <answer fraction="0">')
             xml_parts.append('      <text></text>')
             xml_parts.append('    </answer>')
+            # Cátedra IA (3.6): la rúbrica del desarrollo va como «Información para el calificador» de Moodle
+            # (la ve quien califica, no el estudiante). Sin rúbrica, el XML queda como siempre.
+            rubrica = str(p.extra_data.get("info_calificador") or "").strip()
+            if rubrica:
+                xml_parts.append('    <graderinfo format="html">')
+                xml_parts.append(f'      <text>{cdata("<p>" + texto_html(rubrica) + "</p>")}</text>')
+                xml_parts.append('    </graderinfo>')
             xml_parts.append('  </question>')
             stats.essay += 1
 

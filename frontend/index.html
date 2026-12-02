@@ -584,7 +584,7 @@
             <section class="guia-sec">
               <h3>Qué es</h3>
               <p class="guia-nota"><i data-lucide="circle-help" class="ico-14" style="vertical-align:-2px;"></i> ¿Primera vez? El <strong>robot ayudante</strong> de la esquina inferior izquierda te explica cada pantalla paso a paso: haz clic en él (o espera a que te ofrezca ayuda) y te muestra para qué sirve cada parte. Puedes repetirlo cuando quieras.</p>
-              <p><strong>Cátedra</strong> es tu espacio para gestionar tus evaluaciones (antes se llamaba «Conversor a Moodle XML»). Una herramienta de escritorio para docentes que lleva tus evaluaciones de punta a punta: las lee desde el PDF, Word o TXT que ya tienes, las pasa a <strong>Moodle XML</strong> para importarlas en <em>Banco de preguntas → Importar</em>, las puede <strong>imprimir en PDF o Word con su clave</strong>, sacar <strong>varias versiones</strong> de una misma evaluación y las guarda <strong>ordenadas por materia</strong> para volver a ellas cuando quieras. Tú revisas cada pregunta antes de descargar. No inventa preguntas ni respuestas: solo transcribe lo que ya está en el documento.</p>
+              <p><strong>Cátedra</strong> es tu espacio para gestionar tus evaluaciones (antes se llamaba «Conversor a Moodle XML»). Una herramienta de escritorio para docentes que lleva tus evaluaciones de punta a punta: las lee desde el PDF, Word o TXT que ya tienes, las pasa a <strong>Moodle XML</strong> para importarlas en <em>Banco de preguntas → Importar</em>, las puede <strong>imprimir en PDF o Word con su clave</strong>, sacar <strong>varias versiones</strong> de una misma evaluación y las guarda <strong>ordenadas por materia</strong> para volver a ellas cuando quieras. Tú revisas cada pregunta antes de descargar. Al convertir un documento no inventa preguntas ni respuestas: solo transcribe lo que ya está en él. Con <strong>Cátedra IA</strong>, en cambio, le pides que <strong>cree</strong> una evaluación a partir de tu material, y la revisas en el editor antes de usarla.</p>
             </section>
 
             <section class="guia-sec">
@@ -596,6 +596,18 @@
                 <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-code-2"></i></span><span><strong>Editar un Moodle XML:</strong> abre un XML que ya tengas, sin IA.</span></li>
               </ul>
               <p>También puedes arrastrar el archivo sobre la primera pantalla. Si dejaste una evaluación sin terminar, ahí mismo la retomas.</p>
+            </section>
+
+            <section class="guia-sec">
+              <h3>Cátedra IA: crea una evaluación desde tu material</h3>
+              <p>En el editor, sea cual sea el camino, la tarjeta <strong>Cátedra IA</strong> (junto a los tipos de pregunta, o en <em>Agregar pregunta</em>) te hace unas preguntas y crea la evaluación por ti.</p>
+              <ul class="guia-lista">
+                <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cátedra IA comprueba cada dato; sin él usa conocimiento general. Tu material se lee en el equipo y no se guarda.</li>
+                <li><strong>Las preguntas:</strong> qué evaluación es, el tema, para quién, cuántas preguntas y de qué tipos, qué tan exigente y qué incluir. Cada una trae opciones y <em>Otro</em> para escribir lo tuyo.</li>
+                <li><strong>El resumen:</strong> antes de crear nada ves cuántas preguntas habrá de cada tipo, la exigencia, los temas y los minutos para contestar. Con <em>−</em> y <em>+</em> cambias cuántas de cada tipo. Si te gusta, <em>Crear la evaluación</em>.</li>
+                <li><strong>Lo que llega al editor:</strong> las preguntas se suman al final, con su clave. Lo que Cátedra IA no pudo comprobar (un dato que no está en tu material, otra respuesta posible, un cálculo) sale como <em>Revisar</em> con el motivo. Las de desarrollo traen una <em>rúbrica para quien califica</em>.</li>
+                <li><strong>Revísala siempre:</strong> la IA puede equivocarse, y nadie contestó todavía esa evaluación. Usa tu clave de Gemini (cerca de 1 o 2 centavos por evaluación con la de pago). Con la clave gratuita, Google puede usar lo que se envía: usa material tuyo o de uso permitido.</li>
+              </ul>
             </section>
 
             <section class="guia-sec">
@@ -695,7 +707,8 @@
                 <li><strong>Mover y duplicar:</strong> las flechas de cada pregunta la suben o la bajan y el botón de al lado la duplica (la copia queda justo después, con su respuesta y sus puntos: revisa el total). Las preguntas de un enunciado compartido se mueven dentro de su grupo; el grupo completo, con las flechas de su bloque. Con un filtro puesto, las flechas se esconden.</li>
                 <li><strong>Opciones de más en un emparejamiento:</strong> <em>Agregar opción de más</em> agrega una opción de la Columna B que no es la pareja de ningún concepto, para que no se adivine por descarte. Aparece con borde discontinuo y se conserva al exportar.</li>
                 <li><strong>Preguntas que no se pudieron incluir:</strong> aparecen arriba en una sola línea; ábrela con <em>Ver motivos</em>. Si a una solo le falta la respuesta, usa <em>Agregar con lo ya extraído</em> y márcala tú.</li>
-                <li><strong>Agregar pregunta:</strong> al final de la lista, si faltó alguna del documento, de cualquiera de los 7 tipos o como <em>Enunciado compartido</em>.</li>
+                <li><strong>Agregar pregunta:</strong> al final de la lista, si faltó alguna del documento, de cualquiera de los 7 tipos o como <em>Enunciado compartido</em>. Ahí está también <em>Cátedra IA</em>, para crear varias de una vez.</li>
+                <li><strong>Rúbrica para quien califica:</strong> en las preguntas de <em>Desarrollo</em>. Va a Moodle como «Información para el calificador»: la ves tú al calificar, no el estudiante.</li>
               </ul>
             </section>
 
@@ -1147,6 +1160,30 @@ Ahora convierte el examen adjunto a este formato.</pre>
         </div>
         <ul class="vp-perfiles" id="vp-perfiles"></ul>
       </section>
+    </div>
+  </div>
+
+  <!-- Cátedra IA (3.6): crear una evaluación con IA desde el material del docente. El contenido lo arma js/ui/catedra-ia.js. -->
+  <div id="vista-ia" class="vista-materias vista-ia" role="dialog" aria-modal="true" aria-labelledby="ia-titulo">
+    <div class="vm-barra">
+      <nav class="vm-migas" aria-label="Dónde estás">
+        <span class="vm-miga" aria-current="page"><i data-lucide="sparkles" class="ico-16"></i><span>Cátedra IA</span></span>
+      </nav>
+      <div class="vm-barra-der">
+        <button type="button" id="btn-ia-cerrar" class="btn btn-ghost btn-sm" aria-label="Cerrar Cátedra IA y volver al editor">
+          <i data-lucide="x" class="ico-16"></i> Cerrar
+        </button>
+      </div>
+    </div>
+    <div class="vm-cuerpo ia-cuerpo" id="ia-cuerpo" tabindex="-1">
+      <header class="vm-cab">
+        <span class="ia-sello" aria-hidden="true"><i data-lucide="sparkles"></i></span>
+        <div class="vm-cab-texto">
+          <h2 id="ia-titulo" class="vm-titulo">Crea tu evaluación con Cátedra IA</h2>
+          <p class="vm-sub">Te hago unas preguntas y te muestro un resumen. Si te gusta, la creo y la dejo en el editor para que la revises.</p>
+        </div>
+      </header>
+      <div id="ia-contenido"></div>
     </div>
   </div>
 
@@ -1840,6 +1877,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="list-checks"></i></span><span><strong>Moodle XML listo para importar,</strong> de pruebas en PDF, Word o TXT, con los 7 tipos de pregunta, imágenes, fórmulas y retroalimentación, validado contra lo que Moodle acepta y con avisos cuando algo se vería distinto allí (puntos, orden de las opciones, números ambiguos).</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página, con el origen de la respuesta y, si conviene revisarla, el motivo. Nada se decide solo.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> sugerir respuestas faltantes, escribir retroalimentación, mejorar la redacción y detectar preguntas repetidas; siempre visible y editable.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="sparkles"></i></span><span><strong>Cátedra IA:</strong> te hace unas preguntas, te muestra un resumen y crea la evaluación desde tu material; comprueba cada dato contra él y deja marcado lo dudoso para que lo revises.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="shuffle"></i></span><span><strong>Varias versiones de una evaluación:</strong> sortea parciales distintos a partir de una evaluación grande, al azar o por tipo de pregunta, cada uno con su clave y con los puntos que quieras.</span></li>

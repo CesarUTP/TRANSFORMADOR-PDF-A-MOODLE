@@ -1,5 +1,5 @@
 {
-  "version": "3.5",
+  "version": "3.6",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.5: robot ayudante nuevo, que se queda quieto después de saludar; recorridos guiados corregidos y en el orden de cada pantalla; logo y colores según el modo claro u oscuro, con textos que se leen mejor. Al agregar una pregunta, el cursor va al enunciado."
+  "notas": "Versión 3.6: Cátedra IA. Desde el editor te hace unas preguntas, te muestra un resumen y crea la evaluación a partir de tu material, comprobando cada dato contra él. Lo dudoso queda marcado para que lo revises. Las preguntas de desarrollo traen una rúbrica para quien califica."
 }

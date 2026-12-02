@@ -520,6 +520,12 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
     </details>`;
   }
 
+  // Cátedra IA (3.6): qué se creó y que hay que revisarlo; los avisos generales (sin material, sin comprobación).
+  const ia = data.catedra_ia;
+  const catedraIaHtml = ia && ia.creadas ? `<div class="callout ia-aviso-editor"><i data-lucide="sparkles"></i><div>
+      <p><strong>Cátedra IA creó ${ia.creadas} ${ia.creadas === 1 ? 'pregunta' : 'preguntas'}.</strong> Revísalas antes de usarlas${ia.para_revisar
+    ? `: ${ia.para_revisar} ${ia.para_revisar === 1 ? 'tiene' : 'tienen'} la marca «Revisar» con el motivo` : ''}.</p>
+      ${(ia.avisos || []).map(a => `<p>${esc_html(a)}</p>`).join('')}</div></div>` : '';
   const completenessHtml = data.completeness_notice
     ? `<div class="callout is-warning"><i data-lucide="alert-triangle"></i><p>${esc_html(data.completeness_notice)}</p></div>` : '';
 
@@ -538,8 +544,8 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   const importadoHtml = data.importado
     ? `<div class="callout"><i data-lucide="file-code-2"></i><p><strong>Abierto desde un Moodle XML.</strong> Las respuestas son las del archivo, sin IA.</p></div>` : '';
 
-  const noticesHtml = (skippedHtml || completenessHtml || colorNoticeHtml || escaneadoHtml || importadoHtml)
-    ? `<div class="editor-notices">${importadoHtml}${escaneadoHtml}${skippedHtml}${completenessHtml}${colorNoticeHtml}</div>` : '';
+  const noticesHtml = (catedraIaHtml || skippedHtml || completenessHtml || colorNoticeHtml || escaneadoHtml || importadoHtml)
+    ? `<div class="editor-notices">${catedraIaHtml}${importadoHtml}${escaneadoHtml}${skippedHtml}${completenessHtml}${colorNoticeHtml}</div>` : '';
 
   // Barra de herramientas: dos botones plegados. Sus paneles se abren
   // debajo, de a uno.
@@ -698,6 +704,10 @@ function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false } = {})
       ${enCompartido ? '' : `<button type="button" class="tipo-nuevo" data-accion="nuevoCompartido">
         <span class="tipo-nuevo-icono tipo-compartido-icono" aria-hidden="true"><i data-lucide="text-quote"></i></span>
         <span><strong>Enunciado compartido</strong><small>Un caso o texto para varias preguntas</small></span>
+      </button>
+      <button type="button" class="tipo-nuevo tipo-catedra-ia" data-accion="abrirCatedraIA">
+        <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="sparkles"></i></span>
+        <span><strong>Cátedra IA</strong><small>Te hago unas preguntas y armo la evaluación</small></span>
       </button>`}
     </div>`;
 }
@@ -913,6 +923,14 @@ function _cardHtml(q, i, keyInfo, mov) {
 
   } else if (q.type === 'essay') {
     html += `<p class="card-note sec">Respuesta abierta: el docente la califica a mano en Moodle. No necesita respuesta correcta.</p>`;
+    // Rúbrica (3.6): va a Moodle como «Información para el calificador» (la ve quien califica, no el estudiante).
+    const rubrica = typeof q.data.info_calificador === 'string' ? q.data.info_calificador : '';
+    html += `<details class="q-feedback-box q-rubrica-box"${rubrica ? ' open' : ''}>
+      <summary><i data-lucide="chevron-right" class="q-feedback-chevron" aria-hidden="true"></i> Rúbrica para quien califica <span class="opcional">(opcional)</span></summary>
+      <textarea id="q-rub-${i}" class="q-rubrica" rows="3" aria-label="Rúbrica de la pregunta ${N} (opcional)" aria-describedby="q-rub-nota-${i}"
+        placeholder="Ej.: Conceptos: usa bien los términos del tema.">${esc_html(rubrica)}</textarea>
+      <p id="q-rub-nota-${i}" class="card-note">En Moodle sale como «Información para el calificador»: la ves tú al calificar, no el estudiante.</p>
+    </details>`;
 
   } else if (q.type === 'shortanswer') {
     html += `<div class="sec"><label class="field-label" for="q-sa-${i}">Respuesta correcta <span class="sec-ayuda">palabra o frase corta</span></label>
@@ -1335,8 +1353,13 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
       ak[qNum] = { type: newQ.type, answer: clave, pairs: pairsMap };
 
     } else if (newQ.type === 'essay') {
-      // Sin respuesta que guardar — se califica manualmente en Moodle.
+      // Sin respuesta que guardar — se califica manualmente en Moodle. La rúbrica, si la hay, va aparte.
       ak[qNum] = { type: newQ.type, answer: '' };
+      const rubEl = card.querySelector('.q-rubrica');
+      if (rubEl) {
+        const rub = rubEl.value.trim();
+        if (rub) newQ.data.info_calificador = rub; else delete newQ.data.info_calificador;
+      }
 
     } else if (newQ.type === 'shortanswer') {
       const ansEl = card.querySelector('.q-sa-answer');

@@ -30,6 +30,7 @@ import { ejemploExamen, iniciales, materiasQueUsan, nombreCopia, nombreOcupado, 
 import { ZOOMS, paginaDe, recuadroValido, urlOriginal, vecino, zoomVecino } from './ui/original-logica.js';
 import { duracionValida, estimarDuracion, onProgressQueue, onProgressStage, stopProgress } from './progreso.js';
 import { MAX_VERSIONES, composicion, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
+import * as ia from './ui/catedra-ia-logica.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
 
 const casos = [];
@@ -1493,7 +1494,7 @@ prueba('Mi perfil: el examen de ejemplo es un examen válido', () => {
 
 // ── Recorridos guiados ─────────────────────────────────────────────────────
 prueba('Recorridos: cada uno tiene pasos completos y lados válidos', () => {
-  igual(Object.keys(TOURS).sort(), ['biblioteca', 'bibliotecaLista', 'cargar', 'final', 'inicio', 'pdf', 'perfil', 'revision']);
+  igual(Object.keys(TOURS).sort(), ['biblioteca', 'bibliotecaLista', 'cargar', 'catedraIa', 'final', 'inicio', 'pdf', 'perfil', 'revision']);
   for (const [nombre, t] of Object.entries(TOURS)) {
     igual(t.pasos.length >= 4, true, `${nombre}: muy corto`);
     for (const p of t.pasos) {
@@ -1812,6 +1813,88 @@ prueba('versiones: el azar con semilla es repetible y estaría entre 0 y 1', () 
   const xs = Array.from({ length: 20 }, () => a()), ys = Array.from({ length: 20 }, () => b());
   igual(xs, ys);
   igual(xs.every(x => x >= 0 && x < 1), true);
+});
+
+// ── Cátedra IA (3.6): el asistente que crea una evaluación ─────────────────
+prueba('Cátedra IA: «Otro» usa lo escrito y los números se leen sin trampas', () => {
+  igual(ia.elegido('Quiz', 'x'), 'Quiz');
+  igual(ia.elegido('otro', '  Taller práctico '), 'Taller práctico');
+  igual([ia.entero('25'), ia.entero(' 7 '), ia.entero('2,5'), ia.entero('-3'), ia.entero('diez'), ia.entero('')], [25, 7, null, null, null, null]);
+  igual(ia.totalDe({ cantidad: 'otro', cantidadOtro: '45' }), 45);
+});
+prueba('Cátedra IA: cada paso dice qué falta y dónde', () => {
+  const r = ia.respuestasIniciales();
+  igual(ia.erroresDelPaso(1, r, []).map(e => e.campo), ['ia-archivo'], 'material sin archivos');
+  igual(ia.erroresDelPaso(1, r, [{ estado: 'subiendo' }])[0].mensaje.startsWith('Espera'), true, 'material todavía leyéndose');
+  igual(ia.erroresDelPaso(1, r, [{ estado: 'error' }, { estado: 'listo' }]), [], 'con uno listo basta');
+  igual(ia.erroresDelPaso(1, { ...r, origen: 'texto', texto: 'muy corto' })[0].campo, 'ia-texto');
+  igual(ia.erroresDelPaso(1, { ...r, origen: 'tema' }), []);
+  igual(ia.erroresDelPaso(2, { ...r, origen: 'tema' }).map(e => e.campo), ['ia-tema'], 'sin material, el tema es obligatorio');
+  igual(ia.erroresDelPaso(2, { ...r, evaluacion: 'otro', nivel: 'otro' }).map(e => e.campo), ['ia-evaluacion-otro', 'ia-nivel-otro']);
+  igual(ia.erroresDelPaso(3, { ...r, cantidad: 'otro', cantidadOtro: '61' })[0].campo, 'ia-cantidad-otro', 'más de 60');
+  igual(ia.erroresDelPaso(3, { ...r, modoTipos: 'personalizado', cantidades: { ...r.cantidades, multichoice: 4, essay: 1 } })[0].mensaje,
+    'Las cantidades por tipo suman 5 y pediste 10.');
+  igual(ia.erroresDelPaso(3, { ...r, modoTipos: 'personalizado', cantidades: { ...r.cantidades, multichoice: 9, essay: 1 } }), []);
+  igual(ia.erroresDelPaso(4, { ...r, exigencia: 'otro' })[0].campo, 'ia-exigencia-otro');
+});
+prueba('Cátedra IA: el pedido lleva lo elegido, lo escrito en «Otro» y nada de más', () => {
+  const r = { ...ia.respuestasIniciales({ materia: 'Gerencia' }), evaluacion: 'otro', evaluacionOtro: 'Taller', cantidad: 'otro', cantidadOtro: '12',
+    exigencia: 'otro', exigenciaOtro: 'casos de hospitales', extras: ['calculos'], casos: true, texto: 'no va' };
+  const p = ia.encargoDe(r, { materiales: ['a', 'b', 'c', 'd', 'e', 'f'], existentes: ['¿Qué es?', '', 'x'.repeat(400)] });
+  igual([p.evaluacion, p.total, p.exigencia, p.materia, p.casos, p.texto], ['Taller', 12, 'casos de hospitales', 'Gerencia', true, '']);
+  igual(p.materiales.length, 5, 'como mucho 5 archivos');
+  igual(p.existentes.length === 2 && p.existentes[1].length === 300, true, 'enunciados existentes sin vacíos y con tope');
+  igual(ia.encargoDe({ ...r, origen: 'tema' }, { materiales: ['a'] }).materiales, [], 'sin material no se mandan ids');
+  igual(ia.encargoDe({ ...r, modoTipos: 'personalizado', cantidades: { multichoice: 12 } }).tipos, { modo: 'personalizado', cantidades: { multichoice: 12 } });
+});
+prueba('Cátedra IA: el avance llega por líneas aunque se corten a la mitad', () => {
+  const l = ia.lectorNdjson();
+  igual(l.leer('{"type":"stage"}\n{"type":"prog'), [{ type: 'stage' }]);
+  igual(l.leer('{"type":"stage"}\n{"type":"progress","done":3}\n{"ty'), [{ type: 'progress', done: 3 }]);
+  igual(l.leer('{"type":"stage"}\n{"type":"progress","done":3}\n{"type":"result"}'), []);
+  igual(l.terminar(), [{ type: 'result' }]);
+  igual(ia.lectorNdjson().leer('basura\n{"type":"ping"}\n'), [{ type: 'ping' }], 'una línea dañada no rompe las demás');
+});
+prueba('Cátedra IA: el resumen se ajusta por tipo sin pasar de los límites', () => {
+  const filas = [{ tema: 'A', tipo: 'multichoice', nivel: 'recordar', cantidad: 3 }, { tema: 'B', tipo: 'multichoice', nivel: 'analizar', cantidad: 5 },
+    { tema: 'B', tipo: 'essay', nivel: 'evaluar', cantidad: 1 }];
+  igual(ia.porTipo(filas), { multichoice: 8, essay: 1 });
+  igual(ia.porTipo(ia.ajustarTipo(filas, 'multichoice', 1)), { multichoice: 9, essay: 1 }, 'suma a la fila más grande');
+  igual(ia.ajustarTipo(filas, 'multichoice', -6), [{ tema: 'A', tipo: 'multichoice', nivel: 'recordar', cantidad: 2 }, { tema: 'B', tipo: 'essay', nivel: 'evaluar', cantidad: 1 }],
+    'resta empezando por la más grande y quita las que quedan en 0');
+  igual(ia.porTipo(ia.ajustarTipo(filas, 'essay', -5)), { multichoice: 8 }, 'no baja de 0');
+  igual(ia.ajustarTipo(filas, 'cloze', 1), filas, 'un tipo que no está no se inventa');
+  igual(filas[1].cantidad, 5, 'no toca las filas de entrada');
+  igual(ia.porTipo(ia.ajustarTipo([{ tema: 'A', tipo: 'truefalse', nivel: 'recordar', cantidad: 59 }], 'truefalse', 5)).truefalse, 60, 'tope de 60');
+  const c = ia.cifrasDelResumen(filas);
+  igual([c.total, c.tramos, c.temas, c.minutos], [9, { bajo: 3, medio: 0, alto: 6 }, [{ nombre: 'A', preguntas: 3 }, { nombre: 'B', preguntas: 6 }], 20]);
+  igual([ia.porcentaje(3, 9), ia.porcentaje(1, 0)], [33, 0]);
+});
+prueba('Cátedra IA: las preguntas creadas van al final del editor, renumeradas y con su clave', () => {
+  const actual = { questions: [{ num: 1, type: 'essay', data: {} }], answer_key: { 1: { type: 'essay', answer: '' } } };
+  const nuevo = { questions: [{ num: 1, type: 'truefalse', data: { stem: 'A' } }, { num: 2, type: 'shortanswer', data: { stem: 'B' } }],
+    answer_key: { 1: { type: 'truefalse', answer: 'Verdadero' }, 2: { type: 'shortanswer', answer: 'x' } } };
+  const r = ia.anexar(actual, nuevo);
+  igual(r.questions.map(q => q.num), [1, 2, 3]);
+  igual(r.nuevas, [2, 3]);
+  igual([r.answer_key[2].answer, r.answer_key[3].answer], ['Verdadero', 'x']);
+  igual(actual.questions.length, 1, 'no toca el editor de entrada');
+  igual(ia.anexar({ questions: [], answer_key: {} }, nuevo).nuevas, [1, 2], 'con el editor vacío empiezan en 1');
+  igual(ia.anexar(null, { questions: nuevo.questions, answer_key: { '2': { answer: 'y' } } }).answer_key[2].answer, 'y', 'clave con números como texto (JSON)');
+});
+prueba('Cátedra IA: el robot ayudante tiene su recorrido sobre su pantalla', () => {
+  igual(contextoDeAyuda({ ventana: 'vista-ia', panel: 'editor' }), 'catedraIa');
+  igual(TOURS.revision.pasos.some(p => p.el.includes('abrirCatedraIA')), true, 'el recorrido del editor muestra la tarjeta');
+});
+prueba('Cátedra IA: el archivo se describe en una línea', () => {
+  igual(ia.textoDeArchivo({ paginas: 12, palabras: 4300 }), '12 páginas · 4 300 palabras');
+  igual(ia.textoDeArchivo({ paginas: 1, escaneado: true }), 'escaneado · 1 página');
+});
+prueba('Cátedra IA: sus avisos salen como motivos de «Revisar» y se van al corregir la respuesta', () => {
+  igual(proc.motivosDeRevision({ creada_ia: true, avisos_ia: ['Comprueba el cálculo y el resultado'] }, 'numerical'), ['Comprueba el cálculo y el resultado']);
+  igual(proc.motivosDeRevision({ creada_ia: true, avisos_ia: [] }, 'multichoice'), [], 'sin avisos, sin «Revisar»');
+  igual(proc.motivosDeRevision({ creada_ia: true, avisos_ia: ['x', 3, ''] }, 'essay'), ['x'], 'solo frases');
+  igual(proc.motivosDeRevision({ origen_respuesta: 'docente', avisos_ia: ['x'] }, 'multichoice'), [], 'el docente la corrigió');
 });
 
 // ── Cómo se muestra (solo en pruebas.html; en Node no hay lista y no hace nada) ──

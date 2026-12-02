@@ -46,6 +46,7 @@ from estado_servidor import (  # noqa: F401
     _con_cupo, _con_cupo_puntual, _configurar_log_de_errores, _content_disposition,
     _detalle_tecnico, _evento_ndjson, _ndjson_progress_stream, _nombre_nfc,
 )
+import rutas_asistente
 import rutas_ayuda
 import rutas_clave
 import rutas_convertir
@@ -123,6 +124,7 @@ app.include_router(rutas_historial.router)   # /api/history*
 app.include_router(rutas_materias.router)    # /api/materias*
 app.include_router(rutas_perfil.router)      # /api/yo
 app.include_router(rutas_ayuda.router)       # /api/retroalimentacion, /api/mejorar_enunciado, /api/sugerir_respuesta
+app.include_router(rutas_asistente.router)   # /api/asistente/* (Cátedra IA, 3.6)
 app.include_router(rutas_original.router)    # /api/original/{id}/pagina/{n}
 
 # ── Serve frontend static files ─────────────────────────────────────────────

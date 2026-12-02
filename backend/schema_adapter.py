@@ -300,7 +300,11 @@ def _cloze(q: dict) -> Tuple[dict, str, List[HuecoClave]]:
 def _plain(q: dict, qtype: str) -> Tuple[dict, str]:
     stem = _text(q.get("enunciado"))
     if qtype == "essay":
-        return {"stem": stem}, "respuesta abierta, se califica manualmente"
+        data = {"stem": stem}
+        info = _text(q.get("info_calificador"))
+        if info:                        # la rúbrica (Moodle XML importado o Cátedra IA): «Información para el calificador»
+            data["info_calificador"] = info
+        return data, "respuesta abierta, se califica manualmente"
     key = _INVISIBLES.sub("", _clave(q)).strip()
     if key:
         return {"stem": stem}, key

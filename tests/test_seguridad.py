@@ -256,6 +256,7 @@ RUTAS_ESPERADAS = {
     ("PATCH", "/api/history/{record_id}"), ("POST", "/api/history/mover"), ("POST", "/api/history/borrar"), ("GET", "/api/history/uso"),
     ("GET", "/api/yo"), ("PUT", "/api/yo"), ("POST", "/api/perfiles_pdf/{nombre}/renombrar"), ("GET", "/api/materias"), ("POST", "/api/materias"), ("PATCH", "/api/materias/{materia_id}"), ("DELETE", "/api/materias/{materia_id}"),
     ("POST", "/api/retroalimentacion"), ("POST", "/api/mejorar_enunciado"), ("POST", "/api/sugerir_respuesta"),
+    ("POST", "/api/asistente/material"), ("POST", "/api/asistente/resumen"), ("POST", "/api/asistente/crear"),
     ("GET", "/api/original/{original_id}/pagina/{pagina}"),
     ("GET", "/api/api-key"), ("POST", "/api/api-key"), ("DELETE", "/api/api-key"),
 }

@@ -134,7 +134,8 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         # También lo que la página no nombra: los módulos que se importan entre sí (el robot y los recorridos) y el
         # logo de la pantalla de arranque, que el launcher lee del disco y sustituye en silencio si no está.
         otros = ["js/editor/tarjetas.js", "legal/avisos-terceros.txt", "img/logo-claro-grande.svg", "img/logo-oscuro-grande.svg",
-                 "js/ui/profe-3d.js", "js/vendor/three/three-profe.js", "js/ui/tour.js", "js/vendor/driver/driver.js.iife.js"]
+                 "js/ui/profe-3d.js", "js/vendor/three/three-profe.js", "js/ui/tour.js", "js/vendor/driver/driver.js.iife.js",
+                 "js/ui/catedra-ia.js", "js/ui/catedra-ia-logica.js"]
         for r in refs + otros:
             _exigir(len(cliente.pedir("/" + r, con_token=False)) > 0, f"{r} está vacío")
 
@@ -176,6 +177,11 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         _exigir("Panamá" in extractor.extract_text_from_pdf(compartido["pdf"]), "no se lee un PDF")
         _exigir("Panamá" in extractor_docx.leer_docx(compartido["docx"]).texto_plano, "no se lee un Word")
 
+    def material_catedra_ia() -> None:
+        # Cátedra IA (3.6): la app instalada lee el material del docente (sin IA ni clave) y lo guarda en memoria.
+        datos = json.loads(cliente.pedir("/api/asistente/material", archivo=("autoprueba.docx", compartido["docx"])))
+        _exigir(len(datos.get("id", "")) == 32 and datos.get("palabras", 0) > 3, f"no se leyó el material: {datos}")
+
     def en_zip_de_versiones() -> None:
         ex = compartido["examen"]
         nums = [q["num"] for q in ex["questions"]]
@@ -194,4 +200,5 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
     prueba("Vista previa del PDF", vista_previa)
     prueba("Leer un PDF y un Word", leer_documentos)
     prueba("Exportar versiones", en_zip_de_versiones)
+    prueba("Leer el material de Cátedra IA", material_catedra_ia)
     return {"ok": all(p["ok"] for p in pruebas), "version": version, "pruebas": pruebas}

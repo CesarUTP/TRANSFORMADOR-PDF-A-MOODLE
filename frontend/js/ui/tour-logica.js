@@ -62,10 +62,24 @@ export const TOURS = {
       { el: '.editor-card .card-revisar, .editor-card .card-issues', titulo: 'Por qué mirar esta pregunta', texto: '<b>Revisar</b> (ámbar) dice qué conviene comprobar. <b>Incompleta</b> (rojo) dice qué falta, y mientras falte no se genera el XML.', lado: 'bottom' },
       { el: '.grupo-compartido .bloque-compartido', sin: '.editor-tools + .grupo-compartido', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'top' },
       { el: '.elegir-tipo [data-accion="nuevoCompartido"]', titulo: 'Enunciado compartido', texto: 'Para <b>varias preguntas</b> que salen de un mismo caso, texto o figura: se escribe una vez y las preguntas van dentro de su marco.', lado: 'top' },
+      { el: '.elegir-tipo [data-accion="abrirCatedraIA"]', titulo: 'Cátedra IA', texto: 'Te hago unas preguntas, te muestro un resumen y, si te gusta, <b>creo la evaluación</b> desde tu material. Las preguntas llegan aquí para que las revises.', lado: 'top' },
       { el: '.elegir-tipo [data-accion="toggleAddQuestionMenu"]', titulo: 'Agregar pregunta', texto: 'Al final de la lista. Entre los tipos está también <b>Enunciado compartido</b>, para varias preguntas que salen de un mismo caso, texto o figura.', lado: 'top' },
       { el: '#review-rail .rail-grid-wrap', sin: '.editor-vacio', titulo: 'Mapa de la evaluación',texto: 'Un cuadro por pregunta: <b>rojo</b> = incompleta, <b>ámbar</b> = para revisar. Haz clic para ir a esa pregunta; con las teclas <kbd>J</kbd> y <kbd>K</kbd> avanzas y retrocedes.', lado: 'left' },
       { el: '#btn-generate-xml', titulo: 'Generar XML', texto: 'Cuando todo esté bien. No avanza mientras haya preguntas incompletas o propuestas de la IA sin aceptar ni descartar.', lado: 'top' },
       { el: '#btn-discard-review', titulo: 'Descartar', texto: 'Borra lo que estás revisando y vuelve al inicio (pide confirmación). Mientras no la descartes, Cátedra la guarda sola en este equipo.', lado: 'top' },
+    ],
+  },
+  catedraIa: {
+    pasos: [
+      { el: '#ia-titulo', titulo: 'Cátedra IA', texto: 'Crea una evaluación a partir de <b>tu material</b>. Primero unas preguntas, después un resumen para aprobar; nada se crea sin tu visto bueno.', lado: 'bottom' },
+      { el: '#ia-pasos-lista', titulo: 'Cinco pasos', texto: 'Material, evaluación, preguntas, exigencia y el resumen. Puedes volver a uno ya hecho haciendo clic en él.', lado: 'bottom' },
+      { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, Cátedra IA comprueba cada dato.', lado: 'top' },
+      { el: '.ia-op-otro', titulo: '«Otro»', texto: 'Si ninguna opción te sirve, escribe la tuya en el campo de al lado.', lado: 'top' },
+      { el: '#ia-cantidades', titulo: 'Cuántas de cada tipo', texto: 'Escribe cuántas quieres de cada tipo: deben sumar el número de preguntas.', lado: 'top' },
+      { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En el último paso, <b>Ver el resumen</b>.', lado: 'top' },
+      { el: '.ia-cifras', titulo: 'El resumen', texto: 'Cuántas preguntas, cuántos minutos para contestar y cuántos temas.', lado: 'bottom' },
+      { el: '.ia-barras', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },
+      { el: '#ia-crear', titulo: 'Crear la evaluación', texto: 'Las preguntas llegan al final del editor. Lo que no se pudo comprobar sale como <b>Revisar</b>, con el motivo.', lado: 'top' },
     ],
   },
   final: {
@@ -174,7 +188,7 @@ export function debeOfrecer(estado) {
 
 // ── El asistente flotante (ui/asistente.js) ──────────────────────────────
 /** Los ids de las ventanas encima de las cuales el asistente sigue disponible (con su recorrido). */
-const CONTEXTO_POR_VENTANA = { 'vista-pdf': 'pdf', 'vista-perfil': 'perfil', 'vista-materias': 'biblioteca' };
+const CONTEXTO_POR_VENTANA = { 'vista-pdf': 'pdf', 'vista-perfil': 'perfil', 'vista-materias': 'biblioteca', 'vista-ia': 'catedraIa' };
 const CONTEXTO_POR_PANEL = { inicio: 'inicio', upload: 'cargar', editor: 'revision', success: 'final' };
 
 /**
@@ -194,6 +208,7 @@ export const MENSAJES = {
   biblioteca: { titulo: '¿Cómo funcionan las materias?', texto: 'Te enseño a ordenar y a encontrar tus evaluaciones.' },
   perfil: { titulo: '¿Para qué sirve tu perfil?', texto: 'Te cuento cómo guardar tu nombre y tus encabezados.' },
   pdf: { titulo: '¿Qué opciones tiene la exportación?', texto: 'Te explico cada parte de esta pantalla.' },
+  catedraIa: { titulo: '¿Cómo funciona Cátedra IA?', texto: 'Te explico los pasos y el resumen antes de crear.' },
 };
 
 /**
