@@ -152,6 +152,25 @@ ok("cada selección múltiple con 4 opciones" in t_f and "cada emparejamiento co
    and "Duración: 90 minutos" in t_f and "<<<hospitales>>>" in t_f, "la IA recibe la forma exacta, la duración y el contexto de los casos")
 ok("profesión" not in A.EXTRAS["casos_reales"], "«casos de la profesión» ya no queda sin decir cuál")
 
+# Agregar preguntas a una evaluación que ya tiene (modo «Lo que le falta»)
+previas = {"multichoice": 12, "truefalse": 3}
+enc_c = A.normalizar_encargo({**ENCARGO, "total": 8, "tipos": {"modo": "complementar"}, "previas": {**previas, "essay": "x", "cloze": -2, "otro": 4}})
+ok(enc_c["previas"] == previas and enc_c["modo_tipos"] == "complementar", "las previas se leen (lo inválido o desconocido se ignora)")
+rc = A.reparto_por_tipo(enc_c)
+ok(sum(rc.values()) == 8, f"lo que le falta suma lo pedido ({rc})")
+ok(rc.get("multichoice", 0) == 0 and rc.get("essay") == 1 and rc.get("matching") and rc.get("cloze"),
+   f"con 12 de selección múltiple ya, agrega lo que le falta: desarrollo, emparejamiento, completar… ({rc})")
+lleno = A._mezcla(30, False)
+ok(A.reparto_complementario(10, lleno) == A._mezcla(10, False), "si no le falta nada, la mezcla de siempre")
+ok(A.normalizar_encargo({**ENCARGO, "tipos": {"modo": "complementar"}})["modo_tipos"] == "mezcla",
+   "«lo que le falta» sin previas es la mezcla")
+t_c = A.texto_encargo({**enc_c, "duracion": 45}, rc)
+ok("YA TIENE 15 preguntas" in t_c and "12 de selección múltiple" in t_c and "NUEVAS" in t_c and "entera dura 45" in t_c,
+   "la IA sabe qué tiene ya la evaluación y cuánto tiempo queda")
+ok("YA TIENE" not in A.texto_encargo(enc_f, {"multichoice": 5}), "sin previas, el encargo no cambia")
+t_lleno = A.texto_encargo({**A.normalizar_encargo({**ENCARGO, "previas": {"essay": 10}}), "duracion": 45}, {"multichoice": 5})
+ok("ocupa todo ese tiempo" in t_lleno and "quedan unos" not in t_lleno, "si lo que ya tiene llena la duración, no se dice «quedan 0 minutos»")
+
 # ══════════════════════════════════════════════════════════════════════════
 print("3. Lo que se envía a la IA")
 # ══════════════════════════════════════════════════════════════════════════
@@ -355,6 +374,16 @@ falso.respuestas = [{**RESUMEN_IA, "filas": [{"tema": "Control", "tipo": "multic
 res2 = A.proponer_resumen({"encargo": enc_mat})
 ok(res2["cambios_de_tipo"] and "Verdadero o falso: pediste 2 y el resumen trae 0." in res2["cambios_de_tipo"],
    "si la IA cambia los tipos, el resumen lo dice")
+
+# Agregar a una evaluación que ya tiene 30 preguntas y dura 45 minutos: el resumen cuenta las que ya tiene.
+falso.respuestas = [RESUMEN_IA]
+res3 = A.proponer_resumen({"encargo": {**enc_mat, "duracion": 45, "previas": {"multichoice": 30},
+                                       "existentes": ["¿Qué audita el aseguramiento?"]}})
+ok("YA TIENE 30 preguntas" in falso.recibido[-1]["textos"][0] and "¿Qué audita el aseguramiento?" in falso.recibido[-1]["textos"][0],
+   "el resumen recibe lo que ya tiene la evaluación (para complementarla)")
+ok(res3["previas"] == {"multichoice": 30} and res3["minutos_total"] > res3["minutos"] and "dura 45" in res3["advertencia"],
+   f"los minutos cuentan las que ya tiene y avisa si no cabe ({res3['minutos']} + previas = {res3['minutos_total']})")
+ok(res["minutos_total"] == res["minutos"] and res["previas"] == {}, "sin previas, los minutos son los de siempre")
 
 CREAR_IA = {"preguntas": [
     {"orden": 1, "tema": "Aseguramiento", "nivel": "comprender", "tipo": "multichoice",

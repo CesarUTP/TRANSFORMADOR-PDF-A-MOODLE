@@ -1906,6 +1906,46 @@ prueba('Cato: la frase del resumen', () => {
   igual(ia.fraseDelResumen({ evaluacion: 'Parcial', total: 40, tema: 'gestión del riesgo' }), 'Un parcial de 40 preguntas sobre gestión del riesgo');
   igual(ia.fraseDelResumen({ evaluacion: 'Diagnóstica', total: 1 }), 'Una diagnóstica de 1 pregunta');
 });
+prueba('Cato: al agregar a una evaluación que ya tiene preguntas', () => {
+  const previas = ia.contarPorTipo([{ type: 'multichoice' }, { type: 'multichoice' }, { type: 'truefalse' }, { type: 'description' }]);
+  igual(previas, { multichoice: 2, truefalse: 1 }, 'cuenta las del editor por tipo (sin tipos que Cato no crea)');
+  const r = ia.respuestasIniciales({ actividad: 'Quiz 3', previas: { multichoice: 12, truefalse: 3 } });
+  igual([ia.esAgregar(r), r.evaluacion, r.tipos], [true, 'Quiz 3', 'complementar'], 'usa su tipo de actividad y «Lo que le falta»');
+  igual(ia.preguntasDe(r).map(p => p.id).includes('evaluacion'), false, 'no pregunta qué evaluación es');
+  igual(ia.preguntasDe(r).find(p => p.id === 'cantidad').titulo, '¿Cuántas agrego?');
+  igual(ia.preguntasDe(ia.respuestasIniciales()).length, 10, 'para crear, las diez de siempre');
+  igual(ia.opcionesDeTipos(r)[0][0], 'complementar');
+  igual(ia.opcionesDeTipos(ia.respuestasIniciales()).some(o => o[0] === 'complementar'), false);
+  // El mismo reparto del servidor (asistente_ia.reparto_complementario).
+  igual(ia.repartoComplementario(8, { multichoice: 12, truefalse: 3 }), { truefalse: 1, matching: 2, cloze: 2, shortanswer: 2, essay: 1 });
+  igual(ia.repartoComplementario(10, { multichoice: 20 }, true), { truefalse: 2, matching: 2, cloze: 2, shortanswer: 1, numerical: 2, essay: 1 });
+  igual(ia.repartoComplementario(5, { essay: 1, multichoice: 4 }), { multichoice: 1, truefalse: 1, matching: 1, cloze: 1, shortanswer: 1 });
+  igual(ia.repartoDe({ ...r, cantidad: '8' }), { truefalse: 1, matching: 2, cloze: 2, shortanswer: 2, essay: 1 });
+  // La duración es de la evaluación entera: la sugerida descuenta lo que ya tiene.
+  igual(ia.minutosPrevios(r), 20, '12 de selección múltiple y 3 de verdadero o falso: unos 20 minutos');
+  igual(ia.sugeridaDe({ ...r, duracion: '45' }) < ia.sugerirCantidad(45), true, 'caben menos que en una evaluación vacía');
+  const lleno = ia.respuestasIniciales({ previas: { multichoice: 40 } });
+  igual(ia.sugeridaDe({ ...lleno, duracion: '45' }), 5, 'si ya no cabe nada, sugiere pocas (el resumen avisa)');
+  igual(ia.cantidadesOfrecidas(10, { agregar: true }), [5, 10, 15, 20]);
+  // El pedido lleva las previas; sin previas, nunca «complementar».
+  const p = ia.encargoDe({ ...r, cantidad: '8' });
+  igual([p.previas, p.tipos, p.evaluacion], [{ multichoice: 12, truefalse: 3 }, { modo: 'complementar' }, 'Quiz 3']);
+  igual('previas' in ia.encargoDe(ia.respuestasIniciales()), false);
+  igual(ia.encargoDe({ ...ia.respuestasIniciales(), tipos: 'complementar' }).tipos, { modo: 'mezcla' });
+  // Cambiar de modo entre aperturas: la cantidad vuelve a la sugerida y los tipos a lo recomendado.
+  const m = { ...ia.respuestasIniciales(), cantidad: '30' };
+  igual([ia.adaptarAlModo(m, { previas: { essay: 2 }, actividad: '' }), m.cantidad, m.tipos, m.evaluacion], [true, null, 'complementar', 'Evaluación']);
+  igual(ia.adaptarAlModo(m, { previas: { essay: 3 } }), false, 'mismo modo: no cambia nada más');
+  igual([ia.adaptarAlModo(m, { previas: {} }), m.tipos, m.evaluacion], [true, 'mezcla', 'Parcial']);
+  // El resumen habla de agregar y cuenta los minutos de toda la evaluación.
+  igual(ia.fraseDelResumen({ evaluacion: 'Parcial', total: 8, tema: 'riesgos', previas: 15 }), '8 preguntas nuevas sobre riesgos para tu parcial, que ya tiene 15');
+  igual(ia.fraseDelResumen({ evaluacion: '', total: 1, previas: 3 }), '1 pregunta nueva para tu evaluación, que ya tiene 3');
+  const c = ia.cifrasDelResumen([{ tema: 'A', tipo: 'multichoice', nivel: 'aplicar', cantidad: 10 }], {}, { multichoice: 20 });
+  igual([c.minutos, c.minutosTotal], [15, 45]);
+  const b = ia.respuestasEnBreve({ ...r, cantidad: '8' }).map(([id, etiqueta]) => [id, etiqueta]);
+  igual(b.some(([id]) => id === 'evaluacion'), false, '«Tus respuestas» no ofrece cambiar qué evaluación es');
+  igual(b.find(([id]) => id === 'cantidad')[1], 'Preguntas nuevas');
+});
 prueba('Cato: las preguntas creadas van al final del editor, renumeradas y con su clave', () => {
   const actual = { questions: [{ num: 1, type: 'essay', data: {} }], answer_key: { 1: { type: 'essay', answer: '' } } };
   const nuevo = { questions: [{ num: 1, type: 'truefalse', data: {} }, { num: 2, type: 'shortanswer', data: {} }],

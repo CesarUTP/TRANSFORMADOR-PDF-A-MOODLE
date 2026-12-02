@@ -61,6 +61,8 @@ MAX_EN_MEMORIA = 12                   # materiales guardados a la vez (los más 
 MAX_CARACTERES_EN_MEMORIA = 8_000_000
 MAX_TEXTO_PEGADO = 600_000            # caracteres
 MAX_EXISTENTES = 200                  # enunciados que ya tiene el editor (para no repetirlos)
+MAX_PREVIAS = 1000                    # preguntas por tipo que ya tiene la evaluación (modo «agregar»)
+MODOS_TIPOS = ("mezcla", "solo_mc", "personalizado", "complementar")
 ID_VALIDO = re.compile(r"^[0-9a-f]{32}$")
 
 TIPOS = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical", "essay")
@@ -276,7 +278,7 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         errores.append(f"El número de preguntas debe estar entre {MIN_PREGUNTAS} y {MAX_PREGUNTAS}.")
         total = 0
     tipos = d.get("tipos") if isinstance(d.get("tipos"), dict) else {}
-    modo = tipos.get("modo") if tipos.get("modo") in ("mezcla", "solo_mc", "personalizado") else "mezcla"
+    modo = tipos.get("modo") if tipos.get("modo") in MODOS_TIPOS else "mezcla"
     cantidades: Dict[str, int] = {}
     if modo == "personalizado":
         crudas = tipos.get("cantidades") if isinstance(tipos.get("cantidades"), dict) else {}
@@ -307,6 +309,15 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
             detalles[clave] = n
     existentes = d.get("existentes") if isinstance(d.get("existentes"), list) else []
     existentes = [_texto(e, 300) for e in existentes[:MAX_EXISTENTES]]
+    # Modo «agregar»: cuántas preguntas de cada tipo tiene YA la evaluación (para complementarla).
+    previas: Dict[str, int] = {}
+    crudas_previas = d.get("previas") if isinstance(d.get("previas"), dict) else {}
+    for t in TIPOS:
+        n = _entero(crudas_previas.get(t))
+        if n is not None and 0 < n <= MAX_PREVIAS:
+            previas[t] = n
+    if modo == "complementar" and not previas:
+        modo = "mezcla"            # no hay nada que complementar
     if errores:
         raise ErrorEncargo(errores)
     return {
@@ -322,6 +333,7 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         "duracion": duracion, "detalles": detalles, "contexto_casos": _texto(d.get("contexto_casos"), 200),
         "indicaciones": _texto(d.get("indicaciones"), 2000),
         "existentes": [e for e in existentes if e],
+        "previas": previas,
     }
 
 
@@ -345,9 +357,27 @@ def reparto_por_tipo(enc: Dict[str, Any]) -> Dict[str, int]:
         return {"multichoice": total}
     if enc["modo_tipos"] == "personalizado":
         return {t: enc["cantidades"][t] for t in TIPOS if enc["cantidades"].get(t)}
+    calculos = "calculos" in enc["extras"]
+    if enc["modo_tipos"] == "complementar":
+        return reparto_complementario(total, enc.get("previas") or {}, calculos)
+    return _mezcla(total, calculos)
+
+
+def reparto_complementario(total: int, previas: Dict[str, int], calculos: bool = False) -> Dict[str, int]:
+    """«Lo que le falta»: la mezcla recomendada para la evaluación ENTERA (las que tiene más las nuevas), menos lo
+    que ya tiene de cada tipo; las nuevas se reparten según ese faltante. Si no le falta nada, la mezcla de siempre."""
+    ideal = _mezcla(total + sum(previas.values()), calculos)
+    faltante = {t: ideal.get(t, 0) - previas.get(t, 0) for t in TIPOS}
+    faltante = {t: n for t, n in faltante.items() if n > 0}
+    if not faltante:
+        return _mezcla(total, calculos)
+    reparto = _mayor_resto(total, faltante)
+    return {t: reparto[t] for t in TIPOS if reparto.get(t)}
+
+
+def _mezcla(total: int, calculos: bool) -> Dict[str, int]:
     # Mezcla recomendada (skill evaluaciones-utp): de todo un poco, numérica si se piden cálculos, y un
     # desarrollo cuando pasa de 10 preguntas (dos desde 30).
-    calculos = "calculos" in enc["extras"]
     desarrollo = 0 if total <= 10 else (1 if total < 30 else 2)
     resto = total - desarrollo
     if resto <= 5:
@@ -413,6 +443,12 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     if enc["nivel_estudiantes"]:
         lineas.append(f"- Estudiantes: <<<{_delimitado(enc['nivel_estudiantes'])}>>>")
     lineas.append(f"- Idioma de la evaluación: <<<{_delimitado(enc['idioma'])}>>>")
+    previas = enc.get("previas") or {}
+    if previas:
+        ya = sum(previas.values())
+        lineas.append(f"- La evaluación YA TIENE {ya} {'pregunta' if ya == 1 else 'preguntas'} ("
+                      + "; ".join(f"{n} de {NOMBRE_TIPO[t]}" for t, n in previas.items())
+                      + "). Estas son preguntas NUEVAS para agregarle: que la complementen, con temas o ideas que todavía no tiene.")
     lineas.append(f"- Número de preguntas: {enc['total']}, exactamente.")
     lineas.append("- Por tipo: " + "; ".join(f"{n} de {NOMBRE_TIPO[t]} ({t})" for t, n in reparto.items()) + ".")
     det = enc.get("detalles") or DETALLES_PREDETERMINADOS
@@ -426,7 +462,13 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     if forma:
         lineas.append("- Forma, EXACTAMENTE: " + "; ".join(forma) + ".")
     if enc.get("duracion"):
-        lineas.append(f"- Duración: {enc['duracion']} minutos para contestar todo: que el largo de los enunciados y casos quepa en ese tiempo.")
+        if previas:
+            libres = enc["duracion"] - minutos_estimados(previas, det)
+            lineas.append(f"- Duración: la evaluación entera dura {enc['duracion']} minutos; " + (
+                f"para las nuevas quedan unos {libres}: que el largo de los enunciados y casos quepa en ese tiempo." if libres > 0
+                else "lo que ya tiene ocupa todo ese tiempo: que las nuevas sean breves y directas."))
+        else:
+            lineas.append(f"- Duración: {enc['duracion']} minutos para contestar todo: que el largo de los enunciados y casos quepa en ese tiempo.")
     if enc["casos"]:
         lineas.append("- Casos para varias preguntas: SÍ. Al menos un caso (situación, texto, tabla o código) del que salgan de 2 a 4 preguntas seguidas.")
     else:
@@ -581,10 +623,17 @@ def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str,
     supuestos = [s for s in (_texto(x, 240) for x in (datos.get("supuestos") or []) if isinstance(x, str)) if s][:3]
     cambios = [f"{NOMBRE_TIPO[t].capitalize()}: pediste {reparto.get(t, 0)} y el resumen trae {por_tipo.get(t, 0)}."
                for t in TIPOS if reparto.get(t, 0) != por_tipo.get(t, 0)]
+    previas = enc.get("previas") or {}
+    minutos = minutos_estimados(por_tipo, enc.get("detalles"))
+    # Con preguntas previas, la duración es de la evaluación ENTERA: cuenta lo que ya tiene.
+    con_previas = {t: por_tipo.get(t, 0) + previas.get(t, 0) for t in TIPOS}
+    minutos_total = minutos_estimados({t: n for t, n in con_previas.items() if n}, enc.get("detalles")) if previas else minutos
     return {
         "titulo": _texto(datos.get("titulo"), 70) or enc["evaluacion"],
         "total": enc["total"],
-        "minutos": minutos_estimados(por_tipo, enc.get("detalles")),
+        "minutos": minutos,
+        "minutos_total": minutos_total,
+        "previas": previas,
         "duracion": enc.get("duracion"),
         "detalles": enc.get("detalles"),
         "por_tipo": por_tipo,
@@ -593,7 +642,7 @@ def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str,
         "casos": casos,
         "supuestos": supuestos,
         "cambios_de_tipo": cambios,
-        "advertencia": " ".join(x for x in (aviso_material, no_cabe(minutos_estimados(por_tipo, enc.get("detalles")), enc.get("duracion")),
+        "advertencia": " ".join(x for x in (aviso_material, no_cabe(minutos_total, enc.get("duracion")),
                                             _texto(datos.get("advertencia"), 300)) if x),
         "sin_material": enc["origen"] == "tema",
         "filas": filas,
@@ -612,7 +661,8 @@ def proponer_resumen(cuerpo: Dict[str, Any], progress: ProgressFn = None,
     else:
         _emitir(progress, type="stage", key="ai", message="Estoy leyendo tu material…" if mats
                 else "Estoy preparando la evaluación…")
-        partes = [parte_texto(texto_encargo(enc, reparto))] + partes_material(mats)
+        bloques = [texto_encargo(enc, reparto), texto_existentes(enc["existentes"])]
+        partes = [parte_texto("\n\n".join(b for b in bloques if b))] + partes_material(mats)
         datos = _llamar(PROMPT_RESUMEN_EVALUACION, partes, RESUMEN_SCHEMA, 0.2, on_retry=_al_reintentar(progress))
         if ia_cache is not None:
             ia_cache["resumen"] = copy.deepcopy(datos)

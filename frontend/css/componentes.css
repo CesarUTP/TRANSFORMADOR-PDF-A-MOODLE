@@ -1582,7 +1582,7 @@ strong.txt-fuerte { color: var(--color-text); }
 
 .ia-form, .ia-resumen, .ia-trabajando { display: flex; flex-direction: column; gap: 24px; }
 .ia-form[hidden], .ia-resumen[hidden], .ia-trabajando[hidden], .ia-pregunta[hidden], .ia-origen[hidden], .ia-tabla[hidden],
-.ia-zona[hidden], .ia-otro[hidden], .ia-mezcla[hidden], .ia-errores[hidden], [data-forma][hidden], #ia-contexto-caja[hidden] { display: none; }
+.ia-zona[hidden], .ia-otro[hidden], .ia-mezcla[hidden], .ia-errores[hidden], [data-forma][hidden], #ia-contexto-caja[hidden], .ia-fila[hidden], .ia-origen-nota[hidden] { display: none; }
 .ia-pregunta { display: flex; flex-direction: column; gap: 18px; }
 .ia-q { margin: 0; font-family: var(--font-heading); font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: -0.4px; text-wrap: balance; outline: none; }
 .ia-q-ayuda { margin: -8px 0 4px; font-size: 15px; line-height: 1.55; color: var(--color-text-muted); }

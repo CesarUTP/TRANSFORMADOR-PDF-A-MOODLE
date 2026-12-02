@@ -3,6 +3,10 @@
  * y en qué orden está en catedra-ia-logica.js), un resumen escrito como frase que el docente aprueba y la creación
  * con avance. Al terminar, las preguntas se suman al final del editor, que es donde se revisan.
  *
+ * Si el editor ya tiene preguntas, Cato las AGREGA (modo «agregar», `L.esAgregar`): nueve preguntas (no pregunta qué
+ * evaluación es), la duración es la de toda la evaluación, «¿Cuántas agrego?» y «Lo que le falta» como tipos. Se
+ * decide al abrir, con lo que haya en el editor en ese momento.
+ *
  * Se abre desde la tarjeta «Cato» del editor (data-accion="abrirCatedraIA"). El servidor está en
  * backend/asistente_ia.py. Formulario según Modern Web Guidance («forms», «progress»): <form> con fieldset y legend,
  * radios con la etiqueta al lado, el campo de «Otro» solo cuando se elige «Otro», foco al título de cada pregunta,
@@ -25,7 +29,7 @@ import * as L from './catedra-ia-logica.js';
 
 const $ = id => document.getElementById(id);
 const vista = () => $('vista-ia');
-const N = L.PREGUNTAS.length;
+const preguntas = () => L.preguntasDe(S.r);          // cambian según el modo (crear o agregar)
 const COLOR_TIPO = Object.fromEntries(QUESTION_TYPE_DEFS.map(d => [d.key, d]));
 
 // El estado vive mientras la app está abierta: si el docente cierra y vuelve, sus respuestas siguen ahí.
@@ -82,8 +86,8 @@ function formularioHtml() {
       <button type="button" id="ia-atras" class="btn btn-ghost btn-sm"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
       <div class="ia-avance-barra">
         <label for="ia-avance" class="sr-only">Avance de las preguntas</label>
-        <progress id="ia-avance" max="${N}" value="1"></progress>
-        <span id="ia-avance-texto" class="ia-avance-texto">1 de ${N}</span>
+        <progress id="ia-avance" max="${L.PREGUNTAS.length}" value="1"></progress>
+        <span id="ia-avance-texto" class="ia-avance-texto">1 de ${L.PREGUNTAS.length}</span>
       </div>
     </div>
   <form id="ia-form" class="ia-form" novalidate aria-labelledby="ia-titulo">
@@ -91,6 +95,7 @@ function formularioHtml() {
 
     ${pregunta('origen', `<fieldset class="ia-grupo"><legend class="sr-only">De dónde salen las preguntas</legend>
         ${opciones('origen', L.OPCIONES.origen)}</fieldset>
+      <p id="ia-origen-nota" class="ia-ayuda ia-origen-nota" hidden></p>
       <div class="ia-origen" data-origen="material">
         <div id="ia-zona" class="ia-zona">
           <i data-lucide="upload" aria-hidden="true"></i>
@@ -133,7 +138,7 @@ function formularioHtml() {
         <div id="ia-cantidades-opciones"></div></fieldset>`, '<span id="ia-cantidad-ayuda"></span>')}
 
     ${pregunta('tipos', `<fieldset class="ia-grupo"><legend class="sr-only">De qué tipos</legend>
-        ${opciones('tipos', L.OPCIONES.tipos)}</fieldset>
+        ${opciones('tipos', [L.OPCION_COMPLEMENTAR, ...L.OPCIONES.tipos])}</fieldset>
       <p id="ia-mezcla" class="ia-mezcla"></p>
       <div id="ia-cantidades" class="ia-tabla" hidden>
         ${cantidades}
@@ -191,11 +196,14 @@ const form = () => $('ia-form');
 const RADIOS = ['origen', 'evaluacion', 'nivel', 'duracion', 'tipos', 'casos', 'exigencia'];
 const TEXTOS = ['texto', 'evaluacionOtro', 'tema', 'asignatura', 'nivelOtro', 'duracionOtro', 'cantidadOtro', 'exigenciaOtro', 'contextoCasos', 'objetivos', 'indicaciones'];
 
+/** Al agregar, la evaluación ya tiene su tipo de actividad: su grupo no se lee ni se escribe (está oculto). */
+const radiosDelModo = () => (L.esAgregar(S.r) ? RADIOS.filter(n => n !== 'evaluacion') : RADIOS);
+
 /** Pone en el formulario lo que dicen las respuestas (al abrir y al volver). */
 function volcar() {
   const f = form();
   const r = S.r;
-  for (const nombre of RADIOS) {
+  for (const nombre of radiosDelModo()) {
     const conocido = [...f.querySelectorAll(`input[name="${nombre}"]`)].some(x => x.value === r[nombre]);
     f.querySelectorAll(`input[name="${nombre}"]`).forEach(x => { x.checked = x.value === (conocido ? r[nombre] : 'otro'); });
   }
@@ -214,7 +222,7 @@ function volcar() {
 function leer() {
   const f = form();
   const r = S.r;
-  for (const nombre of RADIOS) r[nombre] = f.querySelector(`input[name="${nombre}"]:checked`)?.value ?? r[nombre];
+  for (const nombre of radiosDelModo()) r[nombre] = f.querySelector(`input[name="${nombre}"]:checked`)?.value ?? r[nombre];
   for (const nombre of TEXTOS) {
     const el = f.elements[nombre];
     if (el && !(el instanceof RadioNodeList)) r[nombre] = el.value;
@@ -242,13 +250,30 @@ function actualizar() {
     : 'Si lo dejas vacío, uso todo tu material.';
   $('ia-contexto-caja').hidden = !r.extras.includes('casos_reales');
 
+  // Al agregar: lo que ya tiene la evaluación se dice donde importa (material, duración, tipos).
+  const agregar = L.esAgregar(r);
+  const yaTiene = L.sumaCantidades(r.previas);
+  const enLista = reparto => Object.entries(reparto).map(([t, n]) => `${n} de ${L.NOMBRE_TIPO[t].toLowerCase()}`).join(', ');
+  $('ia-origen-nota').hidden = !agregar;
+  $('ia-origen-nota').textContent = agregar ? `Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}: no las uso `
+    + 'como material, solo para no repetirlas. Elige de dónde salen las nuevas.' : '';
+  const ayudaDuracion = $('ia-q-duracion-ayuda');
+  if (ayudaDuracion) {
+    ayudaDuracion.textContent = agregar
+      ? `Cuenta lo que ya tiene: contestar sus ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'} toma unos ${L.minutosPrevios(r)} minutos. Con el tiempo que queda te sugiero cuántas agregar.`
+      : 'Con la duración te sugiero cuántas preguntas caben.';
+  }
+  const complementar = f.querySelector('input[name="tipos"][value="complementar"]')?.closest('.ia-fila');
+  if (complementar) complementar.hidden = !agregar;
+
   // ¿De qué tipos?
   const total = L.totalDe(r) || 0;
   const reparto = L.repartoDe(r);
   $('ia-cantidades').hidden = r.tipos !== 'personalizado';
   $('ia-mezcla').hidden = r.tipos === 'personalizado';
-  $('ia-mezcla').textContent = r.tipos === 'personalizado' ? '' : `Para ${total} preguntas: `
-    + Object.entries(reparto).map(([t, n]) => `${n} de ${L.NOMBRE_TIPO[t].toLowerCase()}`).join(', ') + '.';
+  $('ia-mezcla').textContent = r.tipos === 'personalizado' ? ''
+    : r.tipos === 'complementar' && agregar ? `Ya tiene ${enLista(r.previas)}. Le agrego ${enLista(reparto)}.`
+      : `Para ${total} preguntas: ${enLista(reparto)}.`;
   const suma = L.sumaCantidades(r.cantidades);
   $('ia-suma').textContent = `Suman ${suma} de ${total}.`;
   $('ia-suma').classList.toggle('ia-suma-mal', suma !== total);
@@ -262,11 +287,12 @@ function actualizar() {
 function pintarCantidades() {
   const r = S.r;
   const duracion = L.duracionDe(r);
-  const sugerida = L.sugerirCantidad(duracion, { calculos: r.extras.includes('calculos'), forma: r.forma });
-  const lista = L.cantidadesOfrecidas(sugerida).map(n => [String(n), String(n), n === sugerida ? 'sugerida' : '']);
+  const agregar = L.esAgregar(r);
+  const sugerida = L.sugeridaDe(r);
+  const lista = L.cantidadesOfrecidas(sugerida, { agregar }).map(n => [String(n), String(n), n === sugerida ? 'sugerida' : '']);
   $('ia-cantidades-opciones').innerHTML = opciones('cantidad', lista, { pastillas: true,
     otro: { etiqueta: `Otro número de preguntas, de 1 a ${L.MAX_PREGUNTAS}`, ejemplo: 'Ej.: 15', numero: true, unidad: 'preguntas' } });
-  const elegida = r.cantidad === null ? String(sugerida ?? 20) : r.cantidad;
+  const elegida = r.cantidad === null ? String(sugerida ?? L.totalDe(r)) : r.cantidad;
   form().querySelectorAll('input[name="cantidad"]').forEach(x => {
     if (x.value === String(sugerida)) x.dataset.sugerida = '1';
     x.checked = x.value === elegida;
@@ -275,9 +301,11 @@ function pintarCantidades() {
     form().querySelector('input[name="cantidad"][value="otro"]').checked = true;
     $('ia-cantidad-otro').value = r.cantidad === 'otro' ? r.cantidadOtro : r.cantidad;
   }
-  $('ia-cantidad-ayuda').textContent = sugerida
-    ? `Para ${duracion} minutos te sugiero ${sugerida}: contestarlas toma unos ${L.minutosDe(L.repartoMezcla(sugerida, r.extras.includes('calculos')), r.forma)} minutos.`
-    : 'Sin tiempo fijo: elige las que quieras.';
+  const previos = L.minutosPrevios(r);
+  $('ia-cantidad-ayuda').textContent = !sugerida ? 'Sin tiempo fijo: elige las que quieras.'
+    : !agregar ? `Para ${duracion} minutos te sugiero ${sugerida}: contestarlas toma unos ${L.minutosDe(L.repartoMezcla(sugerida, r.extras.includes('calculos')), r.forma)} minutos.`
+      : previos >= duracion ? `Lo que ya tiene toma unos ${previos} minutos y la evaluación dura ${duracion}: casi no queda tiempo. Agrega pocas o vuelve atrás y dale más tiempo.`
+        : `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: te sugiero agregar ${sugerida}.`;
 }
 
 // ── Las preguntas, una a la vez ─────────────────────────────────────────
@@ -290,15 +318,20 @@ function mostrar(que) {
 }
 
 function irA(i, { enfocar = true } = {}) {
-  S.i = Math.max(0, Math.min(N - 1, i));
-  const id = L.PREGUNTAS[S.i].id;
+  const lista = preguntas();
+  const n = lista.length;
+  S.i = Math.max(0, Math.min(n - 1, i));
+  const { id, titulo } = lista[S.i];
   mostrar('pasos');
   if (id === 'cantidad') pintarCantidades();
+  // Las preguntas que este modo no hace quedan ocultas (fuera del orden del tabulador y del árbol de accesibilidad).
   form().querySelectorAll('.ia-pregunta').forEach(s => { s.hidden = s.dataset.pregunta !== id; });
+  $(`ia-q-${id}`).textContent = titulo;
   $('ia-atras').hidden = S.i === 0 && !S.volverAlResumen;
+  $('ia-avance').max = n;
   $('ia-avance').value = S.i + 1;
-  $('ia-avance-texto').textContent = `${S.i + 1} de ${N}`;
-  $('ia-siguiente').querySelector('span').textContent = S.volverAlResumen ? 'Volver al resumen' : S.i === N - 1 ? 'Ver el resumen' : 'Siguiente';
+  $('ia-avance-texto').textContent = `${S.i + 1} de ${n}`;
+  $('ia-siguiente').querySelector('span').textContent = S.volverAlResumen ? 'Volver al resumen' : S.i === n - 1 ? 'Ver el resumen' : 'Siguiente';
   limpiarErrores();
   actualizar();
   $('ia-cuerpo').scrollTop = 0;
@@ -326,18 +359,19 @@ function mostrarErrores(errores, { enfocarCaja = false } = {}) {
 async function alEnviar(e) {
   e.preventDefault();
   leer();
-  const errores = L.erroresDe(L.PREGUNTAS[S.i].id, S.r, S.archivos);
+  const lista = preguntas();
+  const errores = L.erroresDe(lista[S.i].id, S.r, S.archivos);
   if (errores.length) { mostrarErrores(errores); return; }
   // Al pasar «¿Cuántas preguntas?» la cantidad queda fija: la forma de los tipos (20 espacios…) cambia los minutos y
   // con ellos la sugerida, y el total no debe moverse solo mientras el docente reparte por tipo.
-  if (L.PREGUNTAS[S.i].id === 'cantidad' && S.r.cantidad === null) S.r.cantidad = String(L.totalDe(S.r));
-  if (S.volverAlResumen || S.i === N - 1) {
+  if (lista[S.i].id === 'cantidad' && S.r.cantidad === null) S.r.cantidad = String(L.totalDe(S.r));
+  if (S.volverAlResumen || S.i === lista.length - 1) {
     // Antes del resumen se revisan TODAS las respuestas: un cambio en una (la duración, la cantidad) puede dejar mal
     // otra (el reparto por tipo). Se lleva al docente a la primera que no cuadra.
-    const mal = L.PREGUNTAS.findIndex(p => L.erroresDe(p.id, S.r, S.archivos).length);
+    const mal = lista.findIndex(p => L.erroresDe(p.id, S.r, S.archivos).length);
     if (mal >= 0) {
       irA(mal, { enfocar: false });
-      mostrarErrores(L.erroresDe(L.PREGUNTAS[mal].id, S.r, S.archivos));
+      mostrarErrores(L.erroresDe(lista[mal].id, S.r, S.archivos));
       return;
     }
     S.volverAlResumen = false;
@@ -452,11 +486,16 @@ function alAvanzar(ev) {
   }
 }
 
-function existentes() {
+/** Las preguntas que ya tiene el editor (sin imágenes), o [] si está vacío. */
+function delEditor() {
   try {
     if (!document.querySelector('.editor-card')) return [];
-    return collectEditorData({ conImagenes: false }).questions.map(q => q.data.stem || q.data.text || '');
+    return collectEditorData({ conImagenes: false }).questions;
   } catch (_) { return []; }
+}
+
+function existentes() {
+  return delEditor().map(q => q.data.stem || q.data.text || '');
 }
 
 // ── El resumen ──────────────────────────────────────────────────────────
@@ -471,11 +510,11 @@ async function pedirResumen() {
   try {
     final = await pedirConAvance('/api/asistente/resumen', { encargo: pedido }, alAvanzar);
   } catch (err) {
-    if (err.name === 'AbortError') { irA(N - 1); return; }
+    if (err.name === 'AbortError') { irA(preguntas().length - 1); return; }
     throw err;
   }
   if (final.type === 'error') {
-    irA(N - 1, { enfocar: false });
+    irA(preguntas().length - 1, { enfocar: false });
     mostrarErrores([{ campo: '', mensaje: detalleDeError(final.detail, friendlyHttpError(final.status)) }], { enfocarCaja: true });
     return;
   }
@@ -489,7 +528,8 @@ function pintarResumen({ enfocar = true } = {}) {
   const res = S.resumen;
   const r = S.r;
   const forma = res.detalles || r.forma;
-  const c = L.cifrasDelResumen(S.filas, forma);
+  const c = L.cifrasDelResumen(S.filas, forma, r.previas);
+  const yaTiene = L.sumaCantidades(r.previas);
   const duracion = L.duracionDe(r);
   const tema = r.tema.trim();
   const formaDe = t => {
@@ -510,13 +550,15 @@ function pintarResumen({ enfocar = true } = {}) {
   };
   const tramos = [['bajo', 'Recordar y comprender'], ['medio', 'Aplicar'], ['alto', 'Analizar y evaluar']];
   const notas = [...(res.cambios_de_tipo || []), ...(res.supuestos || [])];
-  const noCabe = duracion && c.minutos > Math.max(duracion * 1.1, duracion + 5);
-  const tiempo = duracion ? `unos ${c.minutos} minutos para contestar, de ${duracion}` : `unos ${c.minutos} minutos para contestar`;
+  // Al agregar, la duración es de toda la evaluación: cuenta lo que ya tiene (como asistente_ia.no_cabe).
+  const noCabe = duracion && c.minutosTotal > Math.max(duracion * 1.1, duracion + 5);
+  const tiempo = !yaTiene ? (duracion ? `unos ${c.minutos} minutos para contestar, de ${duracion}` : `unos ${c.minutos} minutos para contestar`)
+    : `unos ${c.minutos} minutos más; con lo que ya tiene, ${c.minutosTotal}${duracion ? ` de ${duracion}` : ''}`;
   const breve = L.respuestasEnBreve(r, S.archivos);
   $('ia-resumen').innerHTML = `
-    <h3 id="ia-resumen-frase" class="ia-resumen-frase" tabindex="-1">${esc_html(L.fraseDelResumen({ evaluacion: L.elegido(r.evaluacion, r.evaluacionOtro), total: c.total, tema }))}.</h3>
+    <h3 id="ia-resumen-frase" class="ia-resumen-frase" tabindex="-1">${esc_html(L.fraseDelResumen({ evaluacion: L.elegido(r.evaluacion, r.evaluacionOtro), total: c.total, tema, previas: yaTiene }))}.</h3>
     <p class="ia-resumen-meta">Para ${esc_html(L.elegido(r.nivel, r.nivelOtro).toLowerCase())} · <span class="${noCabe ? 'ia-no-cabe' : ''}">${esc_html(tiempo)}</span>
-      · se llamará «${esc_html(res.titulo)}»</p>
+      ${yaTiene ? '' : `· se llamará «${esc_html(res.titulo)}»`}</p>
     ${res.advertencia ? `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(res.advertencia)}</p></div>` : ''}
     <div class="ia-barra-total" aria-hidden="true">${Object.entries(c.tipos).map(([t, n]) => `<span style="--p:${L.porcentaje(n, c.total)}%;--c:${COLOR_TIPO[t].colorVar}"></span>`).join('')}</div>
     <div class="ia-res-grid">
@@ -648,9 +690,9 @@ function armar() {
   f.addEventListener('change', e => {
     if (e.target.name === 'cantidad') S.r.cantidad = e.target.value;      // elegir una cantidad deja de usar la sugerida
     leer();
-    // «Elijo cuántas de cada tipo» empieza con la mezcla, no en cero.
+    // «Elijo cuántas de cada tipo» empieza con lo recomendado (la mezcla o, al agregar, lo que le falta), no en cero.
     if (e.target.name === 'tipos' && e.target.value === 'personalizado' && !L.sumaCantidades(S.r.cantidades)) {
-      const mezcla = L.repartoMezcla(L.totalDe(S.r) || 0, S.r.extras.includes('calculos'));
+      const mezcla = L.repartoDe({ ...S.r, tipos: L.esAgregar(S.r) ? 'complementar' : 'mezcla' });
       L.TIPOS.forEach(([t]) => { S.r.cantidades[t] = mezcla[t] || 0; $(`ia-cant-${t}`).value = String(S.r.cantidades[t]); });
     }
     actualizar();
@@ -683,7 +725,7 @@ function armar() {
     const aj = e.target.closest('[data-ia-ajustar]');
     if (aj) { ajustar(aj); return; }
     const cambiar = e.target.closest('[data-cambiar]');
-    if (cambiar) { S.volverAlResumen = true; irA(L.PREGUNTAS.findIndex(p => p.id === cambiar.dataset.cambiar)); return; }
+    if (cambiar) { S.volverAlResumen = true; irA(preguntas().findIndex(p => p.id === cambiar.dataset.cambiar)); return; }
     if (e.target.closest('#ia-crear')) { crear(); return; }
     if (e.target.closest('#ia-cancelar') && S.abort) S.abort.abort();
   });
@@ -713,19 +755,45 @@ function devolverCato() {
   window.dispatchEvent(new Event('resize'));
 }
 
+/** El título y la presentación dicen si Cato crea la evaluación o le agrega preguntas. */
+function pintarCabecera() {
+  const yaTiene = L.sumaCantidades(S.r.previas);
+  $('ia-titulo').textContent = yaTiene ? 'Agrega preguntas con Cato' : 'Crea tu evaluación con Cato';
+  $('ia-sub').textContent = yaTiene
+    ? `Soy Cato. Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}: te hago unas preguntas, te muestro un resumen y, si te gusta, le agrego las nuevas al final del editor para que las revises.`
+    : 'Soy Cato. Te hago unas preguntas y te muestro un resumen; si te gusta, armo la evaluación y la dejo en el editor para que la revises.';
+}
+
 /** Abre Cato (desde la novena tarjeta del editor o «Agregar pregunta»). */
 export function abrirCatedraIA() {
   const el = vista();
   if (!el || el.classList.contains('open')) return;
   armar();
   // La asignatura sale de la materia de la evaluación (si la tiene); el docente puede cambiarla.
-  const asignatura = nombreDeMateria(estado.currentUploadMetadata?.materia_id);
-  if (!S.r) S.r = L.respuestasIniciales({ asignatura });
-  else if (!S.r.asignatura.trim() && asignatura) S.r.asignatura = asignatura;
+  const meta = estado.currentUploadMetadata || {};
+  const asignatura = nombreDeMateria(meta.materia_id);
+  // ¿Crear o agregar? Lo decide lo que tiene el editor ahora (el docente pudo agregar o borrar desde la última vez).
+  const previas = L.contarPorTipo(delEditor());
+  const actividad = meta.actividad || '';
+  if (!S.r) S.r = L.respuestasIniciales({ asignatura, actividad, previas });
+  else {
+    if (!S.r.asignatura.trim() && asignatura) S.r.asignatura = asignatura;
+    const antes = JSON.stringify(S.r.previas);
+    if (L.adaptarAlModo(S.r, { previas, actividad })) S.i = 0;
+    // Si el editor cambió (por ejemplo, Cato ya agregó una tanda), es otra vuelta: el resumen era para otra evaluación,
+    // queda menos tiempo y la cantidad vuelve a la sugerida. Las demás respuestas se conservan.
+    if (JSON.stringify(S.r.previas) !== antes) {
+      S.resumen = null;
+      S.i = 0;
+      S.r.cantidad = null;
+      S.r.cantidadOtro = '';
+    }
+  }
+  pintarCabecera();
   S.volverAlResumen = false;
   volcar();
   if (S.resumen) pintarResumen({ enfocar: false }); else irA(S.i || 0, { enfocar: false });
-  const foco = S.resumen ? $('ia-resumen-frase') : $(`ia-q-${L.PREGUNTAS[S.i].id}`);
+  const foco = S.resumen ? $('ia-resumen-frase') : $(`ia-q-${preguntas()[S.i].id}`);
   sentarCato();
   abrirModal(el, { foco, onClose: () => { if (S.abort) S.abort.abort(); devolverCato(); } });
 }

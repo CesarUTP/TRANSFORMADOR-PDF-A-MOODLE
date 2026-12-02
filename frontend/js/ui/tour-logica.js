@@ -71,7 +71,7 @@ export const TOURS = {
   },
   catedraIa: {
     pasos: [
-      { el: '#ia-titulo', titulo: 'Creamos tu evaluación', texto: 'La armo a partir de <b>tu material</b>. Te hago diez preguntas, una a la vez, y antes de crear nada te muestro un resumen.', lado: 'bottom' },
+      { el: '#ia-titulo', titulo: 'Creamos tu evaluación', texto: 'La armo a partir de <b>tu material</b>. Te hago unas preguntas, una a la vez, y antes de crear nada te muestro un resumen. Si tu evaluación ya tiene preguntas, le agrego las que le falten.', lado: 'bottom' },
       { el: '#ia-cato', titulo: 'Soy yo', texto: 'Aquí me siento mientras armamos tu evaluación. Haz clic en mí para ver de nuevo este recorrido.', lado: 'right' },
       { el: '#ia-avance', titulo: 'Cuánto falta', texto: 'Vas por esta pregunta de diez. Con <b>Atrás</b> vuelves a la anterior sin perder lo que elegiste.', lado: 'bottom' },
       { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, Cato comprueba cada dato.', lado: 'top' },

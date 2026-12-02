@@ -610,6 +610,7 @@ REGLAS DEL REPARTO
 3. Los niveles siguen la proporción del encargo. Verdadero o falso y emparejamiento suelen ser de recordar o comprender; los casos, la numérica y el desarrollo, de aplicar hacia arriba.
 4. Cubre los temas principales del material en proporción a su peso en él; ningún tema importante sin preguntas si alcanza el número.
 5. No propongas nada que el material no permita preguntar.
+6. Si el encargo dice que la evaluación YA TIENE preguntas y trae PREGUNTAS QUE YA TIENE LA EVALUACIÓN, planifica solo las NUEVAS: da más peso a los temas que esas preguntas no cubren o cubren poco, y no planifiques nada que ya se pregunte. «temas» lista solo los temas de las nuevas.
 """
 
 PROMPT_CREAR_EVALUACION = """Eres un docente experto en evaluación por competencias que REDACTA una evaluación completa, lista para que otro docente la revise. Sigue el ENCARGO y el PLAN APROBADO, y toma los datos del MATERIAL.
