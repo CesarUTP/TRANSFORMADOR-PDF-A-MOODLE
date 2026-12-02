@@ -37,7 +37,7 @@ export const PREGUNTAS = [
   { id: 'duracion', titulo: '¿Cuánto dura?' },
   { id: 'cantidad', titulo: '¿Cuántas preguntas?' },
   { id: 'tipos', titulo: '¿De qué tipos?' },
-  { id: 'casos', titulo: '¿Con casos para varias preguntas?' },
+  { id: 'casos', titulo: '¿Algunas preguntas comparten un caso?' },
   { id: 'exigencia', titulo: '¿Qué tan exigente?' },
   { id: 'extras', titulo: '¿Algo más?' },
 ];
@@ -54,7 +54,7 @@ export const OPCIONES = {
   tipos: [['mezcla', 'Una mezcla', 'De todo un poco: sobre todo selección múltiple, y un desarrollo si pasan de 10.'],
     ['solo_mc', 'Solo selección múltiple'], ['personalizado', 'Elijo cuántas de cada tipo']],
   casos: [['no', 'No', 'Cada pregunta trae todo lo que necesita.'],
-    ['si', 'Sí', 'Un caso, texto o tabla del que salen de 2 a 4 preguntas seguidas (enunciado compartido).']],
+    ['si', 'Sí', 'Una situación, un texto o una tabla que se lee una vez y sirve para 2 a 4 preguntas seguidas (enunciado compartido).']],
   exigencia: [['sencilla', 'Más sencilla', 'Sobre todo recordar y comprender.'],
     ['equilibrada', 'Equilibrada', 'Recomendada: al menos 6 de cada 10 preguntas piden aplicar, analizar o evaluar.'],
     ['exigente', 'Más exigente', 'Sobre todo casos y análisis.']],
@@ -361,7 +361,7 @@ export function respuestasEnBreve(r, archivos = []) {
     ['cantidad', agregar ? 'Preguntas nuevas' : 'Preguntas', String(totalDe(r))],
     ['tipos', 'Tipos', [r.tipos === 'personalizado' ? Object.entries(reparto).map(([t, n]) => `${n} de ${NOMBRE_TIPO[t].toLowerCase()}`).join(', ')
       : nombre(opcionesDeTipos(r), r.tipos), ...formas].join('; ')],
-    ['casos', 'Casos para varias preguntas', r.casos === 'si' ? 'Sí' : 'No'],
+    ['casos', 'Preguntas con un caso en común', r.casos === 'si' ? 'Sí' : 'No'],
     ['exigencia', 'Exigencia', r.exigencia === 'otro' ? r.exigenciaOtro.trim() : nombre(OPCIONES.exigencia, r.exigencia)],
     ['extras', 'Algo más', [...r.extras.map(x => nombre(OPCIONES.extras, x) + (x === 'casos_reales' && r.contextoCasos.trim() ? ` (${r.contextoCasos.trim()})` : '')),
       r.objetivos.trim() && 'objetivos', r.indicaciones.trim() && 'indicaciones'].filter(Boolean).join(', ') || 'Nada'],

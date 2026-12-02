@@ -90,7 +90,7 @@ function formularioHtml() {
         <span id="ia-avance-texto" class="ia-avance-texto">1 de ${L.PREGUNTAS.length}</span>
       </div>
     </div>
-  <form id="ia-form" class="ia-form" novalidate aria-labelledby="ia-titulo">
+  <form id="ia-form" class="ia-form" novalidate aria-labelledby="ia-tarea">
     <div id="ia-errores" class="callout is-warning ia-errores" role="alert" tabindex="-1" hidden></div>
 
     ${pregunta('origen', `<fieldset class="ia-grupo"><legend class="sr-only">De dónde salen las preguntas</legend>
@@ -117,7 +117,7 @@ function formularioHtml() {
       'Así la nombro y ajusto su alcance.')}
 
     ${pregunta('tema', `<div class="form-group ia-grupo">
-        <label class="field-label" for="ia-tema">Tema <span class="opcional" id="ia-tema-nota"></span></label>
+        <label class="sr-only" for="ia-tema">Tema <span id="ia-tema-nota"></span></label>
         <input type="text" id="ia-tema" name="tema" class="form-input" maxlength="300" autocomplete="off" placeholder="Ej.: Gestión del riesgo en proyectos de TI" aria-describedby="ia-tema-ayuda">
         <p id="ia-tema-ayuda" class="ia-ayuda"></p>
       </div>
@@ -149,7 +149,7 @@ function formularioHtml() {
         ${formas}
       </div>`)}
 
-    ${pregunta('casos', `<fieldset class="ia-grupo"><legend class="sr-only">Con casos para varias preguntas</legend>
+    ${pregunta('casos', `<fieldset class="ia-grupo"><legend class="sr-only">Si algunas preguntas comparten un caso</legend>
         ${opciones('casos', L.OPCIONES.casos)}</fieldset>`)}
 
     ${pregunta('exigencia', `<fieldset class="ia-grupo"><legend class="sr-only">Qué tan exigente</legend>
@@ -252,15 +252,14 @@ function actualizar() {
 
   // Al agregar: lo que ya tiene la evaluación se dice donde importa (material, duración, tipos).
   const agregar = L.esAgregar(r);
-  const yaTiene = L.sumaCantidades(r.previas);
   const enLista = reparto => Object.entries(reparto).map(([t, n]) => `${n} de ${L.NOMBRE_TIPO[t].toLowerCase()}`).join(', ');
   $('ia-origen-nota').hidden = !agregar;
-  $('ia-origen-nota').textContent = agregar ? `Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}: no las uso `
-    + 'como material, solo para no repetirlas. Elige de dónde salen las nuevas.' : '';
+  $('ia-origen-nota').textContent = agregar
+    ? 'Las preguntas que ya tiene tu evaluación no las uso como material: solo las leo para no repetirlas.' : '';
   const ayudaDuracion = $('ia-q-duracion-ayuda');
   if (ayudaDuracion) {
     ayudaDuracion.textContent = agregar
-      ? `Cuenta lo que ya tiene: contestar sus ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'} toma unos ${L.minutosPrevios(r)} minutos. Con el tiempo que queda te sugiero cuántas agregar.`
+      ? `Cuento lo que ya tiene (unos ${L.minutosPrevios(r)} minutos) y, con el tiempo que queda, te sugiero cuántas agregar.`
       : 'Con la duración te sugiero cuántas preguntas caben.';
   }
   const complementar = f.querySelector('input[name="tipos"][value="complementar"]')?.closest('.ia-fila');
@@ -511,7 +510,7 @@ async function pedirResumen() {
     final = await pedirConAvance('/api/asistente/resumen', { encargo: pedido }, alAvanzar);
   } catch (err) {
     if (err.name === 'AbortError') { irA(preguntas().length - 1); return; }
-    throw err;
+    final = falloInesperado(err);
   }
   if (final.type === 'error') {
     irA(preguntas().length - 1, { enfocar: false });
@@ -570,7 +569,7 @@ function pintarResumen({ enfocar = true } = {}) {
         <h4 class="ia-res-h">Temas</h4>
         <ul class="ia-temas">${c.temas.map(t => `<li>${esc_html(t.nombre)} <span>${t.preguntas}</span></li>`).join('')}</ul></section>
     </div>
-    ${res.casos && res.casos.length ? `<section aria-labelledby="ia-res-casos"><h4 id="ia-res-casos" class="ia-res-h">Casos para varias preguntas</h4>
+    ${res.casos && res.casos.length ? `<section aria-labelledby="ia-res-casos"><h4 id="ia-res-casos" class="ia-res-h">Casos que comparten varias preguntas</h4>
       <ul class="ia-notas">${res.casos.map(k => `<li><i data-lucide="text-quote" aria-hidden="true"></i><span>${esc_html(k.descripcion)} <small>(${k.preguntas} preguntas)</small></span></li>`).join('')}</ul></section>` : ''}
     ${notas.length ? `<ul class="ia-notas">${notas.map(n => `<li><i data-lucide="info" aria-hidden="true"></i><span>${esc_html(n)}</span></li>`).join('')}</ul>` : ''}
     <details class="ia-respuestas">
@@ -580,7 +579,7 @@ function pintarResumen({ enfocar = true } = {}) {
     </details>
     <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Lo que no pude comprobar sale marcado como «Revisar», con el motivo.</p>
     <div class="ia-nav">
-      <button type="button" id="ia-crear" class="btn btn-primary"><i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> Crear la evaluación</button>
+      <button type="button" id="ia-crear" class="btn btn-primary"><i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> ${yaTiene ? 'Agregar las preguntas' : 'Crear la evaluación'}</button>
     </div>`;
   mostrar('resumen');
   crearIconos($('ia-resumen'));
@@ -608,20 +607,33 @@ async function crear() {
   if (!(await pedirClaveSiFalta('ayuda'))) return;
   const total = L.cifrasDelResumen(S.filas).total;
   if (!total) { showToast('El resumen no tiene preguntas: agrega alguna con +.', 'error'); return; }
-  trabajando('Creando tu evaluación', 'Estoy escribiendo las preguntas…', total);
+  trabajando(L.esAgregar(S.r) ? 'Agregando las preguntas nuevas' : 'Creando tu evaluación', 'Estoy escribiendo las preguntas…', total);
   let final;
   try {
     final = await pedirConAvance('/api/asistente/crear', { encargo: S.pedido, resumen: { ...S.resumen, filas: S.filas } }, alAvanzar);
   } catch (err) {
     if (err.name === 'AbortError') { pintarResumen(); return; }
-    throw err;
+    final = falloInesperado(err);
   }
   if (final.type === 'error') {
     pintarResumen();
     showToast(detalleDeError(final.detail, friendlyHttpError(final.status)), 'error');
     return;
   }
-  cargarEnEditor(final.data);
+  try {
+    cargarEnEditor(final.data);
+  } catch (err) {
+    // Sin esto, la pantalla se quedaría en «Creando tu evaluación» y «Cancelar» ya no haría nada.
+    console.error('Cato: no se pudieron cargar las preguntas en el editor', err);
+    if (vista().classList.contains('open')) pintarResumen();
+    showToast('No pude llevar las preguntas al editor. Vuelve a intentarlo.', 'error');
+  }
+}
+
+/** Un error que no es de red ni del servidor: se trata como un pedido fallido (la pantalla no se queda esperando). */
+function falloInesperado(err) {
+  console.error('Cato: error inesperado', err);
+  return { type: 'error', status: 0, detail: 'Algo falló de mi lado. Vuelve a intentarlo.' };
 }
 
 /** Lleva a la primera pregunta creada SIN seleccionar su texto (ya está escrito: una tecla lo borraría). */
@@ -758,10 +770,13 @@ function devolverCato() {
 /** El título y la presentación dicen si Cato crea la evaluación o le agrega preguntas. */
 function pintarCabecera() {
   const yaTiene = L.sumaCantidades(S.r.previas);
-  $('ia-titulo').textContent = yaTiene ? 'Agrega preguntas con Cato' : 'Crea tu evaluación con Cato';
+  // La barra dice la tarea, el título quién habla (Cato, sentado al lado) y el subtítulo cómo: nada se repite.
+  $('ia-tarea').textContent = yaTiene ? 'Agregar preguntas' : 'Crear evaluación';
+  $('ia-tarea-icono').innerHTML = `<i data-lucide="${yaTiene ? 'list-plus' : 'file-plus'}" class="ico-16"></i>`;
+  crearIconos($('ia-tarea-icono'));
   $('ia-sub').textContent = yaTiene
-    ? `Soy Cato. Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}: te hago unas preguntas, te muestro un resumen y, si te gusta, le agrego las nuevas al final del editor para que las revises.`
-    : 'Soy Cato. Te hago unas preguntas y te muestro un resumen; si te gusta, armo la evaluación y la dejo en el editor para que la revises.';
+    ? `Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}. Te pregunto unas cosas, una a la vez, y te muestro un resumen. Si te gusta, le agrego las nuevas al final del editor para que las revises.`
+    : 'Te pregunto unas cosas, una a la vez, y te muestro un resumen. Si te gusta, armo la evaluación y la dejo en el editor para que la revises.';
 }
 
 /** Abre Cato (desde la novena tarjeta del editor o «Agregar pregunta»). */

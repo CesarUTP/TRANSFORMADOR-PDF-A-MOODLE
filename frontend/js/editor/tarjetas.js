@@ -611,7 +611,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
     : desdeCero ? `<div class="elegir-tipo">
     <h3>${hayGrupos ? 'Agrega una pregunta independiente' : 'Agrega otra pregunta'}</h3>
     <p>Elige el tipo. La nueva queda al final de la lista${hayGrupos ? ', fuera de los enunciados compartidos' : ''}.</p>
-    ${_tarjetasDeTipo('Tipo de la pregunta nueva')}
+    ${_tarjetasDeTipo('Tipo de la pregunta nueva', '', { conPreguntas: true })}
   </div>` : `<div class="elegir-tipo">
     <div class="add-head">
       <h3>¿Falta alguna pregunta del documento?</h3>
@@ -619,7 +619,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
         <i data-lucide="plus" style="width:15px;height:15px;"></i> Agregar pregunta
       </button>
     </div>
-    ${_tarjetasDeTipo('Tipo de la pregunta nueva', 'add-question-types')}
+    ${_tarjetasDeTipo('Tipo de la pregunta nueva', 'add-question-types', { conPreguntas: true })}
   </div>`;
 
   // Todas las tarjetas se arman en un solo string y se insertan de una
@@ -694,7 +694,7 @@ function _iconoDeTipo(tipo, clase) {
 
 // Los siete tipos como tarjetas. Con `plegable` (su id) arrancan ocultas y las abre un botón (paneles.js).
 // Dentro de un enunciado compartido (`enCompartido`) agregan a ese enunciado y no ofrecen crear otro.
-function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false } = {}) {
+function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false, conPreguntas = false } = {}) {
   return `<div${plegable ? ` id="${plegable}"` : ''} class="tipos-grid${plegable ? ' collapsible-panel' : ''}" role="group" aria-label="${etiqueta}">
       ${QUESTION_TYPE_DEFS.map(t => `<button type="button" class="tipo-nuevo" ${enCompartido
     ? `data-accion="agregarEnCompartido" data-este data-tipo="${t.key}"` : `data-accion="addNewQuestion" data-arg="${t.key}"`}>
@@ -707,7 +707,8 @@ function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false } = {})
       </button>
       <button type="button" class="tipo-nuevo tipo-catedra-ia" data-accion="abrirCatedraIA">
         <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="bot"></i></span>
-        <span><strong>Crear con Cato</strong><small>Te hago unas preguntas y armo la evaluación</small></span>
+        <span>${conPreguntas ? '<strong>Agregar con Cato</strong><small>Te pregunto unas cosas y le agrego las que le falten</small>'
+    : '<strong>Crear con Cato</strong><small>Te pregunto unas cosas y armo la evaluación</small>'}</span>
       </button>`}
     </div>`;
 }

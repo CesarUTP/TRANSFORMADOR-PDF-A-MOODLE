@@ -958,6 +958,23 @@ def aplicar_equilibrio(payload: Dict[str, Any], datos: Dict[str, Any]) -> int:
     return cambiadas
 
 
+def sanear_preguntas(datos: Dict[str, Any]) -> None:
+    """Deja solo lo que tiene la forma del esquema: preguntas, opciones, espacios y parejas que son objetos, y textos
+    que son textos. El esquema lo pide, pero si la IA devuelve otra cosa el resto del proceso no debe romperse."""
+    preguntas = datos.get("preguntas") if isinstance(datos.get("preguntas"), list) else []
+    datos["preguntas"] = [q for q in preguntas if isinstance(q, dict)]
+    for q in datos["preguntas"]:
+        for campo in ("opciones", "parejas", "huecos"):
+            valor = q.get(campo)
+            q[campo] = [x for x in valor if isinstance(x, dict)] if isinstance(valor, list) else []
+        for h in q["huecos"]:
+            valor = h.get("opciones")
+            h["opciones"] = [x for x in valor if isinstance(x, dict)] if isinstance(valor, list) else []
+        for campo in ("items_izquierda", "items_derecha"):
+            valor = q.get(campo)
+            q[campo] = [str(x) for x in valor if isinstance(x, (str, int, float))] if isinstance(valor, list) else []
+
+
 def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
     """Lo que sobra de la forma pedida se quita sin perder nada que importe: opciones incorrectas de más en una
     selección múltiple de respuesta única, y parejas de más en un emparejamiento (con su definición, dejando una
@@ -1003,11 +1020,11 @@ def avisos_de_forma(q: Dict[str, Any], detalles: Dict[str, int]) -> List[str]:
     elif tipo == "matching":
         n, m = len(q.get("items_izquierda") or []), detalles["matching_parejas"]
         if n != m:
-            return [f"Tiene {n} parejas y pediste {m}"]
+            return [f"Tiene {n} {'pareja' if n == 1 else 'parejas'} y pediste {m}"]
     elif tipo == "multichoice":
         n, m = len(q.get("opciones") or []), detalles["mc_opciones"]
         if n < m:
-            return [f"Tiene {n} opciones y pediste {m}"]
+            return [f"Tiene {n} {'opción' if n == 1 else 'opciones'} y pediste {m}"]
     return []
 
 
@@ -1142,6 +1159,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         cache["crear"] = copy.deepcopy(datos)
     comprobar_cancelacion()
 
+    sanear_preguntas(datos)
     ajustar_forma(datos, enc["detalles"])
     payload = preparar_payload(datos)
     quitadas = recortar_al_plan(payload, filas)
@@ -1164,6 +1182,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 extra = _llamar(PROMPT_CREAR_EVALUACION, [parte_texto("\n\n".join(b for b in bloques if b))] + material,
                                 CREAR_SCHEMA, 0.6, on_retry=_al_reintentar(progress))
                 cache["faltan"] = copy.deepcopy(extra)
+            sanear_preguntas(extra)
             ajustar_forma(extra, enc["detalles"])
             extra_payload = preparar_payload(extra)
             for q in extra_payload["preguntas"]:        # en el segundo intento no se abren casos nuevos

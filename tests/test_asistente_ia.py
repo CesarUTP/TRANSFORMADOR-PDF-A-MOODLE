@@ -168,6 +168,16 @@ t_c = A.texto_encargo({**enc_c, "duracion": 45}, rc)
 ok("YA TIENE 15 preguntas" in t_c and "12 de selección múltiple" in t_c and "NUEVAS" in t_c and "entera dura 45" in t_c,
    "la IA sabe qué tiene ya la evaluación y cuánto tiempo queda")
 ok("YA TIENE" not in A.texto_encargo(enc_f, {"multichoice": 5}), "sin previas, el encargo no cambia")
+raros = {"preguntas": [{"orden": 1, "tipo": "multichoice", "enunciado": "x", "opciones": ["A", {"texto": "B", "correcta": True}, None],
+                        "huecos": [{"opciones": "mal"}, 3], "items_izquierda": ["a", None, 2]}, "no es pregunta"]}
+A.sanear_preguntas(raros)
+q_raro = raros["preguntas"][0]
+ok(len(raros["preguntas"]) == 1 and q_raro["opciones"] == [{"texto": "B", "correcta": True}] and q_raro["huecos"] == [{"opciones": []}]
+   and q_raro["items_izquierda"] == ["a", "2"], "si la IA devuelve una forma inesperada, se queda lo que sirve")
+ok(A.ajustar_forma(raros, A.DETALLES_PREDETERMINADOS) == 0 and A.preparar_payload(raros)["preguntas"][0]["opciones"][0]["texto"] == "B",
+   "y el resto del proceso sigue sin romperse")
+ok(A.avisos_de_forma({"tipo": "matching", "items_izquierda": ["x"]}, A.DETALLES_PREDETERMINADOS) == ["Tiene 1 pareja y pediste 5"],
+   "el aviso de forma habla en singular cuando es una")
 t_lleno = A.texto_encargo({**A.normalizar_encargo({**ENCARGO, "previas": {"essay": 10}}), "duracion": 45}, {"multichoice": 5})
 ok("ocupa todo ese tiempo" in t_lleno and "quedan unos" not in t_lleno, "si lo que ya tiene llena la duración, no se dice «quedan 0 minutos»")
 
