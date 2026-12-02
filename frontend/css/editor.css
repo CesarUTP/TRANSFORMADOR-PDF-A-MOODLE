@@ -861,7 +861,7 @@ body.editor-active .review-rail { display: flex; }
 .q-ia-respuesta { margin-top: 10px; }
 .q-ia-respuesta .card-note { margin-top: 6px; }
 
-/* Cátedra IA (3.6): la novena tarjeta lleva los colores del robot ayudante (el «asistente» de Cátedra). */
+/* Cato (3.6): la novena tarjeta lleva los colores del robot ayudante (el «asistente» de Cátedra). */
 .tipo-ia-icono { color: var(--color-robot-icon); background: var(--color-robot-bg); border-color: var(--color-robot-border); }
 .tipo-catedra-ia:hover { border-color: var(--color-robot-border); }
 .ia-aviso-editor > div { display: flex; flex-direction: column; gap: 4px; }

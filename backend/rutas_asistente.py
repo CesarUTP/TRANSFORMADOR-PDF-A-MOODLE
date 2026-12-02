@@ -1,5 +1,5 @@
 """
-rutas_asistente.py — Cátedra IA (3.6): crear una evaluación con IA (ver asistente_ia.py).
+rutas_asistente.py — Cato (3.6): crear una evaluación con IA (ver asistente_ia.py).
 
   POST /api/asistente/material   Lee un PDF, Word o TXT y lo guarda en memoria (sin IA). → {id, nombre, palabras…}
   POST /api/asistente/resumen    1.ª llamada: qué va a tener la evaluación, para que el docente lo apruebe.
@@ -56,9 +56,9 @@ async def _antes(request: Request) -> bytes:
 
 @router.post("/api/asistente/resumen")
 async def api_asistente_resumen(request: Request):
-    return _ndjson_progress_stream(_resumen, await _antes(request), "Cátedra IA")
+    return _ndjson_progress_stream(_resumen, await _antes(request), "Cato")
 
 
 @router.post("/api/asistente/crear")
 async def api_asistente_crear(request: Request):
-    return _ndjson_progress_stream(_crear, await _antes(request), "Cátedra IA")
+    return _ndjson_progress_stream(_crear, await _antes(request), "Cato")

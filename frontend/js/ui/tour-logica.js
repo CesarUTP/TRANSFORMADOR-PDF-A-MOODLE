@@ -27,7 +27,7 @@ export const TOURS = {
       { el: '#btn-help', titulo: 'Guía', texto: 'La explicación completa: qué hace Cátedra, los formatos que lee y cómo llevar el XML a Moodle.', lado: 'bottom' },
       { el: '#btn-acerca', titulo: 'Acerca de', texto: 'La versión, tu <b>clave de Gemini</b>, qué pasa con tus datos y los avisos legales.', lado: 'bottom' },
       { el: '#btn-perfil', titulo: 'Mi perfil', texto: 'Guarda tu nombre y los encabezados de tu institución (con logos) una sola vez: saldrán solos en cada PDF o Word.', lado: 'bottom' },
-      { el: '#asistente-boton', titulo: 'Tu ayudante', texto: 'Este soy yo. Haz clic en mí en cualquier pantalla para ver su recorrido, las veces que quieras.', lado: 'right' },
+      { el: '#asistente-boton', titulo: 'Soy Cato', texto: 'Tu ayudante. Haz clic en mí en cualquier pantalla para ver su recorrido, las veces que quieras. En el editor también puedo <b>crear una evaluación</b> desde tu material.', lado: 'right' },
     ],
   },
   cargar: {
@@ -62,7 +62,7 @@ export const TOURS = {
       { el: '.editor-card .card-revisar, .editor-card .card-issues', titulo: 'Por qué mirar esta pregunta', texto: '<b>Revisar</b> (ámbar) dice qué conviene comprobar. <b>Incompleta</b> (rojo) dice qué falta, y mientras falte no se genera el XML.', lado: 'bottom' },
       { el: '.grupo-compartido .bloque-compartido', sin: '.editor-tools + .grupo-compartido', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'top' },
       { el: '.elegir-tipo [data-accion="nuevoCompartido"]', titulo: 'Enunciado compartido', texto: 'Para <b>varias preguntas</b> que salen de un mismo caso, texto o figura: se escribe una vez y las preguntas van dentro de su marco.', lado: 'top' },
-      { el: '.elegir-tipo [data-accion="abrirCatedraIA"]', titulo: 'Cátedra IA', texto: 'Te hago unas preguntas, te muestro un resumen y, si te gusta, <b>creo la evaluación</b> desde tu material. Las preguntas llegan aquí para que las revises.', lado: 'top' },
+      { el: '.elegir-tipo [data-accion="abrirCatedraIA"]', titulo: 'Crear con Cato', texto: 'Te hago unas preguntas, te muestro un resumen y, si te gusta, <b>armo la evaluación</b> desde tu material. Las preguntas llegan aquí para que las revises.', lado: 'top' },
       { el: '.elegir-tipo [data-accion="toggleAddQuestionMenu"]', titulo: 'Agregar pregunta', texto: 'Al final de la lista. Entre los tipos está también <b>Enunciado compartido</b>, para varias preguntas que salen de un mismo caso, texto o figura.', lado: 'top' },
       { el: '#review-rail .rail-grid-wrap', sin: '.editor-vacio', titulo: 'Mapa de la evaluación',texto: 'Un cuadro por pregunta: <b>rojo</b> = incompleta, <b>ámbar</b> = para revisar. Haz clic para ir a esa pregunta; con las teclas <kbd>J</kbd> y <kbd>K</kbd> avanzas y retrocedes.', lado: 'left' },
       { el: '#btn-generate-xml', titulo: 'Generar XML', texto: 'Cuando todo esté bien. No avanza mientras haya preguntas incompletas o propuestas de la IA sin aceptar ni descartar.', lado: 'top' },
@@ -71,14 +71,14 @@ export const TOURS = {
   },
   catedraIa: {
     pasos: [
-      { el: '#ia-titulo', titulo: 'Cátedra IA', texto: 'Crea una evaluación a partir de <b>tu material</b>. Primero unas preguntas, después un resumen para aprobar; nada se crea sin tu visto bueno.', lado: 'bottom' },
-      { el: '#ia-pasos-lista', titulo: 'Cinco pasos', texto: 'Material, evaluación, preguntas, exigencia y el resumen. Puedes volver a uno ya hecho haciendo clic en él.', lado: 'bottom' },
-      { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, Cátedra IA comprueba cada dato.', lado: 'top' },
-      { el: '.ia-op-otro', titulo: '«Otro»', texto: 'Si ninguna opción te sirve, escribe la tuya en el campo de al lado.', lado: 'top' },
-      { el: '#ia-cantidades', titulo: 'Cuántas de cada tipo', texto: 'Escribe cuántas quieres de cada tipo: deben sumar el número de preguntas.', lado: 'top' },
-      { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En el último paso, <b>Ver el resumen</b>.', lado: 'top' },
-      { el: '.ia-cifras', titulo: 'El resumen', texto: 'Cuántas preguntas, cuántos minutos para contestar y cuántos temas.', lado: 'bottom' },
-      { el: '.ia-barras', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },
+      { el: '#ia-titulo', titulo: 'Creamos tu evaluación', texto: 'La armo a partir de <b>tu material</b>. Te hago diez preguntas, una a la vez, y antes de crear nada te muestro un resumen.', lado: 'bottom' },
+      { el: '#ia-cato', titulo: 'Soy yo', texto: 'Aquí me siento mientras armamos tu evaluación. Haz clic en mí para ver de nuevo este recorrido.', lado: 'right' },
+      { el: '#ia-avance', titulo: 'Cuánto falta', texto: 'Vas por esta pregunta de diez. Con <b>Atrás</b> vuelves a la anterior sin perder lo que elegiste.', lado: 'bottom' },
+      { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, Cato comprueba cada dato.', lado: 'top' },
+      { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En las opciones con <b>Otro</b>, el campo para escribir aparece al elegirlo.', lado: 'top' },
+      { el: '#ia-resumen-frase', titulo: 'El resumen', texto: 'Lo que voy a crear, dicho en una frase, con los minutos que toma contestarla.', lado: 'bottom' },
+      { el: '.ia-res-tipos', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },
+      { el: '.ia-respuestas', titulo: 'Tus respuestas', texto: 'Ábrelo para ver lo que respondiste y <b>cambiar</b> cualquier respuesta; vuelves directo al resumen.', lado: 'top' },
       { el: '#ia-crear', titulo: 'Crear la evaluación', texto: 'Las preguntas llegan al final del editor. Lo que no se pudo comprobar sale como <b>Revisar</b>, con el motivo.', lado: 'top' },
     ],
   },
@@ -201,14 +201,14 @@ export function contextoDeAyuda({ ventana = null, panel = 'inicio' } = {}) {
 }
 
 export const MENSAJES = {
-  inicio: { titulo: '¿No sabes por dónde empezar?', texto: '¡Déjame ayudarte! Te explico las tres formas de empezar.' },
+  inicio: { titulo: '¡Hola, soy Cato!', texto: '¿No sabes por dónde empezar? Te explico las tres formas.' },
   cargar: { titulo: '¿Qué pongo aquí?', texto: 'Te enseño esta pantalla paso a paso.' },
   revision: { titulo: '¿Qué reviso primero?', texto: 'Te muestro cómo revisar las preguntas y qué significa cada color.' },
   final: { titulo: '¿Y ahora qué hago?', texto: 'Te explico cómo llevar el XML a Moodle y qué más puedes hacer.' },
   biblioteca: { titulo: '¿Cómo funcionan las materias?', texto: 'Te enseño a ordenar y a encontrar tus evaluaciones.' },
   perfil: { titulo: '¿Para qué sirve tu perfil?', texto: 'Te cuento cómo guardar tu nombre y tus encabezados.' },
   pdf: { titulo: '¿Qué opciones tiene la exportación?', texto: 'Te explico cada parte de esta pantalla.' },
-  catedraIa: { titulo: '¿Cómo funciona Cátedra IA?', texto: 'Te explico los pasos y el resumen antes de crear.' },
+  catedraIa: { titulo: '¿Armamos tu evaluación?', texto: 'Te explico cómo funcionan mis preguntas y el resumen.' },
 };
 
 /**

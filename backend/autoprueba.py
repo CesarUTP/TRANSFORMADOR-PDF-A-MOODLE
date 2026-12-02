@@ -178,7 +178,7 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         _exigir("Panamá" in extractor_docx.leer_docx(compartido["docx"]).texto_plano, "no se lee un Word")
 
     def material_catedra_ia() -> None:
-        # Cátedra IA (3.6): la app instalada lee el material del docente (sin IA ni clave) y lo guarda en memoria.
+        # Cato (3.6): la app instalada lee el material del docente (sin IA ni clave) y lo guarda en memoria.
         datos = json.loads(cliente.pedir("/api/asistente/material", archivo=("autoprueba.docx", compartido["docx"])))
         _exigir(len(datos.get("id", "")) == 32 and datos.get("palabras", 0) > 3, f"no se leyó el material: {datos}")
 
@@ -200,5 +200,5 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
     prueba("Vista previa del PDF", vista_previa)
     prueba("Leer un PDF y un Word", leer_documentos)
     prueba("Exportar versiones", en_zip_de_versiones)
-    prueba("Leer el material de Cátedra IA", material_catedra_ia)
+    prueba("Leer el material de Cato", material_catedra_ia)
     return {"ok": all(p["ok"] for p in pruebas), "version": version, "pruebas": pruebas}

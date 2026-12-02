@@ -52,7 +52,7 @@ export function motivosDeRevision(data, tipo) {
     d.color_review_hint && 'La marca de la respuesta no se leyó con certeza',
     d.low_confidence && 'Una imagen o parte del texto se leyó con dificultad',
     d.from_table && 'Se armó a partir de un cuadro del documento',
-    // Cátedra IA (3.6): lo que no cuadró al crearla (cita que no está en el material, otra lectura, cálculo…).
+    // Cato (3.6): lo que no cuadró al crearla (cita que no está en el material, otra lectura, cálculo…).
     ...(Array.isArray(d.avisos_ia) ? d.avisos_ia.filter(m => typeof m === 'string' && m) : []),
   ].filter(Boolean);
   let principal = '';

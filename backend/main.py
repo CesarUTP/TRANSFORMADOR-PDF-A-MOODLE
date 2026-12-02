@@ -124,7 +124,7 @@ app.include_router(rutas_historial.router)   # /api/history*
 app.include_router(rutas_materias.router)    # /api/materias*
 app.include_router(rutas_perfil.router)      # /api/yo
 app.include_router(rutas_ayuda.router)       # /api/retroalimentacion, /api/mejorar_enunciado, /api/sugerir_respuesta
-app.include_router(rutas_asistente.router)   # /api/asistente/* (Cátedra IA, 3.6)
+app.include_router(rutas_asistente.router)   # /api/asistente/* (Cato, 3.6)
 app.include_router(rutas_original.router)    # /api/original/{id}/pagina/{n}
 
 # ── Serve frontend static files ─────────────────────────────────────────────

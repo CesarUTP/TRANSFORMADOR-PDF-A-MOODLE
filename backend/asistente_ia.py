@@ -1,5 +1,5 @@
 """
-asistente_ia.py — Cátedra IA (3.6): crear una evaluación con IA a partir de lo que pide el docente y de su material.
+asistente_ia.py — Cato (3.6): crear una evaluación con IA a partir de lo que pide el docente y de su material.
 
 Flujo (las pantallas están en frontend/js/ui/catedra-ia.js):
   1. El docente adjunta su material (`leer_material`): se lee en el equipo con los mismos lectores de la
@@ -84,7 +84,7 @@ EXIGENCIAS = {
 }
 DIFICULTADES = {"facil": "fácil", "media": "media", "dificil": "difícil", "mezclada": "mezclada (fáciles, medias y difíciles)"}
 EXTRAS = {
-    "casos_reales": "casos y situaciones de la vida real o de la profesión",
+    "casos_reales": "casos prácticos: situaciones reales en las que se aplica lo de la asignatura",
     "calculos": "preguntas con cálculos",
     "codigo": "fragmentos de código",
     "formulas": "fórmulas",
@@ -97,12 +97,20 @@ AVISO_SIN_FUENTE = "No dice de qué parte de tu material sale: comprueba el dato
 AVISO_OTRA_RESPUESTA = "Otra lectura da otra respuesta: revisa la clave"
 AVISO_AMBIGUA = "Puede tener más de una respuesta defendible: revísala"
 AVISO_CALCULO = "Comprueba el cálculo y el resultado"
-AVISO_SIN_MATERIAL = "Sin material, Cátedra IA usó conocimiento general: comprueba los datos de cada pregunta."
+AVISO_SIN_MATERIAL = "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
 AVISO_ESCANEADO = "Tu material es un PDF escaneado: no se pudo comprobar cada dato contra el texto."
 AVISO_SIN_COMPROBACION = "No se pudo hacer la comprobación de las respuestas: revísalas tú."
 PALABRAS_POR_PREGUNTA_MIN = 40       # menos que esto, el material no alcanza y la IA completa con lo que sabe
-AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cátedra IA tuvo que completar con conocimiento general. "
+AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cato tuvo que completar con conocimiento general. "
                         "Comprueba los datos de cada pregunta, o pide menos preguntas.")
+
+
+def no_cabe(minutos: int, duracion: Optional[int]) -> Optional[str]:
+    """El aviso si contestar la evaluación toma claramente más de lo que dura (un 10 % y 5 minutos de margen)."""
+    if not duracion or minutos <= max(duracion * 1.1, duracion + 5):
+        return None
+    return (f"Contestarla toma unos {minutos} minutos y la evaluación dura {duracion}: "
+            "quita preguntas o dale más tiempo.")
 
 
 def material_corto(mats: List["Material"], total: int) -> Optional[str]:
@@ -281,6 +289,22 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         if total and sum(cantidades.values()) != total:
             errores.append(f"Las cantidades por tipo suman {sum(cantidades.values())} y pediste {total} preguntas.")
     extras = [e for e in (d.get("extras") or []) if e in EXTRAS] if isinstance(d.get("extras"), list) else []
+    duracion = None
+    if d.get("duracion") not in (None, ""):
+        duracion = _entero(d.get("duracion"))
+        if duracion is None or not 5 <= duracion <= 600:
+            errores.append("La duración debe estar entre 5 y 600 minutos.")
+            duracion = None
+    detalles = dict(DETALLES_PREDETERMINADOS)
+    crudos = d.get("detalles") if isinstance(d.get("detalles"), dict) else {}
+    for clave, (minimo, maximo, nombre) in LIMITES_DETALLE.items():
+        if crudos.get(clave) in (None, ""):
+            continue
+        n = _entero(crudos.get(clave))
+        if n is None or not minimo <= n <= maximo:
+            errores.append(f"Las {nombre} deben ser entre {minimo} y {maximo}.")
+        else:
+            detalles[clave] = n
     existentes = d.get("existentes") if isinstance(d.get("existentes"), list) else []
     existentes = [_texto(e, 300) for e in existentes[:MAX_EXISTENTES]]
     if errores:
@@ -295,6 +319,7 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         "exigencia": _texto(d.get("exigencia"), 300) or "equilibrada",
         "dificultad": _texto(d.get("dificultad"), 200) or "media",
         "extras": extras, "objetivos": _texto(d.get("objetivos"), 3000),
+        "duracion": duracion, "detalles": detalles, "contexto_casos": _texto(d.get("contexto_casos"), 200),
         "indicaciones": _texto(d.get("indicaciones"), 2000),
         "existentes": [e for e in existentes if e],
     }
@@ -347,9 +372,25 @@ def niveles_objetivo(enc: Dict[str, Any]) -> Tuple[str, Dict[str, int]]:
     return descripcion, {t: tramos.get(t, 0) for t in _TRAMOS}
 
 
-def minutos_estimados(por_tipo: Dict[str, int]) -> int:
-    minutos = sum(MINUTOS_POR_TIPO.get(t, 1.5) * n for t, n in por_tipo.items())
-    return max(5, int(round(minutos / 5.0)) * 5)
+DETALLES_PREDETERMINADOS = {"mc_opciones": 4, "matching_parejas": 5, "cloze_espacios": 3}
+LIMITES_DETALLE = {"mc_opciones": (3, 6, "opciones de selección múltiple"), "matching_parejas": (2, 10, "parejas de emparejamiento"),
+                   "cloze_espacios": (1, 20, "espacios de completar")}
+
+
+def minutos_por_pregunta(tipo: str, detalles: Optional[Dict[str, int]] = None) -> float:
+    """Lo que suele tomar contestar una pregunta. Completar y emparejamiento dependen de cuántos espacios o
+    parejas tienen (uno de 20 espacios no tarda lo mismo que uno de 2)."""
+    d = {**DETALLES_PREDETERMINADOS, **(detalles or {})}
+    if tipo == "cloze":
+        return 0.5 + 0.6 * d["cloze_espacios"]
+    if tipo == "matching":
+        return 0.5 + 0.5 * d["matching_parejas"]
+    return MINUTOS_POR_TIPO.get(tipo, 1.5)
+
+
+def minutos_estimados(por_tipo: Dict[str, int], detalles: Optional[Dict[str, int]] = None) -> int:
+    minutos = sum(minutos_por_pregunta(t, detalles) * n for t, n in por_tipo.items())
+    return max(5, int(minutos / 5.0 + 0.5) * 5)        # la mitad hacia arriba, como Math.round de la pantalla
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -374,6 +415,18 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     lineas.append(f"- Idioma de la evaluación: <<<{_delimitado(enc['idioma'])}>>>")
     lineas.append(f"- Número de preguntas: {enc['total']}, exactamente.")
     lineas.append("- Por tipo: " + "; ".join(f"{n} de {NOMBRE_TIPO[t]} ({t})" for t, n in reparto.items()) + ".")
+    det = enc.get("detalles") or DETALLES_PREDETERMINADOS
+    forma = []
+    if reparto.get("multichoice"):
+        forma.append(f"cada selección múltiple con {det['mc_opciones']} opciones")
+    if reparto.get("matching"):
+        forma.append(f"cada emparejamiento con {det['matching_parejas']} parejas (más una opción de más a la derecha)")
+    if reparto.get("cloze"):
+        forma.append(f"cada completar con {det['cloze_espacios']} {'espacio' if det['cloze_espacios'] == 1 else 'espacios'}")
+    if forma:
+        lineas.append("- Forma, EXACTAMENTE: " + "; ".join(forma) + ".")
+    if enc.get("duracion"):
+        lineas.append(f"- Duración: {enc['duracion']} minutos para contestar todo: que el largo de los enunciados y casos quepa en ese tiempo.")
     if enc["casos"]:
         lineas.append("- Casos para varias preguntas: SÍ. Al menos un caso (situación, texto, tabla o código) del que salgan de 2 a 4 preguntas seguidas.")
     else:
@@ -383,6 +436,10 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     lineas.append(f"- Dificultad: {dificultad}.")
     if enc["extras"]:
         lineas.append("- Incluir: " + "; ".join(EXTRAS[e] for e in enc["extras"]) + ".")
+    if "casos_reales" in enc["extras"]:
+        contexto = enc.get("contexto_casos")
+        lineas.append(f"- Contexto de los casos: <<<{_delimitado(contexto)}>>>." if contexto
+                      else "- Contexto de los casos: el de la asignatura y el tema (si no hay, el del material).")
     if "retroalimentacion" in enc["extras"]:
         lineas.append("- Retroalimentación: en cada pregunta (salvo desarrollo), dos o tres frases para el estudiante: por qué la respuesta es la correcta y qué confusión revela el error más probable.")
     else:
@@ -527,14 +584,17 @@ def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str,
     return {
         "titulo": _texto(datos.get("titulo"), 70) or enc["evaluacion"],
         "total": enc["total"],
-        "minutos": minutos_estimados(por_tipo),
+        "minutos": minutos_estimados(por_tipo, enc.get("detalles")),
+        "duracion": enc.get("duracion"),
+        "detalles": enc.get("detalles"),
         "por_tipo": por_tipo,
         "por_tramo": por_tramo,
         "temas": [{"nombre": t, "preguntas": por_tema.get(t, 0)} for t in temas if por_tema.get(t, 0)],
         "casos": casos,
         "supuestos": supuestos,
         "cambios_de_tipo": cambios,
-        "advertencia": " ".join(x for x in (aviso_material, _texto(datos.get("advertencia"), 300)) if x),
+        "advertencia": " ".join(x for x in (aviso_material, no_cabe(minutos_estimados(por_tipo, enc.get("detalles")), enc.get("duracion")),
+                                            _texto(datos.get("advertencia"), 300)) if x),
         "sin_material": enc["origen"] == "tema",
         "filas": filas,
     }
@@ -550,8 +610,8 @@ def proponer_resumen(cuerpo: Dict[str, Any], progress: ProgressFn = None,
     if ia_cache is not None and "resumen" in ia_cache:
         datos = copy.deepcopy(ia_cache["resumen"])
     else:
-        _emitir(progress, type="stage", key="ai", message="Cátedra IA está leyendo tu material…" if mats
-                else "Cátedra IA está preparando la evaluación…")
+        _emitir(progress, type="stage", key="ai", message="Estoy leyendo tu material…" if mats
+                else "Estoy preparando la evaluación…")
         partes = [parte_texto(texto_encargo(enc, reparto))] + partes_material(mats)
         datos = _llamar(PROMPT_RESUMEN_EVALUACION, partes, RESUMEN_SCHEMA, 0.2, on_retry=_al_reintentar(progress))
         if ia_cache is not None:
@@ -848,6 +908,59 @@ def aplicar_equilibrio(payload: Dict[str, Any], datos: Dict[str, Any]) -> int:
     return cambiadas
 
 
+def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
+    """Lo que sobra de la forma pedida se quita sin perder nada que importe: opciones incorrectas de más en una
+    selección múltiple de respuesta única, y parejas de más en un emparejamiento (con su definición, dejando una
+    opción de más a la derecha). Lo que falta no se inventa: queda como aviso (`avisos_de_forma`). Devuelve cuántas
+    preguntas se ajustaron."""
+    n_ajustadas = 0
+    for q in datos.get("preguntas") or []:
+        if not isinstance(q, dict):
+            continue
+        if q.get("tipo") == "multichoice":
+            opciones = q.get("opciones") or []
+            if sum(1 for o in opciones if o.get("correcta")) == 1 and len(opciones) > detalles["mc_opciones"]:
+                incorrectas = [o for o in opciones if not o.get("correcta")]
+                for o in incorrectas[detalles["mc_opciones"] - 1:]:
+                    opciones.remove(o)
+                n_ajustadas += 1
+        elif q.get("tipo") == "matching":
+            izq, der = list(q.get("items_izquierda") or []), list(q.get("items_derecha") or [])
+            pares = [p for p in q.get("parejas") or [] if isinstance(p, dict)]
+            m = detalles["matching_parejas"]
+            if len(izq) <= m:
+                continue
+            quedan = [p for p in pares if isinstance(p.get("izquierda"), int) and 1 <= p["izquierda"] <= m]
+            usadas = {p.get("derecha") for p in quedan}
+            libres = [i for i in range(1, len(der) + 1) if i not in usadas and not any(p.get("derecha") == i for p in pares)]
+            conservar = sorted(i for i in usadas if isinstance(i, int) and 1 <= i <= len(der)) + libres[:1]
+            conservar.sort()
+            nuevo = {viejo: k + 1 for k, viejo in enumerate(conservar)}
+            q["items_izquierda"] = izq[:m]
+            q["items_derecha"] = [der[i - 1] for i in conservar]
+            q["parejas"] = [{"izquierda": p["izquierda"], "derecha": nuevo[p["derecha"]]} for p in quedan if p.get("derecha") in nuevo]
+            n_ajustadas += 1
+    return n_ajustadas
+
+
+def avisos_de_forma(q: Dict[str, Any], detalles: Dict[str, int]) -> List[str]:
+    """La forma que no cuadra con lo pedido y no se pudo arreglar en código."""
+    tipo = q.get("tipo")
+    if tipo == "cloze":
+        n, m = len(q.get("huecos") or []), detalles["cloze_espacios"]
+        if n != m:
+            return [f"Tiene {n} {'espacio' if n == 1 else 'espacios'} y pediste {m}"]
+    elif tipo == "matching":
+        n, m = len(q.get("items_izquierda") or []), detalles["matching_parejas"]
+        if n != m:
+            return [f"Tiene {n} parejas y pediste {m}"]
+    elif tipo == "multichoice":
+        n, m = len(q.get("opciones") or []), detalles["mc_opciones"]
+        if n < m:
+            return [f"Tiene {n} opciones y pediste {m}"]
+    return []
+
+
 def _rubrica(q: Dict[str, Any]) -> str:
     lineas = []
     for c in q.get("rubrica") or []:
@@ -966,7 +1079,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
     if "crear" in cache:
         datos = copy.deepcopy(cache["crear"])
     else:
-        _emitir(progress, type="stage", key="ai", expected=total, message="Cátedra IA está escribiendo las preguntas…")
+        _emitir(progress, type="stage", key="ai", expected=total, message="Estoy escribiendo las preguntas…")
         contar = contador_de_progreso(r'"orden"\s*:', None if progress is None else
                                       (lambda n: _emitir(progress, type="progress", done=n, expected=total)))
         # El docente pudo cambiar las cantidades en el resumen: el encargo dice lo que aprobó.
@@ -979,10 +1092,11 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         cache["crear"] = copy.deepcopy(datos)
     comprobar_cancelacion()
 
+    ajustar_forma(datos, enc["detalles"])
     payload = preparar_payload(datos)
     quitadas = recortar_al_plan(payload, filas)
     if quitadas:
-        logger.info("Cátedra IA: se quitaron %d pregunta(s) que pasaban del plan aprobado.", quitadas)
+        logger.info("Cato: se quitaron %d pregunta(s) que pasaban del plan aprobado.", quitadas)
 
     # Un segundo intento, solo para las que faltaron (medido con Gemini real: a veces escribe de más de un tipo y
     # de menos de otro). Si falla, la evaluación llega igual y el aviso dice cuáles faltan.
@@ -992,7 +1106,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
             if "faltan" in cache:
                 extra = copy.deepcopy(cache["faltan"])
             else:
-                _emitir(progress, type="stage", key="ai", message="Cátedra IA está escribiendo las que faltaron…")
+                _emitir(progress, type="stage", key="ai", message="Estoy escribiendo las que faltaron…")
                 n_faltan = sum(f["cantidad"] for f in faltan)
                 del_tipo = {f["tipo"]: f["cantidad"] for f in faltan}
                 ya = enc["existentes"] + [str(q.get("enunciado") or "")[:300] for q in payload["preguntas"]]
@@ -1000,6 +1114,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 extra = _llamar(PROMPT_CREAR_EVALUACION, [parte_texto("\n\n".join(b for b in bloques if b))] + material,
                                 CREAR_SCHEMA, 0.6, on_retry=_al_reintentar(progress))
                 cache["faltan"] = copy.deepcopy(extra)
+            ajustar_forma(extra, enc["detalles"])
             extra_payload = preparar_payload(extra)
             for q in extra_payload["preguntas"]:        # en el segundo intento no se abren casos nuevos
                 q["enunciado_compartido"], q["sigue_enunciado_compartido"] = "", False
@@ -1008,10 +1123,10 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         except ConversionCancelada:
             raise
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Cátedra IA: no se pudo pedir las preguntas que faltaron: %s", exc)
+            logger.warning("Cato: no se pudo pedir las preguntas que faltaron: %s", exc)
         comprobar_cancelacion()
     if not payload["preguntas"]:
-        raise HTTPException(status_code=502, detail="Cátedra IA no devolvió ninguna pregunta. Inténtalo de nuevo.")
+        raise HTTPException(status_code=502, detail="Cato no devolvió ninguna pregunta. Inténtalo de nuevo.")
     # Las de selección múltiple cuya correcta es la más larga (se adivina): otra llamada corta iguala el largo de las
     # incorrectas. La comprobación de después vigila que ninguna incorrecta nueva se haya vuelto correcta.
     delatoras = [q for q in payload["preguntas"] if delata_la_larga(q)]
@@ -1025,11 +1140,11 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                                  on_retry=_al_reintentar(progress))
                 cache["equilibrar"] = copy.deepcopy(parejo)
             n = aplicar_equilibrio(payload, parejo)
-            logger.info("Cátedra IA: se igualó el largo de las opciones en %d de %d pregunta(s).", n, len(delatoras))
+            logger.info("Cato: se igualó el largo de las opciones en %d de %d pregunta(s).", n, len(delatoras))
         except ConversionCancelada:
             raise
         except Exception as exc:  # noqa: BLE001 — sin esto, la evaluación llega igual
-            logger.warning("Cátedra IA: no se pudo igualar el largo de las opciones: %s", exc)
+            logger.warning("Cato: no se pudo igualar el largo de las opciones: %s", exc)
         comprobar_cancelacion()
 
     questions, answer_key = adapt(payload)
@@ -1048,6 +1163,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 avisos.append(AVISO_FUENTE_NO)
         if q["type"] == "numerical":
             avisos.append(AVISO_CALCULO)
+        avisos += avisos_de_forma(cruda, enc["detalles"])
         if q["type"] == "essay":
             rubrica = _rubrica(cruda)
             if rubrica:
@@ -1085,7 +1201,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         except ConversionCancelada:
             raise
         except Exception as exc:  # noqa: BLE001 — también un error de la IA (HTTPException): la evaluación llega con un aviso
-            logger.warning("Cátedra IA: no se pudo comprobar las respuestas: %s", exc)
+            logger.warning("Cato: no se pudo comprobar las respuestas: %s", exc)
             avisos_generales.append(AVISO_SIN_COMPROBACION)
 
     validas, omitidas = partition_questions(questions, answer_key)

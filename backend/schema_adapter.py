@@ -302,7 +302,7 @@ def _plain(q: dict, qtype: str) -> Tuple[dict, str]:
     if qtype == "essay":
         data = {"stem": stem}
         info = _text(q.get("info_calificador"))
-        if info:                        # la rúbrica (Moodle XML importado o Cátedra IA): «Información para el calificador»
+        if info:                        # la rúbrica (Moodle XML importado o Cato): «Información para el calificador»
             data["info_calificador"] = info
         return data, "respuesta abierta, se califica manualmente"
     key = _INVISIBLES.sub("", _clave(q)).strip()

@@ -520,10 +520,10 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
     </details>`;
   }
 
-  // Cátedra IA (3.6): qué se creó y que hay que revisarlo; los avisos generales (sin material, sin comprobación).
+  // Cato (3.6): qué se creó y que hay que revisarlo; los avisos generales (sin material, sin comprobación).
   const ia = data.catedra_ia;
-  const catedraIaHtml = ia && ia.creadas ? `<div class="callout ia-aviso-editor"><i data-lucide="sparkles"></i><div>
-      <p><strong>Cátedra IA creó ${ia.creadas} ${ia.creadas === 1 ? 'pregunta' : 'preguntas'}.</strong> Revísalas antes de usarlas${ia.para_revisar
+  const catedraIaHtml = ia && ia.creadas ? `<div class="callout ia-aviso-editor"><i data-lucide="bot"></i><div>
+      <p><strong>Cato creó ${ia.creadas} ${ia.creadas === 1 ? 'pregunta' : 'preguntas'}.</strong> Revísalas antes de usarlas${ia.para_revisar
     ? `: ${ia.para_revisar} ${ia.para_revisar === 1 ? 'tiene' : 'tienen'} la marca «Revisar» con el motivo` : ''}.</p>
       ${(ia.avisos || []).map(a => `<p>${esc_html(a)}</p>`).join('')}</div></div>` : '';
   const completenessHtml = data.completeness_notice
@@ -706,8 +706,8 @@ function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false } = {})
         <span><strong>Enunciado compartido</strong><small>Un caso o texto para varias preguntas</small></span>
       </button>
       <button type="button" class="tipo-nuevo tipo-catedra-ia" data-accion="abrirCatedraIA">
-        <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="sparkles"></i></span>
-        <span><strong>Cátedra IA</strong><small>Te hago unas preguntas y armo la evaluación</small></span>
+        <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="bot"></i></span>
+        <span><strong>Crear con Cato</strong><small>Te hago unas preguntas y armo la evaluación</small></span>
       </button>`}
     </div>`;
 }

@@ -1,5 +1,5 @@
 """
-test_asistente_ia.py — Cátedra IA (3.6): crear una evaluación con IA desde el material del docente.
+test_asistente_ia.py — Cato (3.6): crear una evaluación con IA desde el material del docente.
 
     PYTHONUTF8=1 backend/venv/bin/python tests/test_asistente_ia.py
 
@@ -134,6 +134,23 @@ ok(t["medio"] + t["alto"] >= 6, f"equilibrada: al menos 60 % de aplicar hacia ar
 desc, t = A.niveles_objetivo(A.normalizar_encargo({**ENCARGO, "exigencia": "solo casos de hospitales"}))
 ok("<<<solo casos de hospitales>>>" in desc and sum(t.values()) == 10, "«Otro» en la exigencia entra como texto del docente")
 ok(A.minutos_estimados({"multichoice": 10, "essay": 1}) == 25, "minutos: redondeados de 5 en 5")
+
+# Duración, forma de cada tipo y contexto de los casos (pedido del docente tras la 3.6)
+e = falla_con(A.normalizar_encargo, {**ENCARGO, "duracion": 3, "detalles": {"cloze_espacios": 30, "matching_parejas": 1, "mc_opciones": "x"}})
+ok(e is not None and len(e.detail["errors"]) == 4, f"duración y forma fuera de rango: un error por cada una ({e.detail['errors'] if e else ''})")
+enc_f = A.normalizar_encargo({**ENCARGO, "duracion": "90", "detalles": {"cloze_espacios": 20, "matching_parejas": 6}, "contexto_casos": "hospitales"})
+ok(enc_f["duracion"] == 90 and enc_f["detalles"] == {"mc_opciones": 4, "matching_parejas": 6, "cloze_espacios": 20},
+   "duración y forma se leen; lo que no se dice queda como siempre (4 opciones)")
+ok(A.normalizar_encargo(ENCARGO)["duracion"] is None, "sin duración: no se inventa una")
+ok(A.minutos_por_pregunta("cloze", {"cloze_espacios": 20}) > 5 * A.minutos_por_pregunta("cloze", {"cloze_espacios": 2}) / 2
+   and A.minutos_por_pregunta("matching", {"matching_parejas": 10}) > A.minutos_por_pregunta("matching", {"matching_parejas": 3}),
+   "un completar de 20 espacios o un emparejamiento de 10 parejas toman más tiempo")
+ok(A.no_cabe(100, 45) and "dura 45" in A.no_cabe(100, 45) and A.no_cabe(48, 45) is None and A.no_cabe(100, None) is None,
+   "si contestarla toma claramente más de lo que dura, se avisa (con margen)")
+t_f = A.texto_encargo({**enc_f, "extras": ["casos_reales"]}, {"multichoice": 5, "matching": 2, "cloze": 1})
+ok("cada selección múltiple con 4 opciones" in t_f and "cada emparejamiento con 6 parejas" in t_f and "cada completar con 20 espacios" in t_f
+   and "Duración: 90 minutos" in t_f and "<<<hospitales>>>" in t_f, "la IA recibe la forma exacta, la duración y el contexto de los casos")
+ok("profesión" not in A.EXTRAS["casos_reales"], "«casos de la profesión» ya no queda sin decir cuál")
 
 # ══════════════════════════════════════════════════════════════════════════
 print("3. Lo que se envía a la IA")
@@ -495,6 +512,22 @@ falso.respuestas = [CREAR_IA, COMPROBAR_IA]
 out_c = A.crear_evaluacion({"encargo": enc_corto, "resumen": {**resumen_aprobado, "advertencia": res_c["advertencia"]}})
 ok(any(a.startswith("Tu material es corto para 5 preguntas") for a in out_c["catedra_ia"]["avisos"]) and len(out_c["catedra_ia"]["avisos"]) == 2,
    f"en el editor: el aviso del material corto y la advertencia del resumen, sin repetir ({out_c['catedra_ia']['avisos']})")
+
+# La forma pedida: lo que sobra se quita en código; lo que falta se avisa.
+det = {"mc_opciones": 4, "matching_parejas": 3, "cloze_espacios": 4}
+forma = {"preguntas": [
+    {"tipo": "multichoice", "opciones": [{"texto": t, "correcta": t == "a"} for t in "abcdef"]},
+    {"tipo": "matching", "items_izquierda": ["perro", "gato", "vaca", "caballo", "pez"], "items_derecha": ["pez-d", "canino", "felino", "extra", "bovino", "equino"],
+     "parejas": [{"izquierda": 1, "derecha": 2}, {"izquierda": 2, "derecha": 3}, {"izquierda": 3, "derecha": 5}, {"izquierda": 4, "derecha": 6}, {"izquierda": 5, "derecha": 1}]},
+    {"tipo": "cloze", "huecos": [{"marcador": "A"}, {"marcador": "B"}]}]}
+ok(A.ajustar_forma(forma, det) == 2, "ajusta la selección múltiple y el emparejamiento")
+mc_f, mt_f = forma["preguntas"][0], forma["preguntas"][1]
+ok(len(mc_f["opciones"]) == 4 and any(o["correcta"] and o["texto"] == "a" for o in mc_f["opciones"]), "selección múltiple: quedan 4, con la correcta")
+ok(mt_f["items_izquierda"] == ["perro", "gato", "vaca"] and len(mt_f["items_derecha"]) == 4
+   and [mt_f["items_derecha"][p["derecha"] - 1] for p in mt_f["parejas"]] == ["canino", "felino", "bovino"],
+   f"emparejamiento: 3 parejas que siguen bien emparejadas y una opción de más ({mt_f})")
+ok(A.avisos_de_forma(forma["preguntas"][2], det) == ["Tiene 2 espacios y pediste 4"] and A.avisos_de_forma(mc_f, det) == []
+   and A.avisos_de_forma(mt_f, det) == [], "lo que falta (2 espacios de 4) queda como motivo de «Revisar»")
 
 # Sin material: sin citas que comprobar, con el aviso general. Si la comprobación falla, la evaluación igual llega.
 falso.respuestas = [CREAR_IA, ia_proveedor.IARechazadaError(400, "bloqueado")]

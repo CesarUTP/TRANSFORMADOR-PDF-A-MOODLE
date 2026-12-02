@@ -576,7 +576,7 @@ MOTIVO: <una sola frase corta que explique por qué>
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# Cátedra IA (3.6): crear una evaluación desde el material del docente
+# Cato (3.6): crear una evaluación desde el material del docente
 # ══════════════════════════════════════════════════════════════════════════
 # Tres llamadas (ver asistente_ia.py): RESUMEN (qué va a tener la evaluación, para que el docente lo apruebe),
 # CREAR (redactar las preguntas según el resumen aprobado) y COMPROBAR (otra lectura contesta sin ver la clave).
@@ -629,9 +629,9 @@ CAMPOS DE CADA PREGUNTA
 - fuente: ANTES de escribir la pregunta, copia aquí, LITERAL y sin cambiar ni una palabra, la frase del material (de 8 a 40 palabras) que respalda la respuesta correcta. Debe poder encontrarse tal cual en el material. Va en TODAS las preguntas menos el desarrollo, también en cada pregunta de un caso compartido: ahí es la frase del material con el CONCEPTO que se aplica para responder, nunca la descripción del caso (el caso lo inventas tú y no está en el material). Sin añadidos tuyos entre paréntesis. Sin material, "".
 - enunciado_compartido / sigue_enunciado_compartido: para los casos del plan. En la PRIMERA pregunta del caso, el material común completo (la situación, el texto, la tabla o el código) en enunciado_compartido; en las siguientes del mismo caso, "" y sigue_enunciado_compartido=true. En todas las demás preguntas: "" y false. No escribas qué números de pregunta lo usan: eso lo pone la aplicación.
 - enunciado: lo propio de la pregunta (en completar, el texto con los espacios [A], [B]…).
-- opciones (multichoice): de 3 a 5, normalmente 4, con correcta=true en la correcta. Sin letras delante.
-- items_izquierda / items_derecha / parejas (matching): de 3 a 6 elementos a la izquierda y UNO MÁS a la derecha que no es pareja de ninguno; parejas como posiciones 1-based {"izquierda", "derecha"}, una por cada elemento de la izquierda.
-- huecos (cloze): uno por espacio, con marcador "A", "B"… y de 3 a 4 opciones cada uno, correcta=true en la correcta.
+- opciones (multichoice): EXACTAMENTE las que diga el ENCARGO (si no lo dice, 4), con correcta=true en la correcta. Sin letras delante.
+- items_izquierda / items_derecha / parejas (matching): EXACTAMENTE las parejas que diga el ENCARGO (si no lo dice, de 3 a 6) a la izquierda y UNO MÁS a la derecha que no es pareja de ninguno; parejas como posiciones 1-based {"izquierda", "derecha"}, una por cada elemento de la izquierda.
+- huecos (cloze): uno por espacio, EXACTAMENTE los espacios que diga el ENCARGO por pregunta (si no lo dice, de 2 a 4), con marcador "A", "B"… y de 3 a 4 opciones cada uno, correcta=true en la correcta. Con muchos espacios, el texto es un párrafo con sentido, no frases sueltas. El texto y las opciones de los espacios llevan sus tildes y eñes como cualquier otro texto («discusión», no «discusion»).
 - respuesta_texto: truefalse "Verdadero" o "Falso"; shortanswer la respuesta exacta y corta; numerical solo el número (punto decimal, sin separador de miles ni unidades); en los demás tipos "".
 - retroalimentacion: según el encargo (abajo).
 - rubrica: solo en essay: de 2 a 4 criterios {"criterio", "descripcion"} que separan el contenido (usa bien los conceptos), el razonamiento (justifica con el caso) y la claridad; cada descripcion dice qué se espera en el mejor nivel. En los demás tipos, [].

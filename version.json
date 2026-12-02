@@ -1,5 +1,5 @@
 {
-  "version": "3.6",
+  "version": "3.7",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.6: Cátedra IA. Desde el editor te hace unas preguntas, te muestra un resumen y crea la evaluación a partir de tu material, comprobando cada dato contra él. Lo dudoso queda marcado para que lo revises. Las preguntas de desarrollo traen una rúbrica para quien califica."
+  "notas": "Versión 3.7: el robot ayudante se llama Cato. Crear con Cato es más claro: una pregunta a la vez, con la duración, cuántas opciones, parejas o espacios lleva cada pregunta, y un resumen que se lee como una frase. «Otro» abre su campo solo al elegirlo."
 }

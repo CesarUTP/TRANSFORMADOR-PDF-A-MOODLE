@@ -388,7 +388,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
         return {**base, "tipo": "numerical", "respuesta_texto": resp[0] if resp else "",
                 "respuesta_marcada": bool(resp)}, imgs
     if tipo == "essay":
-        # La «Información para el calificador» (la rúbrica de Cátedra IA, o la que traiga el XML) se conserva.
+        # La «Información para el calificador» (la rúbrica de Cato, o la que traiga el XML) se conserva.
         info = html_a_texto(_texto_de(qn, "graderinfo"), _formato_de(qn, "graderinfo"))
         return {**base, "tipo": "essay", **({"info_calificador": info} if info else {})}, imgs
     if tipo == "matching":
