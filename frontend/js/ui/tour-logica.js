@@ -55,7 +55,7 @@ export const TOURS = {
       { el: '#btn-plegar-todas', titulo: 'Abrir o plegar todas', texto: 'Despliega todas las preguntas para leerlas seguidas, o las pliega para verlas en una lista corta.', lado: 'bottom' },
       // El marco se explica donde está: antes de las tarjetas si encabeza la lista; si no, después.
       { el: '.editor-tools + .grupo-compartido .bloque-compartido', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'bottom' },
-      { el: '.editor-card .card-head', titulo: 'Cada pregunta es una tarjeta',texto: 'Plegada muestra su número, tipo, enunciado, respuesta y puntos. Haz clic para abrirla y editarla. Las que piden revisión se abren solas.', lado: 'bottom' },
+      { el: '.editor-card .card-head', titulo: 'Cada pregunta es una tarjeta',texto: 'Plegada muestra su número, tipo, enunciado, respuesta y puntos. La primera vez todas salen abiertas; con la flecha la pliegas o la vuelves a abrir.', lado: 'bottom' },
       { el: '.editor-card .card-orden', titulo: 'Ordenar y duplicar', texto: 'Sube o baja la pregunta, o duplícala para usarla como base de otra.', lado: 'bottom' },
       // Solo cuando «Pág. N» es un botón: al reabrir desde Mis materias no hay original y es una simple etiqueta.
       { el: '.editor-card .proc-boton', titulo: 'Pág. N: compara con el original',texto: 'Si tu evaluación es un PDF, este botón abre el <b>recorte de la página</b> donde está la pregunta, junto a la respuesta que propone Cátedra.', lado: 'bottom' },

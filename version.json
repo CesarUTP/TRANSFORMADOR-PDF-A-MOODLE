@@ -1,5 +1,5 @@
 {
-  "version": "3.8",
+  "version": "3.9",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.8: el resumen de Cato es más claro, con una sola barra de colores, los temas a lo ancho y el tiempo que se recalcula al ajustar. En el emparejamiento eliges cuántas opciones de más lleva cada pregunta, o ninguna."
+  "notas": "Versión 3.9: los ejemplos de los campos sirven para cualquier materia e institución, en el editor todas las preguntas salen abiertas la primera vez, y la barra de espera del resumen de Cato ya se mueve."
 }

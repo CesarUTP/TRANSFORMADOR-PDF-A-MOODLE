@@ -6,10 +6,9 @@
  * y el XML leen exactamente lo mismo estén plegadas o no. El estado vive en
  * el atributo `data-abierta` de cada tarjeta.
  *
- * Qué se abre solo al dibujar el examen (ver abiertasPorDefecto): las que
- * piden revisión o están incompletas (hasta MAX_ABIERTAS) y, si no hay
- * ninguna, la primera. Al volver a dibujar (añadir, borrar, deshacer) se
- * conserva lo que el docente tenía abierto.
+ * Al dibujar el examen por primera vez se abren todas (ver abiertasPorDefecto).
+ * Al volver a dibujar (agregar, borrar, deshacer) se conserva lo que el docente
+ * tenía abierto o plegado.
  */
 import { clozeBuildTextAndAnswer } from './cloze.js';
 import { desplegarCompartidos, mostrarSuGrupo } from './compartido.js';
@@ -17,7 +16,7 @@ import { autoGrowTextarea } from './tarjetas.js';
 import { crearIconos } from '../util.js';
 import { abiertasPorDefecto, recortar } from './plegado-logica.js';
 import { resumenDeFilas } from './emparejamiento-logica.js';
-export { MAX_ABIERTAS, abiertasPorDefecto, recortar } from './plegado-logica.js';
+export { abiertasPorDefecto, recortar } from './plegado-logica.js';
 
 // ── Estado de cada tarjeta ──────────────────────────────────────────────
 export const estaAbierta = card => card.hasAttribute('data-abierta');
@@ -184,8 +183,10 @@ export function actualizarEstado(card) {
  */
 export function aplicarPlegado(abiertas = null) {
   const cards = _tarjetas();
+  // Las que el docente ya tenía conservan su estado; las que aparecen por primera vez (al final: las que agregó él o
+  // Cato) salen abiertas, como al dibujar el examen.
   const lista = Array.isArray(abiertas) && abiertas.length
-    ? cards.map((_, i) => !!abiertas[i])
+    ? cards.map((_, i) => (i < abiertas.length ? !!abiertas[i] : true))
     : abiertasPorDefecto(cards.map(c => ({
       incompleta: c.classList.contains('is-incomplete'),
       revisar: c.dataset.review === '1',

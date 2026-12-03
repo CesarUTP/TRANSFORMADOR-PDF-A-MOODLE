@@ -662,7 +662,7 @@
           <div class="guia">
             <section class="guia-sec">
               <h3>Cómo se recorre</h3>
-              <p>Cada pregunta es una fila con su número, tipo, enunciado y la respuesta que lleva. Las que piden revisión se abren solas (hasta tres); abre cualquier otra con un clic en su fila. <em>Abrir todas</em> / <em>Plegar todas</em> las cambia de una vez. Plegar solo oculta: el XML sale igual.</p>
+              <p>Cada pregunta es una fila con su número, tipo, enunciado y la respuesta que lleva. La primera vez salen todas abiertas; pliega o abre cualquiera con un clic en su fila. <em>Abrir todas</em> / <em>Plegar todas</em> las cambia de una vez. Plegar solo oculta: el XML sale igual.</p>
             </section>
 
             <section class="guia-sec">
@@ -1128,7 +1128,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <form id="vp-form" class="vp-datos" novalidate>
           <div class="form-group">
             <label class="field-label" for="vp-nombre">Mi nombre en las evaluaciones</label>
-            <input type="text" id="vp-nombre" class="form-input" maxlength="160" autocomplete="name" placeholder="Ej.: Ing. Ana Pérez">
+            <input type="text" id="vp-nombre" class="form-input" maxlength="160" autocomplete="name" placeholder="Ej.: Prof. Ana Pérez">
           </div>
           <div class="form-group">
             <label class="field-label" for="vp-rotulo">Me llamo en el encabezado</label>
@@ -1206,22 +1206,22 @@ Ahora convierte el examen adjunto a este formato.</pre>
           <div class="modal-body pdf-cuerpo">
             <div class="form-group">
               <label class="field-label" for="pe-nombre">Nombre del perfil</label>
-              <input type="text" id="pe-nombre" class="form-input" maxlength="60" autocomplete="off" placeholder="Ej.: UTP Panamá" required>
+              <input type="text" id="pe-nombre" class="form-input" maxlength="60" autocomplete="off" placeholder="Ej.: Mi universidad" required>
             </div>
             <fieldset class="pdf-grupo">
               <legend class="field-label">Encabezado de la institución</legend>
               <div class="form-group">
                 <label class="field-label" for="pe-institucion">Institución</label>
-                <input type="text" id="pe-institucion" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Universidad Tecnológica de Panamá">
+                <input type="text" id="pe-institucion" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Universidad Nacional">
               </div>
               <div class="config-grid">
                 <div class="form-group">
                   <label class="field-label" for="pe-facultad">Facultad</label>
-                  <input type="text" id="pe-facultad" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Facultad de Ingeniería de Sistemas">
+                  <input type="text" id="pe-facultad" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Facultad de Ciencias">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pe-departamento">Departamento</label>
-                  <input type="text" id="pe-departamento" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Ingeniería de Software">
+                  <input type="text" id="pe-departamento" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Ciencias Básicas">
                 </div>
               </div>
               <div class="pdf-subgrupo">
@@ -1242,7 +1242,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               </div>
               <div class="form-group">
                 <label class="field-label" for="pe-instrucciones">Indicaciones generales <span class="opcional">(una por línea)</span></label>
-                <textarea id="pe-instrucciones" class="form-input" rows="3" maxlength="1500" placeholder="Toda respuesta dejada a lápiz no tiene derecho a reclamo.&#10;No se permite ningún dispositivo electrónico."></textarea>
+                <textarea id="pe-instrucciones" class="form-input" rows="3" maxlength="1500" placeholder="Ej.: Lee cada pregunta antes de responder.&#10;No se permiten dispositivos electrónicos."></textarea>
               </div>
             </fieldset>
 
@@ -1353,7 +1353,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <div class="modal-body mat-cuerpo">
           <div class="form-group">
             <label class="field-label" for="mat-nombre">Nombre de la materia</label>
-            <input type="text" id="mat-nombre" class="form-input" maxlength="80" autocomplete="off" placeholder="Ej.: Historia de Panamá" required>
+            <input type="text" id="mat-nombre" class="form-input" maxlength="80" autocomplete="off" placeholder="Ej.: Matemáticas I" required>
           </div>
           <fieldset class="mat-colores">
             <legend class="field-label">Color</legend>
@@ -1374,7 +1374,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="mat-grupo">Grupo o curso</label>
-                  <input type="text" id="mat-grupo" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: 1IL-131">
+                  <input type="text" id="mat-grupo" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Grupo 2A">
                 </div>
               </div>
             </div>
@@ -1528,16 +1528,16 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <div class="form-group">
                   <label class="field-label" for="pdf-materia-sel">Materia</label>
                   <select id="pdf-materia-sel" class="form-input"><option value="">Otra: escribirla</option></select>
-                  <input type="text" id="pdf-materia" class="form-input pdf-materia-texto" maxlength="160" autocomplete="off" placeholder="Ej.: Diseño de Interfaces" aria-label="Nombre de la materia">
+                  <input type="text" id="pdf-materia" class="form-input pdf-materia-texto" maxlength="160" autocomplete="off" placeholder="Ej.: Matemáticas I" aria-label="Nombre de la materia">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-actividad">Tipo de actividad</label>
-                  <input type="text" id="pdf-actividad" class="form-input" maxlength="160" autocomplete="off" list="pdf-actividades" placeholder="Ej.: Parcial N.2">
+                  <input type="text" id="pdf-actividad" class="form-input" maxlength="160" autocomplete="off" list="pdf-actividades" placeholder="Ej.: Parcial 2">
                   <datalist id="pdf-actividades"></datalist>
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-grupo">Grupo o curso</label>
-                  <input type="text" id="pdf-grupo" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: 1IL-131">
+                  <input type="text" id="pdf-grupo" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Grupo 2A">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-fecha">Fecha de la evaluación</label>
@@ -1612,7 +1612,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <button type="button" id="btn-pdf-perfil-borrar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Borrar</button>
               </div>
               <div class="pdf-perfil-nuevo" id="pdf-perfil-nuevo" hidden>
-                <input type="text" id="pdf-perfil-nombre" class="form-input" maxlength="60" autocomplete="off" placeholder="Nombre del perfil. Ej.: UTP Panamá" aria-label="Nombre del perfil">
+                <input type="text" id="pdf-perfil-nombre" class="form-input" maxlength="60" autocomplete="off" placeholder="Nombre del perfil. Ej.: Mi universidad" aria-label="Nombre del perfil">
                 <button type="button" id="btn-pdf-perfil-ok" class="btn btn-primary btn-sm">Guardar</button>
                 <button type="button" id="btn-pdf-perfil-cancelar" class="btn btn-ghost btn-sm">Cancelar</button>
               </div>
@@ -1624,19 +1624,19 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <div class="config-grid">
                 <div class="form-group">
                   <label class="field-label" for="pdf-institucion">Institución</label>
-                  <input type="text" id="pdf-institucion" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Universidad Tecnológica de Panamá">
+                  <input type="text" id="pdf-institucion" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Universidad Nacional">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-facultad">Facultad</label>
-                  <input type="text" id="pdf-facultad" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Facultad de Ingeniería de Sistemas">
+                  <input type="text" id="pdf-facultad" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Facultad de Ciencias">
                 </div>
                 <div class="form-group vpdf-ancho">
                   <label class="field-label" for="pdf-departamento">Departamento</label>
-                  <input type="text" id="pdf-departamento" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Ingeniería de Software">
+                  <input type="text" id="pdf-departamento" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Ciencias Básicas">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-docente">Docente</label>
-                  <input type="text" id="pdf-docente" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Ing. Ana Pérez">
+                  <input type="text" id="pdf-docente" class="form-input" maxlength="160" autocomplete="off" placeholder="Ej.: Prof. Ana Pérez">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="pdf-rotulo">El docente se llama</label>
@@ -1668,7 +1668,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
             <div class="form-group">
               <label class="vpdf-titulo" for="pdf-instrucciones">Indicaciones generales <span class="opcional">(una por línea)</span></label>
-              <textarea id="pdf-instrucciones" class="form-input" rows="3" maxlength="1500" placeholder="Toda respuesta dejada a lápiz no tiene derecho a reclamo.&#10;No se permite ningún dispositivo electrónico."></textarea>
+              <textarea id="pdf-instrucciones" class="form-input" rows="3" maxlength="1500" placeholder="Ej.: Lee cada pregunta antes de responder.&#10;No se permiten dispositivos electrónicos."></textarea>
             </div>
 
             <fieldset class="pdf-grupo" id="pdf-grupo-portada">

@@ -2,24 +2,15 @@
  * plegado-logica.js — la parte de plegado.js que no toca el DOM (se prueba en Node).
  */
 
-/** Tope de tarjetas que se abren solas: más sería otra vez el muro de tarjetas. */
-export const MAX_ABIERTAS = 3;
 const LARGO_ENUNCIADO = 140;
 
 /**
- * Qué tarjetas se abren al dibujar un examen NUEVO. `estados` trae, por tarjeta
- * y en orden, { incompleta, revisar }. Devuelve un arreglo de booleanos.
- * Pura: se prueba en Node.
+ * Qué tarjetas se abren al dibujar un examen NUEVO: TODAS (pedido del docente, 3.9: la primera vez quiere ver cada
+ * pregunta completa; plegar queda a su elección con «Plegar todas» o la flecha de cada una). `estados` trae una
+ * entrada por tarjeta. Devuelve un arreglo de booleanos. Pura: se prueba en Node.
  */
 export function abiertasPorDefecto(estados) {
-  const lista = Array.isArray(estados) ? estados : [];
-  const abiertas = lista.map(() => false);
-  let n = 0;
-  lista.forEach((e, i) => {
-    if (e && (e.incompleta || e.revisar) && n < MAX_ABIERTAS) { abiertas[i] = true; n++; }
-  });
-  if (!n && abiertas.length) abiertas[0] = true;
-  return abiertas;
+  return (Array.isArray(estados) ? estados : []).map(() => true);
 }
 
 /** Texto corto de una sola línea (espacios y saltos colapsados), con «…» si se corta. */

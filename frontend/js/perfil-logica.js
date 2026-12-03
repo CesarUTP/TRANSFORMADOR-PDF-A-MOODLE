@@ -66,7 +66,7 @@ export function ejemploExamen() {
     filename: 'Ejemplo.pdf',
     total_points: 20,
     questions: [
-      { num: 1, type: 'multichoice', points: 10, data: { stem: '¿Cuál es la capital de Panamá?', options: { a: 'Colón', b: 'Ciudad de Panamá', c: 'David' } } },
+      { num: 1, type: 'multichoice', points: 10, data: { stem: '¿Cuántos meses tiene un año?', options: { a: 'Diez', b: 'Doce', c: 'Quince' } } },
       { num: 2, type: 'multichoice', points: 10, data: { stem: '¿Cuántos días tiene una semana?', options: { a: 'Cinco', b: 'Siete', c: 'Diez' } } },
     ],
     answer_key: { 1: { type: 'multichoice', answer: 'b' }, 2: { type: 'multichoice', answer: 'b' } },

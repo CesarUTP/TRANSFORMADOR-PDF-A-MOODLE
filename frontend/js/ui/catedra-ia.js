@@ -122,17 +122,17 @@ function formularioHtml() {
 
     ${pregunta('tema', `<div class="form-group ia-grupo">
         <label class="sr-only" for="ia-tema">Tema <span id="ia-tema-nota"></span></label>
-        <input type="text" id="ia-tema" name="tema" class="form-input" maxlength="300" autocomplete="off" placeholder="Ej.: Gestión del riesgo en proyectos de TI" aria-describedby="ia-tema-ayuda">
+        <input type="text" id="ia-tema" name="tema" class="form-input" maxlength="300" autocomplete="off" placeholder="Ej.: Unidad 2" aria-describedby="ia-tema-ayuda">
         <p id="ia-tema-ayuda" class="ia-ayuda"></p>
       </div>
       <div class="form-group ia-grupo">
         <label class="field-label" for="ia-asignatura">Asignatura <span class="opcional">(opcional)</span></label>
-        <input type="text" id="ia-asignatura" name="asignatura" class="form-input" maxlength="120" autocomplete="off" placeholder="Ej.: Gerencia de proyectos de TI" aria-describedby="ia-asignatura-ayuda">
+        <input type="text" id="ia-asignatura" name="asignatura" class="form-input" maxlength="120" autocomplete="off" aria-describedby="ia-asignatura-ayuda">
         <p id="ia-asignatura-ayuda" class="ia-ayuda">Para usar su vocabulario y sus ejemplos. No cambia dónde se guarda la evaluación.</p>
       </div>`)}
 
     ${pregunta('nivel', `<fieldset class="ia-grupo"><legend class="sr-only">Para quién es</legend>
-        ${opciones('nivel', L.OPCIONES.nivel, { otro: { etiqueta: 'Para quién es la evaluación', ejemplo: 'Ej.: Técnico superior en enfermería' } })}</fieldset>`)}
+        ${opciones('nivel', L.OPCIONES.nivel, { otro: { etiqueta: 'Para quién es la evaluación', ejemplo: 'Ej.: Técnico superior, segundo año' } })}</fieldset>`)}
 
     ${pregunta('duracion', `<fieldset class="ia-grupo"><legend class="sr-only">Cuánto dura</legend>
         ${opciones('duracion', L.OPCIONES.duracion, { pastillas: true, otro: { etiqueta: 'Minutos que dura', ejemplo: 'Ej.: 60', numero: true, unidad: 'minutos' } })}</fieldset>`,
@@ -157,20 +157,20 @@ function formularioHtml() {
         ${opciones('casos', L.OPCIONES.casos)}</fieldset>`)}
 
     ${pregunta('exigencia', `<fieldset class="ia-grupo"><legend class="sr-only">Qué tan exigente</legend>
-        ${opciones('exigencia', L.OPCIONES.exigencia, { otro: { etiqueta: 'Qué tan exigente la quieres', ejemplo: 'Ej.: que razonen con casos clínicos' } })}</fieldset>`)}
+        ${opciones('exigencia', L.OPCIONES.exigencia, { otro: { etiqueta: 'Qué tan exigente la quieres', ejemplo: 'Ej.: que razonen con casos, no que memoricen' } })}</fieldset>`)}
 
     ${pregunta('extras', `<fieldset class="ia-grupo"><legend class="sr-only">Qué incluir</legend>
         ${opciones('extras', L.OPCIONES.extras, { tipo: 'checkbox' })}</fieldset>
       <div class="form-group ia-grupo" id="ia-contexto-caja" hidden>
         <label class="field-label" for="ia-contexto">¿En qué contexto? <span class="opcional">(opcional)</span></label>
-        <input type="text" id="ia-contexto" name="contextoCasos" class="form-input" maxlength="200" autocomplete="off" placeholder="Ej.: proyectos de software en empresas de Panamá" aria-describedby="ia-contexto-ayuda">
+        <input type="text" id="ia-contexto" name="contextoCasos" class="form-input" maxlength="200" autocomplete="off" placeholder="Ej.: situaciones de su futuro trabajo" aria-describedby="ia-contexto-ayuda">
         <p id="ia-contexto-ayuda" class="ia-ayuda">Si lo dejas vacío, los casos salen de la asignatura y del tema.</p>
       </div>
       <details class="ia-mas">
         <summary>Objetivos o indicaciones <span class="opcional">(opcional)</span></summary>
         <div class="form-group ia-grupo">
           <label class="field-label" for="ia-objetivos">Objetivos o competencias que debe medir</label>
-          <textarea id="ia-objetivos" name="objetivos" class="form-input" rows="3" maxlength="3000" placeholder="Ej.: Identificar y priorizar los riesgos de un proyecto"></textarea>
+          <textarea id="ia-objetivos" name="objetivos" class="form-input" rows="3" maxlength="3000" placeholder="Ej.: Aplicar los conceptos de la unidad a casos nuevos"></textarea>
         </div>
         <div class="form-group ia-grupo">
           <label class="field-label" for="ia-indicaciones">Otras indicaciones</label>
@@ -250,7 +250,8 @@ function actualizar() {
   const sinMaterial = r.origen === 'tema';
   $('ia-tema-nota').textContent = sinMaterial ? '' : '(opcional)';
   $('ia-tema').required = sinMaterial;
-  $('ia-tema-ayuda').textContent = sinMaterial ? 'Sin material, el tema es lo único que tengo: escríbelo con detalle.'
+  $('ia-tema').placeholder = sinMaterial ? 'Ej.: El tema: sus subtemas, separados por comas' : 'Ej.: Unidad 2';
+  $('ia-tema-ayuda').textContent = sinMaterial ? 'Sin material, el tema es lo único que tengo: escríbelo con sus subtemas.'
     : 'Si lo dejas vacío, uso todo tu material.';
   $('ia-contexto-caja').hidden = !r.extras.includes('casos_reales');
 

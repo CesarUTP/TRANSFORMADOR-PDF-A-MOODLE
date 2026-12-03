@@ -86,7 +86,7 @@ export function cerrarPerfil() { cerrarModal(vistaEl); }
 
 function ejemploRotulo() {
   const r = ROTULOS_NOMBRES[$('vp-rotulo').value] || 'FACILITADOR';
-  $('vp-ejemplo').textContent = `${r}: ${$('vp-nombre').value.trim() || 'Ing. Ana Pérez'}`;
+  $('vp-ejemplo').textContent = `${r}: ${$('vp-nombre').value.trim() || 'Prof. Ana Pérez'}`;
 }
 
 // La cabecera tal como sale en el papel: los logos a los lados y las líneas de la institución.
@@ -353,7 +353,7 @@ async function refrescarVista() {
   if ($('pe-vista-img').hidden) estadoEl.textContent = 'Preparando la vista previa…';
   // Con los datos del propio perfil; lo que es de cada examen se rellena con un ejemplo.
   const datos = {
-    ...datosDePerfil(crudo), materia: 'Materia de ejemplo', actividad: 'Parcial 1', grupo: '1IL-131', contenido: 'solo_examen',
+    ...datosDePerfil(crudo), materia: 'Materia de ejemplo', actividad: 'Parcial 1', grupo: 'Grupo de ejemplo', contenido: 'solo_examen',
     docente: yoDatos.nombre || 'Nombre del docente', rotulo_docente: yoDatos.rotulo_docente || 'facilitador',
   };
   try {
