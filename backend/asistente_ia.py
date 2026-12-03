@@ -402,8 +402,11 @@ def niveles_objetivo(enc: Dict[str, Any]) -> Tuple[str, Dict[str, int]]:
     return descripcion, {t: tramos.get(t, 0) for t in _TRAMOS}
 
 
-DETALLES_PREDETERMINADOS = {"mc_opciones": 4, "matching_parejas": 5, "cloze_espacios": 3}
+# La forma de cada pregunta. «Opciones de más» del emparejamiento: respuestas a la derecha que no son pareja de ningún
+# concepto (para que la última no salga por descarte); 0 = ninguna.
+DETALLES_PREDETERMINADOS = {"mc_opciones": 4, "matching_parejas": 5, "matching_distractores": 1, "cloze_espacios": 3}
 LIMITES_DETALLE = {"mc_opciones": (3, 6, "opciones de selección múltiple"), "matching_parejas": (2, 10, "parejas de emparejamiento"),
+                   "matching_distractores": (0, 5, "opciones de más del emparejamiento"),
                    "cloze_espacios": (1, 20, "espacios de completar")}
 
 
@@ -456,7 +459,10 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     if reparto.get("multichoice"):
         forma.append(f"cada selección múltiple con {det['mc_opciones']} opciones")
     if reparto.get("matching"):
-        forma.append(f"cada emparejamiento con {det['matching_parejas']} parejas (más una opción de más a la derecha)")
+        extra = det.get("matching_distractores", DETALLES_PREDETERMINADOS["matching_distractores"])
+        forma.append(f"cada emparejamiento con {det['matching_parejas']} parejas y " + (
+            f"{extra} {'opción' if extra == 1 else 'opciones'} de más a la derecha (que no son pareja de ningún concepto)" if extra
+            else "NINGUNA opción de más: a la derecha, solo las parejas"))
     if reparto.get("cloze"):
         forma.append(f"cada completar con {det['cloze_espacios']} {'espacio' if det['cloze_espacios'] == 1 else 'espacios'}")
     if forma:
@@ -600,6 +606,18 @@ def _ajustar_total(filas: List[Dict[str, Any]], total: int, reparto: Dict[str, i
     return filas
 
 
+_FORMA_CON_NUMERO = re.compile(r"\b(parej|espacio|opcion|concept|distract|huec|definicion)")
+_REPARTO_PEDIDO = re.compile(r"nivel(es)? cognitiv|proporci|segun lo (solicitad|pedid)|como se (solicit|pidi)|solicitad[oa]s?$")
+
+
+def repite_el_encargo(nota: str) -> bool:
+    """Una nota del resumen que solo repite lo que el docente ya eligió (la forma de cada pregunta con sus números, o
+    que se respetó el reparto pedido). Medido con Gemini real: aunque el prompt lo prohíbe, a veces las escribe, y el
+    docente las ve como ruido («El emparejamiento requiere 4 conceptos y 6 opciones»)."""
+    n = _norm(nota)
+    return bool((re.search(r"\d", n) and _FORMA_CON_NUMERO.search(n)) or _REPARTO_PEDIDO.search(n))
+
+
 def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str, int], aviso_material: Optional[str] = None) -> Dict[str, Any]:
     """El resumen que ve el docente, a partir de lo que propuso la IA (con la suma ya cuadrada)."""
     temas = [t for t in (_texto(x, 80) for x in (datos.get("temas") or []) if isinstance(x, str)) if t][:20]
@@ -620,7 +638,8 @@ def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str,
                 n = _entero(c.get("preguntas")) or 2
                 casos.append({"tema": _texto(c.get("tema"), 80), "descripcion": _texto(c.get("descripcion"), 200),
                               "preguntas": max(2, min(n, 6))})
-    supuestos = [s for s in (_texto(x, 240) for x in (datos.get("supuestos") or []) if isinstance(x, str)) if s][:3]
+    supuestos = [s for s in (_texto(x, 240) for x in (datos.get("supuestos") or []) if isinstance(x, str))
+                 if s and not repite_el_encargo(s)][:3]
     cambios = [f"{NOMBRE_TIPO[t].capitalize()}: pediste {reparto.get(t, 0)} y el resumen trae {por_tipo.get(t, 0)}."
                for t in TIPOS if reparto.get(t, 0) != por_tipo.get(t, 0)]
     previas = enc.get("previas") or {}
@@ -642,8 +661,8 @@ def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str,
         "casos": casos,
         "supuestos": supuestos,
         "cambios_de_tipo": cambios,
-        "advertencia": " ".join(x for x in (aviso_material, no_cabe(minutos_total, enc.get("duracion")),
-                                            _texto(datos.get("advertencia"), 300)) if x),
+        # Sin el aviso de duración: la pantalla lo calcula en vivo con los − y + (aquí quedaría viejo y repetido).
+        "advertencia": " ".join(x for x in (aviso_material, _texto(datos.get("advertencia"), 300)) if x),
         "sin_material": enc["origen"] == "tema",
         "filas": filas,
     }
@@ -980,6 +999,7 @@ def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
     selección múltiple de respuesta única, y parejas de más en un emparejamiento (con su definición, dejando una
     opción de más a la derecha). Lo que falta no se inventa: queda como aviso (`avisos_de_forma`). Devuelve cuántas
     preguntas se ajustaron."""
+    detalles = {**DETALLES_PREDETERMINADOS, **(detalles or {})}
     n_ajustadas = 0
     for q in datos.get("preguntas") or []:
         if not isinstance(q, dict):
@@ -994,13 +1014,14 @@ def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
         elif q.get("tipo") == "matching":
             izq, der = list(q.get("items_izquierda") or []), list(q.get("items_derecha") or [])
             pares = [p for p in q.get("parejas") or [] if isinstance(p, dict)]
-            m = detalles["matching_parejas"]
-            if len(izq) <= m:
+            m, extra = detalles["matching_parejas"], detalles["matching_distractores"]
+            # Opciones de más: las de la derecha que no son pareja de nadie (las de una pareja quitada no cuentan).
+            libres = [i for i in range(1, len(der) + 1) if not any(p.get("derecha") == i for p in pares)]
+            if len(izq) <= m and len(libres) <= extra:
                 continue
             quedan = [p for p in pares if isinstance(p.get("izquierda"), int) and 1 <= p["izquierda"] <= m]
             usadas = {p.get("derecha") for p in quedan}
-            libres = [i for i in range(1, len(der) + 1) if i not in usadas and not any(p.get("derecha") == i for p in pares)]
-            conservar = sorted(i for i in usadas if isinstance(i, int) and 1 <= i <= len(der)) + libres[:1]
+            conservar = sorted(i for i in usadas if isinstance(i, int) and 1 <= i <= len(der)) + libres[:extra]
             conservar.sort()
             nuevo = {viejo: k + 1 for k, viejo in enumerate(conservar)}
             q["items_izquierda"] = izq[:m]
@@ -1012,6 +1033,7 @@ def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
 
 def avisos_de_forma(q: Dict[str, Any], detalles: Dict[str, int]) -> List[str]:
     """La forma que no cuadra con lo pedido y no se pudo arreglar en código."""
+    detalles = {**DETALLES_PREDETERMINADOS, **(detalles or {})}
     tipo = q.get("tipo")
     if tipo == "cloze":
         n, m = len(q.get("huecos") or []), detalles["cloze_espacios"]
@@ -1019,8 +1041,11 @@ def avisos_de_forma(q: Dict[str, Any], detalles: Dict[str, int]) -> List[str]:
             return [f"Tiene {n} {'espacio' if n == 1 else 'espacios'} y pediste {m}"]
     elif tipo == "matching":
         n, m = len(q.get("items_izquierda") or []), detalles["matching_parejas"]
-        if n != m:
-            return [f"Tiene {n} {'pareja' if n == 1 else 'parejas'} y pediste {m}"]
+        avisos = [f"Tiene {n} {'pareja' if n == 1 else 'parejas'} y pediste {m}"] if n != m else []
+        de_mas, pedidas = max(0, len(q.get("items_derecha") or []) - n), detalles["matching_distractores"]
+        if de_mas < pedidas:
+            avisos.append(f"Tiene {de_mas} {'opción' if de_mas == 1 else 'opciones'} de más y pediste {pedidas}")
+        return avisos
     elif tipo == "multichoice":
         n, m = len(q.get("opciones") or []), detalles["mc_opciones"]
         if n < m:
@@ -1251,6 +1276,11 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
     advertencia = re.sub(r"Tu material es corto para \d+ preguntas:.*?pide menos preguntas\.", "", advertencia).strip()
     if advertencia:
         avisos_generales.append(advertencia)
+    # Con lo aprobado (y lo que ya tenía la evaluación), ¿cabe en la duración? Queda dicho en el editor.
+    con_previas = {t: sum(f["cantidad"] for f in filas if f["tipo"] == t) + (enc.get("previas") or {}).get(t, 0) for t in TIPOS}
+    largo = no_cabe(minutos_estimados({t: n for t, n in con_previas.items() if n}, enc["detalles"]), enc.get("duracion"))
+    if largo:
+        avisos_generales.append(largo)
     if any(m.escaneado for m in mats):
         avisos_generales.append(AVISO_ESCANEADO)
 

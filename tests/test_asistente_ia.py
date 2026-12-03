@@ -139,7 +139,7 @@ ok(A.minutos_estimados({"multichoice": 10, "essay": 1}) == 25, "minutos: redonde
 e = falla_con(A.normalizar_encargo, {**ENCARGO, "duracion": 3, "detalles": {"cloze_espacios": 30, "matching_parejas": 1, "mc_opciones": "x"}})
 ok(e is not None and len(e.detail["errors"]) == 4, f"duración y forma fuera de rango: un error por cada una ({e.detail['errors'] if e else ''})")
 enc_f = A.normalizar_encargo({**ENCARGO, "duracion": "90", "detalles": {"cloze_espacios": 20, "matching_parejas": 6}, "contexto_casos": "hospitales"})
-ok(enc_f["duracion"] == 90 and enc_f["detalles"] == {"mc_opciones": 4, "matching_parejas": 6, "cloze_espacios": 20},
+ok(enc_f["duracion"] == 90 and enc_f["detalles"] == {"mc_opciones": 4, "matching_parejas": 6, "matching_distractores": 1, "cloze_espacios": 20},
    "duración y forma se leen; lo que no se dice queda como siempre (4 opciones)")
 ok(A.normalizar_encargo(ENCARGO)["duracion"] is None, "sin duración: no se inventa una")
 ok(A.minutos_por_pregunta("cloze", {"cloze_espacios": 20}) > 5 * A.minutos_por_pregunta("cloze", {"cloze_espacios": 2}) / 2
@@ -176,8 +176,41 @@ ok(len(raros["preguntas"]) == 1 and q_raro["opciones"] == [{"texto": "B", "corre
    and q_raro["items_izquierda"] == ["a", "2"], "si la IA devuelve una forma inesperada, se queda lo que sirve")
 ok(A.ajustar_forma(raros, A.DETALLES_PREDETERMINADOS) == 0 and A.preparar_payload(raros)["preguntas"][0]["opciones"][0]["texto"] == "B",
    "y el resto del proceso sigue sin romperse")
-ok(A.avisos_de_forma({"tipo": "matching", "items_izquierda": ["x"]}, A.DETALLES_PREDETERMINADOS) == ["Tiene 1 pareja y pediste 5"],
+ok(A.avisos_de_forma({"tipo": "matching", "items_izquierda": ["x"], "items_derecha": ["a", "b"]}, A.DETALLES_PREDETERMINADOS) == ["Tiene 1 pareja y pediste 5"],
    "el aviso de forma habla en singular cuando es una")
+
+# Opciones de más del emparejamiento: se eligen (0 a 5), se piden exactas, lo que sobra se quita y lo que falta se avisa.
+ok(A.normalizar_encargo(ENCARGO)["detalles"]["matching_distractores"] == 1, "por defecto, una opción de más (como antes)")
+ok(A.normalizar_encargo({**ENCARGO, "detalles": {"matching_distractores": 0}})["detalles"]["matching_distractores"] == 0, "se puede pedir ninguna")
+e = falla_con(A.normalizar_encargo, {**ENCARGO, "detalles": {"matching_distractores": 6}})
+ok(e is not None and "opciones de más" in e.detail["errors"][0], "más de 5 opciones de más: error claro")
+det_d = {**A.DETALLES_PREDETERMINADOS, "matching_parejas": 3}
+ok("y 2 opciones de más a la derecha" in A.texto_encargo({**enc_f, "detalles": {**det_d, "matching_distractores": 2}}, {"matching": 1})
+   and "NINGUNA opción de más" in A.texto_encargo({**enc_f, "detalles": {**det_d, "matching_distractores": 0}}, {"matching": 1}),
+   "la IA recibe cuántas opciones de más (o ninguna)")
+def pareo(n_izq, extra):
+    return {"tipo": "matching", "items_izquierda": [f"c{i}" for i in range(n_izq)],
+            "items_derecha": [f"d{i}" for i in range(n_izq)] + [f"x{i}" for i in range(extra)],
+            "parejas": [{"izquierda": i + 1, "derecha": i + 1} for i in range(n_izq)]}
+q3 = {"preguntas": [pareo(3, 3)]}
+A.ajustar_forma(q3, {**det_d, "matching_distractores": 1})
+ok(q3["preguntas"][0]["items_derecha"] == ["d0", "d1", "d2", "x0"] and len(q3["preguntas"][0]["parejas"]) == 3, "sobran opciones de más: se quitan")
+q0 = {"preguntas": [pareo(3, 1)]}
+A.ajustar_forma(q0, {**det_d, "matching_distractores": 0})
+ok(q0["preguntas"][0]["items_derecha"] == ["d0", "d1", "d2"], "pediste ninguna y la IA puso una: se quita")
+ok(A.avisos_de_forma(pareo(3, 0), {**det_d, "matching_distractores": 2}) == ["Tiene 0 opciones de más y pediste 2"],
+   "faltan opciones de más: se avisa (no se inventan)")
+# Notas reales de Gemini (2-dic-2026) que solo repetían lo elegido; la última sí sirve.
+for nota in ["El emparejamiento requiere 4 conceptos y 6 opciones totales por pregunta.",
+             "La pregunta de completar incluye 5 espacios en blanco sobre conceptos de análisis cualitativo y cuantitativo.",
+             "Las preguntas de emparejamiento (matching) contienen 5 parejas y una opción distractora adicional.",
+             "Se han distribuido las 45 preguntas según las proporciones de nivel cognitivo solicitadas."]:
+    ok(A.repite_el_encargo(nota), f"nota que repite lo elegido, fuera: «{nota[:50]}…»")
+ok(not A.repite_el_encargo("El material no trae datos para preguntas numéricas: las cambié por respuesta corta.")
+   and not A.repite_el_encargo("La selección múltiple presenta un escenario de investigación para identificar el alcance adecuado."),
+   "una nota con una decisión propia de la IA se queda")
+ok("NO repitas lo que el encargo ya dice" in ia_prompts.PROMPT_RESUMEN_EVALUACION and "opciones de más que diga el ENCARGO" in ia_prompts.PROMPT_CREAR_EVALUACION,
+   "los prompts piden las opciones de más y que el resumen no repita lo elegido")
 t_lleno = A.texto_encargo({**A.normalizar_encargo({**ENCARGO, "previas": {"essay": 10}}), "duracion": 45}, {"multichoice": 5})
 ok("ocupa todo ese tiempo" in t_lleno and "quedan unos" not in t_lleno, "si lo que ya tiene llena la duración, no se dice «quedan 0 minutos»")
 
@@ -391,8 +424,9 @@ res3 = A.proponer_resumen({"encargo": {**enc_mat, "duracion": 45, "previas": {"m
                                        "existentes": ["¿Qué audita el aseguramiento?"]}})
 ok("YA TIENE 30 preguntas" in falso.recibido[-1]["textos"][0] and "¿Qué audita el aseguramiento?" in falso.recibido[-1]["textos"][0],
    "el resumen recibe lo que ya tiene la evaluación (para complementarla)")
-ok(res3["previas"] == {"multichoice": 30} and res3["minutos_total"] > res3["minutos"] and "dura 45" in res3["advertencia"],
-   f"los minutos cuentan las que ya tiene y avisa si no cabe ({res3['minutos']} + previas = {res3['minutos_total']})")
+ok(res3["previas"] == {"multichoice": 30} and res3["minutos_total"] > res3["minutos"] and A.no_cabe(res3["minutos_total"], 45)
+   and "dura 45" not in res3["advertencia"],
+   f"los minutos cuentan las que ya tiene; el aviso de duración lo da la pantalla en vivo ({res3['minutos']} + previas = {res3['minutos_total']})")
 ok(res["minutos_total"] == res["minutos"] and res["previas"] == {}, "sin previas, los minutos son los de siempre")
 
 CREAR_IA = {"preguntas": [
@@ -588,6 +622,11 @@ A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado}, None, cach
 n0 = len(falso.recibido)
 A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado}, None, cache)
 ok(len(falso.recibido) == n0, "con la respuesta guardada (ia_cache) no se llama otra vez a la IA")
+
+# Lo aprobado no cabe en la duración: queda dicho en el editor (en el resumen lo dice la pantalla, en vivo).
+falso.respuestas = [CREAR_IA, COMPROBAR_IA]
+largo = A.crear_evaluacion({"encargo": {**enc_mat, "duracion": 5}, "resumen": resumen_aprobado})
+ok(any("dura 5" in a for a in largo["catedra_ia"]["avisos"]), "si lo aprobado no cabe en la duración, el editor lo avisa")
 
 # ══════════════════════════════════════════════════════════════════════════
 print("7. Rutas del servidor")

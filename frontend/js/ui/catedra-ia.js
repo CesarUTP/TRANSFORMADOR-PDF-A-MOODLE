@@ -76,10 +76,14 @@ function formularioHtml() {
       <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${nombre}</span>
       ${contador(`ia-cant-${t}`, `cant-${t}`, nombre, 0, 0, L.MAX_PREGUNTAS)}
     </div>`).join('');
-  const formas = Object.entries(L.FORMA).map(([k, f]) => `<div class="ia-tipo-fila" data-forma="${k}">
-      <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[f.tipo].colorVar}"></span>${L.NOMBRE_TIPO[f.tipo]}</span>
-      <span class="ia-forma-control">${contador(`ia-forma-${k}`, `forma-${k}`, `${L.NOMBRE_TIPO[f.tipo]}: ${f.texto}`, f.inicial, f.min, f.max)}
-        <span class="ia-forma-unidad">${f.texto}</span></span>
+  // Una fila por tipo (el emparejamiento lleva dos contadores: parejas y opciones de más).
+  const tiposConForma = [...new Set(Object.values(L.FORMA).map(f => f.tipo))];
+  const formas = tiposConForma.map(t => `<div class="ia-tipo-fila" data-forma-tipo="${t}">
+      <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span><span>${L.NOMBRE_TIPO[t]}${t === 'matching'
+    ? '<small class="ia-tipo-nota">Las opciones de más no son pareja de ningún concepto: así la última no sale por descarte.</small>' : ''}</span></span>
+      <span class="ia-forma-controles">${Object.entries(L.FORMA).filter(([, f]) => f.tipo === t).map(([k, f]) => `<span class="ia-forma-control">
+        ${contador(`ia-forma-${k}`, `forma-${k}`, `${L.NOMBRE_TIPO[t]}: ${f.unidad[1]}`, f.inicial, f.min, f.max)}
+        <span class="ia-forma-unidad">${f.unidad[1]}</span></span>`).join('')}</span>
     </div>`).join('');
 
   return `<div class="ia-avance">
@@ -179,7 +183,7 @@ function formularioHtml() {
     </div>
   </form>
 
-  <section id="ia-resumen" class="ia-resumen" aria-labelledby="ia-resumen-frase" hidden></section>
+  <section id="ia-resumen" class="ia-resumen" aria-labelledby="ia-resumen-titulo" hidden></section>
 
   <section id="ia-trabajando" class="ia-trabajando" aria-labelledby="ia-trabajando-titulo" hidden>
     <h3 id="ia-trabajando-titulo" class="ia-q" tabindex="-1"></h3>
@@ -277,7 +281,7 @@ function actualizar() {
   $('ia-suma').textContent = `Suman ${suma} de ${total}.`;
   $('ia-suma').classList.toggle('ia-suma-mal', suma !== total);
   const aplican = L.formasQueAplican(r);
-  f.querySelectorAll('[data-forma]').forEach(el => { el.hidden = !aplican.includes(el.dataset.forma); });
+  f.querySelectorAll('[data-forma-tipo]').forEach(el => { el.hidden = !aplican.some(k => L.FORMA[k].tipo === el.dataset.formaTipo); });
   $('ia-formas').hidden = !aplican.length;
   pintarArchivos();
 }
@@ -530,16 +534,12 @@ function pintarResumen({ enfocar = true } = {}) {
   const c = L.cifrasDelResumen(S.filas, forma, r.previas);
   const yaTiene = L.sumaCantidades(r.previas);
   const duracion = L.duracionDe(r);
-  const tema = r.tema.trim();
-  const formaDe = t => {
-    const k = Object.keys(L.FORMA).find(x => L.FORMA[x].tipo === t);
-    return k && forma[k] ? `${forma[k]} ${L.FORMA[k].unidad[forma[k] === 1 ? 0 : 1]} en cada pregunta` : '';
-  };
   const filaTipo = ([t, n]) => {
     const d = COLOR_TIPO[t];
+    const detalle = L.formaEnTexto(t, forma);
     return `<li class="ia-res-tipo">
       <span class="ia-punto" style="--c:${d.colorVar}"></span>
-      <span class="ia-res-tipo-nombre">${esc_html(d.label)}${formaDe(t) ? ` <small>${esc_html(formaDe(t))}</small>` : ''}</span>
+      <span class="ia-res-tipo-nombre">${esc_html(d.label)}${detalle ? ` <small>${esc_html(detalle)}</small>` : ''}</span>
       <span class="ia-contador ia-contador-res" role="group" aria-label="${esc_html(d.label)}">
         <button type="button" class="ia-contador-btn" data-ia-ajustar="${t}" data-delta="-1" aria-label="Una pregunta menos de ${esc_html(d.label)}"><i data-lucide="minus"></i></button>
         <strong class="ia-res-n">${n}</strong>
@@ -551,24 +551,45 @@ function pintarResumen({ enfocar = true } = {}) {
   const notas = [...(res.cambios_de_tipo || []), ...(res.supuestos || [])];
   // Al agregar, la duración es de toda la evaluación: cuenta lo que ya tiene (como asistente_ia.no_cabe).
   const noCabe = duracion && c.minutosTotal > Math.max(duracion * 1.1, duracion + 5);
-  const tiempo = !yaTiene ? (duracion ? `unos ${c.minutos} minutos para contestar, de ${duracion}` : `unos ${c.minutos} minutos para contestar`)
-    : `unos ${c.minutos} minutos más; con lo que ya tiene, ${c.minutosTotal}${duracion ? ` de ${duracion}` : ''}`;
+  // El aviso de duración se dice SOLO aquí y se recalcula con cada − y + (el servidor ya no lo repite arriba).
+  let tiempo = `Unos ${c.minutos} minutos`;
+  let tiempoDetalle = 'Sin tiempo fijo.';
+  if (yaTiene) {
+    tiempo += ' más';
+    tiempoDetalle = `Con lo que ya tiene, unos ${c.minutosTotal}${duracion ? ` de ${duracion}` : ''}.`;
+  } else if (duracion) {
+    tiempoDetalle = `La evaluación dura ${duracion}.`;
+  }
+  if (noCabe) tiempoDetalle += ' No cabe: quita preguntas con − o dale más tiempo.';
+  const nuevas = c.total === 1 ? ' nueva' : ' nuevas';
   const breve = L.respuestasEnBreve(r, S.archivos);
+  // Lo que eligió el docente está en «Tus respuestas» (desplegable): arriba no se repite, solo lo que resulta.
   $('ia-resumen').innerHTML = `
-    <h3 id="ia-resumen-frase" class="ia-resumen-frase" tabindex="-1">${esc_html(L.fraseDelResumen({ evaluacion: L.elegido(r.evaluacion, r.evaluacionOtro), total: c.total, tema, previas: yaTiene }))}.</h3>
-    <p class="ia-resumen-meta">Para ${esc_html(L.elegido(r.nivel, r.nivelOtro).toLowerCase())} · <span class="${noCabe ? 'ia-no-cabe' : ''}">${esc_html(tiempo)}</span>
-      ${yaTiene ? '' : `· se llamará «${esc_html(res.titulo)}»`}</p>
+    <header class="ia-res-cab">
+      <h3 id="ia-resumen-titulo" class="ia-resumen-titulo" tabindex="-1">Resumen de tus decisiones</h3>
+      <p class="ia-resumen-meta">${yaTiene ? `Las nuevas se suman a las ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'} que ya tiene tu evaluación.`
+    : `Se llamará «${esc_html(res.titulo)}».`}</p>
+    </header>
     ${res.advertencia ? `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(res.advertencia)}</p></div>` : ''}
     <div class="ia-barra-total" aria-hidden="true">${Object.entries(c.tipos).map(([t, n]) => `<span style="--p:${L.porcentaje(n, c.total)}%;--c:${COLOR_TIPO[t].colorVar}"></span>`).join('')}</div>
     <div class="ia-res-grid">
-      <section aria-labelledby="ia-res-tipos"><h4 id="ia-res-tipos" class="ia-res-h">Por tipo</h4>
-        <ul class="ia-res-tipos">${Object.entries(c.tipos).map(filaTipo).join('')}</ul></section>
-      <section aria-labelledby="ia-res-exigencia"><h4 id="ia-res-exigencia" class="ia-res-h">Qué piden</h4>
-        <div class="ia-tramos" aria-hidden="true">${tramos.map(([k]) => c.tramos[k] ? `<span class="ia-tramo-${k}" style="--p:${L.porcentaje(c.tramos[k], c.total)}%"></span>` : '').join('')}</div>
-        <ul class="ia-tramos-leyenda">${tramos.map(([k, t]) => `<li><span class="ia-tramo-${k}" aria-hidden="true"></span>${t}<strong>${c.tramos[k]}</strong></li>`).join('')}</ul>
-        <h4 class="ia-res-h">Temas</h4>
-        <ul class="ia-temas">${c.temas.map(t => `<li>${esc_html(t.nombre)} <span>${t.preguntas}</span></li>`).join('')}</ul></section>
+      <section aria-labelledby="ia-res-tipos">
+        <h4 id="ia-res-tipos" class="ia-res-h">Por tipo <span class="ia-res-total">${c.total} ${c.total === 1 ? 'pregunta' : 'preguntas'}${yaTiene ? nuevas : ''}</span></h4>
+        <ul class="ia-res-tipos">${Object.entries(c.tipos).map(filaTipo).join('')}</ul>
+      </section>
+      <div class="ia-res-lado">
+        <section aria-labelledby="ia-res-exigencia">
+          <h4 id="ia-res-exigencia" class="ia-res-h">Qué piden</h4>
+          <ul class="ia-res-filas">${tramos.map(([k, t]) => `<li><span>${t}</span><strong>${c.tramos[k]}</strong></li>`).join('')}</ul>
+        </section>
+        <section aria-labelledby="ia-res-tiempo">
+          <h4 id="ia-res-tiempo" class="ia-res-h">Tiempo para contestar</h4>
+          <p class="ia-res-tiempo${noCabe ? ' ia-no-cabe' : ''}"><strong>${esc_html(tiempo)}</strong><span>${esc_html(tiempoDetalle)}</span></p>
+        </section>
+      </div>
     </div>
+    ${c.temas.length ? `<section aria-labelledby="ia-res-temas"><h4 id="ia-res-temas" class="ia-res-h">Temas</h4>
+      <ul class="ia-temas">${c.temas.map(t => `<li>${esc_html(t.nombre)} <span>${t.preguntas}</span></li>`).join('')}</ul></section>` : ''}
     ${res.casos && res.casos.length ? `<section aria-labelledby="ia-res-casos"><h4 id="ia-res-casos" class="ia-res-h">Casos que comparten varias preguntas</h4>
       <ul class="ia-notas">${res.casos.map(k => `<li><i data-lucide="text-quote" aria-hidden="true"></i><span>${esc_html(k.descripcion)} <small>(${k.preguntas} preguntas)</small></span></li>`).join('')}</ul></section>` : ''}
     ${notas.length ? `<ul class="ia-notas">${notas.map(n => `<li><i data-lucide="info" aria-hidden="true"></i><span>${esc_html(n)}</span></li>`).join('')}</ul>` : ''}
@@ -583,7 +604,7 @@ function pintarResumen({ enfocar = true } = {}) {
     </div>`;
   mostrar('resumen');
   crearIconos($('ia-resumen'));
-  if (enfocar) $('ia-resumen-frase').focus({ preventScroll: true });
+  if (enfocar) $('ia-resumen-titulo').focus({ preventScroll: true });
 }
 
 function ajustar(boton) {
@@ -808,7 +829,7 @@ export function abrirCatedraIA() {
   S.volverAlResumen = false;
   volcar();
   if (S.resumen) pintarResumen({ enfocar: false }); else irA(S.i || 0, { enfocar: false });
-  const foco = S.resumen ? $('ia-resumen-frase') : $(`ia-q-${preguntas()[S.i].id}`);
+  const foco = S.resumen ? $('ia-resumen-titulo') : $(`ia-q-${preguntas()[S.i].id}`);
   sentarCato();
   abrirModal(el, { foco, onClose: () => { if (S.abort) S.abort.abort(); devolverCato(); } });
 }

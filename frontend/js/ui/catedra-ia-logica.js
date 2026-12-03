@@ -22,11 +22,25 @@ export const TIPOS = [
 export const NOMBRE_TIPO = Object.fromEntries(TIPOS);
 
 // La forma de cada pregunta (los mismos valores y límites que asistente_ia.DETALLES_PREDETERMINADOS y LIMITES_DETALLE).
+// «Opciones de más» del emparejamiento: respuestas de la derecha que no son pareja de ningún concepto (0 = ninguna).
 export const FORMA = {
-  mc_opciones: { tipo: 'multichoice', inicial: 4, min: 3, max: 6, unidad: ['opción', 'opciones'], texto: 'opciones en cada pregunta' },
-  matching_parejas: { tipo: 'matching', inicial: 5, min: 2, max: 10, unidad: ['pareja', 'parejas'], texto: 'parejas en cada pregunta' },
-  cloze_espacios: { tipo: 'cloze', inicial: 3, min: 1, max: 20, unidad: ['espacio', 'espacios'], texto: 'espacios en cada pregunta' },
+  mc_opciones: { tipo: 'multichoice', inicial: 4, min: 3, max: 6, unidad: ['opción', 'opciones'] },
+  matching_parejas: { tipo: 'matching', inicial: 5, min: 2, max: 10, unidad: ['pareja', 'parejas'] },
+  matching_distractores: { tipo: 'matching', inicial: 1, min: 0, max: 5, unidad: ['opción de más', 'opciones de más'] },
+  cloze_espacios: { tipo: 'cloze', inicial: 3, min: 1, max: 20, unidad: ['espacio', 'espacios'] },
 };
+
+/** «4 opciones», «5 parejas y 1 opción de más», «5 parejas, sin opciones de más», «10 espacios»: la forma de un tipo. */
+export function formaEnTexto(tipo, forma = {}) {
+  const valor = k => forma[k] ?? FORMA[k].inicial;
+  const con = k => `${valor(k)} ${FORMA[k].unidad[valor(k) === 1 ? 0 : 1]}`;
+  if (tipo === 'multichoice') return con('mc_opciones');
+  if (tipo === 'cloze') return con('cloze_espacios');
+  if (tipo === 'matching') {
+    return valor('matching_distractores') ? `${con('matching_parejas')} y ${con('matching_distractores')}` : `${con('matching_parejas')}, sin opciones de más`;
+  }
+  return '';
+}
 
 // Las preguntas del asistente, en orden. Cada una es una pantalla.
 export const PREGUNTAS = [
@@ -350,7 +364,7 @@ export function respuestasEnBreve(r, archivos = []) {
   const nombre = (lista, v) => (lista.find(o => o[0] === v) || [, v])[1];
   const d = duracionDe(r);
   const reparto = repartoDe(r);
-  const formas = formasQueAplican(r).map(k => `${NOMBRE_TIPO[FORMA[k].tipo].toLowerCase()} con ${r.forma[k]} ${FORMA[k].unidad[r.forma[k] === 1 ? 0 : 1]}`);
+  const formas = [...new Set(formasQueAplican(r).map(k => FORMA[k].tipo))].map(t => `${NOMBRE_TIPO[t].toLowerCase()} con ${formaEnTexto(t, r.forma)}`);
   const agregar = esAgregar(r);
   const filas = [
     ['origen', 'Material', r.origen === 'material' ? (listos.map(a => a.nombre).join(', ') || 'Ninguno') : nombre(OPCIONES.origen, r.origen)],
@@ -442,22 +456,6 @@ export function cifrasDelResumen(filas, forma = {}, previas = {}) {
     // Al agregar, la duración es de la evaluación entera: lo que ya tiene más lo nuevo.
     minutosTotal: sumaCantidades(previas) ? minutosDe(sumarTipos(previas, tipos), forma) : minutosDe(tipos, forma),
   };
-}
-
-/**
- * La frase que encabeza el resumen: «Un parcial de 40 preguntas sobre la gestión del riesgo». Al agregar (`previas` =
- * cuántas tiene ya): «8 preguntas nuevas sobre la gestión del riesgo para tu parcial, que ya tiene 15».
- */
-export function fraseDelResumen({ evaluacion, total, tema, previas = 0 }) {
-  const ev = String(evaluacion || 'Evaluación').trim() || 'Evaluación';
-  const nombre = ev.charAt(0).toLowerCase() + ev.slice(1);
-  const sobre = tema ? ` sobre ${tema}` : '';
-  if (previas > 0) {
-    return `${total} ${total === 1 ? 'pregunta nueva' : 'preguntas nuevas'}${sobre} para tu ${nombre}, que ya tiene ${previas}`;
-  }
-  const femenino = /^(evaluación|prueba|tarea|práctica|guía|diagnóstica|actividad)/i.test(ev);
-  const articulo = femenino ? 'Una' : 'Un';
-  return `${articulo} ${nombre} de ${total} ${total === 1 ? 'pregunta' : 'preguntas'}${sobre}`;
 }
 
 /** Porcentaje entero de `n` sobre `total` (para el ancho de las barras). */

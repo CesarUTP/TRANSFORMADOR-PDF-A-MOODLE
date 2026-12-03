@@ -1,5 +1,5 @@
 {
-  "version": "3.7",
+  "version": "3.8",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.7: el robot ayudante se llama Cato. Crear con Cato pregunta una cosa a la vez: la duración y cuántas opciones, parejas o espacios lleva cada pregunta, y te muestra un resumen que se lee como una frase. Si tu evaluación ya tiene preguntas, Cato le agrega las que le faltan."
+  "notas": "Versión 3.8: el resumen de Cato es más claro, con una sola barra de colores, los temas a lo ancho y el tiempo que se recalcula al ajustar. En el emparejamiento eliges cuántas opciones de más lleva cada pregunta, o ninguna."
 }

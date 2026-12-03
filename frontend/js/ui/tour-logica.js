@@ -75,7 +75,7 @@ export const TOURS = {
       { el: '#ia-avance', titulo: 'Cuánto falta', texto: 'La barra dice cuántas te faltan. Con <b>Atrás</b> vuelves a la anterior sin perder lo que elegiste.', lado: 'bottom' },
       { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, compruebo cada dato.', lado: 'top' },
       { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En las opciones con <b>Otro</b>, el campo para escribir aparece al elegirlo.', lado: 'top' },
-      { el: '#ia-resumen-frase', titulo: 'El resumen', texto: 'Lo que voy a crear, dicho en una frase, con los minutos que toma contestarla.', lado: 'bottom' },
+      { el: '#ia-resumen-titulo', titulo: 'El resumen', texto: 'Lo que voy a crear: cuántas de cada tipo, qué piden, cuánto toma contestarla y los temas.', lado: 'bottom' },
       { el: '.ia-res-tipos', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },
       { el: '.ia-respuestas', titulo: 'Tus respuestas', texto: 'Ábrelo para ver lo que respondiste y <b>cambiar</b> cualquier respuesta; vuelves directo al resumen.', lado: 'top' },
       { el: '#ia-crear', titulo: 'El último paso', texto: 'Las preguntas llegan al final del editor. Lo que no se pudo comprobar sale como <b>Revisar</b>, con el motivo.', lado: 'top' },

@@ -1860,7 +1860,7 @@ prueba('Cato: cada pregunta dice qué falta y dónde', () => {
 });
 prueba('Cato: la forma solo se pregunta de los tipos que se piden', () => {
   const r = ia.respuestasIniciales();
-  igual(ia.formasQueAplican({ ...r, cantidad: '20' }), ['mc_opciones', 'matching_parejas', 'cloze_espacios']);
+  igual(ia.formasQueAplican({ ...r, cantidad: '20' }), ['mc_opciones', 'matching_parejas', 'matching_distractores', 'cloze_espacios']);
   igual(ia.formasQueAplican({ ...r, cantidad: '5' }), ['mc_opciones'], 'una mezcla de 5 no trae emparejamiento ni completar');
   igual(ia.formasQueAplican({ ...r, tipos: 'personalizado', cantidades: { ...r.cantidades, cloze: 1 } }), ['cloze_espacios'], '1 completar de N espacios');
 });
@@ -1871,7 +1871,7 @@ prueba('Cato: el pedido lleva lo elegido, lo escrito en «Otro» y nada de más'
   const p = ia.encargoDe(r, { materiales: ['a', 'b', 'c', 'd', 'e', 'f'], existentes: ['¿Qué es?', '', 'x'.repeat(400)] });
   igual([p.evaluacion, p.total, p.duracion, p.materia, p.casos, p.texto, p.exigencia, p.dificultad, p.contexto_casos],
     ['Taller', 12, 50, 'Gerencia de proyectos', true, '', 'analisis', 'dificil', 'empresas de software']);
-  igual(p.detalles, { mc_opciones: 4, matching_parejas: 5 }, 'solo la forma de los tipos que se piden');
+  igual(p.detalles, { mc_opciones: 4, matching_parejas: 5, matching_distractores: 1 }, 'solo la forma de los tipos que se piden');
   igual(p.materiales.length, 5, 'como mucho 5 archivos');
   igual(p.existentes.length === 2 && p.existentes[1].length === 300, true);
   igual(ia.encargoDe({ ...r, duracion: 'sin' }).duracion, null, 'sin tiempo fijo');
@@ -1902,9 +1902,20 @@ prueba('Cato: el resumen se ajusta por tipo sin pasar de los límites', () => {
   igual([c.total, c.tramos, c.temas, c.minutos], [9, { bajo: 3, medio: 0, alto: 6 }, [{ nombre: 'A', preguntas: 3 }, { nombre: 'B', preguntas: 6 }], 20]);
   igual(ia.cifrasDelResumen([{ tema: 'A', tipo: 'cloze', nivel: 'aplicar', cantidad: 1 }], { cloze_espacios: 20 }).minutos, 15, 'los minutos usan la forma (y redondean como el servidor)');
 });
-prueba('Cato: la frase del resumen', () => {
-  igual(ia.fraseDelResumen({ evaluacion: 'Parcial', total: 40, tema: 'gestión del riesgo' }), 'Un parcial de 40 preguntas sobre gestión del riesgo');
-  igual(ia.fraseDelResumen({ evaluacion: 'Diagnóstica', total: 1 }), 'Una diagnóstica de 1 pregunta');
+prueba('Cato: la forma de cada tipo en pocas palabras (con las opciones de más del emparejamiento)', () => {
+  igual(ia.formaEnTexto('multichoice', { mc_opciones: 5 }), '5 opciones');
+  igual(ia.formaEnTexto('matching', {}), '5 parejas y 1 opción de más', 'por defecto, una opción de más (como el servidor)');
+  igual(ia.formaEnTexto('matching', { matching_parejas: 6, matching_distractores: 2 }), '6 parejas y 2 opciones de más');
+  igual(ia.formaEnTexto('matching', { matching_distractores: 0 }), '5 parejas, sin opciones de más');
+  igual(ia.formaEnTexto('cloze', { cloze_espacios: 1 }), '1 espacio');
+  igual(ia.formaEnTexto('essay', {}), '');
+  const r = { ...ia.respuestasIniciales(), tipos: 'personalizado', cantidades: { ...ia.respuestasIniciales().cantidades, matching: 2 }, cantidad: '2' };
+  igual(ia.formasQueAplican(r), ['matching_parejas', 'matching_distractores']);
+  igual(ia.erroresDe('tipos', { ...r, forma: { ...r.forma, matching_distractores: 6 } })[0].mensaje, 'De emparejamiento: entre 0 y 5 opciones de más.');
+  igual(ia.erroresDe('tipos', { ...r, forma: { ...r.forma, matching_distractores: 0 } }), [], 'ninguna opción de más vale');
+  igual(ia.encargoDe({ ...r, forma: { ...r.forma, matching_distractores: 0 } }).detalles, { matching_parejas: 5, matching_distractores: 0 });
+  igual(ia.respuestasEnBreve(r).find(([id]) => id === 'tipos')[2], '2 de emparejamiento; emparejamiento con 5 parejas y 1 opción de más',
+    '«Tus respuestas» nombra el emparejamiento una sola vez');
 });
 prueba('Cato: al agregar a una evaluación que ya tiene preguntas', () => {
   const previas = ia.contarPorTipo([{ type: 'multichoice' }, { type: 'multichoice' }, { type: 'truefalse' }, { type: 'description' }]);
@@ -1938,8 +1949,6 @@ prueba('Cato: al agregar a una evaluación que ya tiene preguntas', () => {
   igual(ia.adaptarAlModo(m, { previas: { essay: 3 } }), false, 'mismo modo: no cambia nada más');
   igual([ia.adaptarAlModo(m, { previas: {} }), m.tipos, m.evaluacion], [true, 'mezcla', 'Parcial']);
   // El resumen habla de agregar y cuenta los minutos de toda la evaluación.
-  igual(ia.fraseDelResumen({ evaluacion: 'Parcial', total: 8, tema: 'riesgos', previas: 15 }), '8 preguntas nuevas sobre riesgos para tu parcial, que ya tiene 15');
-  igual(ia.fraseDelResumen({ evaluacion: '', total: 1, previas: 3 }), '1 pregunta nueva para tu evaluación, que ya tiene 3');
   const c = ia.cifrasDelResumen([{ tema: 'A', tipo: 'multichoice', nivel: 'aplicar', cantidad: 10 }], {}, { multichoice: 20 });
   igual([c.minutos, c.minutosTotal], [15, 45]);
   const b = ia.respuestasEnBreve({ ...r, cantidad: '8' }).map(([id, etiqueta]) => [id, etiqueta]);
