@@ -162,7 +162,17 @@ for crudo, esperado in [("STOP", "STOP"), ("stop", "STOP"), ("end_turn", "STOP")
                         ("recitation", "RECITATION"), ("", ""), (None, "")]:
     ok(ia_proveedor.normalizar_finish(crudo) == esperado, f"finish {crudo!r} → {esperado!r}")
 r = RespuestaIA(text="x", finish_reason="STOP", prompt_tokens=3, output_tokens=4)
-ok(r.texto == "x" and r.uso == {"prompt_tokens": 3, "output_tokens": 4}, "RespuestaIA: texto y uso")
+ok(r.texto == "x" and r.uso == {"prompt_tokens": 3, "output_tokens": 4, "cached_tokens": 0}, "RespuestaIA: texto y uso")
+con_cache = ia_gemini.construir_cuerpo([parte_texto("Tarea")], instruccion="Sistema", esquema={"type": "object"},
+                                       cache="cachedContents/abc")
+ok("systemInstruction" not in con_cache and con_cache["cachedContent"] == "cachedContents/abc"
+   and con_cache["contents"][0]["parts"] == [{"text": "Tarea"}] and con_cache["generationConfig"]["responseSchema"] == {"type": "object"},
+   "con caché: sin instrucción del sistema (ya está en el caché), con su nombre y el esquema propio de la llamada")
+ok("cachedContent" not in ia_gemini.construir_cuerpo([parte_texto("x")], instruccion="S"), "sin caché, el cuerpo de siempre")
+base = ia_proveedor.ProveedorIA()
+ok(base.crear_cache([parte_texto("x")]) is None and base.borrar_cache("cachedContents/x") is None,
+   "un proveedor que no admite caché devuelve None y no lanza")
+ok(ia_gemini.GeminiProveedor().borrar_cache("../otra/cosa") is None, "borrar_cache no acepta nombres que no son de un caché")
 ok(formatter._GenResult is RespuestaIA, "formatter._GenResult sigue existiendo (es RespuestaIA)")
 
 print("Errores HTTP de Gemini → clases normalizadas")

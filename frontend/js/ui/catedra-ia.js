@@ -54,10 +54,10 @@ function opciones(nombre, lista, { tipo = 'radio', otro = null, pastillas = fals
 }
 
 /** Un contador «− n +» para un número entre min y max. */
-function contador(id, nombre, etiqueta, valor, min, max) {
+function contador(id, nombre, etiqueta, valor, min, max, describe = '') {
   return `<span class="ia-contador" data-min="${min}" data-max="${max}">
       <button type="button" class="ia-contador-btn" data-contar="${id}" data-delta="-1" aria-label="${esc_html(etiqueta)}: uno menos"><i data-lucide="minus"></i></button>
-      <input type="text" id="${id}" name="${nombre}" class="form-input" inputmode="numeric" maxlength="2" autocomplete="off" value="${valor}" aria-label="${esc_html(etiqueta)}">
+      <input type="text" id="${id}" name="${nombre}" class="form-input" inputmode="numeric" maxlength="2" autocomplete="off" value="${valor}" aria-label="${esc_html(etiqueta)}"${describe ? ` aria-describedby="${describe}"` : ''}>
       <button type="button" class="ia-contador-btn" data-contar="${id}" data-delta="1" aria-label="${esc_html(etiqueta)}: uno más"><i data-lucide="plus"></i></button>
     </span>`;
 }
@@ -71,20 +71,41 @@ function pregunta(id, contenido, ayuda = '') {
     </section>`;
 }
 
+/**
+ * «Cómo es cada pregunta»: un grupo por tipo (fieldset con su nombre), cada ajuste con su etiqueta escrita junto al
+ * contador y, en selección múltiple, las respuestas correctas como segmentos con una nota que explica lo elegido.
+ * Antes los contadores iban al borde derecho con la unidad detrás («− 1 + opciones de más») y las respuestas correctas
+ * en un menú: había que cruzar la pantalla para saber qué número era qué, y las opciones no se veían.
+ */
+function grupoDeForma(t) {
+  const ajustes = Object.entries(L.FORMA).filter(([, f]) => f.tipo === t).map(([k, f]) => `<div class="ia-forma-fila">
+      <label for="ia-forma-${k}">${esc_html(f.etiqueta)}</label>
+      ${contador(`ia-forma-${k}`, `forma-${k}`, f.etiqueta, f.inicial, f.min, f.max, f.nota ? `ia-forma-${k}-nota` : '')}
+      ${f.nota ? `<p id="ia-forma-${k}-nota" class="ia-forma-nota">${esc_html(f.nota)}</p>` : ''}
+    </div>`).join('');
+  const correctas = t !== 'multichoice' ? '' : `<fieldset class="ia-forma-correctas">
+      <legend>Respuestas correctas</legend>
+      <div class="vpdf-segmentos ia-segmentos">
+        ${L.MC_CORRECTAS.map(([v, texto]) => `<label><input type="radio" name="mc_correctas" value="${v}" aria-describedby="ia-mc-nota"><span>${esc_html(texto)}</span></label>`).join('')}
+      </div>
+      <div id="ia-mc-varias-caja" class="ia-forma-cuantas" hidden>
+        ${contador('ia-mc-varias', 'mc_varias', 'Cuántas llevan varias correctas', L.MC_VARIAS_INICIAL, 1, L.MAX_PREGUNTAS, 'ia-mc-varias-texto')}
+        <span id="ia-mc-varias-texto"></span>
+      </div>
+      <p id="ia-mc-nota" class="ia-forma-nota"></p>
+    </fieldset>`;
+  return `<fieldset class="ia-forma-tipo" data-forma-tipo="${t}">
+      <legend><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${esc_html(L.NOMBRE_TIPO[t])}</legend>
+      ${ajustes}${correctas}
+    </fieldset>`;
+}
+
 function formularioHtml() {
   const cantidades = L.TIPOS.map(([t, nombre]) => `<div class="ia-tipo-fila">
       <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${nombre}</span>
       ${contador(`ia-cant-${t}`, `cant-${t}`, nombre, 0, 0, L.MAX_PREGUNTAS)}
     </div>`).join('');
-  // Una fila por tipo (el emparejamiento lleva dos contadores: parejas y opciones de más).
-  const tiposConForma = [...new Set(Object.values(L.FORMA).map(f => f.tipo))];
-  const formas = tiposConForma.map(t => `<div class="ia-tipo-fila" data-forma-tipo="${t}">
-      <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span><span>${L.NOMBRE_TIPO[t]}${t === 'matching'
-    ? '<small class="ia-tipo-nota">Las opciones de más no son pareja de ningún concepto: así la última no sale por descarte.</small>' : ''}</span></span>
-      <span class="ia-forma-controles">${Object.entries(L.FORMA).filter(([, f]) => f.tipo === t).map(([k, f]) => `<span class="ia-forma-control">
-        ${contador(`ia-forma-${k}`, `forma-${k}`, `${L.NOMBRE_TIPO[t]}: ${f.unidad[1]}`, f.inicial, f.min, f.max)}
-        <span class="ia-forma-unidad">${f.unidad[1]}</span></span>`).join('')}</span>
-    </div>`).join('');
+  const formas = [...new Set(Object.values(L.FORMA).map(f => f.tipo))].map(grupoDeForma).join('');
 
   return `<div class="ia-avance">
       <button type="button" id="ia-atras" class="btn btn-ghost btn-sm"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
@@ -138,20 +159,23 @@ function formularioHtml() {
         ${opciones('duracion', L.OPCIONES.duracion, { pastillas: true, otro: { etiqueta: 'Minutos que dura', ejemplo: 'Ej.: 60', numero: true, unidad: 'minutos' } })}</fieldset>`,
       'Con la duración te sugiero cuántas preguntas caben.')}
 
-    ${pregunta('cantidad', `<fieldset class="ia-grupo"><legend class="sr-only">Cuántas preguntas</legend>
-        <div id="ia-cantidades-opciones"></div></fieldset>`, '<span id="ia-cantidad-ayuda"></span>')}
-
-    ${pregunta('tipos', `<fieldset class="ia-grupo"><legend class="sr-only">De qué tipos</legend>
+    ${pregunta('tipos', `<fieldset class="ia-grupo"><legend class="sr-only">Cuántas preguntas y de qué tipos</legend>
         ${opciones('tipos', [L.OPCION_COMPLEMENTAR, ...L.OPCIONES.tipos])}</fieldset>
-      <p id="ia-mezcla" class="ia-mezcla"></p>
+      <p id="ia-cuenta" class="ia-cuenta" role="status"></p>
+      <div id="ia-total-caja" class="ia-tabla">
+        <div class="ia-tipo-fila">
+          <span class="ia-tipo-nombre"><span><strong>Preguntas</strong><small id="ia-total-ayuda" class="ia-tipo-nota"></small></span></span>
+          ${contador('ia-cantidad', 'cantidad', 'Número de preguntas', 20, 1, L.MAX_PREGUNTAS)}
+        </div>
+        <p id="ia-mezcla" class="ia-mezcla"></p>
+      </div>
       <div id="ia-cantidades" class="ia-tabla" hidden>
         ${cantidades}
-        <p id="ia-suma" class="ia-suma" role="status"></p>
       </div>
       <div id="ia-formas" class="ia-tabla">
         <p class="ia-tabla-titulo">Cómo es cada pregunta</p>
         ${formas}
-      </div>`)}
+      </div>`, 'Cada pareja de un emparejamiento y cada espacio de un completar cuentan como un ítem.')}
 
     ${pregunta('casos', `<fieldset class="ia-grupo"><legend class="sr-only">Si algunas preguntas comparten un caso</legend>
         ${opciones('casos', L.OPCIONES.casos)}</fieldset>`)}
@@ -198,7 +222,7 @@ function formularioHtml() {
 
 const form = () => $('ia-form');
 const RADIOS = ['origen', 'evaluacion', 'nivel', 'duracion', 'tipos', 'casos', 'exigencia'];
-const TEXTOS = ['texto', 'evaluacionOtro', 'tema', 'asignatura', 'nivelOtro', 'duracionOtro', 'cantidadOtro', 'exigenciaOtro', 'contextoCasos', 'objetivos', 'indicaciones'];
+const TEXTOS = ['texto', 'evaluacionOtro', 'tema', 'asignatura', 'nivelOtro', 'duracionOtro', 'exigenciaOtro', 'contextoCasos', 'objetivos', 'indicaciones'];
 
 /** Al agregar, la evaluación ya tiene su tipo de actividad: su grupo no se lee ni se escribe (está oculto). */
 const radiosDelModo = () => (L.esAgregar(S.r) ? RADIOS.filter(n => n !== 'evaluacion') : RADIOS);
@@ -217,8 +241,10 @@ function volcar() {
   }
   f.querySelectorAll('input[name="extras"]').forEach(x => { x.checked = r.extras.includes(x.value); });
   L.TIPOS.forEach(([t]) => { $(`ia-cant-${t}`).value = String(r.cantidades[t] || 0); });
+  if (r.cantidad !== null) $('ia-cantidad').value = String(r.cantidad);
   Object.keys(L.FORMA).forEach(k => { $(`ia-forma-${k}`).value = String(r.forma[k]); });
-  pintarCantidades();
+  f.querySelectorAll('input[name="mc_correctas"]').forEach(x => { x.checked = x.value === (r.forma.mc_correctas || 'unica'); });
+  $('ia-mc-varias').value = String(r.forma.mc_varias ?? L.MC_VARIAS_INICIAL);
   actualizar();
 }
 
@@ -231,18 +257,18 @@ function leer() {
     const el = f.elements[nombre];
     if (el && !(el instanceof RadioNodeList)) r[nombre] = el.value;
   }
-  const cantidad = f.querySelector('input[name="cantidad"]:checked');
-  if (cantidad) r.cantidad = cantidad.dataset.sugerida === '1' && r.cantidad === null ? null : cantidad.value;
   r.extras = [...f.querySelectorAll('input[name="extras"]:checked')].map(x => x.value);
   L.TIPOS.forEach(([t]) => { r.cantidades[t] = L.entero($(`ia-cant-${t}`).value) ?? 0; });
   Object.keys(L.FORMA).forEach(k => { r.forma[k] = L.entero($(`ia-forma-${k}`).value) ?? r.forma[k]; });
+  r.forma.mc_correctas = f.querySelector('input[name="mc_correctas"]:checked')?.value || 'unica';
+  r.forma.mc_varias = L.entero($('ia-mc-varias').value);
 }
 
 /** Lo que depende de otras respuestas: el campo de cada «Otro», el material o el texto, la tabla de tipos… */
 function actualizar() {
   const f = form();
   const r = S.r;
-  for (const nombre of ['evaluacion', 'nivel', 'duracion', 'cantidad', 'exigencia']) {
+  for (const nombre of ['evaluacion', 'nivel', 'duracion', 'exigencia']) {
     const caja = $(`ia-${nombre}-otro-caja`);
     if (caja) caja.hidden = f.querySelector(`input[name="${nombre}"]:checked`)?.value !== 'otro';
   }
@@ -270,51 +296,54 @@ function actualizar() {
   const complementar = f.querySelector('input[name="tipos"][value="complementar"]')?.closest('.ia-fila');
   if (complementar) complementar.hidden = !agregar;
 
-  // ¿De qué tipos?
-  const total = L.totalDe(r) || 0;
+  // ¿Cuántas y de qué tipos? Con «Elijo cuántas de cada tipo» el total es su suma; si no, el contador (que muestra la
+  // sugerida mientras no se toque). Debajo, en vivo: preguntas, ítems y minutos.
+  const personalizado = r.tipos === 'personalizado';
   const reparto = L.repartoDe(r);
-  $('ia-cantidades').hidden = r.tipos !== 'personalizado';
-  $('ia-mezcla').hidden = r.tipos === 'personalizado';
-  $('ia-mezcla').textContent = r.tipos === 'personalizado' ? ''
-    : r.tipos === 'complementar' && agregar ? `Ya tiene ${enLista(r.previas)}. Le agrego ${enLista(reparto)}.`
-      : `Para ${total} preguntas: ${enLista(reparto)}.`;
-  const suma = L.sumaCantidades(r.cantidades);
-  $('ia-suma').textContent = `Suman ${suma} de ${total}.`;
-  $('ia-suma').classList.toggle('ia-suma-mal', suma !== total);
+  const duracion = L.duracionDe(r);
+  $('ia-cantidades').hidden = !personalizado;
+  $('ia-total-caja').hidden = personalizado;
+  if (!personalizado && r.cantidad === null) $('ia-cantidad').value = String(L.totalDe(r) ?? '');
+  $('ia-total-ayuda').textContent = textoSugerida(r, duracion);
+  $('ia-mezcla').hidden = r.tipos === 'solo_mc';
+  $('ia-mezcla').textContent = r.tipos === 'complementar' && agregar ? `Ya tiene ${enLista(r.previas)}. Le agrego ${enLista(reparto)}.`
+    : `Reparto: ${enLista(reparto)}.`;
+  const minutos = L.minutosDe(reparto, r.forma);
+  const conPrevias = agregar ? L.minutosDe(L.sumarTipos(r.previas, reparto), r.forma) : minutos;
+  const noCabe = duracion && conPrevias > Math.max(duracion * 1.1, duracion + 5);
+  let tiempo = '';
+  if (minutos && duracion) tiempo = agregar ? ` · unos ${minutos} minutos más (${conPrevias} de ${duracion})` : ` · unos ${minutos} minutos de ${duracion}`;
+  else if (minutos) tiempo = ` · unos ${minutos} minutos`;
+  $('ia-cuenta').textContent = Object.keys(reparto).length ? `${L.cuentaEnTexto(reparto, r.forma)}${tiempo}${noCabe ? '. No cabe en la duración.' : ''}` : '';
+  $('ia-cuenta').classList.toggle('ia-no-cabe', Boolean(noCabe));
   const aplican = L.formasQueAplican(r);
   f.querySelectorAll('[data-forma-tipo]').forEach(el => { el.hidden = !aplican.some(k => L.FORMA[k].tipo === el.dataset.formaTipo); });
   $('ia-formas').hidden = !aplican.length;
+  const nMc = reparto.multichoice || 0;
+  $('ia-mc-varias-caja').hidden = r.forma.mc_correctas !== 'cuantas';
+  $('ia-mc-varias-texto').textContent = L.textoCuantas(nMc);
+  $('ia-mc-nota').textContent = L.notaCorrectas(r.forma, nMc);
   pintarArchivos();
 }
 
-/** Las cantidades que se ofrecen dependen de la duración: la sugerida va marcada. */
-function pintarCantidades() {
-  const r = S.r;
-  const duracion = L.duracionDe(r);
-  const agregar = L.esAgregar(r);
+/** La ayuda del contador: cuántas caben en la duración (al agregar, contando lo que ya tiene). */
+function textoSugerida(r, duracion) {
   const sugerida = L.sugeridaDe(r);
-  const lista = L.cantidadesOfrecidas(sugerida, { agregar }).map(n => [String(n), String(n), n === sugerida ? 'sugerida' : '']);
-  $('ia-cantidades-opciones').innerHTML = opciones('cantidad', lista, { pastillas: true,
-    otro: { etiqueta: `Otro número de preguntas, de 1 a ${L.MAX_PREGUNTAS}`, ejemplo: 'Ej.: 15', numero: true, unidad: 'preguntas' } });
-  const elegida = r.cantidad === null ? String(sugerida ?? L.totalDe(r)) : r.cantidad;
-  form().querySelectorAll('input[name="cantidad"]').forEach(x => {
-    if (x.value === String(sugerida)) x.dataset.sugerida = '1';
-    x.checked = x.value === elegida;
-  });
-  if (r.cantidad === 'otro' || (r.cantidad && !lista.some(([v]) => v === r.cantidad))) {
-    form().querySelector('input[name="cantidad"][value="otro"]').checked = true;
-    $('ia-cantidad-otro').value = r.cantidad === 'otro' ? r.cantidadOtro : r.cantidad;
-  }
+  if (!sugerida) return 'Sin tiempo fijo: elige las que quieras.';
+  if (!L.esAgregar(r)) return `Para ${duracion} minutos te sugiero ${sugerida}.`;
   const previos = L.minutosPrevios(r);
-  $('ia-cantidad-ayuda').textContent = !sugerida ? 'Sin tiempo fijo: elige las que quieras.'
-    : !agregar ? `Para ${duracion} minutos te sugiero ${sugerida}: contestarlas toma unos ${L.minutosDe(L.repartoMezcla(sugerida, r.extras.includes('calculos')), r.forma)} minutos.`
-      : previos >= duracion ? `Lo que ya tiene toma unos ${previos} minutos y la evaluación dura ${duracion}: casi no queda tiempo. Agrega pocas o vuelve atrás y dale más tiempo.`
-        : `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: te sugiero agregar ${sugerida}.`;
+  return previos >= duracion ? `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: casi no queda tiempo.`
+    : `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: te sugiero agregar ${sugerida}.`;
 }
 
 // ── Las preguntas, una a la vez ─────────────────────────────────────────
 
 function mostrar(que) {
+  // El saludo («Hola, soy Cato» y cómo funciona) solo en el primer paso: después sobra y empuja el contenido hacia
+  // abajo (pedido del docente). Fuera de él, Cato vuelve a su esquina, desde donde sigue abriendo su recorrido.
+  const bienvenida = que === 'pasos' && S.i === 0;
+  vista().querySelector('.vm-cab').hidden = !bienvenida;
+  if (bienvenida) sentarCato(); else devolverCato();
   form().hidden = que !== 'pasos';
   document.querySelector('.ia-avance').hidden = que !== 'pasos';
   $('ia-resumen').hidden = que !== 'resumen';
@@ -327,7 +356,6 @@ function irA(i, { enfocar = true } = {}) {
   S.i = Math.max(0, Math.min(n - 1, i));
   const { id, titulo } = lista[S.i];
   mostrar('pasos');
-  if (id === 'cantidad') pintarCantidades();
   // Las preguntas que este modo no hace quedan ocultas (fuera del orden del tabulador y del árbol de accesibilidad).
   form().querySelectorAll('.ia-pregunta').forEach(s => { s.hidden = s.dataset.pregunta !== id; });
   $(`ia-q-${id}`).textContent = titulo;
@@ -366,9 +394,9 @@ async function alEnviar(e) {
   const lista = preguntas();
   const errores = L.erroresDe(lista[S.i].id, S.r, S.archivos);
   if (errores.length) { mostrarErrores(errores); return; }
-  // Al pasar «¿Cuántas preguntas?» la cantidad queda fija: la forma de los tipos (20 espacios…) cambia los minutos y
+  // Al pasar «¿Cuántas preguntas y de qué tipos?» la cantidad queda fija: la forma de los tipos (20 espacios…) cambia los
   // con ellos la sugerida, y el total no debe moverse solo mientras el docente reparte por tipo.
-  if (lista[S.i].id === 'cantidad' && S.r.cantidad === null) S.r.cantidad = String(L.totalDe(S.r));
+  if (lista[S.i].id === 'tipos' && S.r.tipos !== 'personalizado' && S.r.cantidad === null) S.r.cantidad = String(L.totalDe(S.r));
   if (S.volverAlResumen || S.i === lista.length - 1) {
     // Antes del resumen se revisan TODAS las respuestas: un cambio en una (la duración, la cantidad) puede dejar mal
     // otra (el reparto por tipo). Se lleva al docente a la primera que no cuadra.
@@ -406,7 +434,7 @@ function pintarArchivos() {
     <i data-lucide="${a.estado === 'error' ? 'file-x' : a.estado === 'subiendo' ? 'loader' : 'file-check'}" aria-hidden="true"></i>
     <div><strong>${esc_html(a.nombre)}</strong>
       <small>${a.estado === 'subiendo' ? 'Leyendo…' : a.estado === 'error' ? esc_html(a.error) : esc_html(L.textoDeArchivo(a.info))}${a.info?.aviso ? ` · ${esc_html(a.info.aviso)}` : ''}</small></div>
-    <button type="button" class="btn btn-ghost btn-sm" data-ia-quitar="${a.clave}" aria-label="Quitar ${esc_html(a.nombre)}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>
+    <button type="button" class="btn btn-icon btn-danger-text" data-ia-quitar="${a.clave}" aria-label="Quitar ${esc_html(a.nombre)}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>
   </li>`).join('');
   $('ia-zona').hidden = S.archivos.length >= L.MAX_ARCHIVOS;
   crearIconos(lista);
@@ -531,13 +559,13 @@ async function pedirResumen() {
 function pintarResumen({ enfocar = true } = {}) {
   const res = S.resumen;
   const r = S.r;
-  const forma = res.detalles || r.forma;
+  const forma = { ...r.forma, ...(res.detalles || {}) };
   const c = L.cifrasDelResumen(S.filas, forma, r.previas);
   const yaTiene = L.sumaCantidades(r.previas);
   const duracion = L.duracionDe(r);
   const filaTipo = ([t, n]) => {
     const d = COLOR_TIPO[t];
-    const detalle = L.formaEnTexto(t, forma);
+    const detalle = L.formaEnTexto(t, forma, n);
     return `<li class="ia-res-tipo">
       <span class="ia-punto" style="--c:${d.colorVar}"></span>
       <span class="ia-res-tipo-nombre">${esc_html(d.label)}${detalle ? ` <small>${esc_html(detalle)}</small>` : ''}</span>
@@ -562,7 +590,9 @@ function pintarResumen({ enfocar = true } = {}) {
     tiempoDetalle = `La evaluación dura ${duracion}.`;
   }
   if (noCabe) tiempoDetalle += ' No cabe: quita preguntas con − o dale más tiempo.';
+  // «21 preguntas · 30 ítems» (al agregar, «21 preguntas nuevas · 30 ítems»).
   const nuevas = c.total === 1 ? ' nueva' : ' nuevas';
+  const cuenta = yaTiene ? L.cuentaEnTexto(c.tipos, forma).replace(/^(\d+ preguntas?)/, `$1${nuevas}`) : L.cuentaEnTexto(c.tipos, forma);
   const breve = L.respuestasEnBreve(r, S.archivos);
   // Lo que eligió el docente está en «Tus respuestas» (desplegable): arriba no se repite, solo lo que resulta.
   $('ia-resumen').innerHTML = `
@@ -572,10 +602,9 @@ function pintarResumen({ enfocar = true } = {}) {
     : `Se llamará «${esc_html(res.titulo)}».`}</p>
     </header>
     ${res.advertencia ? `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(res.advertencia)}</p></div>` : ''}
-    <div class="ia-barra-total" aria-hidden="true">${Object.entries(c.tipos).map(([t, n]) => `<span style="--p:${L.porcentaje(n, c.total)}%;--c:${COLOR_TIPO[t].colorVar}"></span>`).join('')}</div>
     <div class="ia-res-grid">
       <section aria-labelledby="ia-res-tipos">
-        <h4 id="ia-res-tipos" class="ia-res-h">Por tipo <span class="ia-res-total">${c.total} ${c.total === 1 ? 'pregunta' : 'preguntas'}${yaTiene ? nuevas : ''}</span></h4>
+        <h4 id="ia-res-tipos" class="ia-res-h">Por tipo <span class="ia-res-total">${esc_html(cuenta)}</span></h4>
         <ul class="ia-res-tipos">${Object.entries(c.tipos).map(filaTipo).join('')}</ul>
       </section>
       <div class="ia-res-lado">
@@ -603,6 +632,8 @@ function pintarResumen({ enfocar = true } = {}) {
     <div class="ia-nav">
       <button type="button" id="ia-crear" class="btn btn-primary"><i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> ${yaTiene ? 'Agregar las preguntas' : 'Crear la evaluación'}</button>
     </div>`;
+  // La cascada de entrada solo cuando el resumen llega (no al ajustar con − y +, que lo vuelve a dibujar).
+  $('ia-resumen').classList.toggle('ia-llega', enfocar);
   mostrar('resumen');
   crearIconos($('ia-resumen'));
   if (enfocar) $('ia-resumen-titulo').focus({ preventScroll: true });
@@ -718,11 +749,11 @@ function armar() {
   f.addEventListener('submit', alEnviar);
   f.addEventListener('input', e => {
     if (e.target.getAttribute('aria-invalid') === 'true') e.target.removeAttribute('aria-invalid');
+    if (e.target.id === 'ia-cantidad') S.r.cantidad = e.target.value;   // tocar el contador deja de usar la sugerida
     leer();
     actualizar();
   });
   f.addEventListener('change', e => {
-    if (e.target.name === 'cantidad') S.r.cantidad = e.target.value;      // elegir una cantidad deja de usar la sugerida
     leer();
     // «Elijo cuántas de cada tipo» empieza con lo recomendado (la mezcla o, al agregar, lo que le falta), no en cero.
     if (e.target.name === 'tipos' && e.target.value === 'personalizado' && !L.sumaCantidades(S.r.cantidades)) {
@@ -823,7 +854,6 @@ export function abrirCatedraIA() {
       S.resumen = null;
       S.i = 0;
       S.r.cantidad = null;
-      S.r.cantidadOtro = '';
     }
   }
   pintarCabecera();
@@ -831,7 +861,6 @@ export function abrirCatedraIA() {
   volcar();
   if (S.resumen) pintarResumen({ enfocar: false }); else irA(S.i || 0, { enfocar: false });
   const foco = S.resumen ? $('ia-resumen-titulo') : $(`ia-q-${preguntas()[S.i].id}`);
-  sentarCato();
   abrirModal(el, { foco, onClose: () => { if (S.abort) S.abort.abort(); devolverCato(); } });
 }
 

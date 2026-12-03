@@ -707,8 +707,8 @@ function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false, conPre
       </button>
       <button type="button" class="tipo-nuevo tipo-catedra-ia" data-accion="abrirCatedraIA">
         <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="bot"></i></span>
-        <span>${conPreguntas ? '<strong>Agregar con Cato</strong><small>Te pregunto unas cosas y le agrego las que le falten</small>'
-    : '<strong>Crear con Cato</strong><small>Te pregunto unas cosas y armo la evaluación</small>'}</span>
+        <span>${conPreguntas ? '<strong>Agregar con Cato</strong><small>La IA escribe las que le faltan, desde tu material o un tema</small>'
+    : '<strong>Crear con Cato</strong><small>La IA escribe las preguntas desde tu material o un tema</small>'}</span>
       </button>`}
     </div>`;
 }
@@ -1105,7 +1105,7 @@ function _diffHtml(antes, despues) {
 }
 
 /**
- * Muestra la propuesta de la IA bajo `campo`, con «Aceptar» y «Descartar».
+ * Muestra la propuesta de la IA bajo `campo`, con «Aceptar» y «Rechazar».
  * Si el campo tenía texto, se ven las diferencias; si estaba vacío, el
  * texto propuesto. Solo «Aceptar» cambia el campo (con «Deshacer»).
  */
@@ -1125,7 +1125,7 @@ function _proponer(campo, propuesta, { que, pos, aviso, alAplicar = () => {} }) 
     <p class="q-ia-desactualizada" hidden>Editaste el campo después de pedir la propuesta: si la aceptas, reemplaza lo que escribiste.</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
-      <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Descartar</button>
+      <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Rechazar</button>
     </div>`;
   campo.insertAdjacentElement('afterend', box);
   crearIconos(box);

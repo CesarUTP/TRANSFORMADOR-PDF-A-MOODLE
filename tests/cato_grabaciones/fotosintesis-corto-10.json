@@ -1,0 +1,735 @@
+{
+ "caso": "fotosintesis-corto-10",
+ "descripcion": "Material demasiado corto para 10 preguntas: tiene que llegar el aviso.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [],
+  "casos": false,
+  "origen": "material",
+  "materiales": [
+   "fotosintesis-corto.txt"
+  ],
+  "total": 10,
+  "tipos": {
+   "modo": "mezcla"
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-02",
+ "uso": {
+  "llamadas": 4,
+  "prompt_tokens": 7464,
+  "output_tokens": 4629,
+  "cached_tokens": 0,
+  "segundos": 14.4
+ },
+ "metricas": {
+  "pedidas": 10,
+  "creadas": 10,
+  "para_revisar": 3,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 5,
+   "truefalse": 2,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1
+  },
+  "tipos_creados": {
+   "truefalse": 2,
+   "shortanswer": 1,
+   "multichoice": 5,
+   "matching": 1,
+   "cloze": 1
+  },
+  "avisos": {
+   "Se contesta solo recordando un dato y el plan pedía analizar: hazla más exigente": 1,
+   "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente": 1,
+   "Tiene 0 opciones de más y pediste 1": 1,
+   "Dos conceptos tienen la misma pareja": 1
+  },
+  "avisos_generales": [
+   "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas.",
+   "Quedó menos exigente que el plan: 4 de 10 preguntas piden aplicar, analizar o evaluar y el plan tenía 6. Las que dicen «hazla más exigente» se pueden mejorar."
+  ],
+  "correcta_por_letra": {
+   "A": 1,
+   "B": 1,
+   "C": 1,
+   "D": 2
+  },
+  "correcta_es_la_mas_larga": 1,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Fundamentos de la fotosíntesis",
+   "temas": [
+    "Definición y ubicación",
+    "Fases del proceso"
+   ],
+   "filas": [
+    {
+     "tema": "Definición y ubicación",
+     "tipo": "truefalse",
+     "nivel": "recordar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Definición y ubicación",
+     "tipo": "shortanswer",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Definición y ubicación",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Fases del proceso",
+     "tipo": "multichoice",
+     "nivel": "analizar",
+     "cantidad": 3
+    },
+    {
+     "tema": "Fases del proceso",
+     "tipo": "matching",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Fases del proceso",
+     "tipo": "cloze",
+     "nivel": "aplicar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los niveles cognitivos para cumplir con tu exigencia del 60% en niveles superiores, enfocando las preguntas de análisis en las diferencias entre las fases del proceso."
+   ],
+   "advertencia": "El material es breve, por lo que he tenido que profundizar en la relación entre los elementos del proceso para alcanzar las 10 preguntas sin repetir conceptos."
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Definición y ubicación",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "La fotosíntesis permite a las plantas transformar energía química en energía lumínica.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": false
+      },
+      {
+       "texto": "Falso",
+       "correcta": true
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Definición y ubicación",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "El proceso fotosintético se lleva a cabo específicamente dentro de los cloroplastos.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": true
+      },
+      {
+       "texto": "Falso",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Verdadero",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Definición y ubicación",
+     "nivel": "comprender",
+     "tipo": "shortanswer",
+     "fuente": "Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Cómo se denomina el pigmento de color verde responsable de captar la energía lumínica en las plantas?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "clorofila",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Definición y ubicación",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "Las plantas toman dióxido de carbono del aire por los estomas de las hojas y agua del suelo por las raíces.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si una planta se encuentra en un ambiente con alta disponibilidad de agua pero con los estomas bloqueados, ¿qué limitación principal enfrentaría para realizar la fotosíntesis?",
+     "opciones": [
+      {
+       "texto": "Dificultad para absorber la energía lumínica del sol.",
+       "correcta": false
+      },
+      {
+       "texto": "Incapacidad para captar el dióxido de carbono necesario del aire.",
+       "correcta": true
+      },
+      {
+       "texto": "Imposibilidad de transportar glucosa hacia las raíces.",
+       "correcta": false
+      },
+      {
+       "texto": "Falta de cloroplastos funcionales en la estructura foliar.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Definición y ubicación",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "Con la energía de la luz producen glucosa y liberan oxígeno.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un investigador cultiva plantas en un entorno controlado. Si desea maximizar la producción de glucosa, ¿qué factores debe asegurar prioritariamente?",
+     "opciones": [
+      {
+       "texto": "Suministro constante de luz, agua y dióxido de carbono.",
+       "correcta": true
+      },
+      {
+       "texto": "Aumento de la temperatura ambiente para acelerar la respiración.",
+       "correcta": false
+      },
+      {
+       "texto": "Eliminación total del oxígeno en la atmósfera circundante.",
+       "correcta": false
+      },
+      {
+       "texto": "Uso exclusivo de luz artificial de espectro infrarrojo.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Fases del proceso",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "la fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Durante la fase luminosa, ¿cuál es la consecuencia directa de la captación de energía lumínica sobre la molécula de agua?",
+     "opciones": [
+      {
+       "texto": "La síntesis de glucosa inmediata mediante la fijación de carbono.",
+       "correcta": false
+      },
+      {
+       "texto": "La ruptura de la molécula para iniciar el proceso de transformación energética.",
+       "correcta": true
+      },
+      {
+       "texto": "La conversión de dióxido de carbono en azúcares complejos.",
+       "correcta": false
+      },
+      {
+       "texto": "El almacenamiento de energía química en forma de almidón.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Fases del proceso",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si se analiza el ciclo de Calvin, ¿cuál es la función principal que desempeña esta fase en el metabolismo de la planta?",
+     "opciones": [
+      {
+       "texto": "Captar fotones para activar la clorofila en los tilacoides.",
+       "correcta": false
+      },
+      {
+       "texto": "Liberar oxígeno como subproducto de la reacción química.",
+       "correcta": false
+      },
+      {
+       "texto": "Fijar el carbono atmosférico para la construcción de moléculas orgánicas.",
+       "correcta": true
+      },
+      {
+       "texto": "Absorber agua del suelo a través de los estomas radiculares.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Fases del proceso",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "El proceso tiene dos fases: la fase luminosa, en la que se capta la luz y se rompe la molécula de agua, y la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Considerando la interdependencia de las fases de la fotosíntesis, ¿por qué la interrupción de la fase luminosa detendría inevitablemente el ciclo de Calvin?",
+     "opciones": [
+      {
+       "texto": "Porque el ciclo de Calvin requiere productos energéticos generados en la fase luminosa.",
+       "correcta": true
+      },
+      {
+       "texto": "Porque la clorofila solo funciona en ausencia total de luz.",
+       "correcta": false
+      },
+      {
+       "texto": "Porque el dióxido de carbono no puede entrar a la planta si no hay luz.",
+       "correcta": false
+      },
+      {
+       "texto": "Porque la fase oscura necesita agua líquida para fijar el carbono.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 9,
+     "tema": "Fases del proceso",
+     "nivel": "comprender",
+     "tipo": "matching",
+     "fuente": "El proceso tiene dos fases: la fase luminosa, en la que se capta la luz y se rompe la molécula de agua, y la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relacione cada evento con la fase de la fotosíntesis a la que corresponde.",
+     "opciones": [],
+     "items_izquierda": [
+      "Captación de energía lumínica",
+      "Ruptura de la molécula de agua",
+      "Fijación de carbono",
+      "Formación de azúcares",
+      "Proceso dependiente de luz"
+     ],
+     "items_derecha": [
+      "Fase luminosa",
+      "Fase oscura",
+      "Cloroplasto",
+      "Estoma",
+      "Raíz",
+      "Clorofila"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 1
+      },
+      {
+       "izquierda": 3,
+       "derecha": 2
+      },
+      {
+       "izquierda": 4,
+       "derecha": 2
+      },
+      {
+       "izquierda": 5,
+       "derecha": 1
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 10,
+     "tema": "Fases del proceso",
+     "nivel": "aplicar",
+     "tipo": "cloze",
+     "fuente": "El proceso tiene dos fases: la fase luminosa, en la que se capta la luz y se rompe la molécula de agua, y la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En la fotosíntesis, durante la [A] se produce la fotólisis del agua, mientras que en la [B] se utiliza el carbono para sintetizar [C].",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "fase luminosa",
+         "correcta": true
+        },
+        {
+         "texto": "fase oscura",
+         "correcta": false
+        },
+        {
+         "texto": "fijación de carbono",
+         "correcta": false
+        },
+        {
+         "texto": "fase de respiración",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "fase luminosa",
+         "correcta": false
+        },
+        {
+         "texto": "fase oscura",
+         "correcta": true
+        },
+        {
+         "texto": "fase de absorción",
+         "correcta": false
+        },
+        {
+         "texto": "fase de transporte",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "oxígeno",
+         "correcta": false
+        },
+        {
+         "texto": "clorofila",
+         "correcta": false
+        },
+        {
+         "texto": "azúcares",
+         "correcta": true
+        },
+        {
+         "texto": "dióxido de carbono",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "equilibrar": {
+   "preguntas": [
+    {
+     "orden": 6,
+     "incorrectas": [
+      "El almacenamiento de energía química en forma de almidón durante la fase luminosa.",
+      "La síntesis de glucosa inmediata mediante la fijación de carbono en el estroma.",
+      "La conversión de dióxido de carbono en azúcares complejos mediante la fase luminosa."
+     ]
+    },
+    {
+     "orden": 7,
+     "incorrectas": [
+      "Absorber agua del suelo a través de los estomas radiculares en el ciclo de Calvin.",
+      "Liberar oxígeno como subproducto de la reacción química dentro del ciclo de Calvin.",
+      "Captar fotones para activar la clorofila en los tilacoides durante el ciclo de Calvin."
+     ]
+    },
+    {
+     "orden": 8,
+     "incorrectas": [
+      "Porque el dióxido de carbono requiere la luz solar para entrar a la planta en el ciclo de Calvin.",
+      "Porque la fase oscura necesita agua líquida para fijar el carbono durante la fotosíntesis completa.",
+      "Porque la clorofila funciona en presencia de luz para realizar la fotosíntesis y el ciclo de Calvin."
+     ]
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "Verdadero",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 3,
+     "respuesta": "clorofila",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "Incapacidad para captar el dióxido de carbono necesario del aire.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "Suministro constante de luz, agua y dióxido de carbono.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 6,
+     "respuesta": "La ruptura de la molécula para iniciar el proceso de transformación energética.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 7,
+     "respuesta": "Fijar el carbono atmosférico para la construcción de moléculas orgánicas.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "comprender"
+    },
+    {
+     "orden": 8,
+     "respuesta": "Porque el ciclo de Calvin requiere productos energéticos generados en la fase luminosa.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Fundamentos de la fotosíntesis",
+   "total": 10,
+   "minutos": 15,
+   "minutos_total": 15,
+   "por_tipo": {
+    "multichoice": 5,
+    "truefalse": 2,
+    "matching": 1,
+    "cloze": 1,
+    "shortanswer": 1
+   },
+   "por_tramo": {
+    "bajo": 4,
+    "medio": 3,
+    "alto": 3
+   },
+   "temas": [
+    {
+     "nombre": "Definición y ubicación",
+     "preguntas": 5
+    },
+    {
+     "nombre": "Fases del proceso",
+     "preguntas": 5
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas."
+  },
+  "catedra_ia": {
+   "avisos": [
+    "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas.",
+    "Quedó menos exigente que el plan: 4 de 10 preguntas piden aplicar, analizar o evaluar y el plan tenía 6. Las que dicen «hazla más exigente» se pueden mejorar."
+   ],
+   "pedidas": 10,
+   "creadas": 10,
+   "para_revisar": 3
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "Falso",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "Verdadero",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "clorofila",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "Incapacidad para captar el dióxido de carbono necesario del aire.",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "Suministro constante de luz, agua y dióxido de carbono.",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "La ruptura de la molécula para iniciar el proceso de transformación energética.",
+    "avisos": [
+     "Se contesta solo recordando un dato y el plan pedía analizar: hazla más exigente"
+    ]
+   },
+   {
+    "num": 7,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "Fijar el carbono atmosférico para la construcción de moléculas orgánicas.",
+    "avisos": [
+     "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente"
+    ]
+   },
+   {
+    "num": 8,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "Porque el ciclo de Calvin requiere productos energéticos generados en la fase luminosa.",
+    "avisos": []
+   },
+   {
+    "num": 9,
+    "tipo": "matching",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "1-a; 2-a; 3-b; 4-b; 5-a",
+    "avisos": [
+     "Tiene 0 opciones de más y pediste 1",
+     "Dos conceptos tienen la misma pareja"
+    ]
+   },
+   {
+    "num": 10,
+    "tipo": "cloze",
+    "nivel": "aplicar",
+    "enunciado": "En la fotosíntesis, durante la [A: fijación de carbono / fase oscura / fase de respiración",
+    "respuesta": "A. fase luminosa; B. fase oscura; C. azúcares",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "7acc127a6cbf67b13b8b36ae8e55c211abaf9be8f2bdafc204663f2f1382a26d"
+ }
+}

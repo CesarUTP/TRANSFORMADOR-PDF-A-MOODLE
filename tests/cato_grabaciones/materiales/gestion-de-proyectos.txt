@@ -1,0 +1,24 @@
+Fundamentos de la gestión de proyectos
+
+Un proyecto es un esfuerzo temporal que se emprende para crear un producto, un servicio o un resultado único. Que sea temporal significa que tiene un inicio y un final definidos; que sea único significa que su resultado no es una repetición exacta de otro. Las operaciones, en cambio, son trabajo continuo y repetitivo, como fabricar el mismo producto cada día o atender a los clientes de una tienda.
+
+La triple restricción
+Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo. Si el cliente pide ampliar el alcance, normalmente hará falta más tiempo, más dinero o ambas cosas. La calidad queda en el centro: cuando las tres restricciones se fuerzan al mismo tiempo, la calidad es lo primero que se resiente.
+
+El ciclo de vida del proyecto
+Los proyectos suelen pasar por cinco grupos de procesos. En el inicio se define el proyecto, se identifica a los interesados y se autoriza el trabajo mediante el acta de constitución, el documento que nombra al director del proyecto y le da autoridad para usar los recursos. En la planificación se definen el alcance, el cronograma, el presupuesto y los riesgos. En la ejecución el equipo realiza el trabajo planificado. El monitoreo y control acompaña a la ejecución: compara lo realizado con lo planificado y propone cambios. En el cierre se entrega el resultado, se obtiene la aceptación formal y se registran las lecciones aprendidas.
+
+Los interesados
+Los interesados son las personas u organizaciones que pueden afectar al proyecto o verse afectadas por él: el patrocinador, que aporta los recursos financieros; el cliente, que recibe el resultado; el equipo del proyecto; los proveedores y, a veces, la comunidad. Una matriz de poder e interés ayuda a decidir cómo gestionar a cada uno: a quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.
+
+La estructura de desglose del trabajo
+La estructura de desglose del trabajo, conocida como EDT, divide el alcance total en partes más pequeñas y manejables. El nivel más bajo de la EDT es el paquete de trabajo, al que se le puede estimar costo y duración y asignar un responsable. Una regla práctica es que un paquete de trabajo no debería durar más de diez días de trabajo ni menos de ocho horas.
+
+El cronograma y la ruta crítica
+Para elaborar el cronograma se identifican las actividades, se ordenan según sus dependencias y se estima la duración de cada una. La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total. Una actividad en la ruta crítica tiene holgura cero: cualquier retraso en ella retrasa todo el proyecto. La holgura de una actividad es el tiempo que puede retrasarse sin afectar la fecha de fin.
+
+Costos y valor ganado
+El presupuesto se construye sumando el costo estimado de los paquetes de trabajo y una reserva para contingencias. La técnica del valor ganado permite medir el avance comparando tres valores: el valor planificado (VP), el valor ganado (VG), que es el costo presupuestado del trabajo realmente terminado, y el costo real (CR). El índice de desempeño del costo se calcula como IDC = VG / CR. Por ejemplo, si un proyecto lleva un valor ganado de 40 000 dólares y ha gastado 50 000 dólares, su IDC es 0,8: por cada dólar gastado solo produce 80 centavos de trabajo. Un IDC menor que 1 indica que el proyecto está por encima del presupuesto. De forma parecida, el índice de desempeño del cronograma es IDP = VG / VP.
+
+Los riesgos
+Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto. Los riesgos se identifican, se analizan según su probabilidad y su impacto y se les asigna una respuesta. Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.

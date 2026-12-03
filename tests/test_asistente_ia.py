@@ -200,12 +200,51 @@ A.ajustar_forma(q0, {**det_d, "matching_distractores": 0})
 ok(q0["preguntas"][0]["items_derecha"] == ["d0", "d1", "d2"], "pediste ninguna y la IA puso una: se quita")
 ok(A.avisos_de_forma(pareo(3, 0), {**det_d, "matching_distractores": 2}) == ["Tiene 0 opciones de más y pediste 2"],
    "faltan opciones de más: se avisa (no se inventan)")
+# Estructura que el esquema JSON no garantiza: se avisa como «Revisar» (no se inventa el arreglo).
+E = A.avisos_de_estructura
+mc = lambda *flags: {"tipo": "multichoice", "opciones": [{"texto": t, "correcta": c} for t, c in flags]}
+ok(E(mc(("A", False), ("B", False))) == ["No tiene ninguna opción marcada como correcta"], "selección múltiple sin correcta")
+ok(E(mc(("A", True), ("B", True), ("C", False))) == ["Tiene más de una opción correcta: revisa si es lo que querías"], "con dos correctas")
+ok(E(mc(("Riesgo", True), ("riesgo", False))) == ["Tiene opciones repetidas"], "opciones repetidas (sin distinguir mayúsculas)")
+ok(E(mc(("A", True), ("B", False))) == [], "una selección múltiple bien hecha no lleva aviso")
+hueco = lambda m, c=True: {"marcador": m, "opciones": [{"texto": "x", "correcta": c}, {"texto": "y", "correcta": False}]}
+ok(E({"tipo": "cloze", "enunciado": "El [A] y el [B].", "huecos": [hueco("A")]}) == ["Los espacios del texto no coinciden con sus opciones"],
+   "completar con un [B] sin su hueco")
+ok(E({"tipo": "cloze", "enunciado": "El [A].", "huecos": [hueco("A", False)]}) == ["Un espacio no tiene opción correcta"], "espacio sin correcta")
+ok(E({"tipo": "cloze", "enunciado": "El [A] y el [ b ].", "huecos": [hueco("A"), hueco("B")]}) == [], "completar bien hecho (mismo patrón del adaptador)")
+par = lambda pares: {"tipo": "matching", "items_izquierda": ["1", "2", "3"], "items_derecha": ["a", "b", "c", "d"],
+                     "parejas": [{"izquierda": i, "derecha": d} for i, d in pares]}
+ok(E(par([(1, 1), (2, 2)])) == ["Algún concepto no tiene pareja"], "emparejamiento con un concepto sin pareja")
+ok(E(par([(1, 1), (2, 1), (3, 3)])) == ["Dos conceptos tienen la misma pareja"], "dos conceptos con la misma pareja")
+ok(E(par([(1, 2), (2, 3), (3, 1)])) == [], "emparejamiento bien hecho")
+ok(E({"tipo": "numerical", "respuesta_texto": "unos 600"}) == ["La respuesta no es un número"]
+   and E({"tipo": "numerical", "respuesta_texto": "−3,5"}) == [], "numérica: solo un número (acepta coma y el signo menos de los PDF)")
+ok(E({"tipo": "truefalse", "respuesta_texto": "Cierto"}) == ["No dice si la afirmación es verdadera o falsa"], "verdadero o falso sin «Verdadero»/«Falso»")
+ok(E({"tipo": "shortanswer", "enunciado": "¿Qué proceso registra los resultados del control de calidad?", "respuesta_texto": "Control de calidad"})
+   == ["El enunciado ya contiene la respuesta"], "respuesta corta que se delata en el enunciado")
+ok(E({"tipo": "shortanswer", "enunciado": "¿Qué proceso audita los requisitos?", "respuesta_texto": "Aseguramiento"}) == [], "respuesta corta bien hecha")
+for texto, regla in [(ia_prompts.PROMPT_CREAR_EVALUACION, "COMPROBACIÓN FINAL"), (ia_prompts.PROMPT_CREAR_EVALUACION, "uno a uno con el enunciado"),
+                     (ia_prompts.PROMPT_CREAR_EVALUACION, "correcta=true en UNA sola"), (ia_prompts.PROMPT_CREAR_EVALUACION, "sin artículo delante"),
+                     (ia_prompts.PROMPT_RESUMEN_EVALUACION, "en primera persona y tuteando"), (ia_prompts.PROMPT_RESUMEN_EVALUACION, "qué puede hacer")]:
+    ok(regla.lower() in texto.lower(), f"el prompt pide: «{regla}»")
+
 # Notas reales de Gemini (2-dic-2026) que solo repetían lo elegido; la última sí sirve.
 for nota in ["El emparejamiento requiere 4 conceptos y 6 opciones totales por pregunta.",
              "La pregunta de completar incluye 5 espacios en blanco sobre conceptos de análisis cualitativo y cuantitativo.",
              "Las preguntas de emparejamiento (matching) contienen 5 parejas y una opción distractora adicional.",
              "Se han distribuido las 45 preguntas según las proporciones de nivel cognitivo solicitadas."]:
     ok(A.repite_el_encargo(nota), f"nota que repite lo elegido, fuera: «{nota[:50]}…»")
+# Gemini real (2-dic-2026, tras pedirle la voz de Cato): repetía lo elegido o que no hay material.
+ok(A.repite_el_encargo("He asignado el nivel de evaluar a la pregunta de desarrollo para cumplir con el 60% de exigencia en niveles superiores."),
+   "nota que solo justifica la exigencia pedida, fuera")
+ok(A.repite_el_encargo("Dejé el 60 % de las preguntas en los niveles altos."), "un porcentaje del reparto pedido, fuera (aunque el texto se normalice)")
+ok(A.repite_el_encargo("Al no disponer de material específico, he diseñado preguntas basadas en el conocimiento general.", sin_material=True)
+   and A.repite_el_encargo("Como no adjuntaste material, he basado la evaluación en la historia de la letra K.", sin_material=True),
+   "sin material, la IA no repite lo que la aplicación ya avisa")
+ok(not A.repite_el_encargo("Como no adjuntaste material, he basado la evaluación en la historia de la letra K."),
+   "con material, esa regla no aplica")
+ok(not A.repite_el_encargo("He integrado las 3 preguntas de selección múltiple dentro del caso práctico."),
+   "una decisión propia de la IA (aunque tenga un número) se queda")
 ok(not A.repite_el_encargo("El material no trae datos para preguntas numéricas: las cambié por respuesta corta.")
    and not A.repite_el_encargo("La selección múltiple presenta un escenario de investigación para identificar el alcance adecuado."),
    "una nota con una decisión propia de la IA se queda")
@@ -351,6 +390,90 @@ ok(A.coincide("numerical", "600", "600.0") and A.coincide("numerical", "2.5", "2
 ok(A.coincide("shortanswer", "Aseguramiento", "el aseguramiento") and not A.coincide("shortanswer", "Control", "Prevención"),
    "respuesta corta: contenida o igual")
 
+# Opciones incorrectas que también se pueden defender (la queja más común de los estudiantes).
+OPS_D = {"A": "Auditar los requisitos", "B": "Medir resultados", "C": "Registrar costos", "D": "Planificar el alcance"}
+def _mc(num=1, ops=OPS_D):
+    return {"num": num, "type": "multichoice", "data": {"options": dict(ops), "avisos_ia": []}}
+
+
+qd = _mc()
+n_def = A.comprobar_respuestas([qd], {1: {"answer": "Auditar los requisitos"}}, {"respuestas": [
+    {"orden": 1, "respuesta": "Auditar los requisitos", "ambigua": True, "motivo": "x",
+     "otras_defendibles": ["C) Registrar costos", "B", "Auditar los requisitos", "Algo que no es una opción", 7]}]})
+ok(n_def == 1 and qd["data"]["avisos_ia"] == [
+    "La opción «Medir resultados» también se puede defender como correcta: cámbiala o acláralo en el enunciado",
+    "La opción «Registrar costos» también se puede defender como correcta: cámbiala o acláralo en el enunciado"],
+   "dice QUÉ opciones se pueden reclamar (por letra o texto, en el orden de la pregunta), sin la correcta ni lo inventado")
+qd = _mc()
+A.comprobar_respuestas([qd], {1: {"answer": "Auditar los requisitos"}}, {"respuestas": [
+    {"orden": 1, "respuesta": "Medir resultados", "ambigua": False, "motivo": "", "otras_defendibles": ["Auditar los requisitos"]}]})
+ok(qd["data"]["avisos_ia"] == ["La opción «Medir resultados» también se puede defender como correcta: cámbiala o acláralo en el enunciado"],
+   "elige otra opción y dice que la de la clave también vale: esa otra es la defendible (medido con Gemini real)")
+qd = _mc()
+A.comprobar_respuestas([qd], {1: {"answer": "Auditar los requisitos"}}, {"respuestas": [
+    {"orden": 1, "respuesta": "Medir resultados", "ambigua": False, "motivo": "", "otras_defendibles": []}]})
+ok(qd["data"]["avisos_ia"] == [A.AVISO_OTRA_RESPUESTA], "elige otra sin dudar de la suya: «otra respuesta», revisa la clave")
+qd = _mc()
+A.comprobar_respuestas([qd], {1: {"answer": "Auditar los requisitos | Medir resultados"}}, {"respuestas": [
+    {"orden": 1, "respuesta": "Auditar los requisitos | Medir resultados", "ambigua": False, "motivo": "",
+     "otras_defendibles": ["Medir resultados"]}]})
+ok(qd["data"]["avisos_ia"] == [], "con varias correctas, una correcta nunca sale como «también defendible»")
+qd = _mc()
+A.comprobar_respuestas([qd], {1: {"answer": "Auditar los requisitos"}}, {"respuestas": [
+    {"orden": 1, "respuesta": "Auditar los requisitos", "ambigua": True, "motivo": "x"}]})
+ok(qd["data"]["avisos_ia"] == [A.AVISO_AMBIGUA], "sin opciones señaladas (o grabaciones viejas): el aviso general de ambigua")
+qd = _mc(ops={k: f"Opción larga número {k} " * 6 for k in "ABC"})
+A.comprobar_respuestas([qd], {1: {"answer": qd["data"]["options"]["A"]}}, {"respuestas": [
+    {"orden": 1, "respuesta": "A", "ambigua": False, "motivo": "", "otras_defendibles": ["B", "C"]}]})
+ok(len(qd["data"]["avisos_ia"]) == 2 and all("…»" in a and len(a) < 150 for a in qd["data"]["avisos_ia"]),
+   "una opción larga se recorta en el aviso")
+ok("otras_defendibles" in ia_prompts.COMPROBAR_SCHEMA["properties"]["respuestas"]["items"]["required"]
+   and "quiere reclamar la nota" in ia_prompts.PROMPT_COMPROBAR_EVALUACION,
+   "la comprobación revisa cada incorrecta como un estudiante que reclama la nota")
+
+# El plan completo: el nivel que ve la comprobación y los temas (medido con Gemini real: la etiqueta de la IA que
+# escribe repite el plan aunque la pregunta solo pida recordar un término).
+def _qn(num, nivel, tipo="multichoice"):
+    return {"num": num, "type": tipo, "data": {"nivel": nivel, "avisos_ia": []}}
+
+
+qs_niv = [_qn(1, "evaluar", "shortanswer"), _qn(2, "aplicar"), _qn(3, "aplicar"), _qn(4, "analizar"), _qn(5, "recordar"),
+          _qn(6, "analizar", "matching")]
+vistos = A.comprobar_niveles(qs_niv, {"respuestas": [
+    {"orden": 1, "nivel": "recordar"}, {"orden": 2, "nivel": "comprender"}, {"orden": 3, "nivel": "recordar"},
+    {"orden": 4, "nivel": "analizar"}, {"orden": 5, "nivel": "recordar"}, {"orden": 99, "nivel": "recordar"},
+    {"orden": 6, "nivel": "inventado"}]})
+ok(qs_niv[0]["data"]["avisos_ia"] == ["Se contesta solo recordando un dato y el plan pedía evaluar: hazla más exigente"],
+   "el plan pedía evaluar y basta con recordar un término: se avisa con el nivel pedido")
+ok(not qs_niv[1]["data"]["avisos_ia"], "aplicar visto como comprender: no se avisa (la comprobación duda en ese borde)")
+ok(qs_niv[2]["data"]["avisos_ia"] == ["Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"],
+   "aplicar visto como recordar: se avisa")
+ok(not qs_niv[3]["data"]["avisos_ia"] and not qs_niv[4]["data"]["avisos_ia"], "el nivel coincide: nada")
+ok(vistos == {1: "recordar", 2: "comprender", 3: "recordar", 4: "analizar", 5: "recordar"},
+   "solo cuentan los niveles válidos de preguntas que existen")
+ok(not A.comprobar_niveles([_qn(1, "analizar")], {"respuestas": [{"orden": 1, "respuesta": "x"}]})
+   and not A.comprobar_niveles([_qn(1, "analizar")], {}), "una comprobación sin niveles (grabaciones viejas) no avisa nada")
+filas_niv = [{"tema": "T", "tipo": "multichoice", "nivel": "aplicar", "cantidad": 4},
+             {"tema": "T", "tipo": "multichoice", "nivel": "analizar", "cantidad": 2}]
+baja = A.exigencia_baja(qs_niv, filas_niv, vistos)
+ok(baja and "2 de 6 preguntas piden aplicar" in baja and "el plan tenía 6" in baja,
+   "quedan 2 de aplicar hacia arriba y el plan tenía 6: aviso general con las cifras (las que no se comprueban usan su nivel)")
+ok(A.exigencia_baja(qs_niv[:3], filas_niv, {1: "recordar", 2: "aplicar", 3: "aplicar"}) is None,
+   "si llegaron menos de las pedidas (3 de 6), se compara con la misma proporción: 2 de 3 está bien (no por las que faltan)")
+ok(A.exigencia_baja(qs_niv, [{**filas_niv[0], "cantidad": 3}, filas_niv[1], {**filas_niv[0], "nivel": "recordar", "cantidad": 1}],
+                   {1: "recordar"}) is None,
+   "si falta poco (4 de aplicar hacia arriba y el plan tenía 5), no se avisa")
+crudas_t = [{"tema": "Evaporación"}, {"tema": " evaporación "}, {"tema": "Acuíferos"}]
+filas_t = [{"tema": "Evaporación", "cantidad": 2}, {"tema": "Acuíferos", "cantidad": 1}, {"tema": "Glaciares", "cantidad": 1},
+           {"tema": "Glaciares", "cantidad": 2}, {"tema": "Vacío", "cantidad": 0}]
+ok(A.temas_sin_preguntas(crudas_t, filas_t) == ["Glaciares"], "el tema del plan del que no llegó ninguna pregunta (una vez)")
+ok("nivel" in ia_prompts.COMPROBAR_SCHEMA["properties"]["respuestas"]["items"]["required"]
+   and "casi literal en el MATERIAL, es recordar" in ia_prompts.PROMPT_COMPROBAR_EVALUACION,
+   "la comprobación clasifica el nivel real de cada pregunta")
+ok("la pregunta es de recordar aunque empiece con un caso" in ia_prompts.PROMPT_CREAR_EVALUACION
+   and "respuesta corta (su respuesta es un término) van en recordar o comprender" in ia_prompts.PROMPT_RESUMEN_EVALUACION,
+   "los prompts piden niveles altos de verdad (no un dato disfrazado de caso)")
+
 
 # ══════════════════════════════════════════════════════════════════════════
 print("6. Con una IA simulada: resumen, creación y comprobación")
@@ -362,14 +485,32 @@ class Falso(ProveedorIA):
         self.respuestas = []
         self.recibido = []
         self.sin_clave = False
+        self.con_cache = False          # ¿admite el caché del material (como Gemini)?
+        self.caches_creados, self.caches_borrados = [], []
 
     def comprobar_listo(self):
         if self.sin_clave:
             raise ia_proveedor.IASinClaveError("Falta tu clave de Gemini.")
 
+    def crear_cache(self, partes, *, instruccion="", segundos=600):
+        if not self.con_cache:
+            return None
+        self.caches_creados.append({"instruccion": instruccion, "textos": [p.texto or "" for p in partes], "segundos": segundos})
+        return f"cachedContents/prueba{len(self.caches_creados)}"
+
+    def borrar_cache(self, nombre):
+        self.caches_borrados.append(nombre)
+
     def generar(self, partes, *, instruccion="", esquema=None, temperatura=0.0, max_tokens=None, stream=True,
-                on_texto=None, timeout=60):
-        self.recibido.append({"instruccion": instruccion, "textos": [p.texto or "" for p in partes],
+                on_texto=None, timeout=60, cache=None):
+        textos = [p.texto or "" for p in partes]
+        crudo = {"instruccion": instruccion, "textos": list(textos)}
+        if instruccion == ia_prompts.PREAMBULO_CATO:
+            # Orden para el caché: material, tarea y datos. Para las pruebas se vuelve a «tarea; datos, material».
+            i = next(k for k, t in enumerate(textos) if t.startswith("TAREA DE ESTA LLAMADA\n\n"))
+            instruccion = textos[i][len("TAREA DE ESTA LLAMADA\n\n"):]
+            textos = textos[i + 1:] + textos[:i]
+        self.recibido.append({"instruccion": instruccion, "textos": textos, "crudo": crudo, "cache": cache,
                               "imagenes": sum(1 for p in partes if p.es_imagen), "esquema": esquema, "temperatura": temperatura})
         r = self.respuestas.pop(0)
         if isinstance(r, Exception):
@@ -402,6 +543,10 @@ eventos = []
 res = A.proponer_resumen({"encargo": enc_mat}, eventos.append)
 ok(falso.recibido[-1]["instruccion"] == ia_prompts.PROMPT_RESUMEN_EVALUACION and falso.recibido[-1]["esquema"] is ia_prompts.RESUMEN_SCHEMA
    and falso.recibido[-1]["temperatura"] == 0.2, "1.ª llamada: el prompt del resumen, su esquema y temperatura baja")
+crudo = falso.recibido[-1]["crudo"]
+ok(crudo["instruccion"] == ia_prompts.PREAMBULO_CATO and crudo["textos"][0].startswith("<<<MATERIAL")
+   and crudo["textos"][1].startswith("TAREA DE ESTA LLAMADA") and "Número de preguntas: 10" in crudo["textos"][2],
+   "la petición empieza igual en cada llamada (preámbulo común y material) y la tarea va al final: Gemini reutiliza su caché")
 ok("Número de preguntas: 10" in falso.recibido[-1]["textos"][0] and "aseguramiento de la calidad" in falso.recibido[-1]["textos"][1],
    "la IA recibe el encargo y el material")
 ok(res["total"] == 10 and sum(f["cantidad"] for f in res["filas"]) == 10, "la IA sumó 9 (y un tipo inventado): el resumen cuadra en 10")
@@ -435,7 +580,7 @@ CREAR_IA = {"preguntas": [
      "enunciado_compartido": "", "sigue_enunciado_compartido": False,
      "enunciado": "¿Qué proceso audita los requisitos de calidad?",
      "opciones": [{"texto": "Aseguramiento de la calidad", "correcta": True}, {"texto": "Control de calidad", "correcta": False},
-                  {"texto": "Planificación", "correcta": False}, {"texto": "Cierre", "correcta": False}],
+                  {"texto": "Planificación de la calidad del proyecto", "correcta": False}, {"texto": "Cierre", "correcta": False}],
      "items_izquierda": [], "items_derecha": [], "parejas": [], "huecos": [], "respuesta_texto": "",
      "retroalimentacion": "", "rubrica": []},
     {"orden": 2, "tema": "Control", "nivel": "recordar", "tipo": "truefalse",
@@ -476,6 +621,8 @@ eventos = []
 n0 = len(falso.recibido)
 out = A.crear_evaluacion({"encargo": {**enc_mat, "existentes": ["¿Qué es la calidad?"]}, "resumen": resumen_aprobado}, eventos.append)
 crear, comprobar = falso.recibido[n0], falso.recibido[n0 + 1]
+ok(crear["crudo"]["instruccion"] == comprobar["crudo"]["instruccion"] == ia_prompts.PREAMBULO_CATO
+   and crear["crudo"]["textos"][0] == comprobar["crudo"]["textos"][0], "crear y comprobar empiezan igual (mismo material): caché")
 ok(crear["instruccion"] == ia_prompts.PROMPT_CREAR_EVALUACION and crear["esquema"] is ia_prompts.CREAR_SCHEMA,
    "2.ª llamada: el prompt para redactar y su esquema")
 ok("PLAN APROBADO (5 preguntas)" in crear["textos"][0] and "¿Qué es la calidad?" in crear["textos"][0],
@@ -564,16 +711,200 @@ for malas, motivo in ((nuevas[:2], "faltan"), (nuevas[:2] + [LARGA["opciones"][0
                       (nuevas[:2] + ["Todas las anteriores"], "comodín"), ([nuevas[0]] * 3, "repetidas")):
     pl = {"preguntas": [copy.deepcopy(LARGA)]}
     ok(A.aplicar_equilibrio(pl, {"preguntas": [{"orden": 1, "incorrectas": malas}]}) == 0, f"no se aplica si {motivo}")
+# Camuflar: las pistas que delatan la correcta a quien no sabe el tema (Haladyna y Downing; medido con Gemini real).
+def _mcp(orden, correcta, incorrectas, enunciado="¿Qué hace el proceso?"):
+    return {"orden": orden, "tipo": "multichoice", "enunciado": enunciado,
+            "opciones": [{"texto": correcta, "correcta": True}] + [{"texto": t, "correcta": False} for t in incorrectas]}
+
+
+ok(A.pistas_de_la_correcta(_mcp(1, "Mide los resultados del plan", ["Cierra el plan", "Hace el presupuesto", "Contrata"])) == ["larga"],
+   "la correcta más larga, aunque sea por poco, es una pista (candidata)")
+ok(A.pistas_de_la_correcta(_mcp(1, "Mide resultados", ["Solo cierra el proyecto", "Hace el presupuesto anual", "Nunca contrata"])) == ["absolutos"],
+   "absolutos («solo», «nunca») solo en las incorrectas: pista")
+ok("absolutos" not in A.pistas_de_la_correcta(_mcp(1, "Siempre mide", ["Solo cierra el proyecto", "Hace el presupuesto anual"])),
+   "si la correcta también usa un absoluto, no delata")
+ok(A.pistas_de_la_correcta(_mcp(1, "Registra los resultados del control", ["Planifica los recursos humanos del área", "Cierra formalmente cada una de las fases"],
+                                "¿Qué proceso registra los resultados del control de calidad?")) == ["corta", "eco"],
+   "la correcta repite palabras del enunciado que las demás no tienen: pista (y aquí además es la más corta)")
+ok(A.pistas_de_la_correcta(_mcp(1, "Planifica el alcance", ["Cierra las fases", "Mide los resultados del plan"])) == [],
+   "ni la más larga ni la más corta: sin pista de largo")
+ok(A.pistas_de_la_correcta({**_mcp(1, "a" * 40, ["b", "c"]), "opciones": [{"texto": "a" * 40, "correcta": True}, {"texto": "b", "correcta": True},
+                                                                       {"texto": "c", "correcta": False}]}) == [],
+   "con varias correctas no se camufla (otra forma de pregunta)")
+parejas = [_mcp(i, "Mide los resultados del plan", ["Cierra las fases del plan", "Hace el presupuesto", "Contrata al equipo"]) for i in range(1, 9)]
+elegidas = A.elegir_para_camuflar(parejas)
+ok(len(elegidas) == 6 and all(v == ["larga"] for v in elegidas.values()),
+   f"de 8 con la correcta más larga se camuflan 6: quedan 2 (una de cada 4, como al azar) ({len(elegidas)})")
+mezcla = parejas[:4] + [_mcp(9, "Planifica el alcance", ["Cierra las fases", "Mide los resultados del plan", "Contrata al equipo"])] * 4
+ok(len(A.elegir_para_camuflar(mezcla)) == 2, "si en las demás la correcta ya es corta, se camuflan menos")
+ok(set(A.elegir_para_camuflar([LARGA, _mcp(2, "Mide", ["Solo cierra", "Hace algo", "Cobra"])])) == {1, 2},
+   "la que se nota mucho (delata_la_larga) se camufla siempre; los absolutos también")
+texto_c = A.texto_para_equilibrar([_mcp(3, "Mide", ["Solo cierra", "Hace"])], {3: ["absolutos"]})
+ok("Pista que hay que quitar: ABSOLUTOS" in texto_c and "Correcta (4 caracteres): Mide" in texto_c
+   and "Largo de cada incorrecta nueva: entre 3 y 5 caracteres." in texto_c, "la llamada dice qué pista quitar y el largo, en caracteres")
+cortas = [_mcp(i, "Mide", ["Cierra las fases del plan", "Hace el presupuesto", "Contrata al equipo"]) for i in range(1, 5)]
+ok(all(v == ["corta"] for v in A.elegir_para_camuflar(cortas).values()) and len(A.elegir_para_camuflar(cortas)) == 4,
+   "la correcta mucho más corta (la mitad) también se camufla: Gemini a veces se pasa al otro extremo (medido)")
+pl = {"preguntas": [_mcp(1, "Mide los resultados del plan", ["Cierra las fases del plan", "Hace el presupuesto", "Contrata al equipo"])]}
+ok(A.aplicar_equilibrio(pl, {"preguntas": [{"orden": 1, "incorrectas": ["Cierra cada una de las fases del plan y entrega el informe final al patrocinador",
+                                                                       "Hace el presupuesto completo del proyecto con todas sus reservas y contingencias",
+                                                                       "Contrata al equipo de trabajo y a todos los proveedores que se necesitan"]}]}, {1}) == 0
+   and pl["preguntas"][0]["opciones"][1]["texto"] == "Cierra las fases del plan",
+   "si la reescritura deja el largo más desparejo (la correcta pasa a ser la mitad), se queda lo de antes")
+ok("al menos una sea algo más larga".upper() in ia_prompts.PROMPT_EQUILIBRAR_OPCIONES.upper()
+   and "ABSOLUTOS" in ia_prompts.PROMPT_EQUILIBRAR_OPCIONES and "ECO" in ia_prompts.PROMPT_EQUILIBRAR_OPCIONES,
+   "el prompt explica cómo quitar cada pista")
+pl = {"preguntas": [_mcp(1, "Mide", ["Solo cierra", "Hace"]), _mcp(2, "Mide", ["Solo cierra", "Hace"])]}
+ok(A.aplicar_equilibrio(pl, {"preguntas": [{"orden": 1, "incorrectas": ["Cierra", "Planifica"]},
+                                           {"orden": 2, "incorrectas": ["Cierra", "Planifica"]}]}, {1}) == 1
+   and pl["preguntas"][1]["opciones"][1]["texto"] == "Solo cierra", "solo cambian las elegidas")
+
+# Tildes (medido con Gemini real: a veces escribe en español sin ninguna).
+for texto, esperado in (("¿Que documento formaliza el inicio?", "Que"), ("Segun el plan", "Segun"), ("La informacion clave", "informacion"),
+                        ("¿Qué documento? La constitución, la práctica y el análisis", None), ("acciones, decisiones y opciones", None),
+                        ("El metodo correcto", "metodo")):
+    ok(A.palabra_sin_tilde({"enunciado": texto}) == esperado, f"tildes: «{texto}» → {esperado}")
+ok(A.palabra_sin_tilde({"enunciado": "Bien", "opciones": [{"texto": "La conclusion"}], "huecos": [{"opciones": [{"texto": "x"}]}]}) == "conclusion",
+   "también en las opciones")
+
+sin = {"orden": 3, "tipo": "multichoice", "enunciado": "¿Que proceso [A] segun el plan?", "fuente": "texto literal sin tildes",
+       "opciones": [{"texto": "La planificacion", "correcta": True}, {"texto": "El cierre", "correcta": False}],
+       "items_izquierda": ["Funcion"], "huecos": [{"opciones": [{"texto": "accion", "correcta": True}]}]}
+envio = json.loads(A.texto_para_tildes([sin]))["textos"]
+ok([t["id"] for t in envio] == ["3.enunciado", "3.o0", "3.o1", "3.i0", "3.h0.0"] and "fuente" not in json.dumps(envio),
+   "tildes: se mandan los textos que ve el estudiante, con un id (la fuente no: es literal del material)")
+n_t = A.aplicar_tildes([sin], {"textos": [{"id": "3.enunciado", "texto": "¿Qué proceso [A] según el plan?"},
+                                         {"id": "3.o0", "texto": "La planificación estratégica"},   # agregó una palabra
+                                         {"id": "3.i0", "texto": "Función"}, {"id": "3.h0.0", "texto": "acción"}, {"id": "9.x", "texto": "x"}]})
+ok(n_t == 3 and sin["enunciado"] == "¿Qué proceso [A] según el plan?" and sin["items_izquierda"] == ["Función"]
+   and sin["huecos"][0]["opciones"][0]["texto"] == "acción", "pone las tildes, eñes y «¿»")
+ok(sin["opciones"][0]["texto"] == "La planificacion", "una «corrección» que cambia una palabra se rechaza: el contenido no puede cambiar")
+ok(A._solo_tildes("Considerando esto, ¿cual es?", "¿Considerando esto, cuál es?") == "Considerando esto, ¿cuál es?",
+   "los «¿» se quedan donde estaban; solo se toman las tildes (medido con Gemini real: los movía al principio)")
+ok(A._solo_tildes("ano y nino", "año y niño") == "año y niño" and A._solo_tildes("la casa", "las casas") is None, "eñes sí; otra palabra no")
+sin_ia = copy.deepcopy(CREAR_IA)
+sin_ia["preguntas"][0]["enunciado"] = "¿Que proceso audita los requisitos de calidad?"
+falso.respuestas = [sin_ia, {"textos": [{"id": "1.enunciado", "texto": "¿Qué proceso audita los requisitos de calidad?"}]}, COMPROBAR_IA]
+n0 = len(falso.recibido)
+out_t = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})
+ok(falso.recibido[n0 + 1]["instruccion"] == ia_prompts.PROMPT_TILDES and out_t["questions"][0]["data"]["stem"].startswith("¿Qué proceso")
+   and not any("tildes" in a for a in out_t["questions"][0]["data"]["avisos_ia"]), "sin tildes: una llamada las pone y ya no se avisa")
+falso.respuestas = [sin_ia, ia_proveedor.IARechazadaError(400, "x"), COMPROBAR_IA]
+out_t = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})
+ok("Le faltan tildes (por ejemplo, «Que»): corrígelas" in out_t["questions"][0]["data"]["avisos_ia"],
+   "si esa llamada falla, llega igual y la pregunta lo avisa")
+falso.respuestas = [sin_ia, COMPROBAR_IA]
+out_t = A.crear_evaluacion({"encargo": {**ENCARGO, "idioma": "inglés"}, "resumen": resumen_aprobado})
+ok(len(out_t["questions"]) == 5, "en otro idioma no se buscan tildes del español")
+
+ok("eco" not in A.pistas_de_la_correcta(_mcp(1, "Según también la opción correcta", ["Según también la opción errada", "Según también otra cosa"],
+                                "¿Según el material, también cuál es la opción correcta?")),
+   "las palabras vacías con tilde («según», «también», «opción») no cuentan como eco (se comparan sin tildes)")
+
 crear_larga = {"preguntas": [dict(CREAR_IA["preguntas"][0], opciones=LARGA["opciones"])] + CREAR_IA["preguntas"][1:]}
 falso.respuestas = [crear_larga, {"preguntas": [{"orden": 1, "incorrectas": nuevas}]}, COMPROBAR_IA]
 n0 = len(falso.recibido)
 out_l = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})
-ok(falso.recibido[n0 + 1]["instruccion"] == ia_prompts.PROMPT_EQUILIBRAR_OPCIONES and "Correcta: Audita los requisitos" in falso.recibido[n0 + 1]["textos"][0],
+ok(falso.recibido[n0 + 1]["instruccion"] == ia_prompts.PROMPT_EQUILIBRAR_OPCIONES and "): Audita los requisitos" in falso.recibido[n0 + 1]["textos"][0],
    "la llamada para igualar recibe solo las que se delatan")
 ok(set(out_l["questions"][0]["data"]["options"].values()) == {LARGA["opciones"][0]["texto"], *nuevas}
    and out_l["answer_key"][1]["answer"] == LARGA["opciones"][0]["texto"], "la evaluación llega con las incorrectas igualadas y la misma clave")
 falso.respuestas = [crear_larga, ia_proveedor.IARechazadaError(400, "x"), COMPROBAR_IA]
 ok(len(A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})["questions"]) == 5, "si esa llamada falla, la evaluación llega igual")
+
+# Selección múltiple con varias respuestas correctas (Cátedra y Moodle las admiten): lo elige el docente.
+ok(A.normalizar_encargo(ENCARGO)["mc_correctas"] == {"modo": "unica", "cuantas": 0}, "por defecto, una sola correcta")
+ok(A.normalizar_encargo({**ENCARGO, "mc_correctas": {"modo": "raro"}})["mc_correctas"]["modo"] == "unica", "un modo desconocido: una sola")
+for malo in (None, 0, "x", 99):
+    ok("varias respuestas correctas" in str(falla_con(A.normalizar_encargo, {**ENCARGO, "mc_correctas": {"modo": "cuantas", "cuantas": malo}}).detail),
+       f"«elijo cuántas» con {malo!r}: se pide el número")
+TABLA_VARIAS = [("unica", 0, 10, 0), ("varias", 0, 10, 10), ("mixta", 0, 10, 5), ("mixta", 0, 5, 2), ("mixta", 0, 1, 0),
+                ("cuantas", 3, 10, 3), ("cuantas", 8, 5, 5), ("varias", 0, 0, 0)]
+ok(all(A.mc_con_varias({"mc_correctas": {"modo": m, "cuantas": c}}, n) == e for m, c, n, e in TABLA_VARIAS),
+   "cuántas llevan varias: única 0, todas, mezcladas la mitad hacia abajo, «cuántas» sin pasar de las que hay")
+def _enc_mc(modo, cuantas=0, opciones=4):
+    return A.normalizar_encargo({**ENCARGO, "mc_correctas": {"modo": modo, "cuantas": cuantas}, "detalles": {"mc_opciones": opciones}})
+ok("UNA sola en cada pregunta" in A.texto_encargo(_enc_mc("unica"), {"multichoice": 6}), "encargo: una sola")
+t_v = A.texto_encargo(_enc_mc("varias", opciones=5), {"multichoice": 6})
+ok("VARIAS en cada una (de 2 a 4 correctas, nunca todas" in t_v and "Selecciona todas las correctas" in t_v, "encargo: varias en todas, de 2 a 4 con 5 opciones")
+t_c = A.texto_encargo(_enc_mc("cuantas", 2, opciones=3), {"multichoice": 6})
+ok("2 de las 6 con VARIAS correctas (2 correctas, nunca todas" in t_c and "las otras 4 con UNA sola" in t_c, "encargo: 2 de 6 con varias (con 3 opciones, 2 correctas)")
+ok("Respuestas correctas" not in A.texto_encargo(_enc_mc("varias"), {"truefalse": 3}), "sin selección múltiple, nada de esto")
+dos = {"tipo": "multichoice", "opciones": [{"texto": "a", "correcta": True}, {"texto": "b", "correcta": True}, {"texto": "c", "correcta": False}]}
+ok(A.avisos_de_estructura(dos) == ["Tiene más de una opción correcta: revisa si es lo que querías"]
+   and A.avisos_de_estructura(dos, varias_correctas=True) == [], "dos correctas: se avisa solo si el docente pidió una sola")
+todas = {"tipo": "multichoice", "opciones": [{"texto": t, "correcta": True} for t in "abc"]}
+ok(A.avisos_de_estructura(todas, varias_correctas=True) == ["Todas sus opciones son correctas: cambia al menos una por una incorrecta"],
+   "todas correctas: se avisa siempre (no mide nada)")
+ok("(selección múltiple, con varias correctas: elige todas" in A.texto_para_comprobar(
+    {"num": 1, "type": "multichoice", "data": {"stem": "x", "options": {"A": "a"}}}, True), "la comprobación sabe que hay varias")
+varias_ia = copy.deepcopy(CREAR_IA)
+varias_ia["preguntas"][0]["opciones"][1]["correcta"] = True
+enc_v = {**ENCARGO, "mc_correctas": {"modo": "varias"}}
+falso.respuestas = [varias_ia, {"respuestas": [{"orden": 1, "respuesta": "Aseguramiento de la calidad | Control de calidad",
+                                                "ambigua": False, "motivo": "", "otras_defendibles": [], "nivel": "comprender"}]}]
+n0 = len(falso.recibido)
+out_v = A.crear_evaluacion({"encargo": enc_v, "resumen": resumen_aprobado})
+q1 = out_v["questions"][0]
+ok(len(out_v["answer_key"][1]["correct_idx"]) == 2 and not q1["data"]["avisos_ia"] and not any("varias" in a for a in out_v["catedra_ia"]["avisos"]),
+   "pidió varias y llegó con dos correctas: sin avisos, y la comprobación coincide")
+ok("UNA sola" not in falso.recibido[n0]["textos"][0] and "VARIAS en cada una" in falso.recibido[n0]["textos"][0]
+   and "con varias correctas: elige todas" in falso.recibido[n0 + 1]["textos"][0], "el encargo y la comprobación lo dicen")
+falso.respuestas = [CREAR_IA, COMPROBAR_IA]
+out_v = A.crear_evaluacion({"encargo": enc_v, "resumen": resumen_aprobado})
+ok("Pediste 1 de selección múltiple con varias respuestas correctas y llegaron 0: revisa sus claves en el editor." in out_v["catedra_ia"]["avisos"],
+   "pidió varias y llegó con una sola: se avisa cuántas faltan")
+# Revisión con open-code-review: el segundo intento pide solo las de varias correctas que faltan.
+sin_mc = {"preguntas": copy.deepcopy(CREAR_IA["preguntas"][1:])}
+extra_mc = {"preguntas": [copy.deepcopy(varias_ia["preguntas"][0])]}
+falso.respuestas = [sin_mc, extra_mc, COMPROBAR_IA]
+n0 = len(falso.recibido)
+out_s = A.crear_evaluacion({"encargo": {**ENCARGO, "mc_correctas": {"modo": "cuantas", "cuantas": 1}}, "resumen": resumen_aprobado})
+segundo_mc = falso.recibido[n0 + 1]["textos"][0]
+ok("VARIAS en cada una" in segundo_mc and len(out_s["questions"]) == 5
+   and not any("varias respuestas correctas" in a for a in out_s["catedra_ia"]["avisos"]),
+   "segundo intento: pide con varias correctas solo la que falta, y llega la que se pidió")
+ok(A._con_varias(varias_ia["preguntas"]) == 1 and A._con_varias(CREAR_IA["preguntas"]) == 0, "cuenta las que tienen varias correctas")
+
+# Material largo: se guarda UNA vez en el caché del proveedor, crear y comprobar mandan solo su tarea y al terminar
+# se borra. Con un material corto (o un proveedor sin caché) no se crea.
+falso.con_cache = True
+id_largo = A.leer_material(((MATERIAL + " ") * 60).encode(), "largo.txt")["id"]     # ~48 000 caracteres
+enc_largo = {**enc_mat, "materiales": [id_largo]}
+falso.respuestas = [CREAR_IA, COMPROBAR_IA]
+n0 = len(falso.recibido)
+out_cache = A.crear_evaluacion({"encargo": enc_largo, "resumen": resumen_aprobado})
+llamadas = falso.recibido[n0:]
+ok(len(falso.caches_creados) == 1 and falso.caches_creados[0]["instruccion"] == ia_prompts.PREAMBULO_CATO
+   and falso.caches_creados[0]["textos"][0].startswith("<<<MATERIAL"), "material largo: se guarda una vez (preámbulo y material)")
+ok([c["cache"] for c in llamadas] == ["cachedContents/prueba1"] * 2
+   and all(not any(t.startswith("<<<MATERIAL") for t in c["crudo"]["textos"]) for c in llamadas),
+   "crear y comprobar usan el caché y no vuelven a mandar el material")
+ok(falso.caches_borrados == ["cachedContents/prueba1"] and len(out_cache["questions"]) == 5, "al terminar, el caché se borra")
+falso.respuestas = [ia_proveedor.IARechazadaError(404, "cachedContent no encontrado"), CREAR_IA, COMPROBAR_IA]
+n0 = len(falso.recibido)
+out_cache = A.crear_evaluacion({"encargo": enc_largo, "resumen": resumen_aprobado})
+llamadas = falso.recibido[n0:]
+ok(len(out_cache["questions"]) == 5 and [c["cache"] for c in llamadas] == ["cachedContents/prueba2", None, None]
+   and llamadas[1]["crudo"]["textos"][0].startswith("<<<MATERIAL"),
+   "si Gemini rechaza la llamada con el caché (venció), se repite sin él con el material completo, y sigue sin él")
+ok(falso.caches_borrados[-1] == "cachedContents/prueba2", "el caché que falló también se borra")
+falso.respuestas = [CREAR_IA, ia_proveedor.IASaturadaError(503, "x"), ia_proveedor.IASaturadaError(503, "x"),
+                    ia_proveedor.IASaturadaError(503, "x"), ia_proveedor.IASaturadaError(503, "x")]
+antes = len(falso.caches_borrados)
+try:
+    import ia_reintentos
+    _esperas, ia_reintentos._OVERLOAD_WAITS = ia_reintentos._OVERLOAD_WAITS, []
+    A.crear_evaluacion({"encargo": enc_largo, "resumen": resumen_aprobado})
+finally:
+    ia_reintentos._OVERLOAD_WAITS = _esperas
+ok(len(falso.caches_borrados) == antes + 1, "aunque la comprobación falle, el caché se borra al terminar")
+falso.respuestas = [CREAR_IA, COMPROBAR_IA]
+creados = len(falso.caches_creados)
+A.crear_evaluacion({"encargo": enc_mat, "resumen": resumen_aprobado})
+ok(len(falso.caches_creados) == creados, "material corto: no se crea caché (no compensa)")
+falso.con_cache = False
+falso.respuestas = []
 
 # Material corto (texto pegado de ~150 palabras para 10 preguntas) y la advertencia de la IA en el resumen: se ven en el editor.
 enc_corto = {**ENCARGO, "origen": "texto", "texto": MATERIAL}

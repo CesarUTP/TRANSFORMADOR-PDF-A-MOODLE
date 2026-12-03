@@ -1,0 +1,738 @@
+{
+ "caso": "agua-mezcla-10",
+ "descripcion": "Material de ciencias, la mezcla de tipos predeterminada y 45 minutos.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [],
+  "casos": false,
+  "origen": "material",
+  "materiales": [
+   "ciclo-del-agua.txt"
+  ],
+  "total": 10,
+  "tipos": {
+   "modo": "mezcla"
+  },
+  "duracion": 45
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-02",
+ "uso": {
+  "llamadas": 4,
+  "prompt_tokens": 9546,
+  "output_tokens": 4589,
+  "cached_tokens": 0,
+  "segundos": 15.6
+ },
+ "metricas": {
+  "pedidas": 10,
+  "creadas": 10,
+  "para_revisar": 1,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 5,
+   "truefalse": 2,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1
+  },
+  "tipos_creados": {
+   "multichoice": 5,
+   "cloze": 1,
+   "matching": 1,
+   "truefalse": 2,
+   "shortanswer": 1
+  },
+  "avisos": {
+   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1
+  },
+  "avisos_generales": [],
+  "correcta_por_letra": {
+   "A": 1,
+   "B": 1,
+   "C": 1,
+   "D": 2
+  },
+  "correcta_es_la_mas_larga": 1,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: El ciclo del agua",
+   "temas": [
+    "Evaporación y transpiración",
+    "Condensación",
+    "Precipitación",
+    "Escorrentía e infiltración",
+    "Aguas subterráneas",
+    "Reservorios y tiempo de residencia",
+    "Actividad humana y el ciclo"
+   ],
+   "filas": [
+    {
+     "tema": "Evaporación y transpiración",
+     "tipo": "multichoice",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Condensación",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Precipitación",
+     "tipo": "cloze",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Escorrentía e infiltración",
+     "tipo": "multichoice",
+     "nivel": "analizar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Aguas subterráneas",
+     "tipo": "matching",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Reservorios y tiempo de residencia",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Actividad humana y el ciclo",
+     "tipo": "multichoice",
+     "nivel": "evaluar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Precipitación",
+     "tipo": "truefalse",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Escorrentía e infiltración",
+     "tipo": "truefalse",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Aguas subterráneas",
+     "tipo": "shortanswer",
+     "nivel": "aplicar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los niveles cognitivos para asegurar que el 60% de las preguntas se centren en aplicar, analizar y evaluar, tal como solicitaste.",
+    "He asignado el ejercicio de completar con 3 espacios al tema de precipitación, aprovechando los datos sobre medición y tipos de precipitación."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Evaporación y transpiración",
+     "nivel": "comprender",
+     "tipo": "multichoice",
+     "fuente": "Las plantas también liberan vapor de agua a través de los estomas de sus hojas; este proceso se llama transpiración.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Qué término describe el proceso mediante el cual las plantas liberan vapor de agua a la atmósfera?",
+     "opciones": [
+      {
+       "texto": "Sublimación",
+       "correcta": false
+      },
+      {
+       "texto": "Evapotranspiración",
+       "correcta": false
+      },
+      {
+       "texto": "Transpiración",
+       "correcta": true
+      },
+      {
+       "texto": "Condensación",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Condensación",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si una masa de aire húmedo asciende y se enfría hasta alcanzar su punto de rocío en una zona con alta contaminación atmosférica, ¿qué ocurrirá probablemente?",
+     "opciones": [
+      {
+       "texto": "Se producirá una evaporación acelerada de las partículas",
+       "correcta": false
+      },
+      {
+       "texto": "El vapor se condensará formando nubes alrededor de las partículas de humo",
+       "correcta": true
+      },
+      {
+       "texto": "El aire se calentará inmediatamente liberando calor latente sin formar nubes",
+       "correcta": false
+      },
+      {
+       "texto": "Las partículas de humo impedirán que el vapor de agua se transforme en gotas",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Precipitación",
+     "nivel": "recordar",
+     "tipo": "cloze",
+     "fuente": "La precipitación se mide en milímetros: un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado de superficie. Un pluviómetro es el instrumento que se usa para medirla.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "La [A] se mide utilizando un [B], unidad que se expresa en [C].",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "precipitación",
+         "correcta": true
+        },
+        {
+         "texto": "escorrentía",
+         "correcta": false
+        },
+        {
+         "texto": "evaporación",
+         "correcta": false
+        },
+        {
+         "texto": "infiltración",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "higrómetro",
+         "correcta": false
+        },
+        {
+         "texto": "pluviómetro",
+         "correcta": true
+        },
+        {
+         "texto": "termómetro",
+         "correcta": false
+        },
+        {
+         "texto": "barómetro",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "milímetros",
+         "correcta": true
+        },
+        {
+         "texto": "litros por hora",
+         "correcta": false
+        },
+        {
+         "texto": "metros cúbicos",
+         "correcta": false
+        },
+        {
+         "texto": "grados",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Escorrentía e infiltración",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Por qué la urbanización intensiva basada en el pavimentado de superficies altera el ciclo hidrológico local?",
+     "opciones": [
+      {
+       "texto": "Porque favorece la transpiración de la vegetación urbana",
+       "correcta": false
+      },
+      {
+       "texto": "Porque reduce la infiltración y aumenta la escorrentía superficial",
+       "correcta": true
+      },
+      {
+       "texto": "Porque aumenta la capacidad de almacenamiento de los acuíferos",
+       "correcta": false
+      },
+      {
+       "texto": "Porque disminuye la velocidad con la que el agua llega a los ríos",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Aguas subterráneas",
+     "nivel": "recordar",
+     "tipo": "matching",
+     "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero. El límite superior de la zona saturada se conoce como nivel freático.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relacione los conceptos relacionados con las aguas subterráneas con sus definiciones básicas.",
+     "opciones": [],
+     "items_izquierda": [
+      "Acuífero",
+      "Nivel freático",
+      "Zona saturada",
+      "Manantial",
+      "Agua subterránea"
+     ],
+     "items_derecha": [
+      "Capa de roca que almacena y deja circular agua",
+      "Límite superior de la zona saturada",
+      "Lugar donde el agua subterránea vuelve a la superficie",
+      "Espacios en rocas llenos de agua",
+      "Agua que se infiltra en el terreno",
+      "Proceso de evaporación directa"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 4
+      },
+      {
+       "izquierda": 4,
+       "derecha": 3
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Reservorios y tiempo de residencia",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "El tiempo de residencia es el tiempo promedio que una molécula de agua permanece en un reservorio: unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos o en los glaciares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Considerando el tiempo de residencia, ¿qué reservorio presentaría una mayor estabilidad ante cambios en la calidad del agua a corto plazo?",
+     "opciones": [
+      {
+       "texto": "La atmósfera, por su rápida renovación",
+       "correcta": false
+      },
+      {
+       "texto": "Los ríos, debido a su flujo constante",
+       "correcta": false
+      },
+      {
+       "texto": "Los glaciares, por su prolongado tiempo de residencia",
+       "correcta": true
+      },
+      {
+       "texto": "Las nubes, por su alta tasa de condensación",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Actividad humana y el ciclo",
+     "nivel": "evaluar",
+     "tipo": "multichoice",
+     "fuente": "La extracción excesiva de agua subterránea hace descender el nivel freático y, cerca de la costa, puede permitir que el agua salada invada el acuífero.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si una comunidad costera extrae agua de un acuífero a un ritmo mayor al de su recarga natural, ¿cuál es la consecuencia ambiental más crítica?",
+     "opciones": [
+      {
+       "texto": "Aumento de la transpiración vegetal en la zona",
+       "correcta": false
+      },
+      {
+       "texto": "Intrusión salina que contamina el agua dulce del acuífero",
+       "correcta": true
+      },
+      {
+       "texto": "Incremento del nivel freático por acumulación de sedimentos",
+       "correcta": false
+      },
+      {
+       "texto": "Reducción de la erosión costera por falta de agua",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Precipitación",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "Las gotas de una nube son tan pequeñas que flotan. Solo cuando chocan y se unen hasta alcanzar un tamaño suficiente caen como precipitación",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Las gotas de agua dentro de una nube caen en forma de precipitación inmediatamente después de formarse por condensación.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 9,
+     "tema": "Escorrentía e infiltración",
+     "nivel": "comprender",
+     "tipo": "truefalse",
+     "fuente": "Del agua que llega al suelo, una parte corre por la superficie hacia arroyos, ríos y lagos: es la escorrentía superficial. Otra parte penetra en el terreno: es la infiltración.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "La escorrentía superficial y la infiltración son dos destinos posibles del agua que llega a la superficie terrestre.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Verdadero",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 10,
+     "tema": "Aguas subterráneas",
+     "nivel": "aplicar",
+     "tipo": "shortanswer",
+     "fuente": "El agua que se infiltra puede quedar retenida en el suelo, donde la toman las raíces, o descender hasta llenar los poros y grietas de las rocas. La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Cómo se denomina a la formación geológica de roca o sedimento que tiene la capacidad de almacenar y permitir la circulación de agua subterránea?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "acuífero",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "equilibrar": {
+   "preguntas": [
+    {
+     "orden": 6,
+     "incorrectas": [
+      "La atmósfera, por su tiempo de residencia muy reducido",
+      "Las nubes, por su tiempo de residencia poco significativo",
+      "Los ríos, por su tiempo de residencia bastante limitado"
+     ]
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "Transpiración",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "El vapor se condensará formando nubes alrededor de las partículas de humo",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "Porque reduce la infiltración y aumenta la escorrentía superficial",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 6,
+     "respuesta": "Los glaciares, por su prolongado tiempo de residencia",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "evaluar"
+    },
+    {
+     "orden": 7,
+     "respuesta": "Intrusión salina que contamina el agua dulce del acuífero",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 8,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 9,
+     "respuesta": "Verdadero",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 10,
+     "respuesta": "acuífero",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: El ciclo del agua",
+   "total": 10,
+   "minutos": 15,
+   "minutos_total": 15,
+   "por_tipo": {
+    "multichoice": 5,
+    "truefalse": 2,
+    "matching": 1,
+    "cloze": 1,
+    "shortanswer": 1
+   },
+   "por_tramo": {
+    "bajo": 5,
+    "medio": 3,
+    "alto": 2
+   },
+   "temas": [
+    {
+     "nombre": "Evaporación y transpiración",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Condensación",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Precipitación",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Escorrentía e infiltración",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Aguas subterráneas",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Reservorios y tiempo de residencia",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Actividad humana y el ciclo",
+     "preguntas": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [],
+   "pedidas": 10,
+   "creadas": 10,
+   "para_revisar": 1
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "Transpiración",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "El vapor se condensará formando nubes alrededor de las partículas de humo",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "cloze",
+    "nivel": "recordar",
+    "enunciado": "La [A: evaporación / precipitación / escorrentía / infiltración] se mide utilizando un [B:",
+    "respuesta": "A. precipitación; B. pluviómetro; C. milímetros",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "Porque reduce la infiltración y aumenta la escorrentía superficial",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "matching",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "1-e; 2-f; 3-d; 4-b; 5-c",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "Los glaciares, por su prolongado tiempo de residencia",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "multichoice",
+    "nivel": "evaluar",
+    "enunciado": "",
+    "respuesta": "Intrusión salina que contamina el agua dulce del acuífero",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "Falso",
+    "avisos": []
+   },
+   {
+    "num": 9,
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "Verdadero",
+    "avisos": []
+   },
+   {
+    "num": 10,
+    "tipo": "shortanswer",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "acuífero",
+    "avisos": [
+     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
+    ]
+   }
+  ],
+  "xml_sha256": "0daddf86201aa8160451b3eb4a0fed702796bde6e5ac358025590a37c395bae8"
+ }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "3.9",
+  "version": "3.10",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.9: los ejemplos de los campos sirven para cualquier materia e institución, en el editor todas las preguntas salen abiertas la primera vez, y la barra de espera del resumen de Cato ya se mueve."
+  "notas": "Versión 3.10: Cato pregunta cuántas respuestas correctas lleva la selección múltiple, camufla las opciones para que el largo no delate la correcta, pone las tildes que falten y avisa si una pregunta pide menos de lo planeado o si otra opción se puede defender."
 }

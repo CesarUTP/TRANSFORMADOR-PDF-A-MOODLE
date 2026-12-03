@@ -1,0 +1,592 @@
+{
+ "caso": "estadistica-tema-8",
+ "descripcion": "Sin material (solo el tema) y con cálculos.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [
+   "calculos"
+  ],
+  "casos": false,
+  "origen": "tema",
+  "tema": "Estadística descriptiva: media, mediana, moda y rango",
+  "total": 8,
+  "tipos": {
+   "modo": "mezcla"
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-02",
+ "uso": {
+  "llamadas": 3,
+  "prompt_tokens": 5798,
+  "output_tokens": 3125,
+  "cached_tokens": 0,
+  "segundos": 9.7
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 2,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 3,
+   "truefalse": 1,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1,
+   "numerical": 1
+  },
+  "tipos_creados": {
+   "multichoice": 3,
+   "truefalse": 1,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1,
+   "numerical": 1
+  },
+  "avisos": {
+   "Otra lectura da otra respuesta: revisa la clave": 1,
+   "Comprueba el cálculo y el resultado": 1
+  },
+  "avisos_generales": [
+   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+  ],
+  "correcta_por_letra": {
+   "B": 1,
+   "C": 1,
+   "D": 1
+  },
+  "correcta_es_la_mas_larga": 0,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Estadística descriptiva",
+   "temas": [
+    "Media",
+    "Mediana",
+    "Moda",
+    "Rango"
+   ],
+   "filas": [
+    {
+     "tema": "Media",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Mediana",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Moda",
+     "tipo": "multichoice",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Rango",
+     "tipo": "truefalse",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Media",
+     "tipo": "matching",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Mediana",
+     "tipo": "cloze",
+     "nivel": "analizar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Moda",
+     "tipo": "shortanswer",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Rango",
+     "tipo": "numerical",
+     "nivel": "aplicar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los niveles cognitivos para asegurar que la mayoría de las preguntas requieran aplicar o analizar conceptos estadísticos."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Media",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "La media aritmética es el valor obtenido al sumar todos los datos y dividir el resultado entre el número total de los mismos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cuál es su promedio o media aritmética?",
+     "opciones": [
+      {
+       "texto": "7.5",
+       "correcta": false
+      },
+      {
+       "texto": "8.0",
+       "correcta": true
+      },
+      {
+       "texto": "8.5",
+       "correcta": false
+      },
+      {
+       "texto": "9.0",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Mediana",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos cuando estos han sido ordenados de menor a mayor.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Dada la siguiente serie de datos de peso en kilogramos: 55, 62, 58, 70, 65, ¿cuál es la mediana?",
+     "opciones": [
+      {
+       "texto": "58",
+       "correcta": true
+      },
+      {
+       "texto": "62",
+       "correcta": false
+      },
+      {
+       "texto": "65",
+       "correcta": false
+      },
+      {
+       "texto": "70",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Moda",
+     "nivel": "comprender",
+     "tipo": "multichoice",
+     "fuente": "La moda es el valor que aparece con mayor frecuencia en un conjunto de datos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En una encuesta sobre el número de hermanos, las respuestas fueron: 1, 2, 0, 1, 3, 1, 2. ¿Cuál es la moda?",
+     "opciones": [
+      {
+       "texto": "0",
+       "correcta": false
+      },
+      {
+       "texto": "1",
+       "correcta": true
+      },
+      {
+       "texto": "2",
+       "correcta": false
+      },
+      {
+       "texto": "3",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Rango",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "El rango de un conjunto de datos se calcula sumando el valor máximo y el valor mínimo de la serie.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Media",
+     "nivel": "comprender",
+     "tipo": "matching",
+     "fuente": "La media aritmética es el valor obtenido al sumar todos los datos y dividir el resultado entre el número total de los mismos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relacione el concepto con su descripción o característica principal.",
+     "opciones": [],
+     "items_izquierda": [
+      "Media aritmética",
+      "Mediana",
+      "Moda",
+      "Rango",
+      "Variable estadística"
+     ],
+     "items_derecha": [
+      "Suma de datos dividida por su cantidad",
+      "Valor central de datos ordenados",
+      "Valor con mayor frecuencia",
+      "Diferencia entre máximo y mínimo",
+      "Característica o cualidad observable",
+      "Gráfico de barras"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 4
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Mediana",
+     "nivel": "analizar",
+     "tipo": "cloze",
+     "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos cuando estos han sido ordenados de menor a mayor.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Para determinar la [A] de un grupo de datos, primero es obligatorio [B] la serie de menor a mayor. Si el número de elementos es par, se calcula el promedio de los [C] valores centrales.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "mediana",
+         "correcta": true
+        },
+        {
+         "texto": "media",
+         "correcta": false
+        },
+        {
+         "texto": "moda",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "ordenar",
+         "correcta": true
+        },
+        {
+         "texto": "sumar",
+         "correcta": false
+        },
+        {
+         "texto": "restar",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "dos",
+         "correcta": true
+        },
+        {
+         "texto": "tres",
+         "correcta": false
+        },
+        {
+         "texto": "cuatro",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Moda",
+     "nivel": "recordar",
+     "tipo": "shortanswer",
+     "fuente": "La moda es el valor que aparece con mayor frecuencia en un conjunto de datos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Nombre del estadístico que representa el valor que más veces se repite en una distribución de datos.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "moda",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Rango",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Calcule el rango de las siguientes temperaturas registradas: 12, 15, 18, 22, 25. Escriba solo el número.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "13",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "8.0",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "62",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 3,
+     "respuesta": "1",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 7,
+     "respuesta": "Moda",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 8,
+     "respuesta": "13.0",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Estadística descriptiva",
+   "total": 8,
+   "minutos": 15,
+   "minutos_total": 15,
+   "por_tipo": {
+    "multichoice": 3,
+    "truefalse": 1,
+    "matching": 1,
+    "cloze": 1,
+    "shortanswer": 1,
+    "numerical": 1
+   },
+   "por_tramo": {
+    "bajo": 4,
+    "medio": 3,
+    "alto": 1
+   },
+   "temas": [
+    {
+     "nombre": "Media",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Mediana",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Moda",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Rango",
+     "preguntas": 2
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [
+    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   ],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 2
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "8.0",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "58",
+    "avisos": [
+     "Otra lectura da otra respuesta: revisa la clave"
+    ]
+   },
+   {
+    "num": 3,
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "1",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "Falso",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "matching",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "1-e; 2-b; 3-d; 4-c; 5-a",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "cloze",
+    "nivel": "analizar",
+    "enunciado": "Para determinar la [A: mediana / moda / media] de un grupo de datos, primero es obligatori",
+    "respuesta": "A. mediana; B. ordenar; C. dos",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "shortanswer",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "moda",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "13",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   }
+  ],
+  "xml_sha256": "4065b63af56c6c9a2604cb7919b9f0c6cbb4011e05e6fbec04dbd06f62bf866c"
+ }
+}

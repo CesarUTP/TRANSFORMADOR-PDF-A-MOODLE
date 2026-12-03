@@ -1,0 +1,736 @@
+Cátedra
+Tu espacio para gestionar tus evaluaciones: del
+documento a Moodle y al papel.
+MANUAL DE USUARIO
+De tu evaluación a
+Moodle y al papel, paso
+a paso.
+Todo lo que necesitas para convertir, escribir, revisar, imprimir y
+ordenar tus evaluaciones, sin conocimientos técnicos.
+Para Cátedra 3.4 · noviembre de 2026 Windows y macOS
+
+CONTENIDO
+Qué encontrarás en este manual
+1 Antes de empezar · qué necesitas e instalar Cátedra 3
+2 Tu clave de Gemini · cuándo se pide y cómo conseguirla 4
+3 Tu primera evaluación · de un documento a Moodle en pocos pasos 6
+4 Guías por tarea · cómo hacer cada cosa 10
+Crear desde cero 10 Importar en Moodle 19
+Editar un Moodle XML 11 Exportar en PDF o Word 20
+Preparar un documento con otra IA 12 Imprimir y modo folleto 24
+Revisar las preguntas 13 Puntos enteros en el papel 25
+Los puntos 15 Varias versiones 26
+Enunciado compartido y orden 17 Mis materias 28
+Revisar con el original 18 Mi perfil 30
+Ayudas con IA, imágenes y fórmulas 19 El robot ayudante y la Guía 31
+5 Referencia · formatos, tipos de pregunta, límites y atajos 33
+6 Entender Cátedra · qué hace la IA, qué no, y tu privacidad 36
+7 Si algo sale mal · problemas frecuentes y soluciones 37
+8 Actualizar, desinstalar y glosario 38
+Cómo leer este manual
+Las guías por tarea son independientes: ve directo a la que necesites. Si es tu primera vez, lee antes las
+secciones 1 a 3. Los botones y las pantallas están escritos como aparecen en Cátedra, por ejemplo
+Generar XML; los números ámbar de las capturas coinciden con los que se explican junto a ellas.
+CONSEJO IMPORTANTE SI ALGO SALE MAL
+Un atajo o una forma más Algo que conviene tener Qué hacer si el resultado no es
+cómoda de hacer algo. presente antes de seguir. el esperado.
+Las capturas usan datos inventados. Cátedra tiene además una Guía dentro de la aplicación y un robot ayudante que explica
+cada pantalla.
+Cátedra · Manual de usuario 2
+
+1 · PRIMEROS PASOS
+A§§antes§§ ntes de empezar
+Cátedra es una aplicación de escritorio para docentes. Lleva tus evaluaciones a Moodle y al
+papel, y las ordena por materia. Funciona en tu propio equipo.
+Qué necesitas
+Una computadora con Windows o con macOS con chip Apple (M1 o posterior). La versión para Mac no
+funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este
+Mac» y mira «Chip».
+Para convertir: tus evaluaciones en PDF, Word (.docx) o TXT. No hace falta darles un formato especial:
+basta con que las preguntas estén numeradas o separadas. También puedes escribirlas desde cero o
+abrir un Moodle XML.
+Una clave de Gemini (la IA de Google), solo para convertir documentos y para las ayudas con IA. Es
+gratuita; la sección 2 explica cómo conseguirla.
+Conexión a internet solo cuando se usa la IA y para buscar actualizaciones. Escribir, revisar, exportar y
+ordenar funciona sin conexión.
+Instalar Cátedra
+En macOS (chip Apple) En Windows
+1 Descarga Catedra.dmg desde la página 1 Descarga Catedra_Setup.exe desde la
+de la versión más reciente en GitHub. misma página.
+2 Ábrelo: verás la aplicación Catedra y un 2 Ejecútalo y sigue el asistente (está en
+acceso a la carpeta Aplicaciones. español). Puedes crear un acceso
+directo en el Escritorio.
+3 Arrastra la aplicación a Aplicaciones.
+3 Al terminar, marca Abrir Cátedra.
+4 Ábrela desde allí.
+IMPORTANTE
+La primera vez, tu sistema puede avisar porque la aplicación no está firmada por una empresa registrada con
+Apple o Microsoft. En macOS, si dice que no puede verificarla, abre Ajustes del Sistema → Privacidad y
+seguridad y elige Abrir de todos modos. En Windows, si aparece «Windows protegió su PC», haz clic en Más
+información y luego en Ejecutar de todas formas. Descárgala siempre desde la página oficial del proyecto.
+Cátedra · Manual de usuario 3
+
+Qué verás al abrirla
+Después de la pantalla de carga aparece ¿Cómo quieres empezar? (sección 3). Arriba tienes Mis materias,
+Guía, Acerca de, el cambio de tema claro u oscuro y el círculo con tus iniciales, que abre Mi perfil. Si
+dejaste una evaluación sin terminar, ahí mismo puedes Seguir editando.
+2 · PRIMEROS PASOS
+T§§clave§§ u clave de Gemini
+Cátedra usa la IA de Google (Gemini) para ordenar las preguntas de tus documentos y en sus
+ayudas. Necesita tu propia clave: la aplicación no trae ninguna.
+Cuándo se pide
+No se pide al abrir. Aparece la primera vez que algo va
+a usar la IA: al convertir un documento o al pedir una
+ayuda en el editor. Al guardarla, esa acción continúa
+sola.
+Crear desde cero y Editar un Moodle XML no la
+necesitan. Si todavía no la guardaste, la tarjeta
+«Convertir un documento» dice Necesita tu clave de
+Gemini.
+Cómo conseguirla
+1 En la ventana Conecta tu clave de Gemini, haz
+clic en Abrir Google AI Studio e inicia sesión con
+tu cuenta de Google.
+2 Haz clic en «Create API key» (Crear clave de API).
+Si te pregunta por un proyecto, elige el que
+La clave, cuando hace falta. Los pasos para conseguirla y
+aparece o crea uno nuevo. el cuadro donde se pega.
+3 Copia la clave y pégala en el cuadro de la
+ventana.
+4 Haz clic en Guardar y continuar.
+Antes de guardarla, Cátedra la comprueba con Google.
+Queda cifrada en tu equipo y solo se usa para hablar
+con Google.
+Cátedra · Manual de usuario 4
+
+CONSEJO
+Es gratis, con límites de uso que alcanzan para el trabajo normal de un docente. En horas de mucha demanda
+Google puede tardar más o pedirte esperar unos minutos. Con el plan de pago de tu cuenta de Google se
+quitan esos límites.
+SI TUS EVALUACIONES SON CONFIDENCIALES
+Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para
+mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no.
+Los términos pueden cambiar: consúltalos en ai.google.dev/gemini-api/terms.
+Cambiar o quitar la clave
+Abre Acerca de → Clave de Gemini y haz clic en Cambiar o quitar la clave. Pega una nueva o usa
+Quitar clave. Sin clave, todo lo que no usa IA sigue funcionando. Nunca compartas tu clave ni la escribas en
+documentos.
+Cátedra · Manual de usuario 5
+
+3 · PRIMEROS PASOS
+T§§primer§§ u primera evaluación
+Hay tres formas de empezar y las tres terminan en el mismo editor. Aquí sigues la primera:
+convertir un documento.
+¿Cómo quieres empezar? (1) Convertir un documento. (2) Crear desde
+cero. (3) Editar un Moodle XML. También puedes arrastrar un archivo
+sobre esta pantalla.
+Paso 1 · Carga el documento
+Convierte tu documento. (1) Arrastra el archivo o haz clic para buscarlo.
+(2) Categoría de Moodle. (3) Puntaje total. (4) Materia. (5) Tipo de
+actividad.
+1 El archivo: .PDF .DOCX o .TXT , de hasta 40 MB.
+2 Categoría de Moodle: la carpeta del banco de preguntas donde quedarán. De fábrica, mis-preguntas.
+Cátedra · Manual de usuario 6
+
+3 Puntaje total: cuánto vale toda la evaluación (de fábrica, 100). Cátedra lo reparte entre las preguntas
+y puedes cambiarlo después.
+4 Materia y tipo de actividad(opcionales): por ejemplo «Parcial 1». Con materia, la evaluación queda en
+su espacio de Mis materias.
+Paso 2 · Procesa la evaluación
+Haz clic en Procesar y convertir evaluación.
+Cátedra lee el documento en tu equipo (texto,
+colores, tablas, imágenes) y envía a la IA solo lo
+necesario para ordenar las preguntas. Verás el
+avance.
+Si el documento tiene imágenes incrustadas, antes
+aparece un aviso que explica qué se enviará.
+(1) El archivo elegido. (2) El botón para empezar.
+Solo evaluaciones
+Si subes un libro, apuntes o material de estudio, aunque
+traiga preguntas de repaso, Cátedra se detiene antes de
+usar la IA y te lo pregunta. Elige Elegir otro archivo, o
+Convertir de todos modos si de verdad es una
+evaluación. La IA también rechaza lo que no lo es.
+El aviso antes de gastar tu clave.
+PDF ESCANEADO
+Si tu PDF es una foto o un escaneo, no tiene texto que leer. Cátedra lo avisa y ofrece Leer el PDF con IA, que
+lee hasta 15 páginas como imagen. Como la IA puede cambiar una marca por lo que ella cree correcto, todas
+sus respuestas quedan marcadas «Revisar»: compara cada una con el original.
+IMPORTANTE
+Cátedra no inventa preguntas ni respuestas: ordena lo que ya está en tu documento. Si una pregunta no trae
+su respuesta marcada, queda incompleta para que tú la completes.
+Cátedra · Manual de usuario 7
+
+Paso 3 · Revisa las preguntas
+Llegas al editor. Aquí tienes la última palabra: compara cada pregunta con tu documento. (La sección 4
+explica esta pantalla.)
+Revisa las preguntas. (1) Mostrar. (2) Puntos. (3) Abrir todas. (4) Una pregunta marcada «Revisar», con
+su motivo. (5) Panel de navegación. (6) Generar XML.
+1 Las preguntas en rojo están incompletas: Generar XML no avanza hasta que las completes.
+2 Las marcadas Revisar están completas, pero conviene confirmarlas; la propia pregunta dice por qué.
+3 Corrige lo que haga falta en la pregunta: enunciado, opciones, respuesta correcta y puntos.
+Paso 4 · Genera el XML
+Haz clic en Generar XML, en el panel de la derecha. Cátedra comprueba la evaluación contra lo que
+Moodle acepta y la guarda en Mis materias.
+Cátedra · Manual de usuario 8
+
+Paso 5 · Descarga o imprime
+Tu evaluación está lista. (1) Descargar Moodle XML. (2) Exportar evaluación, para el papel. (3) Volver
+al editor. (4) La materia donde quedó guardada. (5) Preguntas y puntos por tipo.
+Para Moodle:Descargar Moodle XML te deja elegir dónde guardar el archivo .xml. La tarjeta resume
+los tres pasos de importación y avisa si alguna pregunta no se incluyó o hay avisos.
+Para imprimir:Exportar evaluación abre la pantalla del PDF y el Word (con su clave, hoja de
+respuestas, versiones o modo folleto).
+CONSEJO
+¿Te equivocaste? Con Volver al editor corriges y generas de nuevo. La evaluación queda guardada y puedes
+reabrirla desde Mis materias cuando quieras.
+Cátedra · Manual de usuario 9
+
+4 · GUÍAS POR TAREA
+G§§guias§§ uías por tarea
+Cada guía responde a una pregunta: «¿cómo hago…?». Ve directo a la que necesites.
+Empezar de otra forma Trabajar en el editor
+Crear una evaluación desde cero Revisar las preguntas y los puntos
+Editar un Moodle XML que ya tienes Enunciado compartido y orden
+Preparar un documento con otra IA Revisar con el original
+Ayudas con IA, imágenes y fórmulas
+Llevar a Moodle y al papel Organizarte
+Importar el XML en Moodle Mis materias
+Exportar en PDF o Word Mi perfil
+Imprimir y modo folleto El robot ayudante y la Guía
+Puntos enteros y versiones
+C§§g-cero§§ rear una evaluación desde cero
+Úsala cuando todavía no tienes la evaluación escrita. No usa IA ni necesita clave.
+1 En la primera pantalla elige Crear desde cero.
+2 En Datos de la evaluación escribe el nombre de la actividad, el puntaje total, la categoría de Moodle
+y, si quieres, la materia y el tipo de actividad.
+3 Elige el tipo de la primera pregunta y escríbela. Las siguientes se agregan con las mismas tarjetas, al
+final de la lista.
+4 Marca la respuesta correcta. En selección múltiple puedes agregar o quitar opciones (de 2 a 10) y
+marcar una o varias; en verdadero o falso, haz clic en uno de los dos botones.
+5 Haz clic en Generar XML.
+Cátedra · Manual de usuario 10
+
+Una evaluación nueva. (1) Datos de la evaluación. (2) Tipos de pregunta para empezar.
+IMPORTANTE
+Las preguntas llegan en blanco: Cátedra no pone texto ni respuestas por ti. El puntaje total se reparte solo
+entre las preguntas hasta que cambies algún punto; desde ese momento mandan tus números.
+E§§g-xml§§ ditar un Moodle XML que ya tienes
+Úsala para corregir un Moodle XML (de Cátedra o de tu banco de preguntas) y generarlo de nuevo. No usa
+IA.
+1 En la primera pantalla elige Editar un Moodle
+XML.
+2 Arrastra el archivo .XML y, si quieres, elige
+materia y tipo de actividad.
+3 Haz clic en Abrir en el editor.
+4 Corrige lo que necesites y haz clic en
+Generar XML. El archivo nuevo se llama
+<nombre>_editado.xml.
+Edita un Moodle XML. La categoría y los puntos salen del
+propio archivo.
+Los puntos se respetan, también las preguntas que valen 0: no se reparten de nuevo.
+Cátedra entiende los 7 tipos que genera. Las demás (calculadas, arrastrar y soltar, una selección
+múltiple con más de 26 opciones…) quedan entre las «preguntas no incluidas», con su motivo.
+Cátedra · Manual de usuario 11
+
+LO QUE NO SE CONSERVA
+Si tu XML trae algo que el editor no guarda (crédito parcial a una opción, respuestas alternativas en una
+respuesta corta, tolerancia en una numérica o retroalimentación propia de cada opción), Cátedra te avisa. Un
+XML generado por la propia Cátedra se vuelve a abrir sin avisos.
+P§§g-otra§§ reparar un documento con otra IA
+Normalmente no hace falta. Úsala si Cátedra no reconoce bien tu documento.
+1 Abre Guía → Con otra IA y haz clic en Copiar instrucciones.
+2 Pégalas en la IA que prefieras junto con tu evaluación.
+3 Guarda su respuesta como archivo .txt y súbela con Convertir un documento.
+4 Compara las respuestas con tu original en el editor.
+Con otra IA. (1) Copiar instrucciones.
+Las instrucciones piden a esa IA copiar todas las preguntas sin resolverlas, escribir una sola vez el
+enunciado compartido (con la línea «responde las preguntas 2 a 3»), conservar fórmulas y código, y no
+inventar opciones. Si escribes tu propio .txt, la pestaña Formato de la Guía muestra cómo.
+IMPORTANTE
+Cátedra no puede saber si esa otra IA inventó una respuesta: la trata como la clave de tu documento.
+Revísalas.
+Cátedra · Manual de usuario 12
+
+R§§g-revisar§§ evisar las preguntas
+Úsala para asegurarte de que la evaluación quedó fiel a tu documento.
+Cómo se recorre
+Cada pregunta es una fila con su número, tipo, enunciado y respuesta. Las que piden revisión se abren
+solas (hasta tres); abre cualquier otra con un clic. Abrir todas y Plegar todas las cambian de una vez. Plegar
+solo oculta: el XML sale igual.
+Las dos marcas
+Una pregunta sin marcas está lista. Solo hay dos marcas, y las dos dicen por qué:
+MARCA QUÉ SIGNIFICA
+Incompleta (rojo) Falta algo (enunciado, opciones, respuesta, una pareja o puntos válidos).
+Generar XML no avanza hasta completarla.
+Revisar (ámbar) Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta; una
+marca o una imagen se leyó con dificultad; se armó a partir de un cuadro; la IA la
+había omitido; o hay un posible problema (pregunta repetida, opciones iguales, una
+opción como «todas las anteriores», un número ambiguo). Si corriges la respuesta, el
+motivo de lectura desaparece.
+Pág. N no es una marca: es la página del documento original (ver «Revisar con el original»).
+Para revisar. (1) La página del original. (2) La marca con su
+motivo.
+Incompleta. (1) Lo que falta. (2) Sugerir respuesta con IA.
+El panel de navegación y los filtros
+A la derecha (o abajo, en pantallas pequeñas) hay un cuadro por pregunta: contorno azul, la que estás
+viendo; rojo, incompleta; borde ámbar discontinuo, para revisar. Los contadores te llevan a la siguiente de
+cada tipo.
+Cátedra · Manual de usuario 13
+
+Mostrar deja ver solo un tipo de pregunta o las que están Para revisar. Las ocultas igual van al XML.
+Agregar y recuperar preguntas
+Al final de la lista, Agregar pregunta muestra los 7 tipos y Enunciado compartido. Una pregunta agregada
+llega en blanco. Si algunas no se pudieron incluir, aparecen arriba con su motivo; si a una solo le falta la
+respuesta, usa Agregar con lo ya extraído.
+Agregar pregunta.
+Lo que cada tipo te avisa
+Selección múltiple con varias correctas: en Moodle, cada incorrecta marcada resta puntos (la nota de
+la pregunta no baja de 0).
+Emparejamiento:Opción de más agrega a la Columna B una opción que no es pareja de ningún
+concepto, para que no se adivine por descarte.
+Numérica: Moodle compara el número exacto (tolerancia 0). Escríbelo sin separador de miles.
+Completar: cada espacio necesita al menos dos opciones.
+Cátedra · Manual de usuario 14
+
+(1) Opciones sin concepto. (2) El botón que las agrega.
+(1) Un número que puede leerse de dos formas. (2) Cómo
+compara Moodle.
+Si te equivocas
+Deshacer: al borrar una pregunta o repartir puntos aparece un aviso con el botón Deshacer.
+Tu trabajo se guarda solo en tu equipo. Al volver a abrir Cátedra, usa Seguir editando. Si vas a abrir
+otra evaluación, antes te pregunta si la reemplazas.
+Descartar borra la evaluación que estás editando, con confirmación.
+L§§g-puntos§§ os puntos
+Lo que ves en el editor es lo que recibe Moodle.
+Cambia los puntos de cada pregunta a mano, con coma o punto (1,5 o 1.5). Una pregunta sin puntos, con
+puntos negativos o un «Completar» con decimales o con menos puntos que espacios queda incompleta y
+dice qué corregir. 0 puntos sí se admite.
+El botón Puntos muestra cuánto suman frente al total (en ámbar si no coinciden). Al abrirlo:
+Igual para todas: divide el total entre todas las preguntas.
+Según el tipo: escribes cuánto vale cada pregunta de cada tipo y el total pasa a ser la suma: 10 de
+selección múltiple a 2 puntos y 5 de completar a 5 valen 45. Si las de un tipo hoy valen distinto, su
+campo queda vacío («varía») y no se toca hasta que escribas algo.
+Cátedra · Manual de usuario 15
+
+(1) Puntos de cada pregunta de un tipo. (2) El subtotal. (3) El total, que es la suma. (4) Aplicar a todas las
+preguntas.
+Las preguntas de Completar valen puntos enteros, al menos uno por espacio, porque Moodle no admite
+decimales en sus espacios. Mis materias muestra la suma real del XML.
+Cátedra · Manual de usuario 16
+
+E§§g-compartido§§ nunciado compartido y orden
+Úsala cuando de un mismo caso, texto, figura o situación salen varias preguntas.
+Si tu documento lo dice («del siguiente caso
+responda las preguntas 1 a 5»), Cátedra intenta
+reconocerlo; revísalo.
+Crearlo
+1 Entre los tipos de pregunta, elige Enunciado
+compartido.
+2 Escribe el texto. Con Agregar imagen en su
+cabecera le adjuntas figuras.
+3 Agrégale sus preguntas con las tarjetas que
+aparecen dentro. Con
+Terminar enunciado compartido vuelves a las
+independientes.
+Si las preguntas ya existen, usa O ponlo en
+preguntas que ya tienes y elige hasta cuál llega. La
+flecha de la cabecera pliega el grupo.
+No escribas los números de las preguntas: se
+El marco. (1) El enunciado, una sola vez. (2) Sus preguntas. Lo
+agregan solos. En el papel el enunciado sale una
+de fuera es independiente.
+sola vez; en Moodle va dentro de cada pregunta,
+para que se entienda aunque se mezclen.
+Mover y duplicar preguntas
+Las flechas de cada pregunta la suben o la bajan; el botón de al lado la duplica, con su respuesta y sus
+puntos (revisa el total). Dentro de un grupo la pregunta se mueve en el grupo, y el grupo completo con las
+flechas de su cabecera. Con un filtro puesto, las flechas se esconden.
+Cátedra · Manual de usuario 17
+
+R§§g-original§§ evisar con el original
+Úsala cuando tu evaluación es un PDF y quieres comparar cada pregunta con su página.
+Pregunta 3 · Pág. 1. El recorte resaltado, la respuesta que propone Cátedra y por qué revisarla.
+1 En una pregunta, haz clic en Pág. N .
+2 Cambia entre Recorte y Página completa, y acércalo con el zoom. Si no se pudo ubicar la pregunta
+(dos columnas, escaneado, página girada), se ve la página completa.
+3 Pasa a la Anterior o Siguiente ( ← → ), o a la siguiente para revisar ( Mayús + flechas).
+4 Esc cierra y te deja en la última pregunta que miraste.
+IMPORTANTE
+El PDF original solo está mientras Cátedra está abierta: no se guarda en Mis materias. Al reabrir una
+evaluación desde allí, o con Word o TXT, «Pág. N» solo informa.
+Cátedra · Manual de usuario 18
+
+A§§g-ia§§ yudas con IA, imágenes y fórmulas
+IMPORTANTE
+Las ayudas con IA son opcionales: ves la propuesta y solo se aplica si haces clic en Aceptar. Siempre puedes
+Descartar o Deshacer. Usan tu clave de Gemini.
+AYUDA QUÉ HACE
+Sugerir respuesta con IA Aparece solo si falta la respuesta. La propone con su motivo; si la aceptas, la
+pregunta queda marcada «Revisar». Si la IA no puede saberlo, lo dice.
+Escribir con IA Redacta la explicación que verá el estudiante. Es opcional: puedes escribirla tú
+(retroalimentación) o dejarla vacía. Si tu documento trae la justificación, se copia sola.
+Mejorar redacción Corrige ortografía y claridad del enunciado sin cambiar datos, código ni
+fórmulas.
+Posibles problemas Sin IA: preguntas repetidas, opciones iguales o que dependen de otras.
+Aparecen como motivo de «Revisar».
+Imágenes y fórmulas
+Las imágenes de tu documento viajan a Moodle dentro de su pregunta (hasta 5 por pregunta). Puedes
+quitarlas, moverlas a otra o agregar las tuyas con Agregar imagen o soltando el archivo sobre la pregunta.
+Las fórmulas se escriben en LaTeX entre \( … \), con vista previa.
+I§§g-moodle§m§ portar el XML en Moodle
+Úsala cuando ya descargaste el archivo y quieres tus preguntas en un cuestionario.
+1 Crea el cuestionario en tu curso. Activa la edición y agrega una actividad Cuestionario.
+2 Entra al Banco de preguntas desde el menú del curso o desde el cuestionario.
+3 Importa el archivo. En la pestaña Importar, elige «Formato XML de Moodle», selecciona tu archivo y
+haz clic en Importar. Moodle dice cuántas preguntas cargó.
+4 Agrega las preguntas al cuestionario: en Editar cuestionario, agrégalas desde el banco.
+5 Configura fechas, tiempo límite, intentos y calificación.
+CONSEJO
+Los menús cambian según la versión de Moodle de tu institución; el orden no: crear el cuestionario, importar
+el XML y agregar las preguntas. Si tu evaluación es un banco grande, una pregunta aleatoria de la categoría
+le da a cada estudiante preguntas distintas.
+Cátedra · Manual de usuario 19
+
+E§§g-pdf§§ xportar en PDF o Word
+Úsala cuando necesitas la evaluación en papel, con su clave.
+El PDF y el Word salen de las mismas preguntas y la misma clave que el XML: son documentos de apoyo. A
+Moodle se importa el XML.
+1 En la pantalla final haz clic en Exportar evaluación, o en Exportar en cualquier evaluación de
+Mis materias.
+2 Completa lo que quieras en las cuatro pestañas: Evaluación, Encabezado, Página y Preguntas. Todo
+se refleja en la vista previa; Ampliar la pone a todo el ancho.
+3 Haz clic en Exportar PDF (o Exportar Word) y elige qué imprimir (guía siguiente).
+Evaluación. (1) Las pestañas. (2) Datos de esta evaluación. (3) Cómo contestan los estudiantes; debajo, el formato (PDF, Word o los
+dos) y las versiones. (4) Vista previa. (5) Exportar.
+IMPORTANTE
+Si a una pregunta le falta la respuesta, la vista previa lo dice y no se puede exportar: complétala en el editor.
+Cátedra · Manual de usuario 20
+
+Pestaña Encabezado
+(1) Institución y docente. (2) Hasta dos logos. Arriba, el perfil de encabezado.
+Perfil: elige uno para llenar todo con un clic, o Guardar lo que acabas de escribir.
+Indicaciones generales, el cuadro de nombre, cédula, grupo y fecha y la calificación en la primera hoja.
+Cuadro de puntos por parte: lo que vale cada parte y un renglón para anotar lo obtenido. Necesita
+Dividir en partes y sustituye la casilla de calificación.
+Cátedra · Manual de usuario 21
+
+Pestaña Página
+(1) Tipo de letra y tamaño, por separado para títulos y preguntas. (2) Espacio para responder.
+Papel Carta, Legal o A4, y márgenes como los de Word.
+Letra: DejaVu Sans, Arial o Times New Roman, de 7 a 20 pt.
+Espacio: el alto del recuadro de desarrollo y, si quieres, un recuadro para el procedimiento en las
+numéricas o de respuesta corta.
+Cátedra · Manual de usuario 22
+
+Pestaña Preguntas
+(1) Opciones y puntos. (2) Las partes de la evaluación. (3) El resumen de los puntos enteros.
+Mezclar el orden de las opciones: en los documentos la clave suele ir en orden (1-a, 2-b…) y en papel
+eso delata las respuestas. La clave usa siempre las letras impresas. Las opciones como «todas las
+anteriores» conservan su orden.
+Mostrar cuánto vale cada pregunta y Puntos enteros (ver más adelante).
+Dividir en partes: agrupa por tipo («I PARTE: SELECCIÓN MÚLTIPLE…»). Cambia el orden con las flechas,
+marca En hoja nueva y, si quieres, escribe tu nombre e indicación; lo que dejes vacío se escribe solo. Un
+enunciado compartido con preguntas de varios tipos sale una sola vez, con una parte por tipo debajo.
+Imágenes: cada una pequeña, mediana, grande o a todo el ancho, y a la izquierda, al centro o a la
+derecha.
+Fórmulas: las sencillas salen como texto; matrices, integrales, sumas y fracciones compuestas se
+dibujan como en un libro. Un comando que no se reconoce queda escrito y se avisa.
+El Word
+Con Word (.docx) recibes un archivo editable que dice lo mismo que el PDF: mismas preguntas, mismo
+orden de opciones y misma clave. Tiene estilos con nombre, tablas reales y «Página X de Y». La vista previa
+es la del PDF; en Word la paginación puede variar un poco. DejaVu Sans va incrustada (Word en línea y
+Google Docs la cambian).
+Cátedra · Manual de usuario 23
+
+OJO
+Si editas el Word y lo vuelves a subir, las opciones salen en el orden del archivo. Para cambiar la evaluación y
+su XML, edítala en Cátedra.
+I§§g-imprimimr§§ primir y modo folleto
+Al exportar, Cátedra pregunta qué quieres imprimir: un documento cada vez.
+CÓMO CONTESTAN DOCUMENTOS
+En la misma evaluación Evaluación (con espacio para contestar, sin respuestas) y Clave de respuestas
+(letra y texto, porque Moodle mezcla las opciones).
+En una hoja aparte Hoja de preguntas, Hoja de respuestas (con nombre y calificación) y Clave,
+que es esa hoja ya llena.
+Folleto. (1) Tamaño de su letra. (2) Cómo queda cada cara.
+(1) El documento. (2) Normal o folleto. (3) Vista previa.
+Haz clic en Descargar PDF (o el Word). La ventana queda abierta para el siguiente documento.
+Modo folleto (solo PDF)
+Pone dos páginas en cada cara de la hoja, ya en el orden para doblar, y ahorra papel. Su letra es de 8,5 pt
+de fábrica (de 7 a 12) y debajo de la vista previa dice cuántas hojas usa. El Word sale siempre normal.
+1 Imprime a doble cara, volteando por el borde corto, a tamaño real (100 %) y sin activar el folleto de la
+impresora.
+2 Sin doble cara automática: imprime las páginas impares, vuelve a poner las hojas volteadas por el
+borde corto e imprime las pares. Prueba antes con una hoja.
+3 Apila las hojas en el orden en que salen y dóblalas juntas por la mitad.
+Cátedra · Manual de usuario 24
+
+P§§g-enteros§§ untos enteros en el papel
+En papel, un valor como 6,67 complica calificar. Con Puntos enteros (pestaña Preguntas, activada de
+fábrica) el PDF y el Word llevan su propia copia de los puntos, en enteros y con el mismo total. El Moodle
+XML no cambia.
+Cómo se reparten: si se puede, todas las de un mismo tipo valen lo mismo (7, 3 y 10 en vez de 6,67, 3,33
+y 10). Si no, algunas valen 1 punto más y la pantalla lo dice.
+Totales que cuadran: si no hay reparto en iguales, se ofrecen totales cercanos que sí lo permiten, como
+105 en vez de 100. Solo cambian el PDF.
+Tú decides: el panel Puntos enteros, sobre la vista previa, muestra cada valor (y el de Moodle) y deja
+cambiar cualquiera.
+IMPORTANTE
+Con muchas preguntas, cada una vale cerca de 1 o 2 puntos y los enteros dan saltos grandes. Revisa una vez
+la lista. Si prefieres medios puntos, desactiva la opción (también en tu perfil).
+Cátedra · Manual de usuario 25
+
+V§§g-versiones§§ arias versiones de una evaluación
+Una evaluación grande hace de banco para sacar varios parciales distintos en papel, cada uno con su
+clave. En Moodle sigues usando el XML completo y allí configuras el sorteo.
+1 En Exportar evaluación, pestaña Evaluación, marca Sacar varias versiones de esta evaluación.
+2 Elige cuántas versiones (hasta 12) y cómo se sortean: Totalmente al azar o Elegir cuántas de cada
+tipo (Todas deja ese tipo igual en cada versión).
+3 Marca No repetir preguntas entre versiones y Barajar el orden si los quieres, y haz clic en
+Sortear las versiones.
+(1) Activar. (2) Cuántas. (3) Por tipo. (4) Cuántas de cada tipo. (5) No repetir. (6) Sortear.
+Si las preguntas alcanzan, ninguna se repite. Si no, se repiten las menos posibles y se te avisa antes de
+sortear.
+Cátedra · Manual de usuario 26
+
+Revisa y descarga cada versión
+(1) Una pestaña por versión. (2) El total que quieres. (3) Ajustar todas. (4) Ajustar los puntos, pregunta
+por pregunta.
+Cada versión suma los puntos de sus preguntas. En Ajustar los puntos escribe el total, elige cómo
+repartirlo y haz clic en Ajustar esta versión o Ajustar todas. Cátedra no cambia puntos por su cuenta.
+Exportar 4 versiones (ZIP) entrega un .zip con un documento por versión, rotulado «VERSIÓN A»,
+«VERSIÓN B»…; la clave de cada una es la de sus preguntas.
+CONSEJO
+Puedes Sortear de nuevo cuantas veces quieras. Si cambiaste puntos a mano, antes te pregunta.
+Cátedra · Manual de usuario 27
+
+M§§g-materias§§ is materias
+Tu biblioteca: cada materia es un espacio con sus evaluaciones. Cada XML generado queda guardado.
+(1) Una tarjeta por materia. (2) Nueva materia. (3) El asistente que propone la materia de las evaluaciones sin materia.
+Dentro de una materia
+(1) Buscador. (2) Marcar varias para moverlas o borrarlas. (3) Reabrir en el editor. (4) Exportar en PDF o Word. (5) Descargar el XML.
+(6) Organizar. (7) Nueva evaluación en esta materia.
+Cátedra · Manual de usuario 28
+
+Crear y configurar una materia
+Con Nueva materia (o Editar materia) eliges su
+color y, si quieres, valores para el papel: perfil de
+encabezado, docente y grupo. Se ponen solos al
+exportar sus evaluaciones.
+Puedes archivarla o borrarla. Borrar una materia
+no borra sus evaluaciones: pasan a «Sin materia».
+Organizar: cambia la materia o el tipo de actividad, o borra la
+evaluación.
+Sin materia y el espacio
+«Sin materia» reúne las evaluaciones guardadas sin materia; Ordenarlas con ayuda propone una para cada
+grupo y tú decides. Todas las evaluaciones es la lista completa.
+IMPORTANTE
+Se guardan hasta 300 evaluaciones (400 MB). Al llenarse se borran primero las que no tienen materia, las
+más antiguas antes. Cátedra avisa al acercarse al límite. Pasa a una materia lo que quieras conservar.
+Cátedra · Manual de usuario 29
+
+M§§g-perfil§§ i perfil
+Escribe una sola vez tu nombre y el encabezado de tu institución.
+(1) Tu nombre en las evaluaciones. (2) Cómo te llamas en el encabezado. (3) Nuevo perfil. (4) Un perfil
+guardado.
+Perfiles de encabezado
+Guardan la institución, la facultad, el departamento, hasta dos logos, las indicaciones y el formato de
+impresión. Crea uno por cada institución donde das clase; puedes Editar, Duplicar, marcar uno como
+predeterminado (la estrella) o borrarlo.
+Cátedra · Manual de usuario 30
+
+Editar perfil. A la derecha, así sale con una evaluación de ejemplo.
+QUÉ MANDA AL EXPORTAR
+Primero los datos de la materia; si no tiene, tu perfil predeterminado y tus datos; y si no, lo último que
+escribiste. Siempre puedes cambiarlo en esa evaluación.
+E§§g-ayuda§§ l robot ayudante y la Guía
+El robot ayudante
+Vive en la esquina inferior izquierda y te ofrece un
+recorrido guiado de cada pantalla.
+Sí, enséñame (o un clic en él) empieza el
+recorrido.
+No me ofrezcas más lo silencia; sigue disponible
+si haces clic.
+Esc cierra el recorrido.
+El robot ayudante.
+Cátedra · Manual de usuario 31
+
+Recorrido guiado.
+La Guía y Acerca de
+Guía tiene las pestañas ¿Qué es?, Editor, PDF, Word y materias, Formato, Con otra IA e Importar en
+Moodle. Acerca de muestra la versión, Buscar actualizaciones, la clave de Gemini, tu privacidad y los
+avisos legales.
+Guía de uso. Acerca de.
+Cátedra · Manual de usuario 32
+
+5 · REFERENCIA
+R§§referencia§§ eferencia
+Formatos que acepta
+FORMATO NOTAS
+PDF Digital o escaneado, hasta 150 páginas. En los digitales se leen del archivo el color, el
+resaltado, el subrayado y la negrita. Los escaneados se leen como imagen (hasta 15
+páginas).
+Word (.docx) Se leen las marcas, las tablas y la numeración automática. Las ecuaciones se
+convierten a LaTeX.
+TXT Texto plano con las preguntas numeradas o separadas.
+Moodle XML Se abre en el editor sin IA.
+No sirve para presentaciones, libros, apuntes ni listas de vocabulario.
+Cómo reconoce la respuesta correcta
+Clave de respuestas al final del documento, con la letra («1. c») o con el texto de la opción. Si trae una
+tabla RESPUESTAS, Cátedra la lee.
+Marcas en la evaluación: color, resaltado, subrayado, negrita, ✓ o asterisco. En un PDF digital las lee el
+programa, no la IA.
+Cuadros con X, donde cada fila se une con la columna marcada: se vuelven emparejamiento.
+Sin respuesta marcada: no se inventa; la pregunta queda incompleta.
+Cátedra · Manual de usuario 33
+
+Tipos de pregunta
+TIPO LO QUE CONVIENE SABER
+Selección múltiple Con varias correctas, cada incorrecta marcada resta puntos. Las que tienen opciones
+como «todas las anteriores» no se mezclan en Moodle.
+Verdadero o falso Una sola respuesta.
+Emparejamiento Al menos 2 parejas; admite opciones de más.
+Completar Puntos enteros, al menos uno por espacio; dos opciones o más por espacio.
+Desarrollo Respuesta abierta: la calificas tú en Moodle.
+Respuesta corta Moodle no distingue mayúsculas y Cátedra también acepta la respuesta sin tildes.
+Numérica Número exacto (tolerancia 0), sin separador de miles: 1000, no 1,000 ni 1.000.
+Límites
+QUÉ LÍMITE
+Evaluaciones guardadas 300 (o 400 MB); aviso al 85 %
+Materias / perfiles de encabezado 60 / 30
+Archivo que se puede procesar 40 MB; PDF de hasta 150 páginas
+Páginas escaneadas leídas como imagen 15
+Opciones por pregunta en el editor / al abrir un XML de 2 a 10 / hasta 26
+Imágenes por pregunta 5
+Versiones en un ZIP 12
+Letra del PDF / letra del folleto 7 a 20 pt / 7 a 12 pt
+Alto del recuadro de desarrollo 2 a 24 renglones
+Cátedra · Manual de usuario 34
+
+Atajos de teclado
+Funcionan en el editor, sin estar escribiendo en un campo.
+TECLA QUÉ HACE
+J K Siguiente pregunta / anterior
+Intro Abrir o plegar la pregunta enfocada
+I Siguiente pregunta incompleta
+R Siguiente pregunta para revisar
+← → Dentro de «Pág. N»: anterior o siguiente (con Mayús , para revisar)
+? Abrir la Guía en «Editor»
+Esc Cerrar ventanas, menús y recorridos
+Ctrl / ⌘ + Z Deshacer lo último (mientras se ve el aviso)
+Nombres de archivo y carpetas
+QUÉ NOMBRE O UBICACIÓN
+Instaladores Catedra.dmg · Catedra_Setup.exe
+Moodle XML <nombre>.xml · <nombre>_editado.xml
+PDF <nombre>_evaluacion.pdf · _preguntas.pdf ·
+_hoja_de_respuestas.pdf · _clave.pdf (con «_folleto» al
+final)
+Word los mismos nombres sin «_folleto», con .docx
+Versiones <nombre>_versiones.zip, con <nombre>_version_A_….pdf
+Tus datos (macOS) ~/Library/Application Support/ConversorMoodleXML/
+Tus datos (Windows) %LOCALAPPDATA%\ConversorMoodleXML\
+La carpeta conserva el nombre anterior a «Cátedra» para no perder las evaluaciones ni la clave de nadie.
+Cátedra · Manual de usuario 35
+
+6 · ENTENDER CÁTEDRA
+E§§entender§§ ntender Cátedra
+Qué hace la IA, qué hace Cátedra por sí misma y qué pasa con tus archivos.
+La IA hace Cátedra hace (en código)
+Ordena tu documento en preguntas y Lee las marcas de respuesta y la tabla de
+opciones. respuestas.
+Rechaza lo que no es una evaluación. Detiene el material de estudio antes de usar
+la IA.
+Si tú lo pides: sugiere una respuesta, escribe
+retroalimentación o mejora la redacción. Valida la evaluación contra Moodle y arma el
+XML, el PDF, el Word y las versiones.
+Avisa de lo que Moodle recibiría distinto de
+lo que ves.
+UN PRINCIPIO
+La clave o la marca de tu documento manda. Sin marca no se inventa respuesta, y todo lo que propone la IA
+queda visible, marcado y editable.
+De dónde sale cada respuesta
+Cátedra sabe si cada respuesta salió de la clave de tu documento, de una marca, de la IA, de una sugerencia que
+aceptaste o de ti. Solo te lo señala cuando conviene confirmarla, con la marca Revisar; el detalle está en «Revisar
+con el original».
+Los PDF escaneados
+Un escaneo no tiene texto: el código no puede comprobar ninguna marca y es la IA quien las ve. Puede devolver
+lo que ella cree correcto en lugar de lo que tú marcaste. Por eso todas sus respuestas quedan para revisar:
+compáralas con la página.
+Privacidad y tus datos
+Tu archivo se procesa en tu equipo. A la IA solo va lo necesario: el texto y, cuando hace falta, imágenes de
+algunas páginas.
+Clave gratuita: ver el aviso de la sección 2.
+El PDF original vive solo en memoria mientras la aplicación está abierta.
+En tu equipo se guardan tus materias, tu nombre, tus perfiles y las evaluaciones; tu clave, cifrada.
+Sin cuenta, sin cookies, sin analítica.
+El detalle, con las rutas de tus datos, está en Acerca de → Privacidad y datos.
+Cátedra · Manual de usuario 36
+
+7 · SI ALGO SALE MAL
+P§§problemas§§ roblemas frecuentes y soluciones
+LO QUE VES QUÉ HACER
+«Esto no parece una evaluación» Si subiste un libro o apuntes, elige otro archivo. Si es una evaluación (por
+ejemplo con lecturas largas), usa Convertir de todos modos.
+El PDF «está protegido con contraseña» Ábrelo con la contraseña, quita la protección (Imprimir → Guardar como
+PDF) y súbelo de nuevo.
+El PDF «parece dañado» Ábrelo en un lector, vuelve a guardarlo o prueba otra copia.
+La IA «está recibiendo demasiadas Espera un minuto. El plan gratuito tiene límites.
+solicitudes»
+«El archivo es demasiado pesado» Usa un archivo más liviano o divídelo.
+«La solicitud tardó demasiado en Una evaluación muy larga puede tardar: vuelve a intentarlo.
+responder»
+«Perdió su conexión interna segura» Cierra Cátedra y vuelve a abrirla.
+La clave no se acepta Cópiala de nuevo desde Google AI Studio, sin espacios, y comprueba tu
+internet.
+Generar XML no avanza Hay preguntas incompletas o una propuesta de la IA sin aceptar ni
+descartar. Usa I .
+Una pregunta pide revisar los puntos Escribe 0 o más; en «Completar», un entero de al menos un punto por
+espacio.
+«1,000» puede ser 1000 o 1.000 Moodle recibirá 1.000. Si querías mil, escribe 1000.
+Faltan preguntas Mira las no incluidas, arriba, o usa Agregar pregunta.
+La vista previa muestra un error A una pregunta le falta algo: complétala en el editor.
+Cerraste sin generar el XML Al abrir Cátedra, Seguir editando.
+Moodle no importó alguna pregunta Abre el XML en Cátedra, revisa esas preguntas y genéralo de nuevo.
+Un logo no se acepta Usa PNG, JPG, GIF o WebP.
+En lugar del robot hay un birrete Tu equipo no tiene WebGL; los recorridos funcionan igual.
+SI NADA DE ESTO AYUDA
+Cátedra guarda un registro de errores (sin el contenido de tus evaluaciones) en errores.log; su ruta
+aparece en Acerca de → Privacidad y datos. Envíalo, con una descripción de lo que hacías, o abre una
+consulta en la página del proyecto en GitHub.
+Cátedra · Manual de usuario 37
+
+8 · MANTENIMIENTO
+A§§glosario§§ ctualizar, desinstalar y glosario
+Actualizar Desinstalar
+En Acerca de ves tu versión y, con Windows: desde «Aplicaciones» o «Agregar o
+Buscar actualizaciones, si hay una nueva quitar programas». Pregunta si también borra tus
+(Cátedra también avisa al abrirse). Descarga el evaluaciones y tu clave; por defecto, No.
+instalador y ejecútalo: tus evaluaciones,
+macOS: arrastra Catedra a la Papelera. Para
+materias y perfiles se conservan.
+borrar tus datos, elimina la carpeta
+Comprueba tu descarga. Cada versión publica ConversorMoodleXML de
+la huella SHA-256 de sus instaladores. En ~/Library/Application Support/.
+macOS: shasum -a 256 Catedra.dmg; en
+Windows: certutil -hashfile
+Catedra_Setup.exe SHA256. Debe coincidir.
+Glosario
+TÉRMINO QUÉ SIGNIFICA
+Banco de preguntas Donde Moodle guarda las preguntas de un curso.
+Categoría de Moodle La carpeta del banco donde se importan.
+Clave La lista de respuestas correctas.
+Completar (cloze) Pregunta con espacios dentro del texto, cada uno con sus opciones.
+Enunciado compartido Un caso o texto del que salen varias preguntas.
+Gemini / clave La IA de Google y la contraseña personal con que Cátedra la usa.
+Huella (SHA-256) Código que identifica un archivo exacto.
+Modo folleto Dos páginas por cara, para doblar la hoja como un librito.
+Moodle XML El formato que Moodle importa al banco de preguntas.
+Opción de más Opción de la Columna B que no es pareja de ningún concepto.
+Perfil de encabezado Institución, logos, indicaciones y formato guardados para el papel.
+Revisar La marca de una pregunta que conviene confirmar, con su motivo.
+Versión Un parcial sorteado de una evaluación grande, con su clave.
+Cátedra es obra de los ingenieros César González y Vicente Urriola. Moodle es una marca registrada de Moodle Pty Ltd.
+Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por
+ellas.
+Cátedra · Manual de usuario 38

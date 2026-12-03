@@ -95,6 +95,7 @@
   --color-nu-border:      rgba(251, 146, 60, 0.3);
 
   /* Radii */
+  --radius-xs: 4px;     /* marcas dentro del texto: una tecla, un resaltado, el foco de un resumen */
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -114,7 +115,15 @@
   --text-md: 14px;
   --text-lg: 16px;
   --text-title: 19px;
-  --text-headline: 22px;
+  --text-headline: 22px;      /* el título de un paso (una pregunta de Cato, el resumen) */
+  --text-section: 20px;       /* el título de una sección dentro de una pantalla (Guía, Mi perfil) */
+  --text-display: 28px;       /* el título de cada pantalla: inicio, editor, Mis materias, Mi perfil, Cato */
+  --text-display-sm: 24px;    /* el mismo, en pantalla estrecha */
+
+  /* Anchos: TODAS las pantallas ocupan lo mismo que el editor con su panel (antes 780, 860, 1040 y 1280 px según
+     la pantalla). Con el relleno de 24 px por lado, 1052 px útiles; la columna del editor es la de lectura. */
+  --ancho-app: 1100px;
+  --ancho-columna: 860px;
 
   /* Movimiento (lente Emil Kowalski): ease-out fuerte para lo que entra
      o responde, ease-in-out para lo que se mueve en pantalla. Nada de UI

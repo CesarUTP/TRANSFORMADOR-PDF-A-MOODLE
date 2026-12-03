@@ -52,9 +52,9 @@ function updateSuccessStats(questions) {
     skippedNoticeEl.innerHTML = `
       <i data-lucide="alert-triangle"></i>
       <div style="min-width:0;">
-        <p style="font-weight:700;font-size:13.5px;color:var(--color-warning);margin:0 0 6px;">${skippedCount} pregunta${skippedCount !== 1 ? 's' : ''} no incluida${skippedCount !== 1 ? 's' : ''} en este XML</p>
-        <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5;">${skippedItemsHtml}</ul>
-        <p style="margin:0;font-size:12px;">Puedes ${skippedCount === 1 ? 'crearla' : 'crearlas'} en el editor con «Agregar pregunta».</p>
+        <p style="font-weight:700;font-size:var(--text-md);color:var(--color-warning);margin:0 0 6px;">${skippedCount} pregunta${skippedCount !== 1 ? 's' : ''} no incluida${skippedCount !== 1 ? 's' : ''} en este XML</p>
+        <ul style="margin:0 0 8px 18px;padding:0;font-size:var(--text-sm);line-height:1.5;">${skippedItemsHtml}</ul>
+        <p style="margin:0;font-size:var(--text-sm);">Puedes ${skippedCount === 1 ? 'crearla' : 'crearlas'} en el editor con «Agregar pregunta».</p>
       </div>`;
     skippedNoticeEl.style.display = 'flex';
     crearIconos(skippedNoticeEl);
@@ -261,8 +261,8 @@ function mostrarAvisosDelXml(stats) {
   if (!textos.length) { box.style.display = 'none'; box.textContent = ''; return; }
   box.innerHTML = `<i data-lucide="alert-triangle"></i>
     <div style="min-width:0;">
-      <p style="font-weight:700;font-size:13.5px;margin:0 0 6px;">${textos.length === 1 ? 'Un aviso sobre este XML' : `${textos.length} avisos sobre este XML`}</p>
-      <ul style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.5;">${textos.map(t => `<li>${esc_html(t)}</li>`).join('')}</ul>
+      <p style="font-weight:700;font-size:var(--text-md);margin:0 0 6px;">${textos.length === 1 ? 'Un aviso sobre este XML' : `${textos.length} avisos sobre este XML`}</p>
+      <ul style="margin:0 0 0 18px;padding:0;font-size:var(--text-sm);line-height:1.5;">${textos.map(t => `<li>${esc_html(t)}</li>`).join('')}</ul>
     </div>`;
   box.style.display = 'flex';
   crearIconos(box);

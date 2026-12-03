@@ -1,0 +1,458 @@
+{
+ "caso": "agua-agregar-5",
+ "descripcion": "Modo agregar: la evaluación ya tiene 8 preguntas y Cato agrega 5 de los tipos que le faltan.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [],
+  "casos": false,
+  "origen": "material",
+  "materiales": [
+   "ciclo-del-agua.txt"
+  ],
+  "total": 5,
+  "tipos": {
+   "modo": "complementar"
+  },
+  "previas": {
+   "multichoice": 6,
+   "truefalse": 2
+  },
+  "existentes": [
+   "¿Qué energía mueve el ciclo del agua?",
+   "¿Cómo se llama el paso del agua líquida a vapor?",
+   "La transpiración ocurre en los estomas de las hojas. ¿Verdadero o falso?"
+  ]
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-02",
+ "uso": {
+  "llamadas": 3,
+  "prompt_tokens": 8310,
+  "output_tokens": 2559,
+  "cached_tokens": 1616,
+  "segundos": 9.4
+ },
+ "metricas": {
+  "pedidas": 5,
+  "creadas": 5,
+  "para_revisar": 0,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "matching": 2,
+   "cloze": 1,
+   "shortanswer": 1,
+   "essay": 1
+  },
+  "tipos_creados": {
+   "matching": 2,
+   "cloze": 1,
+   "shortanswer": 1,
+   "essay": 1
+  },
+  "avisos": {},
+  "avisos_generales": [],
+  "correcta_por_letra": {},
+  "correcta_es_la_mas_larga": 0,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Ciclo del agua",
+   "temas": [
+    "Condensación y precipitación",
+    "Escorrentía e infiltración",
+    "Aguas subterráneas",
+    "Reservorios y tiempo de residencia",
+    "Actividad humana y el ciclo"
+   ],
+   "filas": [
+    {
+     "tema": "Condensación y precipitación",
+     "tipo": "matching",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Escorrentía e infiltración",
+     "tipo": "matching",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Aguas subterráneas",
+     "tipo": "cloze",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Reservorios y tiempo de residencia",
+     "tipo": "shortanswer",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Actividad humana y el ciclo",
+     "tipo": "essay",
+     "nivel": "analizar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He diseñado el emparejamiento con 5 parejas y 1 opción distractora adicional como solicitaste.",
+    "He configurado la pregunta de completar con 3 espacios en blanco sobre el funcionamiento de los acuíferos."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Condensación y precipitación",
+     "nivel": "comprender",
+     "tipo": "matching",
+     "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relaciona los conceptos relacionados con la formación de nubes y precipitación con su descripción correspondiente.",
+     "opciones": [],
+     "items_izquierda": [
+      "Punto de rocío",
+      "Núcleos de condensación",
+      "Calor latente",
+      "Precipitación",
+      "Pluviómetro"
+     ],
+     "items_derecha": [
+      "Temperatura a la que el vapor se condensa",
+      "Partículas como polvo o sal donde se forman gotas",
+      "Energía liberada durante la condensación",
+      "Lluvia, llovizna, nieve o granizo",
+      "Instrumento para medir la lluvia",
+      "Proceso de paso de sólido a vapor"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 4
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Escorrentía e infiltración",
+     "nivel": "aplicar",
+     "tipo": "matching",
+     "fuente": "En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Analiza cómo influyen las características del terreno en el comportamiento del agua y relaciona cada escenario con su resultado principal en el ciclo hidrológico.",
+     "opciones": [],
+     "items_izquierda": [
+      "Suelo arenoso con mucha vegetación",
+      "Superficie urbana pavimentada",
+      "Terreno con alta pendiente",
+      "Intensidad de lluvia elevada",
+      "Suelo compacto y arcilloso"
+     ],
+     "items_derecha": [
+      "Alta infiltración del agua",
+      "Alta escorrentía superficial",
+      "Mayor escorrentía por inclinación",
+      "Superación de la capacidad de absorción",
+      "Baja infiltración del agua",
+      "Aumento de la transpiración vegetal"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 4
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Aguas subterráneas",
+     "nivel": "comprender",
+     "tipo": "cloze",
+     "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero. El límite superior de la zona saturada se conoce como nivel freático.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "El agua que penetra en el terreno puede acumularse en formaciones rocosas denominadas [A]. La superficie que marca la parte superior de la zona donde los poros de la roca están llenos de agua se identifica como [B], mientras que el agua puede volver a la superficie a través de [C].",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "acuíferos",
+         "correcta": true
+        },
+        {
+         "texto": "manantiales",
+         "correcta": false
+        },
+        {
+         "texto": "escorrentías",
+         "correcta": false
+        },
+        {
+         "texto": "glaciares",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "nivel freático",
+         "correcta": true
+        },
+        {
+         "texto": "punto de rocío",
+         "correcta": false
+        },
+        {
+         "texto": "zona de infiltración",
+         "correcta": false
+        },
+        {
+         "texto": "límite de saturación",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "manantiales",
+         "correcta": true
+        },
+        {
+         "texto": "estomas",
+         "correcta": false
+        },
+        {
+         "texto": "núcleos de condensación",
+         "correcta": false
+        },
+        {
+         "texto": "superficies pavimentadas",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Reservorios y tiempo de residencia",
+     "nivel": "recordar",
+     "tipo": "shortanswer",
+     "fuente": "El tiempo de residencia es el tiempo promedio que una molécula de agua permanece en un reservorio: unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos o en los glaciares.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Indica el nombre del concepto que define el tiempo promedio que una molécula de agua permanece en un reservorio determinado.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "tiempo de residencia",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Actividad humana y el ciclo",
+     "nivel": "analizar",
+     "tipo": "essay",
+     "fuente": "",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Analiza las consecuencias ambientales de la deforestación y la extracción excesiva de agua subterránea sobre el ciclo hidrológico local. Justifica cómo estas acciones humanas alteran el equilibrio entre la infiltración, la escorrentía y la disponibilidad de agua en las zonas costeras.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": [
+      {
+       "criterio": "Contenido",
+       "descripcion": "Identifica correctamente los efectos de la deforestación y la extracción de agua subterránea basándose en los procesos del ciclo hidrológico."
+      },
+      {
+       "criterio": "Razonamiento",
+       "descripcion": "Explica la relación causal entre la alteración de la superficie terrestre y el aumento de la escorrentía o la intrusión salina en acuíferos."
+      },
+      {
+       "criterio": "Claridad",
+       "descripcion": "Expone las ideas de forma coherente, estructurada y utilizando terminología técnica adecuada."
+      }
+     ]
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 4,
+     "respuesta": "tiempo de residencia",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Ciclo del agua",
+   "total": 5,
+   "minutos": 20,
+   "minutos_total": 30,
+   "por_tipo": {
+    "matching": 2,
+    "cloze": 1,
+    "shortanswer": 1,
+    "essay": 1
+   },
+   "por_tramo": {
+    "bajo": 3,
+    "medio": 1,
+    "alto": 1
+   },
+   "temas": [
+    {
+     "nombre": "Condensación y precipitación",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Escorrentía e infiltración",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Aguas subterráneas",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Reservorios y tiempo de residencia",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Actividad humana y el ciclo",
+     "preguntas": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [],
+   "pedidas": 5,
+   "creadas": 5,
+   "para_revisar": 0
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "matching",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "1-c; 2-f; 3-d; 4-a; 5-e",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "matching",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "1-a; 2-f; 3-d; 4-e; 5-c",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "cloze",
+    "nivel": "comprender",
+    "enunciado": "El agua que penetra en el terreno puede acumularse en formaciones rocosas denominadas [A: ",
+    "respuesta": "A. acuíferos; B. nivel freático; C. manantiales",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "shortanswer",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "tiempo de residencia",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "essay",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "respuesta abierta, se califica manualmente",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "1cb517876e02a495c567bbe3b87e68b6470e65f5236dd89004031691517dcab8"
+ }
+}

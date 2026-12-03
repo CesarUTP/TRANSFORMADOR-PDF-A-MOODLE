@@ -100,7 +100,7 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
     <p class="card-note">La pregunta no tenía respuesta: esta es una propuesta de la IA, verifícala antes de aceptarla. Si la aceptas, queda marcada «Revisar».</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
-      <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Descartar</button>
+      <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Rechazar</button>
     </div>`;
   card.querySelector('.q-sugerir').insertAdjacentElement('afterend', box);
   crearIconos(box);

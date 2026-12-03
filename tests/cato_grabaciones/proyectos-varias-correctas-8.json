@@ -1,0 +1,596 @@
+{
+ "caso": "proyectos-varias-correctas-8",
+ "descripcion": "Selección múltiple mezclada: de 6, unas con una correcta y otras con varias (3 con varias).",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [],
+  "casos": false,
+  "origen": "material",
+  "materiales": [
+   "gestion-de-proyectos.txt"
+  ],
+  "total": 8,
+  "tipos": {
+   "modo": "personalizado",
+   "cantidades": {
+    "multichoice": 6,
+    "truefalse": 2
+   }
+  },
+  "mc_correctas": {
+   "modo": "mixta",
+   "cuantas": 0
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-02",
+ "uso": {
+  "llamadas": 4,
+  "prompt_tokens": 9481,
+  "output_tokens": 3561,
+  "cached_tokens": 1604,
+  "segundos": 13.1
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 1,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 6,
+   "truefalse": 2
+  },
+  "tipos_creados": {
+   "truefalse": 2,
+   "multichoice": 6
+  },
+  "avisos": {
+   "Se contesta solo reconociendo una idea y el plan pedía evaluar: hazla más exigente": 1
+  },
+  "avisos_generales": [],
+  "correcta_por_letra": {
+   "A": 1,
+   "C": 1,
+   "D": 1
+  },
+  "correcta_es_la_mas_larga": 0,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Fundamentos de la gestión de proyectos",
+   "temas": [
+    "Fundamentos y triple restricción",
+    "Ciclo de vida e interesados",
+    "EDT y cronograma",
+    "Costos y valor ganado",
+    "Gestión de riesgos"
+   ],
+   "filas": [
+    {
+     "tema": "Fundamentos y triple restricción",
+     "tipo": "truefalse",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Ciclo de vida e interesados",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "EDT y cronograma",
+     "tipo": "multichoice",
+     "nivel": "analizar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Costos y valor ganado",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Gestión de riesgos",
+     "tipo": "multichoice",
+     "nivel": "evaluar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Gestión de riesgos",
+     "tipo": "truefalse",
+     "nivel": "recordar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido las preguntas de selección múltiple asegurando que 3 tengan una única respuesta correcta y 3 tengan varias, tal como solicitaste.",
+    "He equilibrado los niveles cognitivos priorizando la aplicación y el análisis sobre el recuerdo simple."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Fundamentos y triple restricción",
+     "nivel": "comprender",
+     "tipo": "truefalse",
+     "fuente": "Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En la gestión de proyectos, si el alcance de un proyecto aumenta, es posible que sea necesario incrementar el tiempo o el presupuesto para mantener la calidad.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": true
+      },
+      {
+       "texto": "Falso",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Verdadero",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Ciclo de vida e interesados",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un director de proyecto identifica a un inversor clave que posee un gran poder de decisión y un interés absoluto en el éxito del proyecto. Según la matriz de poder e interés, ¿cómo debe actuar el director? Selecciona todas las correctas.",
+     "opciones": [
+      {
+       "texto": "Gestionar a este interesado de cerca.",
+       "correcta": true
+      },
+      {
+       "texto": "Mantener al interesado informado mediante informes periódicos básicos.",
+       "correcta": false
+      },
+      {
+       "texto": "Involucrar activamente al interesado en la toma de decisiones críticas.",
+       "correcta": true
+      },
+      {
+       "texto": "Limitarse a monitorear sus acciones de manera pasiva.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "EDT y cronograma",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Durante la revisión del cronograma de un proyecto de construcción, se observa que una actividad crítica ha sufrido un retraso de tres días. ¿Qué implica esta situación para el proyecto?",
+     "opciones": [
+      {
+       "texto": "La fecha de finalización del proyecto se retrasará tres días.",
+       "correcta": true
+      },
+      {
+       "texto": "El impacto depende de la holgura de las actividades posteriores.",
+       "correcta": false
+      },
+      {
+       "texto": "El costo total del proyecto se reducirá por la disminución de la duración.",
+       "correcta": false
+      },
+      {
+       "texto": "El impacto será nulo siempre que se ajusten las actividades no críticas.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Costos y valor ganado",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un proyecto tiene un valor ganado de 60 000 dólares y un costo real de 80 000 dólares. ¿Cuál es el IDC y qué significa para el presupuesto? Selecciona todas las correctas.",
+     "opciones": [
+      {
+       "texto": "El IDC es 0,75.",
+       "correcta": true
+      },
+      {
+       "texto": "El proyecto está por encima del presupuesto.",
+       "correcta": true
+      },
+      {
+       "texto": "El IDC es 1,33.",
+       "correcta": false
+      },
+      {
+       "texto": "El proyecto se encuentra por debajo del presupuesto.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Costos y valor ganado",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "El índice de desempeño del cronograma es IDP = VG / VP.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si un proyecto tiene un valor ganado de 50 000 dólares y un valor planificado de 50 000 dólares, ¿qué conclusión se puede obtener sobre el cronograma?",
+     "opciones": [
+      {
+       "texto": "El proyecto va adelantado respecto al cronograma.",
+       "correcta": false
+      },
+      {
+       "texto": "El proyecto va según lo planificado.",
+       "correcta": true
+      },
+      {
+       "texto": "El proyecto va retrasado respecto al cronograma.",
+       "correcta": false
+      },
+      {
+       "texto": "No se puede determinar sin conocer el costo real.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Gestión de riesgos",
+     "nivel": "evaluar",
+     "tipo": "multichoice",
+     "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Ante una amenaza de incendio en el almacén central, el equipo decide contratar una póliza de seguros completa. ¿Qué estrategias de respuesta se están aplicando? Selecciona todas las correctas.",
+     "opciones": [
+      {
+       "texto": "Transferir el riesgo.",
+       "correcta": true
+      },
+      {
+       "texto": "Mitigar el riesgo.",
+       "correcta": false
+      },
+      {
+       "texto": "Aceptar el riesgo.",
+       "correcta": false
+      },
+      {
+       "texto": "Pasar el impacto económico a un tercero.",
+       "correcta": true
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Gestión de riesgos",
+     "nivel": "evaluar",
+     "tipo": "multichoice",
+     "fuente": "Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un equipo de proyecto identifica que la posible llegada anticipada de materiales tecnológicos podría acelerar la fase de pruebas. ¿Cómo debe ser clasificado este evento?",
+     "opciones": [
+      {
+       "texto": "Como una amenaza que debe ser evitada.",
+       "correcta": false
+      },
+      {
+       "texto": "Como un riesgo con efecto positivo.",
+       "correcta": true
+      },
+      {
+       "texto": "Como un problema ya ocurrido que requiere corrección.",
+       "correcta": false
+      },
+      {
+       "texto": "Como una tarea obligatoria en la EDT.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Gestión de riesgos",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un riesgo se define exclusivamente como un evento que genera efectos negativos sobre los objetivos de un proyecto.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": false
+      },
+      {
+       "texto": "Falso",
+       "correcta": true
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "equilibrar": {
+   "preguntas": [
+    {
+     "orden": 3,
+     "incorrectas": [
+      "El costo total del proyecto aumenta por el uso de recursos.",
+      "El impacto es manejable mediante el ajuste de tareas no críticas.",
+      "El impacto depende de la holgura de las actividades posteriores."
+     ]
+    },
+    {
+     "orden": 5,
+     "incorrectas": [
+      "El proyecto va adelantado.",
+      "Se requiere el costo real.",
+      "El proyecto va retrasado."
+     ]
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "Verdadero",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "comprender"
+    },
+    {
+     "orden": 2,
+     "respuesta": "Gestionar a este interesado de cerca. | Involucrar activamente al interesado en la toma de decisiones críticas.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 3,
+     "respuesta": "La fecha de finalización del proyecto se retrasará tres días.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "El IDC es 0,75. | El proyecto está por encima del presupuesto.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "El proyecto va según lo planificado.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 6,
+     "respuesta": "Transferir el riesgo. | Pasar el impacto económico a un tercero.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 7,
+     "respuesta": "Como un riesgo con efecto positivo.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "comprender"
+    },
+    {
+     "orden": 8,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Fundamentos de la gestión de proyectos",
+   "total": 8,
+   "minutos": 10,
+   "minutos_total": 10,
+   "por_tipo": {
+    "multichoice": 6,
+    "truefalse": 2
+   },
+   "por_tramo": {
+    "bajo": 2,
+    "medio": 3,
+    "alto": 3
+   },
+   "temas": [
+    {
+     "nombre": "Fundamentos y triple restricción",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Ciclo de vida e interesados",
+     "preguntas": 1
+    },
+    {
+     "nombre": "EDT y cronograma",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Costos y valor ganado",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Gestión de riesgos",
+     "preguntas": 3
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido las preguntas de selección múltiple asegurando que 3 tengan una única respuesta correcta y 3 tengan varias, tal como solicitaste."
+   ],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 1
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "enunciado": "",
+    "respuesta": "Verdadero",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "Gestionar a este interesado de cerca. | Involucrar activamente al interesado en la toma de decisiones críticas.",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "",
+    "respuesta": "La fecha de finalización del proyecto se retrasará tres días.",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "El IDC es 0,75. | El proyecto está por encima del presupuesto.",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "",
+    "respuesta": "El proyecto va según lo planificado.",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "multichoice",
+    "nivel": "evaluar",
+    "enunciado": "",
+    "respuesta": "Transferir el riesgo. | Pasar el impacto económico a un tercero.",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "multichoice",
+    "nivel": "evaluar",
+    "enunciado": "",
+    "respuesta": "Como un riesgo con efecto positivo.",
+    "avisos": [
+     "Se contesta solo reconociendo una idea y el plan pedía evaluar: hazla más exigente"
+    ]
+   },
+   {
+    "num": 8,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "",
+    "respuesta": "Falso",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "fa6668943bdd15d293fa4a9a4c4357bc9acd6b3f3eaf150ba8af1505f1f24b98"
+ }
+}

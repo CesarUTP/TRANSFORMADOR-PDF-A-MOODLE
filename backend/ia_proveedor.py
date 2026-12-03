@@ -217,6 +217,9 @@ class SolicitudIA:
     temperatura: float = 0.0
     esquema: Optional[dict] = None
     max_tokens: Optional[int] = None
+    #: nombre de un caché del proveedor (crear_cache) que ya tiene la instrucción y el comienzo de las partes;
+    #: entonces `partes` lleva solo lo que sigue a ese comienzo.
+    cache: Optional[str] = None
 
 
 # Motivos de fin normalizados. Cualquier otro (SAFETY, RECITATION, OTHER…) se
@@ -246,6 +249,7 @@ class RespuestaIA:
     finish_reason: str
     prompt_tokens: int = 0
     output_tokens: int = 0
+    cached_tokens: int = 0      # de prompt_tokens, los que el proveedor leyó de su caché (más baratos)
 
     @property
     def texto(self) -> str:
@@ -253,7 +257,7 @@ class RespuestaIA:
 
     @property
     def uso(self) -> Dict[str, int]:
-        return {"prompt_tokens": self.prompt_tokens, "output_tokens": self.output_tokens}
+        return {"prompt_tokens": self.prompt_tokens, "output_tokens": self.output_tokens, "cached_tokens": self.cached_tokens}
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -287,6 +291,16 @@ class ProveedorIA:
                 temperatura: float = 0.0, max_tokens: Optional[int] = None, stream: bool = True,
                 on_texto: OnTexto = None, timeout: int = 180) -> RespuestaIA:
         raise NotImplementedError
+
+    def crear_cache(self, partes: List[ParteIA], *, instruccion: str = "", segundos: int = 600) -> Optional[str]:
+        """Guarda en el proveedor la instrucción y unas partes (un material largo) para que varias llamadas seguidas
+        las reutilicen más baratas y rápidas: `generar(..., cache=nombre)` recibe solo lo que va después. Devuelve
+        el nombre, o None si el proveedor no lo admite o no pudo (es solo un ahorro: no lanza, salvo al cancelar)."""
+        return None
+
+    def borrar_cache(self, nombre: str) -> None:
+        """Borra un caché de crear_cache (si ya no existe, nada). Nunca lanza."""
+        return None
 
     def mensaje(self, clave: str, **datos: Any) -> str:
         texto = self.mensajes.get(clave) or MENSAJES_ES[clave]

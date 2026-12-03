@@ -83,20 +83,25 @@ def _parte_gemini(parte: ParteIA) -> dict:
 
 
 def construir_cuerpo(partes: List[ParteIA], *, instruccion: str = "", esquema: Optional[dict] = None,
-                     temperatura: float = 0.0, max_tokens: Optional[int] = None) -> dict:
+                     temperatura: float = 0.0, max_tokens: Optional[int] = None, cache: Optional[str] = None) -> dict:
     """El JSON que espera streamGenerateContent. Sin esquema, salida de texto;
-    con esquema, JSON restringido por él (decodificación con esquema)."""
+    con esquema, JSON restringido por él (decodificación con esquema). Con `cache`, la instrucción del
+    sistema ya está en el caché (Gemini no admite las dos) y `partes` es lo que va después de lo guardado."""
     config_gen: dict = {"temperature": temperatura}
     if esquema is not None:
         config_gen["responseMimeType"] = "application/json"
         config_gen["responseSchema"] = esquema
     if max_tokens is not None:
         config_gen["maxOutputTokens"] = max_tokens
-    return {
+    cuerpo = {
         "systemInstruction": {"parts": [{"text": instruccion}]},
         "contents": [{"role": "user", "parts": [_parte_gemini(p) for p in partes]}],
         "generationConfig": config_gen,
     }
+    if cache:
+        del cuerpo["systemInstruction"]
+        cuerpo["cachedContent"] = cache
+    return cuerpo
 
 
 # ── Llamada REST con streaming ──────────────────────────────────────────────
@@ -176,7 +181,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
     if canc is not None:
         canc.registrar(resp.close)  # cancelar cierra la conexión y desbloquea la lectura
 
-    text, finish, prompt_tokens, output_tokens, block = "", "", 0, 0, ""
+    text, finish, prompt_tokens, output_tokens, cached_tokens, block = "", "", 0, 0, 0, ""
     try:
         # Se parte solo por "\n" (bytes) y se decodifica a mano: con
         # decode_unicode=True, requests usa str.splitlines(), que también
@@ -205,6 +210,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
             usage = event.get("usageMetadata") or {}
             prompt_tokens = usage.get("promptTokenCount", prompt_tokens) or prompt_tokens
             output_tokens = usage.get("candidatesTokenCount", output_tokens) or output_tokens
+            cached_tokens = usage.get("cachedContentTokenCount", cached_tokens) or cached_tokens
             if on_text:
                 on_text(text)
     except ConversionCancelada:
@@ -230,7 +236,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
         # como un JSON mal formado ("Expecting value: line 50…").
         raise RespuestaCortada(f"La respuesta de la IA llegó cortada ({len(text)} caracteres)")
     return RespuestaIA(text=text, finish_reason=normalizar_finish(finish),
-                       prompt_tokens=prompt_tokens, output_tokens=output_tokens)
+                       prompt_tokens=prompt_tokens, output_tokens=output_tokens, cached_tokens=cached_tokens)
 
 
 class GeminiProveedor(ProveedorIA):
@@ -242,11 +248,11 @@ class GeminiProveedor(ProveedorIA):
 
     def generar(self, partes: List[ParteIA], *, instruccion: str = "", esquema: Optional[dict] = None,
                 temperatura: float = 0.0, max_tokens: Optional[int] = None, stream: bool = True,
-                on_texto: OnTexto = None, timeout: int = 180) -> RespuestaIA:
+                on_texto: OnTexto = None, timeout: int = 180, cache: Optional[str] = None) -> RespuestaIA:
         # `stream` se ignora: Gemini siempre se lee por SSE (también es lo que
         # permite cancelar y mostrar el avance).
         body = construir_cuerpo(partes, instruccion=instruccion, esquema=esquema,
-                                temperatura=temperatura, max_tokens=max_tokens)
+                                temperatura=temperatura, max_tokens=max_tokens, cache=cache)
         try:
             return _stream_generate(body, timeout, on_texto)
         except (ErrorIA, ConversionCancelada):
@@ -257,3 +263,41 @@ class GeminiProveedor(ProveedorIA):
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
             # Sin internet (o Google inalcanzable): no es «servicio saturado».
             raise IASinConexionError(str(exc)) from exc
+
+    # ── Caché explícito (cachedContents) ────────────────────────────────────
+    # Medido con gemini-3.1-flash-lite (2-dic-2026): el caché implícito se rompe si cambia el esquema JSON
+    # entre llamadas (cada paso de Cato tiene el suyo); el explícito no, y lee del caché el material entero.
+
+    def crear_cache(self, partes: List[ParteIA], *, instruccion: str = "", segundos: int = 600) -> Optional[str]:
+        clave = get_api_key()
+        if not clave:
+            return None
+        cuerpo = {
+            "model": f"models/{GEMINI_MODEL_NAME}", "ttl": f"{int(segundos)}s",
+            "systemInstruction": {"parts": [{"text": instruccion}]},
+            "contents": [{"role": "user", "parts": [_parte_gemini(p) for p in partes]}],
+        }
+        try:
+            r = _post(f"{_API_BASE}/cachedContents", {"x-goog-api-key": clave, "Content-Type": "application/json"},
+                      cuerpo, 60)
+            try:
+                if r.status_code != 200:
+                    logger.info("Gemini: no se creó el caché del material (%s).", r.status_code)
+                    return None
+                nombre = (r.json() or {}).get("name")
+            finally:
+                r.close()
+            return nombre if isinstance(nombre, str) and nombre.startswith("cachedContents/") else None
+        except ConversionCancelada:
+            raise
+        except Exception as exc:  # noqa: BLE001 — es solo un ahorro
+            logger.info("Gemini: no se creó el caché del material: %s", type(exc).__name__)
+            return None
+
+    def borrar_cache(self, nombre: str) -> None:
+        if not (isinstance(nombre, str) and re.fullmatch(r"cachedContents/[A-Za-z0-9_-]+", nombre)):
+            return
+        try:
+            requests.delete(f"{_API_BASE}/{nombre}", headers={"x-goog-api-key": get_api_key()}, timeout=15).close()
+        except Exception as exc:  # noqa: BLE001 — si no se borra, Google lo borra al vencer
+            logger.info("Gemini: no se borró el caché del material: %s", type(exc).__name__)

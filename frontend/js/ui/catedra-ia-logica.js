@@ -6,8 +6,13 @@
  *
  * Dos modos (se decide al abrir): «nueva» con el editor vacío, y «agregar» cuando la evaluación ya tiene preguntas
  * (`r.previas` = {tipo: n}). Al agregar no se pregunta qué evaluación es (ya lo dice su tipo de actividad), la duración
- * es la de la evaluación ENTERA (se descuenta lo que ya tiene), la cantidad es «¿Cuántas agrego?» y los tipos ofrecen
- * «Lo que le falta», el mismo reparto de asistente_ia.reparto_complementario.
+ * es la de la evaluación ENTERA (se descuenta lo que ya tiene), el paso de cantidad y tipos es «¿Cuántas agrego y de qué
+ * tipos?» y ofrece «Lo que le falta», el mismo reparto de asistente_ia.reparto_complementario.
+ *
+ * Cantidad y tipos son UN paso (pedido del docente): con «Elijo cuántas de cada tipo» el total ES la suma de cada tipo
+ * (antes se pedían por separado y podían contradecirse: «suman 21 de 30»). Además de las preguntas se cuentan los
+ * ítems: cada pareja de un emparejamiento y cada espacio de un completar es un ítem (20 de selección múltiple
+ * y 1 emparejamiento de 10 parejas = 21 preguntas, 30 ítems).
  */
 
 export const MAX_PREGUNTAS = 60;
@@ -23,18 +28,69 @@ export const NOMBRE_TIPO = Object.fromEntries(TIPOS);
 
 // La forma de cada pregunta (los mismos valores y límites que asistente_ia.DETALLES_PREDETERMINADOS y LIMITES_DETALLE).
 // «Opciones de más» del emparejamiento: respuestas de la derecha que no son pareja de ningún concepto (0 = ninguna).
+// `etiqueta`: lo que dice el panel «Cómo es cada pregunta» junto a su contador; `nota`, la explicación debajo.
 export const FORMA = {
-  mc_opciones: { tipo: 'multichoice', inicial: 4, min: 3, max: 6, unidad: ['opción', 'opciones'] },
-  matching_parejas: { tipo: 'matching', inicial: 5, min: 2, max: 10, unidad: ['pareja', 'parejas'] },
-  matching_distractores: { tipo: 'matching', inicial: 1, min: 0, max: 5, unidad: ['opción de más', 'opciones de más'] },
-  cloze_espacios: { tipo: 'cloze', inicial: 3, min: 1, max: 20, unidad: ['espacio', 'espacios'] },
+  mc_opciones: { tipo: 'multichoice', inicial: 4, min: 3, max: 6, unidad: ['opción', 'opciones'], etiqueta: 'Opciones en cada pregunta' },
+  matching_parejas: { tipo: 'matching', inicial: 5, min: 2, max: 10, unidad: ['pareja', 'parejas'], etiqueta: 'Parejas en cada pregunta' },
+  matching_distractores: { tipo: 'matching', inicial: 1, min: 0, max: 5, unidad: ['opción de más', 'opciones de más'], etiqueta: 'Opciones de más',
+    nota: 'Respuestas de la derecha que no son pareja de ningún concepto: así la última no sale por descarte.' },
+  cloze_espacios: { tipo: 'cloze', inicial: 3, min: 1, max: 20, unidad: ['espacio', 'espacios'], etiqueta: 'Espacios en cada pregunta' },
 };
 
-/** «4 opciones», «5 parejas y 1 opción de más», «5 parejas, sin opciones de más», «10 espacios»: la forma de un tipo. */
-export function formaEnTexto(tipo, forma = {}) {
+// Respuestas correctas de la selección múltiple (asistente_ia.MODOS_MC_CORRECTAS). Van en `forma` junto a las demás
+// (mc_correctas y mc_varias), aunque no son contadores de FORMA.
+// Cuatro opciones visibles, como segmentos (Modern Web Guidance «forms»: de 2 a 5 opciones excluyentes, a la vista).
+export const MC_CORRECTAS = [
+  ['unica', 'Una'],
+  ['varias', 'Varias'],
+  ['mixta', 'Mezcladas'],
+  ['cuantas', 'Elijo cuántas'],
+];
+export const MC_VARIAS_INICIAL = 2;
+
+/** De `n` preguntas de selección múltiple, cuántas llevan varias correctas (lo mismo que asistente_ia.mc_con_varias). */
+export function mcConVarias(forma = {}, n = 0) {
+  const modo = forma.mc_correctas || 'unica';
+  if (!(n > 0) || modo === 'unica') return 0;
+  if (modo === 'varias') return n;
+  if (modo === 'mixta') return Math.floor(n / 2);
+  return Math.min(entero(forma.mc_varias) ?? 0, n);
+}
+
+/**
+ * La explicación bajo «Respuestas correctas», con las cifras de lo que se va a pedir (`n` de selección múltiple). Con
+ * «Elijo cuántas» el contador va delante: «[2] de las 20 llevan varias correctas; las demás, una».
+ */
+export function notaCorrectas(forma = {}, n = 0) {
+  const modo = forma.mc_correctas || 'unica';
+  const casillas = 'Las de varias se marcan con casillas y cada opción de más que marquen resta.';
+  if (modo === 'unica') return 'Cada pregunta tiene una sola respuesta correcta.';
+  if (modo === 'varias') return `Cada pregunta tiene 2 o más correctas, nunca todas. ${casillas}`;
+  if (modo === 'mixta') {
+    return n >= 2 ? `Unas ${mcConVarias(forma, n)} de las ${n} llevan varias correctas y las demás, una. ${casillas}`
+      : 'Con una sola pregunta de selección múltiple no hay mezcla: llevará una correcta.';
+  }
+  return `Las demás llevan una. ${casillas}`;
+}
+
+/** Lo que va junto al contador de «Elijo cuántas»: «de las 20 llevan varias correctas». */
+export function textoCuantas(n = 0) {
+  return `de las ${n} llevan varias correctas`;
+}
+
+/** «4 opciones», «5 parejas y 1 opción de más», «5 parejas, sin opciones de más», «10 espacios»: la forma de un tipo.
+ * En selección múltiple también cuántas correctas; con `n` (cuántas hay) dice cuántas llevan varias. */
+export function formaEnTexto(tipo, forma = {}, n = null) {
   const valor = k => forma[k] ?? FORMA[k].inicial;
   const con = k => `${valor(k)} ${FORMA[k].unidad[valor(k) === 1 ? 0 : 1]}`;
-  if (tipo === 'multichoice') return con('mc_opciones');
+  if (tipo === 'multichoice') {
+    const modo = forma.mc_correctas || 'unica';
+    if (modo === 'unica') return `${con('mc_opciones')}, una correcta`;
+    if (modo === 'varias') return `${con('mc_opciones')}, varias correctas`;
+    if (modo === 'mixta') return `${con('mc_opciones')}, unas con una correcta y otras con varias`;
+    const k = n === null ? (entero(forma.mc_varias) ?? 0) : mcConVarias(forma, n);
+    return `${con('mc_opciones')}, ${k} con varias correctas`;
+  }
   if (tipo === 'cloze') return con('cloze_espacios');
   if (tipo === 'matching') {
     return valor('matching_distractores') ? `${con('matching_parejas')} y ${con('matching_distractores')}` : `${con('matching_parejas')}, sin opciones de más`;
@@ -49,8 +105,7 @@ export const PREGUNTAS = [
   { id: 'tema', titulo: '¿Sobre qué tema?' },
   { id: 'nivel', titulo: '¿Para quién es?' },
   { id: 'duracion', titulo: '¿Cuánto dura?' },
-  { id: 'cantidad', titulo: '¿Cuántas preguntas?' },
-  { id: 'tipos', titulo: '¿De qué tipos?' },
+  { id: 'tipos', titulo: '¿Cuántas preguntas y de qué tipos?' },
   { id: 'casos', titulo: '¿Algunas preguntas comparten un caso?' },
   { id: 'exigencia', titulo: '¿Qué tan exigente?' },
   { id: 'extras', titulo: '¿Algo más?' },
@@ -65,7 +120,7 @@ export const OPCIONES = {
   nivel: [['Secundaria', 'Secundaria'], ['Primeros años de universidad', 'Primeros años de universidad'],
     ['Últimos años de universidad', 'Últimos años de universidad'], ['Posgrado', 'Posgrado']],
   duracion: [['45', '45 minutos'], ['90', '90 minutos'], ['135', '135 minutos'], ['sin', 'Sin tiempo fijo', 'Una tarea o un repaso para la casa.']],
-  tipos: [['mezcla', 'Una mezcla', 'De todo un poco: sobre todo selección múltiple, y un desarrollo si pasan de 10.'],
+  tipos: [['mezcla', 'Una mezcla', 'Recomendada: de todo un poco, sobre todo selección múltiple, y un desarrollo si pasan de 10.'],
     ['solo_mc', 'Solo selección múltiple'], ['personalizado', 'Elijo cuántas de cada tipo']],
   casos: [['no', 'No', 'Cada pregunta trae todo lo que necesita.'],
     ['si', 'Sí', 'Una situación, un texto o una tabla que se lee una vez y sirve para 2 a 4 preguntas seguidas (enunciado compartido).']],
@@ -84,11 +139,8 @@ const EXIGENCIA_A_SERVIDOR = {
   exigente: { exigencia: 'analisis', dificultad: 'dificil' },
 };
 
-export const CANTIDADES_BASE = [10, 20, 30, 40];
-export const CANTIDADES_AGREGAR = [5, 10, 15, 20];
-
 // Al agregar: la evaluación ya existe, así que no se pregunta cuál es, y otras dos preguntas cambian de título.
-const TITULO_AL_AGREGAR = { duracion: '¿Cuánto dura toda la evaluación?', cantidad: '¿Cuántas agrego?' };
+const TITULO_AL_AGREGAR = { duracion: '¿Cuánto dura toda la evaluación?', tipos: '¿Cuántas agrego y de qué tipos?' };
 export const OPCION_COMPLEMENTAR = ['complementar', 'Lo que le falta', 'Recomendado: sobre todo los tipos que tu evaluación tiene pocos o no tiene.'];
 
 // Minutos que suele tomar contestar cada tipo (los mismos de asistente_ia.minutos_por_pregunta).
@@ -101,9 +153,9 @@ export function respuestasIniciales({ asignatura = '', actividad = '', previas =
     evaluacion: 'Parcial', evaluacionOtro: '', tema: '', asignatura,
     nivel: 'Primeros años de universidad', nivelOtro: '',
     duracion: '90', duracionOtro: '',
-    cantidad: null, cantidadOtro: '',                    // null: la sugerida según la duración
+    cantidad: null,                                      // null: la sugerida según la duración (no con «Elijo cuántas»)
     tipos: 'mezcla', cantidades: Object.fromEntries(TIPOS.map(([t]) => [t, 0])),
-    forma: Object.fromEntries(Object.entries(FORMA).map(([k, f]) => [k, f.inicial])),
+    forma: { ...Object.fromEntries(Object.entries(FORMA).map(([k, f]) => [k, f.inicial])), mc_correctas: 'unica', mc_varias: MC_VARIAS_INICIAL },
     casos: 'no', exigencia: 'equilibrada', exigenciaOtro: '',
     extras: [], contextoCasos: '', objetivos: '', indicaciones: '',
     previas: {},
@@ -139,7 +191,6 @@ export function adaptarAlModo(r, { previas = {}, actividad = '' } = {}) {
   }
   if (antes === ahora) return false;
   r.cantidad = null;
-  r.cantidadOtro = '';
   if (ahora && r.tipos === 'mezcla') r.tipos = 'complementar';
   if (!ahora && r.tipos === 'complementar') r.tipos = 'mezcla';
   if (!ahora) r.evaluacion = 'Parcial';
@@ -254,22 +305,34 @@ export function minutosPrevios(r) {
   return esAgregar(r) ? minutosDe(r.previas, r.forma) : 0;
 }
 
-/** Las cantidades que se ofrecen (10, 20, 30, 40; al agregar 5, 10, 15, 20) y la sugerida, ordenadas y sin repetir. */
-export function cantidadesOfrecidas(sugerida, { agregar = false } = {}) {
-  const base = agregar ? CANTIDADES_AGREGAR : CANTIDADES_BASE;
-  return [...new Set([...base, ...(sugerida ? [sugerida] : [])])].sort((a, b) => a - b);
-}
-
 /** La cantidad sugerida con las respuestas de ahora. */
 export function sugeridaDe(r) {
   return sugerirCantidad(duracionDe(r), { calculos: r.extras.includes('calculos'), forma: r.forma, previas: r.previas || {} });
 }
 
-/** El número de preguntas elegido (o el sugerido si todavía no eligió). */
+/**
+ * El número de preguntas. Con «Elijo cuántas de cada tipo» es la suma de cada tipo (no hay otro número que pueda
+ * contradecirla); si no, el elegido con el contador o, mientras no lo toque, el sugerido para la duración.
+ */
 export function totalDe(r) {
-  if (r.cantidad === 'otro') return entero(r.cantidadOtro);
+  if (r.tipos === 'personalizado') return sumaCantidades(r.cantidades);
   if (r.cantidad !== null && r.cantidad !== undefined) return entero(r.cantidad);
   return sugeridaDe(r) ?? (esAgregar(r) ? 10 : 20);
+}
+
+/** Ítems de un reparto {tipo: n}: cada pareja y cada espacio cuenta como uno; las demás preguntas, uno cada una. */
+export function itemsDe(reparto, forma = {}) {
+  const valor = k => forma[k] ?? FORMA[k].inicial;
+  const porPregunta = { matching: valor('matching_parejas'), cloze: valor('cloze_espacios') };
+  return Object.entries(reparto || {}).reduce((a, [t, n]) => a + n * (porPregunta[t] ?? 1), 0);
+}
+
+/** «21 preguntas · 30 ítems» (sin ítems cuando coinciden con las preguntas: «20 preguntas»). */
+export function cuentaEnTexto(reparto, forma = {}) {
+  const preguntas = Object.values(reparto || {}).reduce((a, n) => a + n, 0);
+  const items = itemsDe(reparto, forma);
+  const p = `${preguntas} ${preguntas === 1 ? 'pregunta' : 'preguntas'}`;
+  return items === preguntas ? p : `${p} · ${items} ítems`;
 }
 
 /** {tipo: n} de lo que se va a pedir, según el modo elegido. */
@@ -313,13 +376,21 @@ export function erroresDe(id, r, archivos = []) {
   } else if (id === 'duracion') {
     const d = duracionDe(r);
     if (r.duracion === 'otro' && (d === null || d < 5 || d > 600)) e.push({ campo: 'ia-duracion-otro', mensaje: 'Escribe los minutos, entre 5 y 600.' });
-  } else if (id === 'cantidad') {
-    const total = totalDe(r);
-    if (total === null || total < 1 || total > MAX_PREGUNTAS) e.push({ campo: 'ia-cantidad-otro', mensaje: `Escribe un número de preguntas entre 1 y ${MAX_PREGUNTAS}.` });
   } else if (id === 'tipos') {
     const total = totalDe(r);
-    if (r.tipos === 'personalizado' && sumaCantidades(r.cantidades) !== total) {
-      e.push({ campo: 'ia-cant-multichoice', mensaje: `Las cantidades por tipo suman ${sumaCantidades(r.cantidades)} y pediste ${total}.` });
+    if (r.tipos === 'personalizado') {
+      if (!total) e.push({ campo: 'ia-cant-multichoice', mensaje: 'Elige cuántas preguntas quieres de al menos un tipo.' });
+      else if (total > MAX_PREGUNTAS) e.push({ campo: 'ia-cant-multichoice', mensaje: `Entre todos los tipos, como mucho ${MAX_PREGUNTAS} preguntas (ahora suman ${total}).` });
+    } else if (total === null || total < 1 || total > MAX_PREGUNTAS) {
+      e.push({ campo: 'ia-cantidad', mensaje: `Elige entre 1 y ${MAX_PREGUNTAS} preguntas.` });
+    }
+    const nMc = repartoDe(r).multichoice || 0;
+    if (nMc && r.forma.mc_correctas === 'cuantas') {
+      const k = entero(r.forma.mc_varias);
+      if (k === null || k < 1 || k > nMc) {
+        e.push({ campo: 'ia-mc-varias', mensaje: nMc === 1 ? 'Con una sola de selección múltiple, elige «Varias en cada pregunta».'
+          : `De selección múltiple: entre 1 y ${nMc} con varias correctas.` });
+      }
     }
     for (const k of formasQueAplican(r)) {
       const f = FORMA[k];
@@ -348,6 +419,7 @@ export function encargoDe(r, { materiales = [], existentes = [] } = {}) {
     tipos: r.tipos === 'personalizado' ? { modo: 'personalizado', cantidades: { ...r.cantidades } }
       : { modo: r.tipos === 'complementar' && !esAgregar(r) ? 'mezcla' : r.tipos },
     detalles: Object.fromEntries(formas.map(k => [k, r.forma[k]])),
+    ...(formas.includes('mc_opciones') ? { mc_correctas: { modo: r.forma.mc_correctas || 'unica', cuantas: entero(r.forma.mc_varias) ?? 0 } } : {}),
     casos: r.casos === 'si',
     ...exigencia,
     extras: [...r.extras],
@@ -364,7 +436,8 @@ export function respuestasEnBreve(r, archivos = []) {
   const nombre = (lista, v) => (lista.find(o => o[0] === v) || [, v])[1];
   const d = duracionDe(r);
   const reparto = repartoDe(r);
-  const formas = [...new Set(formasQueAplican(r).map(k => FORMA[k].tipo))].map(t => `${NOMBRE_TIPO[t].toLowerCase()} con ${formaEnTexto(t, r.forma)}`);
+  const formas = [...new Set(formasQueAplican(r).map(k => FORMA[k].tipo))]
+    .map(t => `${NOMBRE_TIPO[t].toLowerCase()} con ${formaEnTexto(t, r.forma, reparto[t])}`);
   const agregar = esAgregar(r);
   const filas = [
     ['origen', 'Material', r.origen === 'material' ? (listos.map(a => a.nombre).join(', ') || 'Ninguno') : nombre(OPCIONES.origen, r.origen)],
@@ -372,9 +445,9 @@ export function respuestasEnBreve(r, archivos = []) {
     ['tema', 'Tema', [r.tema.trim() || 'Todo el material', r.asignatura.trim()].filter(Boolean).join(' · ')],
     ['nivel', 'Para', elegido(r.nivel, r.nivelOtro)],
     ['duracion', agregar ? 'Duración de toda la evaluación' : 'Duración', d ? `${d} minutos` : 'Sin tiempo fijo'],
-    ['cantidad', agregar ? 'Preguntas nuevas' : 'Preguntas', String(totalDe(r))],
-    ['tipos', 'Tipos', [r.tipos === 'personalizado' ? Object.entries(reparto).map(([t, n]) => `${n} de ${NOMBRE_TIPO[t].toLowerCase()}`).join(', ')
-      : nombre(opcionesDeTipos(r), r.tipos), ...formas].join('; ')],
+    ['tipos', agregar ? 'Preguntas nuevas' : 'Preguntas y tipos', [
+      `${cuentaEnTexto(reparto, r.forma)}: ${Object.entries(reparto).map(([t, n]) => `${n} de ${NOMBRE_TIPO[t].toLowerCase()}`).join(', ')}`,
+      ...formas].join('; ')],
     ['casos', 'Preguntas con un caso en común', r.casos === 'si' ? 'Sí' : 'No'],
     ['exigencia', 'Exigencia', r.exigencia === 'otro' ? r.exigenciaOtro.trim() : nombre(OPCIONES.exigencia, r.exigencia)],
     ['extras', 'Algo más', [...r.extras.map(x => nombre(OPCIONES.extras, x) + (x === 'casos_reales' && r.contextoCasos.trim() ? ` (${r.contextoCasos.trim()})` : '')),
@@ -452,15 +525,11 @@ export function cifrasDelResumen(filas, forma = {}, previas = {}) {
   return {
     total, tipos, tramos,
     temas: [...temas].map(([nombre, preguntas]) => ({ nombre, preguntas })),
+    items: itemsDe(tipos, forma),
     minutos: minutosDe(tipos, forma),
     // Al agregar, la duración es de la evaluación entera: lo que ya tiene más lo nuevo.
     minutosTotal: sumaCantidades(previas) ? minutosDe(sumarTipos(previas, tipos), forma) : minutosDe(tipos, forma),
   };
-}
-
-/** Porcentaje entero de `n` sobre `total` (para el ancho de las barras). */
-export function porcentaje(n, total) {
-  return total > 0 ? Math.round((100 * n) / total) : 0;
 }
 
 /**

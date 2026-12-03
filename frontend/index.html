@@ -109,7 +109,7 @@
         </div>
         <div class="draft-actions">
           <button type="button" id="btn-draft-resume" class="btn btn-primary btn-sm">Seguir editando</button>
-          <button type="button" id="btn-draft-discard" class="btn btn-ghost btn-sm">Descartar</button>
+          <button type="button" id="btn-draft-discard" class="btn btn-danger-soft btn-sm"><i data-lucide="trash-2" class="ico-14" aria-hidden="true"></i> Descartar</button>
         </div>
       </div>
 
@@ -186,7 +186,7 @@
           <i id="file-icon" data-lucide="file-text" style="width:20px;height:20px;color:#fff;"></i>
         </div>
         <div style="flex:1;min-width:0;">
-          <p id="file-name" style="font-weight:700;font-size:14.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></p>
+          <p id="file-name" style="font-weight:700;font-size:var(--text-md);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></p>
           <p id="file-size" style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0;"></p>
           <!-- Avance de la subida del archivo (solo aparece si tarda: con
                archivos grandes). Ver subida.js. -->
@@ -197,7 +197,7 @@
             <p class="upload-text"></p>
           </div>
         </div>
-        <button type="button" id="btn-remove-file" class="btn btn-icon" aria-label="Quitar el archivo elegido" title="Quitar archivo">
+        <button type="button" id="btn-remove-file" class="btn btn-icon btn-danger-text" aria-label="Quitar el archivo elegido" title="Quitar archivo">
           <i data-lucide="x" class="ico-16"></i>
         </button>
       </div>
@@ -225,7 +225,7 @@
             </label>
             <div style="position:relative;">
               <input id="points-input" class="form-input" type="text" inputmode="decimal" autocomplete="off" value="100" style="padding-right:50px;" aria-describedby="points-error" />
-              <span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--color-text-muted);font-weight:800;" aria-hidden="true">pts</span>
+              <span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:var(--text-sm);color:var(--color-text-muted);font-weight:800;" aria-hidden="true">pts</span>
             </div>
           </div>
         </div>
@@ -283,7 +283,7 @@
         <!-- Solo la etapa se anuncia al lector de pantalla. El cronómetro y
              el conteo cambian varias veces por segundo y NO están dentro
              de ninguna región viva (antes se anunciaban cada segundo). -->
-        <p id="progress-subtitle" role="status" style="font-size:14.5px;color:var(--color-text-muted);margin-bottom:6px;">Leyendo el texto de la evaluación…</p>
+        <p id="progress-subtitle" role="status" style="font-size:var(--text-md);color:var(--color-text-muted);margin-bottom:6px;">Leyendo el texto de la evaluación…</p>
         <p id="progress-detail" style="font-size:var(--text-sm);color:var(--color-text-subtle);min-height:18px;margin-bottom:22px;font-variant-numeric:tabular-nums;"></p>
 
         <div style="height:8px;background:var(--color-bg);border-radius:var(--radius-full);overflow:hidden;max-width:480px;margin:0 auto;border:1px solid var(--color-border-subtle);">
@@ -454,17 +454,17 @@
 
         <!-- OCR Hint -->
         <div id="error-ocr-hint" style="display:none;background:var(--color-surface);border:1px solid var(--color-accent);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:20px;">
-          <p style="font-size:13.5px;font-weight:700;color:var(--color-text);margin:0 0 6px;display:flex;align-items:center;gap:6px;">
+          <p style="font-size:var(--text-md);font-weight:700;color:var(--color-text);margin:0 0 6px;display:flex;align-items:center;gap:6px;">
             <i data-lucide="scan-line" style="width:16px;height:16px;color:var(--color-accent);"></i> ¿Tu PDF es una foto o un documento escaneado?
           </p>
-          <p style="font-size:13px;color:var(--color-text-muted);margin:0 0 10px;">
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 10px;">
             Los PDF escaneados no tienen texto que extraer directamente, pero Cátedra puede leerlos igual con IA.
           </p>
           <button type="button" id="btn-error-normalize" class="btn btn-primary btn-block" style="margin-bottom:8px;">
             <i data-lucide="sparkles" class="ico-16"></i>
             Leer el PDF con IA
           </button>
-          <p style="font-size:12px;color:var(--color-text-subtle);margin:0;text-align:center;">
+          <p style="font-size:var(--text-sm);color:var(--color-text-subtle);margin:0;text-align:center;">
             o usa las <button type="button" class="text-link" data-accion="openHelp" data-arg="prompt">instrucciones para otra IA</button> con la que prefieras.
           </p>
         </div>
@@ -502,8 +502,8 @@
         <i data-lucide="file-check-2" style="width:17px;height:17px;"></i>
         Generar XML
       </button>
-      <button type="button" id="btn-discard-review" class="btn btn-ghost" data-accion="confirmDiscardReview" aria-label="Descartar esta evaluación">
-        <i data-lucide="x" class="ico-15"></i>
+      <button type="button" id="btn-discard-review" class="btn btn-danger-soft" data-accion="confirmDiscardReview" aria-label="Descartar esta evaluación">
+        <i data-lucide="trash-2" class="ico-15"></i>
         <span class="btn-label">Descartar</span>
       </button>
     </div>
@@ -600,13 +600,13 @@
 
             <section class="guia-sec">
               <h3>Cato: crea una evaluación desde tu material</h3>
-              <p>En el editor, sea cual sea el camino, la tarjeta <strong>Crear con Cato</strong> (junto a los tipos de pregunta, o en <em>Agregar pregunta</em>): Cato, el robot ayudante, te hace unas preguntas, una a la vez, y crea la evaluación por ti.</p>
+              <p>En el editor, sea cual sea el camino, la tarjeta <strong>Crear con Cato</strong> (junto a los tipos de pregunta; si tu evaluación ya tiene preguntas, <strong>Agregar con Cato</strong>, en <em>Agregar pregunta</em>): Cato, el robot ayudante, te pregunta unas cosas, una a la vez, y la IA escribe las preguntas por ti.</p>
               <ul class="guia-lista">
                 <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cato comprueba cada dato; sin él usa conocimiento general. Tu material se lee en el equipo y no se guarda.</li>
-                <li><strong>Las preguntas, una a la vez:</strong> qué evaluación es, el tema y la asignatura (sale de la materia de la evaluación), para quién, cuánto dura, cuántas preguntas (Cato sugiere las que caben en ese tiempo), de qué tipos y cómo es cada una (cuántas opciones, cuántas parejas y opciones de más en un emparejamiento, cuántos espacios en un completar), si algunas preguntas comparten un caso, qué tan exigente y qué más incluir. Al elegir <em>Otro</em> aparece el campo para escribir lo tuyo.</li>
-                <li><strong>El resumen:</strong> antes de crear nada ves el <em>Resumen de tus decisiones</em>: cuántas de cada tipo, lo que piden, los minutos para contestar (avisa si no caben en la duración) y los temas. Con <em>−</em> y <em>+</em> cambias cuántas de cada tipo, y en <em>Tus respuestas</em> cambias cualquier respuesta. Si te gusta, <em>Crear la evaluación</em> (o <em>Agregar las preguntas</em>); si la evaluación no tiene nombre, toma el que propone Cato.</li>
-                <li><strong>Lo que llega al editor:</strong> las preguntas se suman al final, con su clave. Lo que Cato no pudo comprobar (un dato que no está en tu material, otra respuesta posible, un cálculo) sale como <em>Revisar</em> con el motivo. Las de desarrollo traen una <em>rúbrica para quien califica</em>.</li>
-                <li><strong>Si tu evaluación ya tiene preguntas:</strong> Cato se las <strong>agrega</strong>. No te pregunta qué evaluación es (usa su tipo de actividad), la duración es la de toda la evaluación (descuenta lo que ya tiene), te pregunta <em>¿Cuántas agrego?</em> y te recomienda <em>Lo que le falta</em>: sobre todo los tipos que tiene pocos o no tiene, sin repetir lo que ya pregunta. Las preguntas que ya tienes no se usan como material.</li>
+                <li><strong>Las preguntas, una a la vez:</strong> qué evaluación es, el tema y la asignatura (sale de la materia de la evaluación), para quién, cuánto dura, cuántas preguntas y de qué tipos en un solo paso (Cato sugiere las que caben en ese tiempo y cuenta los ítems: cada pareja y cada espacio es uno) y cómo es cada una (cuántas opciones y si la selección múltiple lleva una correcta, varias, mezcladas o cuántas con varias; cuántas parejas y opciones de más en un emparejamiento; cuántos espacios en un completar), si algunas preguntas comparten un caso, qué tan exigente y qué más incluir. Al elegir <em>Otro</em> aparece el campo para escribir lo tuyo.</li>
+                <li><strong>El resumen:</strong> antes de crear nada ves el <em>Resumen de tus decisiones</em>: cuántas preguntas e ítems de cada tipo, lo que piden, los minutos para contestar (avisa si no caben en la duración) y los temas. Con <em>−</em> y <em>+</em> cambias cuántas de cada tipo, y en <em>Tus respuestas</em> cambias cualquier respuesta. Si te gusta, <em>Crear la evaluación</em> (o <em>Agregar las preguntas</em>); si la evaluación no tiene nombre, toma el que propone Cato.</li>
+                <li><strong>Lo que llega al editor:</strong> las preguntas se suman al final, con su clave. Antes de entregarlas, Cato reescribe las opciones incorrectas que delatarían la respuesta (la correcta mucho más larga o más corta, un «solo» o un «nunca» que solo tienen las incorrectas) y pone las tildes que falten. Lo que no pudo comprobar (un dato que no está en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, una pregunta más fácil de lo que pedía el plan, un cálculo, una pregunta mal armada: sin correcta, con dos, un espacio sin sus opciones) sale como <em>Revisar</em> con el motivo. Las de desarrollo traen una <em>rúbrica para quien califica</em>.</li>
+                <li><strong>Si tu evaluación ya tiene preguntas:</strong> Cato se las <strong>agrega</strong>. No te pregunta qué evaluación es (usa su tipo de actividad), la duración es la de toda la evaluación (descuenta lo que ya tiene), te pregunta <em>¿Cuántas agrego y de qué tipos?</em> y te recomienda <em>Lo que le falta</em>: sobre todo los tipos que tiene pocos o no tiene, sin repetir lo que ya pregunta. Las preguntas que ya tienes no se usan como material.</li>
                 <li><strong>Revísala siempre:</strong> la IA puede equivocarse, y nadie contestó todavía esa evaluación. Usa tu clave de Gemini (cerca de 1 o 2 centavos por evaluación con la de pago). Con la clave gratuita, Google puede usar lo que se envía: usa material tuyo o de uso permitido.</li>
               </ul>
             </section>
@@ -617,6 +617,7 @@
                 <li><strong>Convertir a Moodle XML</strong> pruebas, parciales y quices de los 7 tipos de pregunta, con imágenes, fórmulas y retroalimentación, validados contra lo que Moodle acepta.</li>
                 <li><strong>Solo evaluaciones.</strong> Si subes un libro, apuntes o material de estudio, aunque traiga preguntas de repaso, Cátedra se detiene: te lo pregunta antes de usar la IA o lo rechaza.</li>
                 <li><strong>Revisar contra el original.</strong> En un PDF, cada pregunta se compara con el recorte de su página, con la respuesta que propone Cátedra y de dónde salió. Lo que conviene confirmar lleva la marca «Revisar», con su motivo.</li>
+                <li><strong>Crear o completar una evaluación con Cato.</strong> Desde tu material (o solo un tema), Cato te pregunta cuántas preguntas, de qué tipos y qué tan exigentes, te muestra el resumen y la IA las escribe; tú las revisas en el editor.</li>
                 <li><strong>Apoyarte en la IA sin que decida por ti.</strong> Sugerir una respuesta que falta, escribir la retroalimentación, mejorar la redacción y avisar de preguntas repetidas: siempre lo ves antes y solo se aplica si lo aceptas.</li>
                 <li><strong>Corregir un XML que ya tienes.</strong> Abre un Moodle XML (de esta aplicación o de tu banco de preguntas) en el mismo editor, sin IA, y vuelve a generarlo.</li>
                 <li><strong>Imprimir la evaluación en PDF o en Word.</strong> Con tu institución, logos y datos; con su clave, o con hoja de respuestas aparte. Cada documento se descarga por separado; el PDF, normal o en modo folleto. Las opciones se mezclan para que la clave no delate las respuestas. El Word es editable y dice exactamente lo mismo que el PDF.</li>
@@ -651,7 +652,8 @@
 
             <section class="guia-sec">
               <h3>Privacidad</h3>
-              <p>Tu archivo se procesa en tu equipo. Al servicio de IA solo se envía lo necesario para ordenar las preguntas: el texto extraído y, cuando hace falta, imágenes de algunas páginas (código en captura, marcas en imágenes o PDF escaneados). El PDF que subes se conserva solo en la memoria de la aplicación mientras está abierta, para mostrártelo al revisar; no se guarda en Mis materias ni en ningún archivo. Más detalle en «Acerca de».</p>
+              <p>Tu archivo se procesa en tu equipo. Al servicio de IA solo se envía lo necesario para ordenar las preguntas: el texto extraído y, cuando hace falta, imágenes de algunas páginas (código en captura, marcas en imágenes o PDF escaneados). El PDF que subes se conserva solo en la memoria de la aplicación mientras está abierta, para mostrártelo al revisar; no se guarda en Mis materias ni en ningún archivo.</p>
+              <p><strong>Con Cato</strong> se envía al servicio de IA el texto de tu material (o el tema que escribiste) y tus respuestas a sus preguntas, para escribir las preguntas y comprobarlas. El material vive solo en la memoria mientras Cátedra está abierta. Más detalle en «Acerca de».</p>
               <p><strong>Ojo con la clave gratuita:</strong> según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada en tu cuenta de Google) no. Si tus evaluaciones son confidenciales, considera activar la facturación.</p>
             </section>
           </div>
@@ -702,13 +704,13 @@
               <ul class="guia-lista">
                 <li><strong>Mostrar:</strong> deja ver solo un tipo de pregunta o las que están <em>Para revisar</em>. Las preguntas ocultas igual se incluyen en el XML.</li>
                 <li><strong>Posibles problemas:</strong> Cátedra detecta sin IA preguntas repetidas o casi repetidas, opciones iguales, una opción que depende de las demás («todas las anteriores», «A y B») —Moodle <em>mezcla</em> el orden de las opciones y dejaría de tener sentido— emparejamientos o espacios con elementos repetidos y una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales). Aparecen como motivo de <em>Revisar</em> y no bloquean nada.</li>
-                <li><strong>Sugerir respuesta con IA:</strong> aparece solo en las preguntas a las que les falta la respuesta. La IA propone una (con su motivo), tú decides: <em>Aceptar</em> o <em>Descartar</em>, y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
+                <li><strong>Sugerir respuesta con IA:</strong> aparece solo en las preguntas a las que les falta la respuesta. La IA propone una (con su motivo), tú decides: <em>Aceptar</em> o <em>Rechazar</em>, y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
                 <li><strong>Puntos:</strong> muestra cuánto suman frente al total de la evaluación (en ámbar si no coinciden). Al abrirlo eliges cómo repartirlos: <em>Igual para todas</em> divide el total de la evaluación entre todas las preguntas; <em>Según el tipo</em> te deja escribir cuántos puntos vale <strong>cada pregunta</strong> de cada tipo, y el total de la evaluación es la suma (10 de selección múltiple a 2 puntos y 5 de completar a 5 puntos valen 45). Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo. Las preguntas de <em>Completar</em> valen puntos <strong>enteros</strong>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Al aplicar puedes <em>Deshacer</em>; también puedes cambiar los puntos de cada pregunta a mano, con coma o punto. Una pregunta sin puntos, con puntos negativos o un <em>Completar</em> con decimales queda incompleta: así lo que ves es lo que recibe Moodle.</li>
                 <li><strong>Enunciado compartido:</strong> cuando de un mismo caso, texto, figura o situación salen varias preguntas. Se ve como un <em>marco</em>: lo que está dentro va con ese enunciado y lo de fuera son preguntas independientes. Si el documento lo dice («del siguiente enunciado responda las preguntas 1 a 5»), la IA intenta reconocerlo; revísalo. Para crearlo, elige <em>Enunciado compartido</em> entre los tipos de pregunta, escribe el texto y agrégale sus preguntas una a una; con <em>Terminar enunciado compartido</em> vuelves a las preguntas independientes, y <em>Agregar pregunta a este enunciado</em> lo retoma. Con <em>Agregar imagen</em> en su cabecera (o soltándola ahí) adjuntas figuras que salen con el enunciado. La flecha de la cabecera <em>pliega</em> sus preguntas. Si las preguntas ya existen, usa <em>O ponlo en preguntas que ya tienes</em> y elige hasta cuál llega. No escribas los números de las preguntas: se agregan solos. En el PDF y el Word sale una sola vez antes del grupo; en Moodle va dentro de cada pregunta, para que se entienda aunque se mezclen.</li>
                 <li><strong>Mover y duplicar:</strong> las flechas de cada pregunta la suben o la bajan y el botón de al lado la duplica (la copia queda justo después, con su respuesta y sus puntos: revisa el total). Las preguntas de un enunciado compartido se mueven dentro de su grupo; el grupo completo, con las flechas de su bloque. Con un filtro puesto, las flechas se esconden.</li>
                 <li><strong>Opciones de más en un emparejamiento:</strong> <em>Agregar opción de más</em> agrega una opción de la Columna B que no es la pareja de ningún concepto, para que no se adivine por descarte. Aparece con borde discontinuo y se conserva al exportar.</li>
                 <li><strong>Preguntas que no se pudieron incluir:</strong> aparecen arriba en una sola línea; ábrela con <em>Ver motivos</em>. Si a una solo le falta la respuesta, usa <em>Agregar con lo ya extraído</em> y márcala tú.</li>
-                <li><strong>Agregar pregunta:</strong> al final de la lista, si faltó alguna del documento, de cualquiera de los 7 tipos o como <em>Enunciado compartido</em>. Ahí está también <em>Cato</em>, para crear varias de una vez.</li>
+                <li><strong>Agregar pregunta:</strong> al final de la lista, si faltó alguna del documento, de cualquiera de los 7 tipos o como <em>Enunciado compartido</em>. Ahí está también <em>Agregar con Cato</em>, para que la IA escriba varias de una vez.</li>
                 <li><strong>Rúbrica para quien califica:</strong> en las preguntas de <em>Desarrollo</em>. Va a Moodle como «Información para el calificador»: la ves tú al calificar, no el estudiante.</li>
               </ul>
             </section>
@@ -734,7 +736,7 @@
               <ul class="guia-lista">
                 <li><strong>Deshacer:</strong> al borrar una pregunta o aplicar un reparto de puntos aparece un aviso abajo con el botón <em>Deshacer</em> (dura unos segundos; si pasas el mouse encima, espera).</li>
                 <li><strong>Tu trabajo se guarda solo</strong> en este equipo. Si la ventana se cierra, al volver a abrir Cátedra aparece <em>Seguir editando</em>.</li>
-                <li><strong>Volver al editor:</strong> desde la pantalla final puedes regresar a corregir algo y generar el XML de nuevo. <strong>Descartar</strong> pide confirmación antes de borrar la evaluación completa.</li>
+                <li><strong>Volver al editor:</strong> desde la pantalla final puedes regresar a corregir algo y generar el XML de nuevo. <strong>Descartar</strong> (en rojo, con una papelera) pide confirmación antes de borrar la evaluación completa. En Cátedra, el rojo solo marca lo que borra tu trabajo; <em>Cerrar</em>, <em>Cancelar</em> y <em>Volver</em> no borran nada.</li>
                 <li><strong>Reabrir una evaluación:</strong> cada XML generado queda guardado en <em>Mis materias</em>; desde ahí la reabres en el editor cuando quieras (ver «PDF, Word y materias»).</li>
               </ul>
             </section>
@@ -814,7 +816,7 @@
 
         <!-- Tab 1: Format -->
         <div class="tab-panel" id="modal-panel-format" role="tabpanel" aria-labelledby="tab-format" tabindex="0">
-          <p style="font-size:13.5px;color:var(--color-text-muted);margin-bottom:16px;">
+          <p style="font-size:var(--text-md);color:var(--color-text-muted);margin-bottom:16px;">
             <strong class="txt-fuerte">No es obligatorio:</strong> Cátedra entiende evaluaciones con el formato habitual. Úsalo si escribes la evaluación directamente en un <code class="inline">.txt</code>: preguntas con <code class="inline">Pregunta N:</code> y la sección <code class="inline">RESPUESTAS</code> al final, sin lugar a dudas.
           </p>
 
@@ -900,7 +902,7 @@ Explica qué pasaría con la ganancia si vendiera la mitad.</div>
             </div>
 
             <div style="background:var(--color-surface);border:1px solid var(--color-accent);border-radius:var(--radius-md);padding:14px;">
-              <span style="font-size:12px;font-weight:800;color:var(--color-accent);letter-spacing:0.2px;">Sección RESPUESTAS (al final del archivo)</span>
+              <span style="font-size:var(--text-sm);font-weight:800;color:var(--color-accent);letter-spacing:0.2px;">Sección RESPUESTAS (al final del archivo)</span>
               <div class="code-block mt-8">RESPUESTAS
 Nº Tipo Respuesta correcta
 1 múltiple Traducir código fuente a lenguaje máquina
@@ -913,7 +915,7 @@ Nº Tipo Respuesta correcta
               <p class="nota-pie">
                 Para <strong>emparejamiento</strong>, cada par es "número-letra" (el número de la Columna A y la letra de la Columna B que le corresponde), separados por punto y coma. No hace falta que sigan un orden alfabético: una clave como <code class="inline">1-c; 2-a; 3-b</code> es perfectamente válida y se procesa exactamente igual de bien.
               </p>
-              <p style="font-size:12px;color:var(--color-text-subtle);margin-top:6px;">
+              <p style="font-size:var(--text-sm);color:var(--color-text-subtle);margin-top:6px;">
                 Para <strong>completar</strong> con varios espacios, sepáralos con punto y coma como en el ejemplo ("A. ...; B. ..."). Si un espacio (o una pregunta de <strong>selección múltiple</strong>) acepta varias respuestas correctas a la vez, sepáralas con <code class="inline">" | "</code>, por ejemplo <code class="inline">A. opción1 | opción3</code>.
               </p>
             </div>
@@ -923,7 +925,7 @@ Nº Tipo Respuesta correcta
         <!-- Tab 2: AI Prompt -->
         <div class="tab-panel" id="modal-panel-prompt" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-            <p style="font-size:13.5px;color:var(--color-text-muted);flex:1 1 260px;margin:0;">
+            <p style="font-size:var(--text-md);color:var(--color-text-muted);flex:1 1 260px;margin:0;">
               <strong class="txt-fuerte">Alternativa, normalmente no hace falta.</strong> Si Cátedra no reconoce bien tu documento, pega estas instrucciones en la IA que prefieras junto con la evaluación, guarda la respuesta como .txt y súbela con <em>Convertir un documento</em>. Compara las respuestas con tu original: Cátedra no puede saber si esa IA inventó alguna.
             </p>
             <button type="button" id="btn-copy-prompt" class="btn btn-ghost btn-sm" style="white-space:nowrap;flex-shrink:0;">
@@ -1230,12 +1232,12 @@ Ahora convierte el examen adjunto a este formato.</pre>
                   <div class="pdf-logo" id="pe-logo-izq-caja">
                     <div class="pdf-logo-vista"><img id="pe-logo-izq-vista" alt="Logo izquierdo"></div>
                     <label class="btn btn-ghost btn-sm pdf-logo-boton">Logo izquierdo<input type="file" id="pe-logo-izq-archivo" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
-                    <button type="button" id="pe-logo-izq-quitar" class="btn btn-quiet btn-sm" hidden>Quitar</button>
+                    <button type="button" id="pe-logo-izq-quitar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Quitar</button>
                   </div>
                   <div class="pdf-logo" id="pe-logo-der-caja">
                     <div class="pdf-logo-vista"><img id="pe-logo-der-vista" alt="Logo derecho"></div>
                     <label class="btn btn-ghost btn-sm pdf-logo-boton">Logo derecho<input type="file" id="pe-logo-der-archivo" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
-                    <button type="button" id="pe-logo-der-quitar" class="btn btn-quiet btn-sm" hidden>Quitar</button>
+                    <button type="button" id="pe-logo-der-quitar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Quitar</button>
                   </div>
                 </div>
                 <p class="field-hint pdf-pista">Elige uno o los dos: salen a los lados del título. La imagen se reduce y se guarda solo en este equipo.</p>
@@ -1430,7 +1432,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
         </button>
       </div>
       <div class="modal-body" style="padding:18px 24px 4px;">
-        <p id="disclaimer-body" style="font-size:13.5px;line-height:1.7;color:var(--color-text);margin:0;">
+        <p id="disclaimer-body" style="font-size:var(--text-md);line-height:1.7;color:var(--color-text);margin:0;">
           Detectamos <strong>imágenes incrustadas</strong> en tu documento. Cátedra las leerá automáticamente con IA, pero <strong>no es 100% fiable</strong>: es posible que alguna marca o transcripción no se detecte correctamente. Revisa cada pregunta antes de generar el XML.
         </p>
       </div>
@@ -1655,12 +1657,12 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <div class="pdf-logo" id="pdf-logo-izq-caja">
                   <div class="pdf-logo-vista"><img id="pdf-logo-izq-vista" alt="Logo izquierdo"></div>
                   <label class="btn btn-ghost btn-sm pdf-logo-boton">Logo izquierdo<input type="file" id="pdf-logo-izq-archivo" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
-                  <button type="button" id="pdf-logo-izq-quitar" class="btn btn-quiet btn-sm" hidden>Quitar</button>
+                  <button type="button" id="pdf-logo-izq-quitar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Quitar</button>
                 </div>
                 <div class="pdf-logo" id="pdf-logo-der-caja">
                   <div class="pdf-logo-vista"><img id="pdf-logo-der-vista" alt="Logo derecho"></div>
                   <label class="btn btn-ghost btn-sm pdf-logo-boton">Logo derecho<input type="file" id="pdf-logo-der-archivo" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
-                  <button type="button" id="pdf-logo-der-quitar" class="btn btn-quiet btn-sm" hidden>Quitar</button>
+                  <button type="button" id="pdf-logo-der-quitar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Quitar</button>
                 </div>
               </div>
               <p class="vpdf-nota">Salen a los lados del título. Se guardan solo en este equipo.</p>
@@ -1879,7 +1881,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="list-checks"></i></span><span><strong>Moodle XML listo para importar,</strong> de pruebas en PDF, Word o TXT, con los 7 tipos de pregunta, imágenes, fórmulas y retroalimentación, validado contra lo que Moodle acepta y con avisos cuando algo se vería distinto allí (puntos, orden de las opciones, números ambiguos).</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página, con el origen de la respuesta y, si conviene revisarla, el motivo. Nada se decide solo.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> sugerir respuestas faltantes, escribir retroalimentación, mejorar la redacción y detectar preguntas repetidas; siempre visible y editable.</span></li>
-                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y, en el editor, te hace unas preguntas, te muestra un resumen y crea la evaluación desde tu material; comprueba cada dato contra él y deja marcado lo dudoso para que lo revises.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y, en el editor, crea la evaluación o le agrega las preguntas que le faltan, desde tu material o un tema. Te pregunta una cosa a la vez (cuántas preguntas y de qué tipos, contando los ítems; cómo es cada una; qué tan exigente), te muestra el resumen de tus decisiones, comprueba cada dato contra tu material y deja marcado lo dudoso para que lo revises.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="shuffle"></i></span><span><strong>Varias versiones de una evaluación:</strong> sortea parciales distintos a partir de una evaluación grande, al azar o por tipo de pregunta, cada uno con su clave y con los puntos que quieras.</span></li>
@@ -1909,12 +1911,13 @@ Ahora convierte el examen adjunto a este formato.</pre>
             <li><strong>Registro de errores</strong>, sin el contenido de tus evaluaciones: <code id="acerca-ruta-registro">—</code></li>
             <li><strong>La evaluación que tengas a medias</strong>, para retomarla si cierras Cátedra, en el almacenamiento de la propia ventana.</li>
             <li><strong>El PDF que subes, solo en la memoria</strong> de la aplicación mientras está abierta (para mostrártelo junto a cada pregunta). No se escribe en el disco ni en Mis materias, y se olvida al cerrar Cátedra.</li>
+              <li><strong>El material que le das a Cato</strong>, también solo en la memoria mientras Cátedra está abierta; se olvida al cerrarla.</li>
           </ul>
               </section>
               <section class="guia-sec">
                 <h3>Lo que sale de tu equipo</h3>
           <ul class="acerca-lista">
-            <li><strong>A Google (API de Gemini), con tu clave:</strong> el texto de tu evaluación y, cuando hace falta, imágenes de algunas páginas, para ordenar las preguntas; y, al guardar tu clave, una consulta para comprobar que Google la acepta. Nada más se envía a Google.</li>
+            <li><strong>A Google (API de Gemini), con tu clave:</strong> el texto de tu evaluación y, cuando hace falta, imágenes de algunas páginas, para ordenar las preguntas; con Cato, el texto de tu material (o el tema) y tus respuestas a sus preguntas, para escribir las preguntas y comprobarlas; y, al guardar tu clave, una consulta para comprobar que Google la acepta. Nada más se envía a Google.</li>
             <li><strong>A GitHub, al abrir Cátedra:</strong> una consulta para saber si hay versión nueva. No lleva ningún dato tuyo; GitHub solo ve lo que ve de cualquier visita (tu dirección IP).</li>
           </ul>
           <div class="callout is-warning acerca-aviso">
