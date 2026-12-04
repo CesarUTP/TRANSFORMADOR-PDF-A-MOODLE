@@ -18,18 +18,18 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-02",
+ "grabado": "2026-12-03",
  "uso": {
   "llamadas": 3,
-  "prompt_tokens": 5798,
-  "output_tokens": 3125,
+  "prompt_tokens": 6050,
+  "output_tokens": 3253,
   "cached_tokens": 0,
-  "segundos": 9.7
+  "segundos": 9.9
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
-  "para_revisar": 2,
+  "para_revisar": 1,
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 3,
@@ -48,15 +48,13 @@
    "numerical": 1
   },
   "avisos": {
-   "Otra lectura da otra respuesta: revisa la clave": 1,
    "Comprueba el cálculo y el resultado": 1
   },
   "avisos_generales": [
    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
-   "B": 1,
-   "C": 1,
+   "C": 2,
    "D": 1
   },
   "correcta_es_la_mas_larga": 0,
@@ -66,56 +64,55 @@
   "resumen": {
    "titulo": "Quiz: Estadística descriptiva",
    "temas": [
-    "Media",
-    "Mediana",
-    "Moda",
-    "Rango"
+    "Media aritmética",
+    "Mediana y moda",
+    "Rango y dispersión"
    ],
    "filas": [
     {
-     "tema": "Media",
+     "tema": "Media aritmética",
      "tipo": "multichoice",
      "nivel": "aplicar",
      "cantidad": 1
     },
     {
-     "tema": "Mediana",
+     "tema": "Mediana y moda",
      "tipo": "multichoice",
      "nivel": "aplicar",
      "cantidad": 1
     },
     {
-     "tema": "Moda",
+     "tema": "Rango y dispersión",
      "tipo": "multichoice",
-     "nivel": "comprender",
-     "cantidad": 1
-    },
-    {
-     "tema": "Rango",
-     "tipo": "truefalse",
-     "nivel": "recordar",
-     "cantidad": 1
-    },
-    {
-     "tema": "Media",
-     "tipo": "matching",
-     "nivel": "comprender",
-     "cantidad": 1
-    },
-    {
-     "tema": "Mediana",
-     "tipo": "cloze",
      "nivel": "analizar",
      "cantidad": 1
     },
     {
-     "tema": "Moda",
+     "tema": "Media aritmética",
+     "tipo": "truefalse",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Mediana y moda",
+     "tipo": "matching",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Rango y dispersión",
+     "tipo": "cloze",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Media aritmética",
      "tipo": "shortanswer",
      "nivel": "recordar",
      "cantidad": 1
     },
     {
-     "tema": "Rango",
+     "tema": "Rango y dispersión",
      "tipo": "numerical",
      "nivel": "aplicar",
      "cantidad": 1
@@ -131,13 +128,13 @@
    "preguntas": [
     {
      "orden": 1,
-     "tema": "Media",
+     "tema": "Media aritmética",
      "nivel": "aplicar",
      "tipo": "multichoice",
-     "fuente": "La media aritmética es el valor obtenido al sumar todos los datos y dividir el resultado entre el número total de los mismos.",
+     "fuente": "La media aritmética se calcula sumando todos los valores del conjunto de datos y dividiendo el resultado entre el número total de elementos observados.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cuál es su promedio o media aritmética?",
+     "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cuál es su calificación media?",
      "opciones": [
       {
        "texto": "7.5",
@@ -166,28 +163,28 @@
     },
     {
      "orden": 2,
-     "tema": "Mediana",
+     "tema": "Mediana y moda",
      "nivel": "aplicar",
      "tipo": "multichoice",
-     "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos cuando estos han sido ordenados de menor a mayor.",
+     "fuente": "La mediana es el valor central de un conjunto de datos ordenados y la moda es el valor que aparece con mayor frecuencia en dicho conjunto.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Dada la siguiente serie de datos de peso en kilogramos: 55, 62, 58, 70, 65, ¿cuál es la mediana?",
+     "enunciado": "En un grupo de datos compuesto por los números 3, 5, 5, 7, 9, 11 y 12, ¿cuáles son la mediana y la moda respectivamente?",
      "opciones": [
       {
-       "texto": "58",
+       "texto": "7 y 5",
        "correcta": true
       },
       {
-       "texto": "62",
+       "texto": "7 y 7",
        "correcta": false
       },
       {
-       "texto": "65",
+       "texto": "5 y 7",
        "correcta": false
       },
       {
-       "texto": "70",
+       "texto": "5 y 5",
        "correcta": false
       }
      ],
@@ -201,28 +198,28 @@
     },
     {
      "orden": 3,
-     "tema": "Moda",
-     "nivel": "comprender",
+     "tema": "Rango y dispersión",
+     "nivel": "analizar",
      "tipo": "multichoice",
-     "fuente": "La moda es el valor que aparece con mayor frecuencia en un conjunto de datos.",
+     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "En una encuesta sobre el número de hermanos, las respuestas fueron: 1, 2, 0, 1, 3, 1, 2. ¿Cuál es la moda?",
+     "enunciado": "Si comparamos dos conjuntos de datos, A = {10, 20, 30} y B = {18, 20, 22}, ¿qué se puede afirmar sobre su dispersión mediante el rango?",
      "opciones": [
       {
-       "texto": "0",
+       "texto": "El conjunto B tiene mayor rango que el conjunto A.",
        "correcta": false
       },
       {
-       "texto": "1",
+       "texto": "Ambos conjuntos tienen el mismo rango.",
+       "correcta": false
+      },
+      {
+       "texto": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
        "correcta": true
       },
       {
-       "texto": "2",
-       "correcta": false
-      },
-      {
-       "texto": "3",
+       "texto": "El rango no permite comparar la dispersión entre estos conjuntos.",
        "correcta": false
       }
      ],
@@ -236,13 +233,13 @@
     },
     {
      "orden": 4,
-     "tema": "Rango",
-     "nivel": "recordar",
+     "tema": "Media aritmética",
+     "nivel": "comprender",
      "tipo": "truefalse",
-     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos.",
+     "fuente": "La media aritmética es una medida de tendencia central que representa el valor promedio de una distribución de datos numéricos.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "El rango de un conjunto de datos se calcula sumando el valor máximo y el valor mínimo de la serie.",
+     "enunciado": "La media aritmética siempre coincide con alguno de los valores presentes en el conjunto de datos original.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -254,28 +251,28 @@
     },
     {
      "orden": 5,
-     "tema": "Media",
-     "nivel": "comprender",
+     "tema": "Mediana y moda",
+     "nivel": "recordar",
      "tipo": "matching",
-     "fuente": "La media aritmética es el valor obtenido al sumar todos los datos y dividir el resultado entre el número total de los mismos.",
+     "fuente": "La mediana es el valor central de un conjunto de datos ordenados y la moda es el valor que aparece con mayor frecuencia en dicho conjunto.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Relacione el concepto con su descripción o característica principal.",
+     "enunciado": "Relaciona los conceptos estadísticos con su definición o característica principal.",
      "opciones": [],
      "items_izquierda": [
-      "Media aritmética",
       "Mediana",
       "Moda",
-      "Rango",
-      "Variable estadística"
+      "Distribución bimodal",
+      "Valor central",
+      "Frecuencia máxima"
      ],
      "items_derecha": [
-      "Suma de datos dividida por su cantidad",
-      "Valor central de datos ordenados",
-      "Valor con mayor frecuencia",
-      "Diferencia entre máximo y mínimo",
-      "Característica o cualidad observable",
-      "Gráfico de barras"
+      "Valor que divide la muestra a la mitad",
+      "Dato con mayor repetición",
+      "Dos modas presentes",
+      "Mediana en datos ordenados",
+      "Moda",
+      "Desviación estándar"
      ],
      "parejas": [
       {
@@ -306,13 +303,13 @@
     },
     {
      "orden": 6,
-     "tema": "Mediana",
-     "nivel": "analizar",
+     "tema": "Rango y dispersión",
+     "nivel": "comprender",
      "tipo": "cloze",
-     "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos cuando estos han sido ordenados de menor a mayor.",
+     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Para determinar la [A] de un grupo de datos, primero es obligatorio [B] la serie de menor a mayor. Si el número de elementos es par, se calcula el promedio de los [C] valores centrales.",
+     "enunciado": "En estadística, el [A] se calcula restando el valor [B] del valor [C].",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -322,15 +319,15 @@
        "marcador": "A",
        "opciones": [
         {
-         "texto": "mediana",
+         "texto": "rango",
          "correcta": true
         },
         {
-         "texto": "media",
+         "texto": "promedio",
          "correcta": false
         },
         {
-         "texto": "moda",
+         "texto": "desviación",
          "correcta": false
         }
        ]
@@ -339,15 +336,15 @@
        "marcador": "B",
        "opciones": [
         {
-         "texto": "ordenar",
+         "texto": "mínimo",
          "correcta": true
         },
         {
-         "texto": "sumar",
+         "texto": "máximo",
          "correcta": false
         },
         {
-         "texto": "restar",
+         "texto": "central",
          "correcta": false
         }
        ]
@@ -356,15 +353,15 @@
        "marcador": "C",
        "opciones": [
         {
-         "texto": "dos",
+         "texto": "máximo",
          "correcta": true
         },
         {
-         "texto": "tres",
+         "texto": "mínimo",
          "correcta": false
         },
         {
-         "texto": "cuatro",
+         "texto": "promedio",
          "correcta": false
         }
        ]
@@ -376,37 +373,37 @@
     },
     {
      "orden": 7,
-     "tema": "Moda",
+     "tema": "Media aritmética",
      "nivel": "recordar",
      "tipo": "shortanswer",
-     "fuente": "La moda es el valor que aparece con mayor frecuencia en un conjunto de datos.",
+     "fuente": "La media aritmética se calcula sumando todos los valores del conjunto de datos y dividiendo el resultado entre el número total de elementos observados.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Nombre del estadístico que representa el valor que más veces se repite en una distribución de datos.",
+     "enunciado": "Nombre de la medida de tendencia central que resulta de sumar todos los valores y dividir por el número total de elementos.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
      "parejas": [],
      "huecos": [],
-     "respuesta_texto": "moda",
+     "respuesta_texto": "media aritmética",
      "retroalimentacion": "",
      "rubrica": []
     },
     {
      "orden": 8,
-     "tema": "Rango",
+     "tema": "Rango y dispersión",
      "nivel": "aplicar",
      "tipo": "numerical",
-     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos.",
+     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Calcule el rango de las siguientes temperaturas registradas: 12, 15, 18, 22, 25. Escriba solo el número.",
+     "enunciado": "Calcula el rango del siguiente conjunto de datos: {12, 45, 23, 89, 34}.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
      "parejas": [],
      "huecos": [],
-     "respuesta_texto": "13",
+     "respuesta_texto": "77",
      "retroalimentacion": "",
      "rubrica": []
     }
@@ -424,19 +421,19 @@
     },
     {
      "orden": 2,
-     "respuesta": "62",
+     "respuesta": "7 y 5",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "aplicar"
+     "nivel": "analizar"
     },
     {
      "orden": 3,
-     "respuesta": "1",
+     "respuesta": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "aplicar"
+     "nivel": "analizar"
     },
     {
      "orden": 4,
@@ -444,11 +441,11 @@
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "recordar"
+     "nivel": "comprender"
     },
     {
      "orden": 7,
-     "respuesta": "Moda",
+     "respuesta": "media aritmética",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -456,7 +453,7 @@
     },
     {
      "orden": 8,
-     "respuesta": "13.0",
+     "respuesta": "77.0",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -486,20 +483,16 @@
    },
    "temas": [
     {
-     "nombre": "Media",
+     "nombre": "Media aritmética",
+     "preguntas": 3
+    },
+    {
+     "nombre": "Mediana y moda",
      "preguntas": 2
     },
     {
-     "nombre": "Mediana",
-     "preguntas": 2
-    },
-    {
-     "nombre": "Moda",
-     "preguntas": 2
-    },
-    {
-     "nombre": "Rango",
-     "preguntas": 2
+     "nombre": "Rango y dispersión",
+     "preguntas": 3
     }
    ],
    "casos": [],
@@ -513,7 +506,7 @@
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 2
+   "para_revisar": 1
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -522,7 +515,7 @@
     "num": 1,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "",
+    "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cu",
     "respuesta": "8.0",
     "avisos": []
    },
@@ -530,63 +523,61 @@
     "num": 2,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "58",
-    "avisos": [
-     "Otra lectura da otra respuesta: revisa la clave"
-    ]
+    "enunciado": "En un grupo de datos compuesto por los números 3, 5, 5, 7, 9, 11 y 12, ¿cuáles son la medi",
+    "respuesta": "7 y 5",
+    "avisos": []
    },
    {
     "num": 3,
     "tipo": "multichoice",
-    "nivel": "comprender",
-    "enunciado": "",
-    "respuesta": "1",
+    "nivel": "analizar",
+    "enunciado": "Si comparamos dos conjuntos de datos, A = {10, 20, 30} y B = {18, 20, 22}, ¿qué se puede a",
+    "respuesta": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "truefalse",
-    "nivel": "recordar",
-    "enunciado": "",
+    "nivel": "comprender",
+    "enunciado": "La media aritmética siempre coincide con alguno de los valores presentes en el conjunto de",
     "respuesta": "Falso",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "matching",
-    "nivel": "comprender",
-    "enunciado": "",
-    "respuesta": "1-e; 2-b; 3-d; 4-c; 5-a",
+    "nivel": "recordar",
+    "enunciado": "Relaciona los conceptos estadísticos con su definición o característica principal.",
+    "respuesta": "1-e; 2-c; 3-b; 4-a; 5-d",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "cloze",
-    "nivel": "analizar",
-    "enunciado": "Para determinar la [A: mediana / moda / media] de un grupo de datos, primero es obligatori",
-    "respuesta": "A. mediana; B. ordenar; C. dos",
+    "nivel": "comprender",
+    "enunciado": "En estadística, el [A: promedio / desviación / rango] se calcula restando el valor [B: cen",
+    "respuesta": "A. rango; B. mínimo; C. máximo",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "shortanswer",
     "nivel": "recordar",
-    "enunciado": "",
-    "respuesta": "moda",
+    "enunciado": "Nombre de la medida de tendencia central que resulta de sumar todos los valores y dividir ",
+    "respuesta": "media aritmética",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "13",
+    "enunciado": "Calcula el rango del siguiente conjunto de datos: {12, 45, 23, 89, 34}.",
+    "respuesta": "77",
     "avisos": [
      "Comprueba el cálculo y el resultado"
     ]
    }
   ],
-  "xml_sha256": "4065b63af56c6c9a2604cb7919b9f0c6cbb4011e05e6fbec04dbd06f62bf866c"
+  "xml_sha256": "60252883affbc152d5bcb211e320ae0ca0444aa03cd469c50b7a13b9b6014888"
  }
 }

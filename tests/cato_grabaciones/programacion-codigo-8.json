@@ -1,0 +1,599 @@
+{
+ "caso": "programacion-codigo-8",
+ "descripcion": "«¿Algo más?» con Código y el detalle «Python»: una de cada cuatro con código, en ese lenguaje.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [
+   "codigo"
+  ],
+  "casos": false,
+  "origen": "tema",
+  "tema": "Estructuras de control: condicionales y bucles",
+  "total": 8,
+  "tipos": {
+   "modo": "mezcla"
+  },
+  "detalles_extras": {
+   "codigo": "Python"
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-03",
+ "uso": {
+  "llamadas": 3,
+  "prompt_tokens": 6242,
+  "output_tokens": 3492,
+  "cached_tokens": 0,
+  "segundos": 11.7
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 1,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 4,
+   "truefalse": 1,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1
+  },
+  "tipos_creados": {
+   "multichoice": 4,
+   "truefalse": 1,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1
+  },
+  "avisos": {
+   "Tiene opciones repetidas": 1
+  },
+  "avisos_generales": [
+   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+  ],
+  "correcta_por_letra": {
+   "A": 1,
+   "B": 1,
+   "C": 1,
+   "D": 1
+  },
+  "correcta_es_la_mas_larga": 0,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Estructuras de control en Python",
+   "temas": [
+    "Condicionales (if, elif, else)",
+    "Bucles (for, while)",
+    "Control de flujo (break, continue, pass)"
+   ],
+   "filas": [
+    {
+     "tema": "Condicionales (if, elif, else)",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Bucles (for, while)",
+     "tipo": "multichoice",
+     "nivel": "analizar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Condicionales (if, elif, else)",
+     "tipo": "truefalse",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Bucles (for, while)",
+     "tipo": "matching",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Control de flujo (break, continue, pass)",
+     "tipo": "cloze",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Control de flujo (break, continue, pass)",
+     "tipo": "shortanswer",
+     "nivel": "comprender",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He incluido fragmentos de código en las preguntas de selección múltiple y completar para cumplir con tu requisito de lenguaje Python."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Condicionales (if, elif, else)",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "La sentencia if permite ejecutar un bloque de código solo si una condición booleana es verdadera, mientras que elif y else proporcionan alternativas para manejar otros casos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si tienes una variable x = 15, ¿cuál de las siguientes estructuras de control en Python imprime correctamente 'Mayor que 10'?",
+     "opciones": [
+      {
+       "texto": "if x > 10: print('Mayor que 10')",
+       "correcta": true
+      },
+      {
+       "texto": "if x < 10: print('Mayor que 10')",
+       "correcta": false
+      },
+      {
+       "texto": "else x > 10: print('Mayor que 10')",
+       "correcta": false
+      },
+      {
+       "texto": "elif x > 10: print('Mayor que 10')",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Condicionales (if, elif, else)",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "La estructura if-elif-else evalúa condiciones secuencialmente y ejecuta el bloque correspondiente a la primera condición que resulte verdadera.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Dado el siguiente código:\nnota = 75\nif nota >= 90:\n    print('A')\nelif nota >= 70:\n    print('B')\nelse:\n    print('C')\n¿Qué resultado se muestra en consola?",
+     "opciones": [
+      {
+       "texto": "A",
+       "correcta": false
+      },
+      {
+       "texto": "B",
+       "correcta": true
+      },
+      {
+       "texto": "C",
+       "correcta": false
+      },
+      {
+       "texto": "No imprime nada",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Bucles (for, while)",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "El bucle while continúa ejecutándose mientras la condición especificada permanezca verdadera, lo que requiere una actualización adecuada de las variables para evitar bucles infinitos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Analiza el siguiente código:\ni = 0\nwhile i < 3:\n    print(i)\n    i += 1\n¿Cuántas veces se ejecuta la instrucción print(i)?",
+     "opciones": [
+      {
+       "texto": "2 veces",
+       "correcta": false
+      },
+      {
+       "texto": "3 veces",
+       "correcta": true
+      },
+      {
+       "texto": "4 veces",
+       "correcta": false
+      },
+      {
+       "texto": "Infinitas veces",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Bucles (for, while)",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "Un bucle for en Python se utiliza para iterar sobre una secuencia, como una lista, una tupla o un rango de números generado por la función range().",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si ejecutamos:\nfor i in range(1, 4):\n    print(i)\n¿Cuál es la salida de este bucle?",
+     "opciones": [
+      {
+       "texto": "1, 2, 3, 4",
+       "correcta": false
+      },
+      {
+       "texto": "1, 2, 3",
+       "correcta": true
+      },
+      {
+       "texto": "0, 1, 2, 3",
+       "correcta": false
+      },
+      {
+       "texto": "2, 3, 4",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Condicionales (if, elif, else)",
+     "nivel": "comprender",
+     "tipo": "truefalse",
+     "fuente": "La sentencia if permite ejecutar un bloque de código solo si una condición booleana es verdadera, mientras que elif y else proporcionan alternativas para manejar otros casos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En una estructura if-elif-else, es obligatorio incluir siempre una rama else para que el programa sea sintácticamente correcto en Python.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": false
+      },
+      {
+       "texto": "Falso",
+       "correcta": true
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Bucles (for, while)",
+     "nivel": "recordar",
+     "tipo": "matching",
+     "fuente": "Los bucles permiten repetir bloques de código basándose en condiciones o iterables, siendo for y while las estructuras fundamentales en Python para lograr esta repetición.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relaciona los conceptos de bucles con sus definiciones básicas.",
+     "opciones": [],
+     "items_izquierda": [
+      "Bucle for",
+      "Bucle while",
+      "Iteración",
+      "Rango",
+      "Bucle infinito"
+     ],
+     "items_derecha": [
+      "Repetición sobre una secuencia",
+      "Repetición basada en condición",
+      "Cada ejecución de un bucle",
+      "Secuencia numérica",
+      "Condición siempre verdadera",
+      "Variable de control"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 4
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Control de flujo (break, continue, pass)",
+     "nivel": "aplicar",
+     "tipo": "cloze",
+     "fuente": "Las sentencias de control de flujo break, continue y pass permiten modificar el comportamiento estándar de los bucles durante su ejecución.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Completa el siguiente código para iterar números del 1 al 5, saltando el 3 y deteniéndose si llega al 5:\nfor i in range(1, 6):\n    if i == 3: [A]\n    if i == 5: [B]\n    print(i)\n# [C] es una sentencia nula",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "continue",
+         "correcta": true
+        },
+        {
+         "texto": "break",
+         "correcta": false
+        },
+        {
+         "texto": "pass",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "break",
+         "correcta": true
+        },
+        {
+         "texto": "continue",
+         "correcta": false
+        },
+        {
+         "texto": "pass",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "pass",
+         "correcta": true
+        },
+        {
+         "texto": "break",
+         "correcta": false
+        },
+        {
+         "texto": "continue",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Control de flujo (break, continue, pass)",
+     "nivel": "comprender",
+     "tipo": "shortanswer",
+     "fuente": "La sentencia break se utiliza para terminar prematuramente la ejecución de un bucle, saltando a la siguiente instrucción fuera del mismo.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Qué sentencia de control de flujo se utiliza en Python para finalizar inmediatamente la ejecución de un bucle?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "break",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "if x > 10: print('Mayor que 10')",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "B",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 3,
+     "respuesta": "3 veces",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "1, 2, 3",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 8,
+     "respuesta": "break",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Estructuras de control en Python",
+   "total": 8,
+   "minutos": 15,
+   "minutos_total": 15,
+   "por_tipo": {
+    "multichoice": 4,
+    "truefalse": 1,
+    "matching": 1,
+    "cloze": 1,
+    "shortanswer": 1
+   },
+   "por_tramo": {
+    "bajo": 3,
+    "medio": 3,
+    "alto": 2
+   },
+   "temas": [
+    {
+     "nombre": "Condicionales (if, elif, else)",
+     "preguntas": 3
+    },
+    {
+     "nombre": "Bucles (for, while)",
+     "preguntas": 3
+    },
+    {
+     "nombre": "Control de flujo (break, continue, pass)",
+     "preguntas": 2
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [
+    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   ],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 1
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Si tienes una variable x = 15, ¿cuál de las siguientes estructuras de control en Python im",
+    "respuesta": "if x > 10: print('Mayor que 10')",
+    "avisos": [
+     "Tiene opciones repetidas"
+    ]
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Dado el siguiente código:\nnota = 75\nif nota >= 90:\n    print('A')\nelif nota >= 70:\n    pri",
+    "respuesta": "B",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Analiza el siguiente código:\ni = 0\nwhile i < 3:\n    print(i)\n    i += 1\n¿Cuántas veces se ",
+    "respuesta": "3 veces",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Si ejecutamos:\nfor i in range(1, 4):\n    print(i)\n¿Cuál es la salida de este bucle?",
+    "respuesta": "1, 2, 3",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "enunciado": "En una estructura if-elif-else, es obligatorio incluir siempre una rama else para que el p",
+    "respuesta": "Falso",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "matching",
+    "nivel": "recordar",
+    "enunciado": "Relaciona los conceptos de bucles con sus definiciones básicas.",
+    "respuesta": "1-c; 2-e; 3-d; 4-a; 5-f",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "cloze",
+    "nivel": "aplicar",
+    "enunciado": "Completa el siguiente código para iterar números del 1 al 5, saltando el 3 y deteniéndose ",
+    "respuesta": "A. continue; B. break; C. pass",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "¿Qué sentencia de control de flujo se utiliza en Python para finalizar inmediatamente la e",
+    "respuesta": "break",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "fd7a0190fe4ee4f02017f0a84d12c75f1eebf18458318c53266f2e46eeb8fabf"
+ }
+}

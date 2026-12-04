@@ -373,6 +373,12 @@ def correr(proveedor, *args, **kw):
 print("Reintentos y mensajes (proveedor falso)")
 MAXR = config.GEMINI_MAX_RETRIES
 try:
+    # El modelo ya no existe (tampoco el de respaldo): un mensaje que dice qué hacer, no «rechazó la solicitud»
+    e, _ = correr(ProveedorFalso([IARechazadaError(404, "models/gemini-x is not found for API version v1beta")]), _sol(), 1, lambda r: r, 30)
+    ok(isinstance(e, HTTPException) and e.status_code == 502 and "Buscar actualizaciones" in e.detail,
+       "404 de modelo: el docente lee que actualice Cátedra")
+    e, _ = correr(ProveedorFalso([IARechazadaError(404, "cachedContents/abc not found")]), _sol(), 1, lambda r: r, 30)
+    ok(isinstance(e, HTTPException) and "Buscar actualizaciones" not in e.detail, "404 de un caché: el mensaje de siempre")
     # Sin clave
     p = ProveedorFalso(); p.sin_clave = True
     e, _ = correr(p, _sol(), 1, lambda r: r, 30)
@@ -756,6 +762,75 @@ ok("from ia_gemini import GeminiProveedor" in fuente and "importlib" not in fuen
 ok(all("import requests" not in (backend / n).read_text(encoding="utf-8")
        for n in ("ia_reintentos.py", "ia_seleccion.py", "ayuda_ia.py", "formatter.py", "ia_proveedor.py")),
    "solo ia_gemini habla HTTP: reintentos, selección, formatter y ayuda_ia ya no importan requests")
+
+# ══════════════════════════════════════════════════════════════════════════
+print("Cuando Google retira el modelo, Cátedra sigue con el de respaldo (sin red)")
+# ══════════════════════════════════════════════════════════════════════════
+import config as _config  # noqa: E402
+from ia_proveedor import IARechazadaError as _Rechazada, RespuestaIA as _Resp, parte_texto as _pt  # noqa: E402
+
+_llamadas = []
+_respuestas = []
+_original = ia_gemini._stream_generate
+
+
+def _falso_stream(body, timeout, on_text):
+    _llamadas.append((ia_gemini.modelo_actual(), json.loads(json.dumps(body))))
+    r = _respuestas.pop(0)
+    if isinstance(r, Exception):
+        raise r
+    return r
+
+
+ia_gemini._stream_generate = _falso_stream
+try:
+    retirado = _Rechazada(404, '{"error": {"code": 404, "message": "models/%s is not found for API version v1beta"}}' % _config.GEMINI_MODEL_NAME)
+    ia_gemini._modelo = _config.GEMINI_MODEL_NAME
+    _respuestas[:] = [retirado, _Resp(text="{}", finish_reason="STOP")]
+    r = ia_gemini.GeminiProveedor().generar([_pt("hola")], instruccion="x", esquema={"type": "object"}, temperatura=0.0)
+    ok(r.text == "{}" and [m for m, _ in _llamadas] == [_config.GEMINI_MODEL_NAME, _config.GEMINI_MODELO_RESPALDO],
+       f"404 «el modelo no existe»: se repite con {_config.GEMINI_MODELO_RESPALDO} y la petición llega")
+    ok("temperature" in _llamadas[0][1]["generationConfig"] and "temperature" not in _llamadas[1][1]["generationConfig"],
+       "al de respaldo (3.5) no se le manda temperature (Google la declaró obsoleta)")
+    _llamadas.clear()
+    _respuestas[:] = [_Resp(text="{}", finish_reason="STOP")]
+    ia_gemini.GeminiProveedor().generar([_pt("hola")], instruccion="x", temperatura=0.2)
+    ok([m for m, _ in _llamadas] == [_config.GEMINI_MODELO_RESPALDO], "las siguientes van directo al de respaldo (sin otro 404)")
+
+    ia_gemini._modelo = _config.GEMINI_MODEL_NAME
+    for cuerpo, motivo in (('{"error": {"code": 404, "message": "cachedContents/abc not found"}}', "un caché vencido"),
+                           ('{"error": {"code": 404, "message": "Requested entity was not found."}}', "otra cosa no encontrada")):
+        _llamadas.clear()
+        _respuestas[:] = [_Rechazada(404, cuerpo)]
+        try:
+            ia_gemini.GeminiProveedor().generar([_pt("hola")], instruccion="x")
+            lanzo = False
+        except _Rechazada:
+            lanzo = True
+        ok(lanzo and ia_gemini.modelo_actual() == _config.GEMINI_MODEL_NAME and len(_llamadas) == 1,
+           f"404 por {motivo}: no se cambia de modelo")
+    _respuestas[:] = [retirado]
+    try:
+        ia_gemini.GeminiProveedor().generar([_pt("hola")], instruccion="x", cache="cachedContents/abc")
+        lanzo = False
+    except _Rechazada:
+        lanzo = True
+    ok(lanzo and ia_gemini.modelo_actual() == _config.GEMINI_MODELO_RESPALDO,
+       "con un caché del material (es del modelo viejo): cambia de modelo y avisa el error, para repetir sin caché")
+    ia_gemini._modelo = _config.GEMINI_MODELO_RESPALDO
+    _respuestas[:] = [_Rechazada(404, '{"error": {"message": "models/%s is not found"}}' % _config.GEMINI_MODELO_RESPALDO)]
+    try:
+        ia_gemini.GeminiProveedor().generar([_pt("hola")], instruccion="x")
+        lanzo = False
+    except _Rechazada:
+        lanzo = True
+    ok(lanzo, "si tampoco existe el de respaldo, se avisa el error (no hay un tercero)")
+finally:
+    ia_gemini._stream_generate = _original
+    ia_gemini._modelo = _config.GEMINI_MODEL_NAME
+ok(ia_proveedor.MENSAJES_ES["modelo_retirado"].startswith("Google ya no ofrece el modelo")
+   and "Buscar actualizaciones" in ia_proveedor.MENSAJES_ES["modelo_retirado"],
+   "si no queda modelo, el docente lee qué hacer: actualizar Cátedra")
 
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")

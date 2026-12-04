@@ -1,5 +1,5 @@
 {
-  "version": "3.10",
+  "version": "3.11",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.10: Cato pregunta cuántas respuestas correctas lleva la selección múltiple, camufla las opciones para que el largo no delate la correcta, pone las tildes que falten y avisa si una pregunta pide menos de lo planeado o si otra opción se puede defender."
+  "notas": "Versión 3.11: Cato hace más exigentes las preguntas fáciles y escribe bien las fórmulas, «¿Algo más?» explica cada opción, la conversión avisa si la IA cambió palabras del documento y Cátedra cambia sola de modelo si Google retira el actual."
 }

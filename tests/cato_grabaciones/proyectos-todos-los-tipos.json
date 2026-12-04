@@ -35,13 +35,13 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-02",
+ "grabado": "2026-12-03",
  "uso": {
-  "llamadas": 4,
-  "prompt_tokens": 9661,
-  "output_tokens": 4918,
+  "llamadas": 3,
+  "prompt_tokens": 8997,
+  "output_tokens": 4665,
   "cached_tokens": 0,
-  "segundos": 16.3
+  "segundos": 12.3
  },
  "metricas": {
   "pedidas": 10,
@@ -61,8 +61,8 @@
    "truefalse": 2,
    "matching": 1,
    "cloze": 1,
-   "numerical": 1,
    "shortanswer": 1,
+   "numerical": 1,
    "multichoice": 3,
    "essay": 1
   },
@@ -73,9 +73,9 @@
   "correcta_por_letra": {
    "B": 1,
    "C": 1,
-   "D": 1
+   "E": 1
   },
-  "correcta_es_la_mas_larga": 1,
+  "correcta_es_la_mas_larga": 0,
   "faltan": null
  },
  "ia": {
@@ -141,13 +141,13 @@
    "casos": [
     {
      "tema": "Costos y valor ganado",
-     "descripcion": "Análisis de desempeño de un proyecto con valores de VP, VG y CR dados.",
+     "descripcion": "Análisis de desempeño de un proyecto con datos de VP, VG y CR para determinar el estado presupuestario y de cronograma.",
      "preguntas": 3
     }
    ],
    "supuestos": [
     "He integrado las preguntas de selección múltiple y numérica dentro del caso práctico para cumplir con el requisito de análisis y aplicación.",
-    "He asignado el nivel de evaluar a la pregunta de desarrollo para cubrir la exigencia de niveles cognitivos superiores."
+    "He asignado el nivel de evaluar a la pregunta de desarrollo para que los estudiantes analicen el impacto de las restricciones en la calidad."
    ],
    "advertencia": ""
   },
@@ -161,22 +161,22 @@
      "fuente": "Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "En la gestión de proyectos, el alcance, el tiempo y el costo son elementos independientes que no afectan la calidad si se modifican por separado.",
+     "enunciado": "En la gestión de proyectos, si el alcance de un proyecto aumenta, es posible que sea necesario incrementar el tiempo o el costo para mantener la calidad.",
      "opciones": [
       {
        "texto": "Verdadero",
-       "correcta": false
+       "correcta": true
       },
       {
        "texto": "Falso",
-       "correcta": true
+       "correcta": false
       }
      ],
      "items_izquierda": [],
      "items_derecha": [],
      "parejas": [],
      "huecos": [],
-     "respuesta_texto": "Falso",
+     "respuesta_texto": "Verdadero",
      "retroalimentacion": "",
      "rubrica": []
     },
@@ -188,7 +188,7 @@
      "fuente": "En el inicio se define el proyecto, se identifica a los interesados y se autoriza el trabajo mediante el acta de constitución, el documento que nombra al director del proyecto y le da autoridad para usar los recursos.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "El acta de constitución es el documento formal que otorga al director del proyecto la autoridad para emplear los recursos de la organización.",
+     "enunciado": "El acta de constitución es el documento que formaliza el inicio de un proyecto y otorga al director la autoridad necesaria para utilizar los recursos de la organización.",
      "opciones": [
       {
        "texto": "Verdadero",
@@ -212,28 +212,28 @@
      "tema": "Interesados y EDT",
      "nivel": "recordar",
      "tipo": "matching",
-     "fuente": "El nivel más bajo de la EDT es el paquete de trabajo, al que se le puede estimar costo y duración y asignar un responsable.",
+     "fuente": "Los interesados son las personas u organizaciones que pueden afectar al proyecto o verse afectadas por él: el patrocinador, que aporta los recursos financieros; el cliente, que recibe el resultado; el equipo del proyecto; los proveedores y, a veces, la comunidad.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Relacione los conceptos de gestión de interesados y EDT con sus definiciones o características.",
+     "enunciado": "Relacione el tipo de interesado con su rol principal en el proyecto.",
      "opciones": [],
      "items_izquierda": [
       "Patrocinador",
       "Cliente",
-      "EDT",
-      "Paquete de trabajo",
-      "Matriz de poder e interés",
-      "Regla de la EDT"
+      "Equipo del proyecto",
+      "Proveedores",
+      "Comunidad",
+      "Director del proyecto"
      ],
      "items_derecha": [
-      "Aporta recursos financieros",
+      "Aporta los recursos financieros",
       "Recibe el resultado del proyecto",
-      "Divide el alcance en partes manejables",
-      "Nivel más bajo con costo y duración",
-      "Ayuda a decidir la gestión de interesados",
-      "Paquete no menor a ocho horas",
-      "Documento de cierre",
-      "Acta de constitución"
+      "Realiza el trabajo planificado",
+      "Suministran bienes o servicios",
+      "Puede verse afectada por el proyecto",
+      "Autorizado para usar recursos",
+      "Auditor externo",
+      "Competencia directa"
      ],
      "parejas": [
       {
@@ -274,7 +274,7 @@
      "fuente": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total. Una actividad en la ruta crítica tiene holgura cero: cualquier retraso en ella retrasa todo el proyecto.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "En la planificación del cronograma, la [A] representa la secuencia de actividades de mayor duración, mientras que la [B] indica el tiempo que una actividad puede retrasarse sin afectar la fecha final. Si una tarea se encuentra en la ruta crítica, su holgura es [C], lo que significa que cualquier demora en esta tarea provocará un [D] en la fecha de finalización del proyecto.",
+     "enunciado": "La [A] es la secuencia de actividades más larga del proyecto. Si una actividad pertenece a esta secuencia, su [B] es cero, lo que significa que cualquier [C] en la misma afectará la fecha de [D] del proyecto.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -292,7 +292,7 @@
          "correcta": false
         },
         {
-         "texto": "acta de constitución",
+         "texto": "matriz de interesados",
          "correcta": false
         },
         {
@@ -305,19 +305,19 @@
        "marcador": "B",
        "opciones": [
         {
+         "texto": "duración",
+         "correcta": false
+        },
+        {
          "texto": "holgura",
          "correcta": true
         },
         {
-         "texto": "ejecución",
+         "texto": "incertidumbre",
          "correcta": false
         },
         {
-         "texto": "monitoreo",
-         "correcta": false
-        },
-        {
-         "texto": "valor ganado",
+         "texto": "autoridad",
          "correcta": false
         }
        ]
@@ -326,26 +326,9 @@
        "marcador": "C",
        "opciones": [
         {
-         "texto": "cero",
-         "correcta": true
-        },
-        {
-         "texto": "diez días",
+         "texto": "avance",
          "correcta": false
         },
-        {
-         "texto": "ocho horas",
-         "correcta": false
-        },
-        {
-         "texto": "indefinida",
-         "correcta": false
-        }
-       ]
-      },
-      {
-       "marcador": "D",
-       "opciones": [
         {
          "texto": "retraso",
          "correcta": true
@@ -355,11 +338,28 @@
          "correcta": false
         },
         {
-         "texto": "avance",
+         "texto": "recurso",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "D",
+       "opciones": [
+        {
+         "texto": "inicio",
          "correcta": false
         },
         {
-         "texto": "beneficio",
+         "texto": "planificación",
+         "correcta": false
+        },
+        {
+         "texto": "fin",
+         "correcta": true
+        },
+        {
+         "texto": "ejecución",
          "correcta": false
         }
        ]
@@ -371,31 +371,13 @@
     },
     {
      "orden": 5,
-     "tema": "Costos y valor ganado",
-     "nivel": "aplicar",
-     "tipo": "numerical",
-     "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR.",
-     "enunciado_compartido": "Análisis de desempeño de un proyecto con valores de VP, VG y CR dados. Un proyecto tiene un valor ganado (VG) de 60 000 dólares y un costo real (CR) de 75 000 dólares.",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Considerando los datos del caso, calcule el índice de desempeño del costo (IDC) del proyecto. Exprese el resultado como un número decimal con dos cifras después del punto.",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "0.8",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 6,
      "tema": "Gestión de riesgos",
      "nivel": "recordar",
      "tipo": "shortanswer",
-     "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo",
+     "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "En la gestión de riesgos, ¿qué nombre recibe la estrategia de respuesta que consiste en pasar el impacto económico de una amenaza a un tercero, como ocurre al contratar un seguro?",
+     "enunciado": "Escriba la estrategia de respuesta al riesgo que consiste en pasar el impacto económico de una amenaza a un tercero, como en el caso de contratar un seguro.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -406,33 +388,51 @@
      "rubrica": []
     },
     {
+     "orden": 6,
+     "tema": "Costos y valor ganado",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR. Por ejemplo, si un proyecto lleva un valor ganado de 40 000 dólares y ha gastado 50 000 dólares, su IDC es 0,8",
+     "enunciado_compartido": "Análisis de desempeño de un proyecto con datos de VP, VG y CR para determinar el estado presupuestario y de cronograma.",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si un proyecto ha completado un trabajo con un valor ganado (VG) de 60 000 dólares y el costo real (CR) incurrido es de 75 000 dólares, calcule el índice de desempeño del costo (IDC).",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "0.8",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
      "orden": 7,
      "tema": "Costos y valor ganado",
      "nivel": "analizar",
      "tipo": "multichoice",
      "fuente": "Un IDC menor que 1 indica que el proyecto está por encima del presupuesto.",
-     "enunciado_compartido": "Análisis de desempeño de un proyecto con valores de VP, VG y CR dados.",
+     "enunciado_compartido": "",
      "sigue_enunciado_compartido": true,
-     "enunciado": "Si tras realizar el cálculo del índice de desempeño del costo (IDC) en el proyecto, se obtiene un valor de 0,75, ¿qué diagnóstico se puede establecer sobre la situación financiera del mismo?",
+     "enunciado": "Considerando el valor calculado anteriormente (IDC = 0.8), ¿qué conclusión se puede extraer sobre la situación financiera del proyecto?",
      "opciones": [
       {
-       "texto": "El proyecto se encuentra ejecutándose exactamente según el presupuesto planificado.",
+       "texto": "El proyecto se encuentra por debajo del presupuesto planificado.",
        "correcta": false
       },
       {
-       "texto": "El proyecto está por encima del presupuesto, gastando más de lo que produce en valor.",
+       "texto": "El proyecto se encuentra por encima del presupuesto planificado.",
        "correcta": true
       },
       {
-       "texto": "El proyecto presenta un ahorro significativo respecto a lo planificado originalmente.",
+       "texto": "El proyecto está cumpliendo exactamente con el presupuesto previsto.",
        "correcta": false
       },
       {
-       "texto": "La eficiencia del costo es óptima, superando las expectativas del patrocinador.",
+       "texto": "El proyecto tiene un desempeño de costos eficiente.",
        "correcta": false
       },
       {
-       "texto": "El proyecto ha finalizado todas sus actividades con un costo menor al esperado.",
+       "texto": "No es posible determinar el estado presupuestario con el IDC.",
        "correcta": false
       }
      ],
@@ -450,28 +450,28 @@
      "nivel": "analizar",
      "tipo": "multichoice",
      "fuente": "De forma parecida, el índice de desempeño del cronograma es IDP = VG / VP.",
-     "enunciado_compartido": "Análisis de desempeño de un proyecto con valores de VP, VG y CR dados.",
+     "enunciado_compartido": "",
      "sigue_enunciado_compartido": true,
-     "enunciado": "Si el valor planificado (VP) es 80 000 dólares y el valor ganado (VG) es 60 000 dólares, ¿cuál es la interpretación del índice de desempeño del cronograma (IDP)?",
+     "enunciado": "Si para el mismo proyecto el valor planificado (VP) es de 80 000 dólares y el valor ganado (VG) es de 60 000 dólares, ¿cuál es el estado del cronograma según el IDP?",
      "opciones": [
       {
-       "texto": "El proyecto está adelantado respecto al cronograma planificado.",
+       "texto": "El proyecto va adelantado respecto al cronograma.",
        "correcta": false
       },
       {
-       "texto": "El proyecto cumple estrictamente con los tiempos establecidos.",
+       "texto": "El proyecto va exactamente según lo planificado.",
        "correcta": false
       },
       {
-       "texto": "El proyecto presenta un retraso, ya que el IDP es menor a 1.",
+       "texto": "El proyecto va retrasado respecto al cronograma.",
        "correcta": true
       },
       {
-       "texto": "El proyecto ha completado más trabajo del que se planeó inicialmente.",
+       "texto": "El IDP es mayor a 1, indicando eficiencia temporal.",
        "correcta": false
       },
       {
-       "texto": "El valor ganado es igual al valor planificado, indicando eficiencia temporal.",
+       "texto": "El IDP es igual a 1.33, indicando un adelanto.",
        "correcta": false
       }
      ],
@@ -491,26 +491,26 @@
      "fuente": "Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un equipo de proyecto identifica que existe una probabilidad media de que un proveedor crítico no entregue los materiales a tiempo. ¿Cuál sería la acción más adecuada para gestionar este evento incierto?",
+     "enunciado": "Un equipo de proyecto identifica que existe una probabilidad del 30% de que un proveedor clave quiebre, lo cual detendría la producción. ¿Cómo se clasifica este evento según la gestión de proyectos?",
      "opciones": [
       {
-       "texto": "Ignorar el evento hasta que ocurra el retraso en la entrega.",
+       "texto": "Como una operación continua y repetitiva.",
        "correcta": false
       },
       {
-       "texto": "Analizar su probabilidad e impacto para definir una estrategia de respuesta.",
+       "texto": "Como un riesgo que afecta los objetivos del proyecto.",
        "correcta": true
       },
       {
-       "texto": "Asumir que el impacto será positivo para los objetivos del proyecto.",
+       "texto": "Como un paquete de trabajo de la estructura de desglose.",
        "correcta": false
       },
       {
-       "texto": "Cambiar el acta de constitución para eliminar el riesgo del proyecto.",
+       "texto": "Como una actividad de la ruta crítica con holgura cero.",
        "correcta": false
       },
       {
-       "texto": "Aumentar el presupuesto sin realizar ningún análisis previo.",
+       "texto": "Como una restricción fija que no puede ser gestionada.",
        "correcta": false
       }
      ],
@@ -530,7 +530,7 @@
      "fuente": "",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un cliente solicita añadir nuevas funcionalidades a un proyecto que ya se encuentra en la fase de ejecución. Evalúe cómo esta solicitud afecta la triple restricción y proponga un procedimiento para gestionar este cambio, considerando el impacto en la calidad.",
+     "enunciado": "Un director de proyecto recibe la orden de reducir el tiempo de entrega de un software a la mitad, manteniendo el mismo presupuesto y alcance inicial. Analice esta situación basándose en la triple restricción y evalúe las posibles consecuencias sobre la calidad del producto final, justificando su respuesta.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -540,39 +540,17 @@
      "retroalimentacion": "",
      "rubrica": [
       {
-       "criterio": "Análisis de restricciones",
-       "descripcion": "Identifica correctamente la relación entre alcance, tiempo y costo, explicando cómo el aumento del alcance impacta en las otras variables."
+       "criterio": "Comprensión de la triple restricción",
+       "descripcion": "Identifica correctamente la interdependencia entre alcance, tiempo, costo y su impacto en la calidad."
       },
       {
-       "criterio": "Propuesta de gestión",
-       "descripcion": "Propone un proceso coherente para evaluar el cambio y proteger la calidad del proyecto."
+       "criterio": "Razonamiento y justificación",
+       "descripcion": "Explica de forma lógica por qué forzar las restricciones sin ajustes adicionales deteriora la calidad."
       },
       {
-       "criterio": "Claridad y razonamiento",
-       "descripcion": "Justifica su postura con argumentos sólidos basados en la teoría de la triple restricción."
+       "criterio": "Claridad y estructura",
+       "descripcion": "Presenta un argumento coherente, bien redactado y directamente relacionado con el caso propuesto."
       }
-     ]
-    }
-   ]
-  },
-  "equilibrar": {
-   "preguntas": [
-    {
-     "orden": 7,
-     "incorrectas": [
-      "El proyecto ha finalizado sus actividades con un costo inferior al presupuesto.",
-      "El proyecto se encuentra ejecutándose conforme al presupuesto planificado inicial.",
-      "El proyecto presenta un ahorro respecto a lo planificado en el cronograma base.",
-      "La eficiencia del costo resulta alta, cumpliendo con las expectativas del cliente."
-     ]
-    },
-    {
-     "orden": 9,
-     "incorrectas": [
-      "Asumir que el impacto del proveedor será positivo para los objetivos del proyecto.",
-      "Aumentar el presupuesto del proyecto sin realizar un análisis de riesgos previo.",
-      "Cambiar el acta de constitución para eliminar el riesgo del proyecto de entrega.",
-      "Ignorar el evento de entrega hasta que ocurra el retraso en los materiales."
      ]
     }
    ]
@@ -581,7 +559,7 @@
    "respuestas": [
     {
      "orden": 1,
-     "respuesta": "Falso",
+     "respuesta": "Verdadero",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -597,14 +575,6 @@
     },
     {
      "orden": 5,
-     "respuesta": "0.80",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "aplicar"
-    },
-    {
-     "orden": 6,
      "respuesta": "transferir",
      "ambigua": false,
      "motivo": "",
@@ -612,8 +582,16 @@
      "nivel": "recordar"
     },
     {
+     "orden": 6,
+     "respuesta": "0.8",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
      "orden": 7,
-     "respuesta": "El proyecto está por encima del presupuesto, gastando más de lo que produce en valor.",
+     "respuesta": "El proyecto se encuentra por encima del presupuesto planificado.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -621,7 +599,7 @@
     },
     {
      "orden": 8,
-     "respuesta": "El proyecto presenta un retraso, ya que el IDP es menor a 1.",
+     "respuesta": "El proyecto va retrasado respecto al cronograma.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -629,7 +607,7 @@
     },
     {
      "orden": 9,
-     "respuesta": "Analizar su probabilidad e impacto para definir una estrategia de respuesta.",
+     "respuesta": "Como un riesgo que afecta los objetivos del proyecto.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -683,11 +661,13 @@
    "casos": [
     {
      "tema": "Costos y valor ganado",
-     "descripcion": "Análisis de desempeño de un proyecto con valores de VP, VG y CR dados.",
+     "descripcion": "Análisis de desempeño de un proyecto con datos de VP, VG y CR para determinar el estado presupuestario y de cronograma.",
      "preguntas": 3
     }
    ],
-   "supuestos": [],
+   "supuestos": [
+    "He asignado el nivel de evaluar a la pregunta de desarrollo para que los estudiantes analicen el impacto de las restricciones en la calidad."
+   ],
    "cambios_de_tipo": [],
    "advertencia": ""
   },
@@ -704,15 +684,15 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "",
-    "respuesta": "Falso",
+    "enunciado": "En la gestión de proyectos, si el alcance de un proyecto aumenta, es posible que sea neces",
+    "respuesta": "Verdadero",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "",
+    "enunciado": "El acta de constitución es el documento que formaliza el inicio de un proyecto y otorga al",
     "respuesta": "Verdadero",
     "avisos": []
    },
@@ -720,69 +700,69 @@
     "num": 3,
     "tipo": "matching",
     "nivel": "recordar",
-    "enunciado": "",
-    "respuesta": "1-a; 2-b; 3-e; 4-f; 5-h; 6-d",
+    "enunciado": "Relacione el tipo de interesado con su rol principal en el proyecto.",
+    "respuesta": "1-c; 2-h; 3-a; 4-b; 5-d; 6-e",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "En la planificación del cronograma, la [A: ruta crítica / estructura de desglose / reserva",
-    "respuesta": "A. ruta crítica; B. holgura; C. cero; D. retraso",
+    "enunciado": "La [A: matriz de interesados / ruta crítica / reserva de contingencia / estructura de desg",
+    "respuesta": "A. ruta crítica; B. holgura; C. retraso; D. fin",
     "avisos": []
    },
    {
     "num": 5,
+    "tipo": "shortanswer",
+    "nivel": "recordar",
+    "enunciado": "Escriba la estrategia de respuesta al riesgo que consiste en pasar el impacto económico de",
+    "respuesta": "transferir",
+    "avisos": []
+   },
+   {
+    "num": 6,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "",
+    "enunciado": "Si un proyecto ha completado un trabajo con un valor ganado (VG) de 60 000 dólares y el co",
     "respuesta": "0.8",
     "avisos": [
      "Comprueba el cálculo y el resultado"
     ]
    },
    {
-    "num": 6,
-    "tipo": "shortanswer",
-    "nivel": "recordar",
-    "enunciado": "",
-    "respuesta": "transferir",
-    "avisos": []
-   },
-   {
     "num": 7,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "El proyecto está por encima del presupuesto, gastando más de lo que produce en valor.",
+    "enunciado": "Considerando el valor calculado anteriormente (IDC = 0.8), ¿qué conclusión se puede extrae",
+    "respuesta": "El proyecto se encuentra por encima del presupuesto planificado.",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "El proyecto presenta un retraso, ya que el IDP es menor a 1.",
+    "enunciado": "Si para el mismo proyecto el valor planificado (VP) es de 80 000 dólares y el valor ganado",
+    "respuesta": "El proyecto va retrasado respecto al cronograma.",
     "avisos": []
    },
    {
     "num": 9,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "Analizar su probabilidad e impacto para definir una estrategia de respuesta.",
+    "enunciado": "Un equipo de proyecto identifica que existe una probabilidad del 30% de que un proveedor c",
+    "respuesta": "Como un riesgo que afecta los objetivos del proyecto.",
     "avisos": []
    },
    {
     "num": 10,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "",
+    "enunciado": "Un director de proyecto recibe la orden de reducir el tiempo de entrega de un software a l",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "52382a8c2406d96ab4845a0211f7a4aa302da3aa5bc2fecb5a6fa807af0de792"
+  "xml_sha256": "fd8524aca7937923c3a4d7020614951b851eb7dd9826913882d228333521c6b5"
  }
 }

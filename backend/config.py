@@ -77,6 +77,12 @@ MISSING_API_KEY_MESSAGE = "Falta tu clave de Gemini. Agrégala en «Acerca de �
 # Se puede cambiar con la variable GEMINI_MODEL (p. ej. para comparar
 # modelos con tests/eval.py sin tocar el código).
 GEMINI_MODEL_NAME: str = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.1-flash-lite"
+# Si Google retira el modelo (responde 404 «models/… is not found»), Cátedra pasa sola a este, sin esperar una
+# versión nueva: las instaladas siguen convirtiendo. Google anunció el retiro de 3.1 Flash-Lite desde el 7-may-2027
+# y nombra 3.5 Flash-Lite como su reemplazo (planes/cambio-de-modelo-ia.md).
+GEMINI_MODELO_RESPALDO: str = os.environ.get("GEMINI_MODEL_RESPALDO", "").strip() or "gemini-3.5-flash-lite"
+# Modelos que ya no aceptan `temperature` (Google la declaró obsoleta en 3.5 y anunció que más adelante dará error 400).
+MODELOS_SIN_TEMPERATURA: tuple = ("gemini-3.5",)
 GEMINI_MAX_RETRIES: int = 3
 # Tiempo máximo de UNA llamada a Gemini. Sin esto, una petición que se
 # queda colgada del lado de Google esperaba el timeout por defecto del SDK
@@ -127,7 +133,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.10"
+APP_VERSION: str = "3.11"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.

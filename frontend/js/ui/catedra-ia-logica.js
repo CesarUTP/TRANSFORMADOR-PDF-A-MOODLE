@@ -127,10 +127,27 @@ export const OPCIONES = {
   exigencia: [['sencilla', 'Más sencilla', 'Sobre todo recordar y comprender.'],
     ['equilibrada', 'Equilibrada', 'Recomendada: al menos 6 de cada 10 preguntas piden aplicar, analizar o evaluar.'],
     ['exigente', 'Más exigente', 'Sobre todo casos y análisis.']],
-  extras: [['casos_reales', 'Casos prácticos', 'Situaciones reales en las que se aplica lo de la asignatura.'],
-    ['calculos', 'Cálculos'], ['codigo', 'Código'], ['formulas', 'Fórmulas'],
-    ['retroalimentacion', 'Retroalimentación para el estudiante', 'Por qué la respuesta es la correcta.']],
+  // El tercer texto dice qué cambia en la evaluación al marcarla (lo mismo que pide asistente_ia._EXTRA_EN_ENCARGO).
+  extras: [['casos_reales', 'Casos prácticos', 'Las preguntas plantean situaciones reales en las que se aplica lo de la asignatura, en vez de pedir definiciones.'],
+    ['calculos', 'Cálculos', 'Más o menos una de cada cuatro pide calcular con los datos del enunciado; con «Una mezcla» se suman preguntas numéricas. Cada cálculo llega marcado para que lo compruebes.'],
+    ['codigo', 'Código', 'Más o menos una de cada cuatro muestra un fragmento de código (de 3 a 15 líneas) para leerlo, predecir su resultado o encontrar el error.'],
+    ['formulas', 'Fórmulas', 'Más o menos una de cada cuatro pide usar o reconocer las fórmulas del tema. Se ven como fórmulas en el editor, en Moodle y en el papel.'],
+    ['retroalimentacion', 'Retroalimentación para el estudiante', 'Cada pregunta trae dos o tres frases: por qué la respuesta es la correcta y qué confusión revela el error más común. En Moodle la ve al revisar su intento.']],
 };
+
+// El campo que se abre al marcar cada opción de «¿Algo más?» (todos opcionales). Los casos usan `contextoCasos`.
+export const DETALLE_EXTRA = {
+  casos_reales: { etiqueta: '¿En qué contexto?', ejemplo: 'Ej.: situaciones de su futuro trabajo', ayuda: 'Si lo dejas vacío, los casos salen de la asignatura y del tema.' },
+  calculos: { etiqueta: '¿Qué cálculos?', ejemplo: 'Ej.: con los datos de una tabla', ayuda: 'Si lo dejas vacío, los del tema. Puedes decir cuántas: «la mitad con cálculos».' },
+  codigo: { etiqueta: '¿En qué lenguaje?', ejemplo: 'Ej.: Python', ayuda: 'Si lo dejas vacío, el de tu material o la asignatura.' },
+  formulas: { etiqueta: '¿Qué fórmulas?', ejemplo: 'Ej.: las de la unidad 2', ayuda: 'Si lo dejas vacío, las del tema.' },
+  retroalimentacion: { etiqueta: '¿Algo que deba decir?', ejemplo: 'Ej.: dónde repasar el tema', ayuda: 'Después la puedes editar en cada pregunta.' },
+};
+
+/** Lo escrito en el campo de una opción de «¿Algo más?» (los casos, en contextoCasos). */
+export function detalleExtra(r, extra) {
+  return String((extra === 'casos_reales' ? r.contextoCasos : (r.detallesExtras || {})[extra]) || '').trim();
+}
 
 // «Más sencilla / Equilibrada / Más exigente» es lo único que se pregunta; el servidor recibe las dos cosas.
 const EXIGENCIA_A_SERVIDOR = {
@@ -157,7 +174,7 @@ export function respuestasIniciales({ asignatura = '', actividad = '', previas =
     tipos: 'mezcla', cantidades: Object.fromEntries(TIPOS.map(([t]) => [t, 0])),
     forma: { ...Object.fromEntries(Object.entries(FORMA).map(([k, f]) => [k, f.inicial])), mc_correctas: 'unica', mc_varias: MC_VARIAS_INICIAL },
     casos: 'no', exigencia: 'equilibrada', exigenciaOtro: '',
-    extras: [], contextoCasos: '', objetivos: '', indicaciones: '',
+    extras: [], contextoCasos: '', detallesExtras: {}, objetivos: '', indicaciones: '',
     previas: {},
   };
   adaptarAlModo(r, { previas, actividad });
@@ -424,6 +441,7 @@ export function encargoDe(r, { materiales = [], existentes = [] } = {}) {
     ...exigencia,
     extras: [...r.extras],
     contexto_casos: r.extras.includes('casos_reales') ? r.contextoCasos.trim() : '',
+    detalles_extras: Object.fromEntries(r.extras.filter(x => x !== 'casos_reales').map(x => [x, detalleExtra(r, x)]).filter(([, v]) => v)),
     objetivos: r.objetivos.trim(), indicaciones: r.indicaciones.trim(),
     existentes: existentes.map(s => String(s || '').slice(0, 300)).filter(Boolean).slice(0, 200),
     ...(esAgregar(r) ? { previas: { ...r.previas } } : {}),
@@ -450,7 +468,7 @@ export function respuestasEnBreve(r, archivos = []) {
       ...formas].join('; ')],
     ['casos', 'Preguntas con un caso en común', r.casos === 'si' ? 'Sí' : 'No'],
     ['exigencia', 'Exigencia', r.exigencia === 'otro' ? r.exigenciaOtro.trim() : nombre(OPCIONES.exigencia, r.exigencia)],
-    ['extras', 'Algo más', [...r.extras.map(x => nombre(OPCIONES.extras, x) + (x === 'casos_reales' && r.contextoCasos.trim() ? ` (${r.contextoCasos.trim()})` : '')),
+    ['extras', 'Algo más', [...r.extras.map(x => nombre(OPCIONES.extras, x) + (detalleExtra(r, x) ? ` (${detalleExtra(r, x)})` : '')),
       r.objetivos.trim() && 'objetivos', r.indicaciones.trim() && 'indicaciones'].filter(Boolean).join(', ') || 'Nada'],
   ];
   // Al agregar no se pregunta qué evaluación es: tampoco se ofrece cambiarlo.

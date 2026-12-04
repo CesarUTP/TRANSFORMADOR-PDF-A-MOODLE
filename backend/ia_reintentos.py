@@ -251,6 +251,9 @@ def generar_con_reintentos(solicitud: SolicitudIA, input_chars: int, parse, time
             # no existe y no le decía qué hacer.
             if exc.code in (401, 403):
                 raise HTTPException(status_code=502, detail=proveedor.mensaje("clave_rechazada"))
+            # El modelo ya no existe (y tampoco el de respaldo, si el proveedor tiene uno): solo lo arregla actualizar.
+            if exc.code == 404 and "models/" in str(exc) and "cachedContent" not in str(exc):
+                raise HTTPException(status_code=502, detail=proveedor.mensaje("modelo_retirado"))
             raise HTTPException(status_code=502, detail=proveedor.mensaje("rechazada", code=exc.code))
         except TimeoutError as exc:
             # La IA (o la conexión) dejó de responder a tiempo. NO es "sin

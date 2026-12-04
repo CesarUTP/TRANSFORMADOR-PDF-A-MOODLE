@@ -23,6 +23,7 @@ from config import ENRICH_PDF_TEXT, NORMALIZER_MODE, NORMALIZER_MODE_AI
 # las pruebas lo sustituyen en este módulo: se conserva el nombre.
 from credenciales import get_api_key  # noqa: F401
 import confianza
+import fidelidad
 import ia_proveedor
 import origen_pdf
 import originales
@@ -35,7 +36,6 @@ from extractor import (
     get_colored_pages,
     join_pages_with_markers,
     extract_text_and_images_from_pdf,
-    extract_text_from_pdf,
     extract_text_from_txt,
     render_all_pages_as_images,
 )
@@ -291,9 +291,10 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     # IA se asignan a su pregunta y llegan a Moodle (ver imagenes.py).
     imagenes_preguntas = None
     docx = None
+    paginas_texto = None          # el texto de cada página del PDF (para la comprobación de fidelidad)
     try:
         if suffix == ".pdf":
-            full_text, page_images = extract_text_and_images_from_pdf(raw_bytes)
+            full_text, page_images, paginas_texto = extract_text_and_images_from_pdf(raw_bytes, con_paginas=True)
             try:
                 imagenes_preguntas = extraer_imagenes_pdf(raw_bytes)
             except Exception as exc:  # noqa: BLE001 — sin imágenes, la conversión sigue igual
@@ -396,6 +397,7 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
             colored_page_numbers, marks, imagenes_preguntas,
             pdf_bytes=raw_bytes if suffix == ".pdf" else None,
             texto_documento=full_text,
+            paginas_documento=paginas_texto,
         )
 
     if ia_cache is not None and "texto" in ia_cache:
@@ -444,7 +446,8 @@ def _normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: Progr
 
     _emit(progress, type="stage", key="extract", message="Preparando las páginas del documento…")
     try:
-        full_text = extract_text_from_pdf(raw_bytes)
+        paginas_texto = extract_pages_text(raw_bytes)          # lo mismo que extract_text_from_pdf, por página
+        full_text = "".join(t + "\n" for t in paginas_texto if t)
         page_images, total_paginas = render_all_pages_as_images(raw_bytes, con_total=True)
         colored_page_numbers, colored_pages_text = get_colored_pages(raw_bytes)
     except Exception as exc:
@@ -502,6 +505,7 @@ def _normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: Progr
             colored_page_numbers, marks, aviso_paginas=aviso_paginas, pdf_bytes=raw_bytes,
             escaneado=not full_text.strip(),
             texto_documento=full_text,
+            paginas_documento=paginas_texto,
         )
 
     if ia_cache is not None and "texto" in ia_cache:
@@ -747,6 +751,7 @@ def _finalize_structured(
     pdf_bytes: Optional[bytes] = None,
     escaneado: bool = False,
     texto_documento: str = "",
+    paginas_documento: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Modo JSON: la salida del modelo ya viene estructurada; el adaptador
     la deja en la misma forma que produce parser.py en el modo texto.
@@ -764,6 +769,17 @@ def _finalize_structured(
     rescatadas, desde_documento = confianza.senales_del_payload(payload)
     # Página verificada en el PDF (reemplaza a la que dijo la IA) y recuadro.
     _ubicar_en_pdf(questions, pdf_bytes)
+    # Lo que la IA escribió y no está así en el documento («in Python» por «en Python»): «Revisar» con las palabras.
+    # Va después de ubicar la página: lo que salió de una página escaneada o en imagen no se juzga.
+    if texto_documento and not escaneado:
+        try:
+            # En un PDF, el texto de cada página (ya leído al extraer): así se sabe cuáles son escaneadas.
+            texto_marcado = join_pages_with_markers(paginas_documento) if paginas_documento else texto_documento
+            n_fieles = fidelidad.revisar(questions, texto_marcado)
+            if n_fieles:
+                logger.info("Fidelidad: %d pregunta(s) con palabras que no están así en el documento.", n_fieles)
+        except Exception as exc:  # noqa: BLE001 — es solo un aviso más
+            logger.warning("No se pudo comparar las preguntas con el documento: %s", exc)
     # Con la página de origen (la verificada, o la que informa el modelo), el
     # aviso "revisar marca de color" deja de ser un heurístico por texto: es
     # exacto por página.

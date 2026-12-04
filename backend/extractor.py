@@ -255,7 +255,7 @@ def _es_pagina_completa(page, im: dict) -> bool:
     return im["width"] > page.width * 0.85 and im["height"] > page.height * 0.85
 
 
-def extract_text_and_images_from_pdf(file_bytes: bytes) -> tuple[str, List[Image.Image]]:
+def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = False) -> tuple:
     """
     Extrae el texto completo del PDF, y además renderiza como imagen
     ÚNICAMENTE las páginas que tienen al menos una imagen incrustada
@@ -263,9 +263,13 @@ def extract_text_and_images_from_pdf(file_bytes: bytes) -> tuple[str, List[Image
     contenido invisible para extract_text()). Las páginas sin imágenes no
     se renderizan, para no gastar de más en páginas que el texto ya cubre
     por completo.
+
+    Con `con_paginas`, devuelve además el texto de cada página (lo usa la comprobación de fidelidad, que así no
+    vuelve a leer el PDF).
     """
     full_text = ""
     images: List[Image.Image] = []
+    textos: List[str] = []
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         # Primero se lee el texto de todas las páginas y se anotan sus
         # imágenes (sin renderizar nada); después se eligen las páginas a
@@ -276,6 +280,7 @@ def extract_text_and_images_from_pdf(file_bytes: bytes) -> tuple[str, List[Image
         pendientes = []  # (página, [(clave, es_página_completa)], ¿fórmulas?)
         for page in pdf.pages:
             text = texto_de_pagina(page)
+            textos.append(text or "")
             if text:
                 full_text += text + "\n"
             claves = [(clave_imagen(im), _es_pagina_completa(page, im))
@@ -295,7 +300,7 @@ def extract_text_and_images_from_pdf(file_bytes: bytes) -> tuple[str, List[Image
                 # se distingue mejor a esta resolución, sin disparar
                 # demasiado el tamaño de la imagen.
                 images.append(_render(page))
-    return full_text, images
+    return (full_text, images, textos) if con_paginas else (full_text, images)
 
 
 def render_all_pages_as_images(file_bytes: bytes, con_total: bool = False):

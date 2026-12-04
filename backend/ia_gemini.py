@@ -23,7 +23,7 @@ from typing import List, Optional
 import requests
 
 from credenciales import get_api_key
-from config import GEMINI_MODEL_NAME, MISSING_API_KEY_MESSAGE
+from config import GEMINI_MODEL_NAME, GEMINI_MODELO_RESPALDO, MISSING_API_KEY_MESSAGE, MODELOS_SIN_TEMPERATURA
 from ia_cancelacion import ConversionCancelada, cancelacion_actual
 from ia_proveedor import (
     ErrorIA, IAErrorHTTP, IACuotaError, IASaturadaError, IARechazadaError,
@@ -156,6 +156,36 @@ def _post(url: str, headers: dict, body: dict, timeout: int):
     return estado["resp"]
 
 
+# ── El modelo en uso (y el cambio automático si Google lo retira) ──────────
+_modelo = GEMINI_MODEL_NAME
+_modelo_lock = threading.Lock()
+
+
+def modelo_actual() -> str:
+    return _modelo
+
+
+def _acepta_temperatura(modelo: str) -> bool:
+    return not any(modelo.startswith(p) for p in MODELOS_SIN_TEMPERATURA)
+
+
+def _modelo_retirado(exc: Exception, modelo: str) -> bool:
+    """¿El 404 dice que el MODELO ya no existe? (no un caché vencido ni otra cosa)."""
+    texto = str(exc)
+    return (getattr(exc, "code", None) == 404 and f"models/{modelo}" in texto and "cachedContent" not in texto)
+
+
+def _pasar_al_respaldo(desde: str) -> bool:
+    """Cambia al modelo de respaldo (una sola vez, para todos los hilos). False si ya se estaba en él."""
+    global _modelo
+    with _modelo_lock:
+        if _modelo != desde or desde == GEMINI_MODELO_RESPALDO:
+            return _modelo != desde
+        _modelo = GEMINI_MODELO_RESPALDO
+    logger.warning("Gemini: el modelo %s ya no está disponible; Cátedra sigue con %s.", desde, GEMINI_MODELO_RESPALDO)
+    return True
+
+
 def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
     """
     Una llamada a streamGenerateContent (SSE). Va acumulando el texto y
@@ -163,7 +193,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
     convierten en IACuotaError / IASaturadaError / IARechazadaError para el
     manejo de reintentos de ia_reintentos.
     """
-    url = f"{_API_BASE}/models/{GEMINI_MODEL_NAME}:streamGenerateContent?alt=sse"
+    url = f"{_API_BASE}/models/{modelo_actual()}:streamGenerateContent?alt=sse"
     deadline = time.monotonic() + timeout
     canc = cancelacion_actual()
     resp = _post(url, {"x-goog-api-key": get_api_key(), "Content-Type": "application/json"}, body, timeout)
@@ -251,10 +281,26 @@ class GeminiProveedor(ProveedorIA):
                 on_texto: OnTexto = None, timeout: int = 180, cache: Optional[str] = None) -> RespuestaIA:
         # `stream` se ignora: Gemini siempre se lee por SSE (también es lo que
         # permite cancelar y mostrar el avance).
+        modelo = modelo_actual()
         body = construir_cuerpo(partes, instruccion=instruccion, esquema=esquema,
                                 temperatura=temperatura, max_tokens=max_tokens, cache=cache)
+        if not _acepta_temperatura(modelo):
+            body["generationConfig"].pop("temperature", None)
         try:
-            return _stream_generate(body, timeout, on_texto)
+            try:
+                return _stream_generate(body, timeout, on_texto)
+            except IARechazadaError as exc:
+                # Google retiró el modelo: se sigue con el de respaldo (sin `temperature` si no la acepta) y la
+                # misma petición se repite una vez. Un caché del material es del modelo viejo: va sin él.
+                if not _modelo_retirado(exc, modelo) or not _pasar_al_respaldo(modelo):
+                    raise
+                if cache:            # el caché es del modelo viejo: Cato repite sin él (recibe un 502)
+                    raise
+                body = construir_cuerpo(partes, instruccion=instruccion, esquema=esquema,
+                                        temperatura=temperatura, max_tokens=max_tokens)
+                if not _acepta_temperatura(modelo_actual()):
+                    body["generationConfig"].pop("temperature", None)
+                return _stream_generate(body, timeout, on_texto)
         except (ErrorIA, ConversionCancelada):
             raise
         except requests.exceptions.ReadTimeout as exc:
@@ -273,7 +319,7 @@ class GeminiProveedor(ProveedorIA):
         if not clave:
             return None
         cuerpo = {
-            "model": f"models/{GEMINI_MODEL_NAME}", "ttl": f"{int(segundos)}s",
+            "model": f"models/{modelo_actual()}", "ttl": f"{int(segundos)}s",
             "systemInstruction": {"parts": [{"text": instruccion}]},
             "contents": [{"role": "user", "parts": [_parte_gemini(p) for p in partes]}],
         }

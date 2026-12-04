@@ -1945,6 +1945,16 @@ prueba('Cato: selección múltiple con una o varias respuestas correctas (pedido
   const breve = ia.respuestasEnBreve(c).find(([id]) => id === 'tipos')[2];
   igual(breve.includes('selección múltiple con 4 opciones, 6 con varias correctas'), true, breve);
 });
+prueba('Cato: «¿Algo más?» dice qué cambia cada opción y deja dar un detalle (pedido del docente)', () => {
+  igual(ia.OPCIONES.extras.every(([, , efecto]) => efecto && efecto.length > 30), true, 'cada opción explica qué cambia en la evaluación');
+  igual(Object.keys(ia.DETALLE_EXTRA).sort(), ia.OPCIONES.extras.map(([v]) => v).sort(), 'cada opción tiene su campo al marcarla');
+  const r = { ...ia.respuestasIniciales(), extras: ['casos_reales', 'codigo', 'formulas'], contextoCasos: 'un taller',
+    detallesExtras: { codigo: ' Python ', formulas: '', calculos: 'no marcada' } };
+  igual(ia.encargoDe(r).detalles_extras, { codigo: 'Python' }, 'solo lo escrito en las marcadas (los casos van aparte, en contexto_casos)');
+  igual(ia.encargoDe(r).contexto_casos, 'un taller');
+  const breve = ia.respuestasEnBreve(r).find(([id]) => id === 'extras')[2];
+  igual(breve.startsWith('Casos prácticos (un taller), Código (Python), Fórmulas'), true, breve);
+});
 prueba('Cato: la forma de cada tipo en pocas palabras (con las opciones de más del emparejamiento)', () => {
   igual(ia.formaEnTexto('multichoice', { mc_opciones: 5 }), '5 opciones, una correcta');
   igual(ia.formaEnTexto('matching', {}), '5 parejas y 1 opción de más', 'por defecto, una opción de más (como el servidor)');

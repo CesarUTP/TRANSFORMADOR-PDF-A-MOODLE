@@ -1,0 +1,600 @@
+{
+ "caso": "fisica-formulas-calculos-8",
+ "descripcion": "«¿Algo más?» con Fórmulas («las de MRU y MRUA») y Cálculos («la mitad con cálculos»).",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [
+   "calculos",
+   "formulas"
+  ],
+  "casos": false,
+  "origen": "tema",
+  "tema": "Cinemática: movimiento rectilíneo uniforme y uniformemente acelerado",
+  "total": 8,
+  "tipos": {
+   "modo": "mezcla"
+  },
+  "detalles_extras": {
+   "formulas": "las de MRU y MRUA",
+   "calculos": "la mitad con cálculos"
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-03",
+ "uso": {
+  "llamadas": 3,
+  "prompt_tokens": 6331,
+  "output_tokens": 3413,
+  "cached_tokens": 0,
+  "segundos": 10.3
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 2,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 3,
+   "truefalse": 1,
+   "matching": 1,
+   "cloze": 1,
+   "shortanswer": 1,
+   "numerical": 1
+  },
+  "tipos_creados": {
+   "truefalse": 1,
+   "multichoice": 3,
+   "shortanswer": 1,
+   "matching": 1,
+   "cloze": 1,
+   "numerical": 1
+  },
+  "avisos": {
+   "Tiene 0 opciones de más y pediste 1": 1,
+   "Dos conceptos tienen la misma pareja": 1,
+   "Comprueba el cálculo y el resultado": 1
+  },
+  "avisos_generales": [
+   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+  ],
+  "correcta_por_letra": {
+   "A": 1,
+   "B": 1,
+   "C": 1
+  },
+  "correcta_es_la_mas_larga": 1,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Cinemática (MRU y MRUA)",
+   "temas": [
+    "Conceptos básicos de cinemática",
+    "Movimiento Rectilíneo Uniforme (MRU)",
+    "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)"
+   ],
+   "filas": [
+    {
+     "tema": "Conceptos básicos de cinemática",
+     "tipo": "truefalse",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "tipo": "multichoice",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "tipo": "shortanswer",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "tipo": "matching",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "tipo": "multichoice",
+     "nivel": "aplicar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "tipo": "cloze",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "tipo": "numerical",
+     "nivel": "analizar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los cálculos y el uso de fórmulas en la mitad de las preguntas, tal como solicitaste.",
+    "He equilibrado los niveles cognitivos para asegurar que al menos el 60% corresponda a aplicar, analizar o evaluar."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Conceptos básicos de cinemática",
+     "nivel": "recordar",
+     "tipo": "truefalse",
+     "fuente": "La cinemática es la rama de la física que estudia el movimiento de los cuerpos sin atender a las causas que lo producen.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "La cinemática se encarga de estudiar el movimiento de los cuerpos considerando las fuerzas y causas que lo generan.",
+     "opciones": [
+      {
+       "texto": "Verdadero",
+       "correcta": false
+      },
+      {
+       "texto": "Falso",
+       "correcta": true
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "Falso",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "nivel": "comprender",
+     "tipo": "multichoice",
+     "fuente": "En el MRU, el móvil recorre distancias iguales en tiempos iguales, lo que implica una velocidad constante.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si un objeto se desplaza con una velocidad constante según la fórmula \\(x = x_0 + v \\cdot t\\), ¿qué característica define su movimiento?",
+     "opciones": [
+      {
+       "texto": "La aceleración es distinta de cero",
+       "correcta": false
+      },
+      {
+       "texto": "La velocidad cambia uniformemente con el tiempo",
+       "correcta": false
+      },
+      {
+       "texto": "La posición varía linealmente respecto al tiempo",
+       "correcta": true
+      },
+      {
+       "texto": "La trayectoria es obligatoriamente una curva",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "nivel": "comprender",
+     "tipo": "shortanswer",
+     "fuente": "La velocidad en el MRU se define como el cociente entre el desplazamiento realizado y el tiempo empleado.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En un MRU, ¿cómo se denomina a la magnitud vectorial que representa el cambio de posición por unidad de tiempo?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "velocidad",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Movimiento Rectilíneo Uniforme (MRU)",
+     "nivel": "recordar",
+     "tipo": "matching",
+     "fuente": "Las variables principales en el MRU son la posición, la velocidad constante y el tiempo transcurrido.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Relaciona cada variable del MRU con su unidad de medida en el Sistema Internacional.",
+     "opciones": [],
+     "items_izquierda": [
+      "Posición",
+      "Tiempo",
+      "Velocidad",
+      "Desplazamiento",
+      "Aceleración"
+     ],
+     "items_derecha": [
+      "metros",
+      "segundos",
+      "metros por segundo",
+      "metros",
+      "metros por segundo al cuadrado",
+      "kilogramos"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 1
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "En el MRUA, la velocidad varía de forma constante debido a la presencia de una aceleración constante.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un coche parte del reposo con una aceleración constante de \\(2 \\text{ m/s}^2\\). ¿Cuál es su velocidad a los 5 segundos?",
+     "opciones": [
+      {
+       "texto": "5 m/s",
+       "correcta": false
+      },
+      {
+       "texto": "10 m/s",
+       "correcta": true
+      },
+      {
+       "texto": "20 m/s",
+       "correcta": false
+      },
+      {
+       "texto": "25 m/s",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "La ecuación de posición en el MRUA es \\(x = x_0 + v_0 \\cdot t + \\frac{1}{2} a \\cdot t^2\\).",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Si un objeto se mueve siguiendo la ecuación \\(x = 3t + 2t^2\\), ¿cuál es su aceleración?",
+     "opciones": [
+      {
+       "texto": "2 m/s^2",
+       "correcta": false
+      },
+      {
+       "texto": "3 m/s^2",
+       "correcta": false
+      },
+      {
+       "texto": "4 m/s^2",
+       "correcta": true
+      },
+      {
+       "texto": "6 m/s^2",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "nivel": "aplicar",
+     "tipo": "cloze",
+     "fuente": "En el MRUA, la aceleración se mantiene constante y la velocidad final se calcula como \\(v = v_0 + a \\cdot t\\).",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En el MRUA, si la aceleración es [A], la velocidad aumenta de forma [B] con el tiempo, siguiendo una función de tipo [C].",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "constante",
+         "correcta": true
+        },
+        {
+         "texto": "nula",
+         "correcta": false
+        },
+        {
+         "texto": "variable",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "exponencial",
+         "correcta": false
+        },
+        {
+         "texto": "lineal",
+         "correcta": true
+        },
+        {
+         "texto": "inversa",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "polinómica de primer grado",
+         "correcta": true
+        },
+        {
+         "texto": "logarítmica",
+         "correcta": false
+        },
+        {
+         "texto": "constante",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 8,
+     "tema": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "nivel": "analizar",
+     "tipo": "numerical",
+     "fuente": "La relación entre velocidad, aceleración y distancia recorrida es \\(v^2 = v_0^2 + 2a \\cdot \\Delta x\\).",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un móvil parte del reposo con aceleración de 4 m/s^2. ¿Qué distancia en metros recorre hasta alcanzar una velocidad de 12 m/s?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "18",
+     "retroalimentacion": "",
+     "rubrica": []
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "Falso",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "La posición varía linealmente respecto al tiempo",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "comprender"
+    },
+    {
+     "orden": 3,
+     "respuesta": "velocidad",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "10 m/s",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 6,
+     "respuesta": "4 m/s^{2}",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
+    },
+    {
+     "orden": 8,
+     "respuesta": "18.0",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Cinemática (MRU y MRUA)",
+   "total": 8,
+   "minutos": 15,
+   "minutos_total": 15,
+   "por_tipo": {
+    "multichoice": 3,
+    "truefalse": 1,
+    "matching": 1,
+    "cloze": 1,
+    "shortanswer": 1,
+    "numerical": 1
+   },
+   "por_tramo": {
+    "bajo": 4,
+    "medio": 3,
+    "alto": 1
+   },
+   "temas": [
+    {
+     "nombre": "Conceptos básicos de cinemática",
+     "preguntas": 1
+    },
+    {
+     "nombre": "Movimiento Rectilíneo Uniforme (MRU)",
+     "preguntas": 3
+    },
+    {
+     "nombre": "Movimiento Rectilíneo Uniformemente Acelerado (MRUA)",
+     "preguntas": 4
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los cálculos y el uso de fórmulas en la mitad de las preguntas, tal como solicitaste."
+   ],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [
+    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   ],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 2
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "truefalse",
+    "nivel": "recordar",
+    "enunciado": "La cinemática se encarga de estudiar el movimiento de los cuerpos considerando las fuerzas",
+    "respuesta": "Falso",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "enunciado": "Si un objeto se desplaza con una velocidad constante según la fórmula \\(x = x_0 + v \\cdot ",
+    "respuesta": "La posición varía linealmente respecto al tiempo",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "En un MRU, ¿cómo se denomina a la magnitud vectorial que representa el cambio de posición ",
+    "respuesta": "velocidad",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "matching",
+    "nivel": "recordar",
+    "enunciado": "Relaciona cada variable del MRU con su unidad de medida en el Sistema Internacional.",
+    "respuesta": "1-b; 2-a; 3-d; 4-b; 5-e",
+    "avisos": [
+     "Tiene 0 opciones de más y pediste 1",
+     "Dos conceptos tienen la misma pareja"
+    ]
+   },
+   {
+    "num": 5,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Un coche parte del reposo con una aceleración constante de \\(2 \\text{ m/s}^2\\). ¿Cuál es s",
+    "respuesta": "10 m/s",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Si un objeto se mueve siguiendo la ecuación \\(x = 3t + 2t^2\\), ¿cuál es su aceleración?",
+    "respuesta": "4 \\(m/s^{2}\\)",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "cloze",
+    "nivel": "aplicar",
+    "enunciado": "En el MRUA, si la aceleración es [A: nula / variable / constante], la velocidad aumenta de",
+    "respuesta": "A. constante; B. lineal; C. polinómica de primer grado",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "numerical",
+    "nivel": "analizar",
+    "enunciado": "Un móvil parte del reposo con aceleración de 4 \\(m/s^{2}\\). ¿Qué distancia en metros recor",
+    "respuesta": "18",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   }
+  ],
+  "xml_sha256": "904d2e5b2dfee0111b711365eedfa49f32493914769fe6175b4a1c6ab62e22dd"
+ }
+}

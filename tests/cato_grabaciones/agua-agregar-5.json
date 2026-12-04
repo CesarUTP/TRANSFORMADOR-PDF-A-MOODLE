@@ -27,18 +27,18 @@
   ]
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-02",
+ "grabado": "2026-12-03",
  "uso": {
   "llamadas": 3,
-  "prompt_tokens": 8310,
-  "output_tokens": 2559,
-  "cached_tokens": 1616,
-  "segundos": 9.4
+  "prompt_tokens": 8513,
+  "output_tokens": 2488,
+  "cached_tokens": 1632,
+  "segundos": 8.4
  },
  "metricas": {
   "pedidas": 5,
   "creadas": 5,
-  "para_revisar": 0,
+  "para_revisar": 1,
   "omitidas": 0,
   "tipos_pedidos": {
    "matching": 2,
@@ -52,7 +52,9 @@
    "shortanswer": 1,
    "essay": 1
   },
-  "avisos": {},
+  "avisos": {
+   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1
+  },
   "avisos_generales": [],
   "correcta_por_letra": {},
   "correcta_es_la_mas_larga": 0,
@@ -76,21 +78,21 @@
      "cantidad": 1
     },
     {
-     "tema": "Escorrentía e infiltración",
+     "tema": "Reservorios y tiempo de residencia",
      "tipo": "matching",
+     "nivel": "recordar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Escorrentía e infiltración",
+     "tipo": "cloze",
      "nivel": "aplicar",
      "cantidad": 1
     },
     {
      "tema": "Aguas subterráneas",
-     "tipo": "cloze",
-     "nivel": "comprender",
-     "cantidad": 1
-    },
-    {
-     "tema": "Reservorios y tiempo de residencia",
      "tipo": "shortanswer",
-     "nivel": "recordar",
+     "nivel": "aplicar",
      "cantidad": 1
     },
     {
@@ -102,8 +104,8 @@
    ],
    "casos": [],
    "supuestos": [
-    "He diseñado el emparejamiento con 5 parejas y 1 opción distractora adicional como solicitaste.",
-    "He configurado la pregunta de completar con 3 espacios en blanco sobre el funcionamiento de los acuíferos."
+    "He diseñado el emparejamiento con 5 parejas y 1 distractor adicional según me pediste.",
+    "He configurado la pregunta de completar con 3 espacios en blanco sobre el proceso de infiltración."
    ],
    "advertencia": ""
   },
@@ -117,7 +119,7 @@
      "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Relaciona los conceptos relacionados con la formación de nubes y precipitación con su descripción correspondiente.",
+     "enunciado": "Relacione los conceptos del ciclo del agua con su definición o característica correspondiente.",
      "opciones": [],
      "items_izquierda": [
       "Punto de rocío",
@@ -127,12 +129,12 @@
       "Pluviómetro"
      ],
      "items_derecha": [
-      "Temperatura a la que el vapor se condensa",
-      "Partículas como polvo o sal donde se forman gotas",
-      "Energía liberada durante la condensación",
-      "Lluvia, llovizna, nieve o granizo",
-      "Instrumento para medir la lluvia",
-      "Proceso de paso de sólido a vapor"
+      "Temperatura donde el vapor se condensa",
+      "Partículas como polvo o sal que permiten formar nubes",
+      "Energía liberada durante la condensación que calienta el aire",
+      "Agua que cae de las nubes tras unirse las gotas",
+      "Instrumento para medir la cantidad de lluvia",
+      "Proceso de paso directo de hielo a vapor"
      ],
      "parejas": [
       {
@@ -163,28 +165,28 @@
     },
     {
      "orden": 2,
-     "tema": "Escorrentía e infiltración",
-     "nivel": "aplicar",
+     "tema": "Reservorios y tiempo de residencia",
+     "nivel": "recordar",
      "tipo": "matching",
-     "fuente": "En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
+     "fuente": "El tiempo de residencia es el tiempo promedio que una molécula de agua permanece en un reservorio: unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos o en los glaciares.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Analiza cómo influyen las características del terreno en el comportamiento del agua y relaciona cada escenario con su resultado principal en el ciclo hidrológico.",
+     "enunciado": "Empareje cada reservorio con su tiempo de residencia promedio aproximado según el material.",
      "opciones": [],
      "items_izquierda": [
-      "Suelo arenoso con mucha vegetación",
-      "Superficie urbana pavimentada",
-      "Terreno con alta pendiente",
-      "Intensidad de lluvia elevada",
-      "Suelo compacto y arcilloso"
+      "Atmósfera",
+      "Ríos",
+      "Océanos profundos",
+      "Glaciares",
+      "Agua dulce total"
      ],
      "items_derecha": [
-      "Alta infiltración del agua",
-      "Alta escorrentía superficial",
-      "Mayor escorrentía por inclinación",
-      "Superación de la capacidad de absorción",
-      "Baja infiltración del agua",
-      "Aumento de la transpiración vegetal"
+      "Nueve días",
+      "Semanas o meses",
+      "Miles de años",
+      "Miles de años",
+      "Tres por ciento del agua del planeta",
+      "Noventa y siete por ciento del agua del planeta"
      ],
      "parejas": [
       {
@@ -215,13 +217,13 @@
     },
     {
      "orden": 3,
-     "tema": "Aguas subterráneas",
-     "nivel": "comprender",
+     "tema": "Escorrentía e infiltración",
+     "nivel": "aplicar",
      "tipo": "cloze",
-     "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero. El límite superior de la zona saturada se conoce como nivel freático.",
+     "fuente": "En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "El agua que penetra en el terreno puede acumularse en formaciones rocosas denominadas [A]. La superficie que marca la parte superior de la zona donde los poros de la roca están llenos de agua se identifica como [B], mientras que el agua puede volver a la superficie a través de [C].",
+     "enunciado": "Analice el impacto del suelo en el ciclo hidrológico: En una zona urbana con alta densidad de pavimentación, la capacidad de [A] disminuye drásticamente, lo cual provoca que la [B] aumente significativamente, elevando el riesgo de [C] durante episodios de lluvia intensa.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -231,19 +233,19 @@
        "marcador": "A",
        "opciones": [
         {
-         "texto": "acuíferos",
+         "texto": "infiltración",
          "correcta": true
         },
         {
-         "texto": "manantiales",
+         "texto": "evapotranspiración",
          "correcta": false
         },
         {
-         "texto": "escorrentías",
+         "texto": "sublimación",
          "correcta": false
         },
         {
-         "texto": "glaciares",
+         "texto": "condensación",
          "correcta": false
         }
        ]
@@ -252,19 +254,19 @@
        "marcador": "B",
        "opciones": [
         {
-         "texto": "nivel freático",
+         "texto": "escorrentía superficial",
          "correcta": true
         },
         {
-         "texto": "punto de rocío",
+         "texto": "precipitación",
          "correcta": false
         },
         {
-         "texto": "zona de infiltración",
+         "texto": "transpiración",
          "correcta": false
         },
         {
-         "texto": "límite de saturación",
+         "texto": "evaporación",
          "correcta": false
         }
        ]
@@ -273,19 +275,19 @@
        "marcador": "C",
        "opciones": [
         {
-         "texto": "manantiales",
+         "texto": "inundaciones",
          "correcta": true
         },
         {
-         "texto": "estomas",
+         "texto": "erosión",
          "correcta": false
         },
         {
-         "texto": "núcleos de condensación",
+         "texto": "sequías",
          "correcta": false
         },
         {
-         "texto": "superficies pavimentadas",
+         "texto": "subsidencia",
          "correcta": false
         }
        ]
@@ -297,19 +299,19 @@
     },
     {
      "orden": 4,
-     "tema": "Reservorios y tiempo de residencia",
-     "nivel": "recordar",
+     "tema": "Aguas subterráneas",
+     "nivel": "aplicar",
      "tipo": "shortanswer",
-     "fuente": "El tiempo de residencia es el tiempo promedio que una molécula de agua permanece en un reservorio: unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos o en los glaciares.",
+     "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Indica el nombre del concepto que define el tiempo promedio que una molécula de agua permanece en un reservorio determinado.",
+     "enunciado": "Si un ingeniero busca una zona geológica donde pueda extraer agua del subsuelo para abastecer una comunidad, ¿qué nombre recibe la estructura rocosa que debe localizar?",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
      "parejas": [],
      "huecos": [],
-     "respuesta_texto": "tiempo de residencia",
+     "respuesta_texto": "acuífero",
      "retroalimentacion": "",
      "rubrica": []
     },
@@ -321,7 +323,7 @@
      "fuente": "",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Analiza las consecuencias ambientales de la deforestación y la extracción excesiva de agua subterránea sobre el ciclo hidrológico local. Justifica cómo estas acciones humanas alteran el equilibrio entre la infiltración, la escorrentía y la disponibilidad de agua en las zonas costeras.",
+     "enunciado": "Explique y analice cómo la deforestación y la extracción excesiva de agua subterránea alteran el equilibrio del ciclo hidrológico en una región, considerando los procesos de infiltración, escorrentía y el nivel freático.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -332,15 +334,15 @@
      "rubrica": [
       {
        "criterio": "Contenido",
-       "descripcion": "Identifica correctamente los efectos de la deforestación y la extracción de agua subterránea basándose en los procesos del ciclo hidrológico."
+       "descripcion": "Identifica correctamente los efectos de la deforestación (menor infiltración, mayor escorrentía) y de la sobreexplotación (descenso del nivel freático)."
       },
       {
        "criterio": "Razonamiento",
-       "descripcion": "Explica la relación causal entre la alteración de la superficie terrestre y el aumento de la escorrentía o la intrusión salina en acuíferos."
+       "descripcion": "Relaciona coherentemente las acciones humanas con las consecuencias físicas en el ciclo del agua."
       },
       {
        "criterio": "Claridad",
-       "descripcion": "Expone las ideas de forma coherente, estructurada y utilizando terminología técnica adecuada."
+       "descripcion": "Expresa las ideas de forma estructurada, precisa y utilizando terminología técnica adecuada."
       }
      ]
     }
@@ -350,7 +352,7 @@
    "respuestas": [
     {
      "orden": 4,
-     "respuesta": "tiempo de residencia",
+     "respuesta": "acuífero",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -372,8 +374,8 @@
     "essay": 1
    },
    "por_tramo": {
-    "bajo": 3,
-    "medio": 1,
+    "bajo": 2,
+    "medio": 2,
     "alto": 1
    },
    "temas": [
@@ -407,7 +409,7 @@
    "avisos": [],
    "pedidas": 5,
    "creadas": 5,
-   "para_revisar": 0
+   "para_revisar": 1
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -416,43 +418,45 @@
     "num": 1,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "",
-    "respuesta": "1-c; 2-f; 3-d; 4-a; 5-e",
+    "enunciado": "Relacione los conceptos del ciclo del agua con su definición o característica correspondie",
+    "respuesta": "1-a; 2-c; 3-d; 4-f; 5-b",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "matching",
-    "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "1-a; 2-f; 3-d; 4-e; 5-c",
+    "nivel": "recordar",
+    "enunciado": "Empareje cada reservorio con su tiempo de residencia promedio aproximado según el material",
+    "respuesta": "1-f; 2-b; 3-a; 4-c; 5-e",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "cloze",
-    "nivel": "comprender",
-    "enunciado": "El agua que penetra en el terreno puede acumularse en formaciones rocosas denominadas [A: ",
-    "respuesta": "A. acuíferos; B. nivel freático; C. manantiales",
+    "nivel": "aplicar",
+    "enunciado": "Analice el impacto del suelo en el ciclo hidrológico: En una zona urbana con alta densidad",
+    "respuesta": "A. infiltración; B. escorrentía superficial; C. inundaciones",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "shortanswer",
-    "nivel": "recordar",
-    "enunciado": "",
-    "respuesta": "tiempo de residencia",
-    "avisos": []
+    "nivel": "aplicar",
+    "enunciado": "Si un ingeniero busca una zona geológica donde pueda extraer agua del subsuelo para abaste",
+    "respuesta": "acuífero",
+    "avisos": [
+     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
+    ]
    },
    {
     "num": 5,
     "tipo": "essay",
     "nivel": "analizar",
-    "enunciado": "",
+    "enunciado": "Explique y analice cómo la deforestación y la extracción excesiva de agua subterránea alte",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "1cb517876e02a495c567bbe3b87e68b6470e65f5236dd89004031691517dcab8"
+  "xml_sha256": "9bfa61acb2763b68b9e5668b7ec9638110a59449cf83940a77af3d6ec2541cbb"
  }
 }

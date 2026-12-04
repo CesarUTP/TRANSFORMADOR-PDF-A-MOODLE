@@ -141,7 +141,10 @@ def _lo_que_fallo(salida: str) -> str:
     lineas = salida.splitlines()
     claves = [ln for ln in lineas if re.search(r"FALLA\b|Error\b|Traceback|assert|desactualizado|sobra\b|no coincide|prohibido|clave", ln)
               and not re.match(r"\s*ok\b", ln)]
-    return "\n".join((claves or lineas[-8:])[:12])
+    # Sin nada reconocible, las últimas líneas SIN los avisos de Python (DeprecationWarning…): el 3-dic-2026 una
+    # batería falló y solo se vieron dos líneas de un aviso de Starlette que tapaban lo que de verdad pasó.
+    utiles = [ln for ln in lineas if not re.search(r"Warning\b|^\s+from \w|^\s+import \w", ln)]
+    return "\n".join((claves or utiles[-8:] or lineas[-8:])[:12])
 
 
 def _escapar_anotacion(texto: str) -> str:

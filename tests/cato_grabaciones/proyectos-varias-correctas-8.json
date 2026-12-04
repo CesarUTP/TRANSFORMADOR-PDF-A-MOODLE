@@ -26,13 +26,13 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-02",
+ "grabado": "2026-12-03",
  "uso": {
-  "llamadas": 4,
-  "prompt_tokens": 9481,
-  "output_tokens": 3561,
-  "cached_tokens": 1604,
-  "segundos": 13.1
+  "llamadas": 6,
+  "prompt_tokens": 13528,
+  "output_tokens": 4845,
+  "cached_tokens": 1621,
+  "segundos": 17.9
  },
  "metricas": {
   "pedidas": 8,
@@ -48,12 +48,12 @@
    "multichoice": 6
   },
   "avisos": {
-   "Se contesta solo reconociendo una idea y el plan pedía evaluar: hazla más exigente": 1
+   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1
   },
   "avisos_generales": [],
   "correcta_por_letra": {
    "A": 1,
-   "C": 1,
+   "B": 1,
    "D": 1
   },
   "correcta_es_la_mas_larga": 0,
@@ -63,41 +63,41 @@
   "resumen": {
    "titulo": "Quiz: Fundamentos de la gestión de proyectos",
    "temas": [
-    "Fundamentos y triple restricción",
-    "Ciclo de vida e interesados",
+    "Fundamentos y ciclo de vida",
+    "Triple restricción e interesados",
     "EDT y cronograma",
     "Costos y valor ganado",
     "Gestión de riesgos"
    ],
    "filas": [
     {
-     "tema": "Fundamentos y triple restricción",
+     "tema": "Fundamentos y ciclo de vida",
      "tipo": "truefalse",
-     "nivel": "comprender",
+     "nivel": "recordar",
      "cantidad": 1
     },
     {
-     "tema": "Ciclo de vida e interesados",
+     "tema": "Triple restricción e interesados",
      "tipo": "multichoice",
-     "nivel": "aplicar",
+     "nivel": "comprender",
      "cantidad": 1
     },
     {
      "tema": "EDT y cronograma",
      "tipo": "multichoice",
-     "nivel": "analizar",
+     "nivel": "aplicar",
      "cantidad": 1
     },
     {
      "tema": "Costos y valor ganado",
      "tipo": "multichoice",
-     "nivel": "aplicar",
+     "nivel": "analizar",
      "cantidad": 2
     },
     {
      "tema": "Gestión de riesgos",
      "tipo": "multichoice",
-     "nivel": "evaluar",
+     "nivel": "aplicar",
      "cantidad": 2
     },
     {
@@ -109,8 +109,8 @@
    ],
    "casos": [],
    "supuestos": [
-    "He distribuido las preguntas de selección múltiple asegurando que 3 tengan una única respuesta correcta y 3 tengan varias, tal como solicitaste.",
-    "He equilibrado los niveles cognitivos priorizando la aplicación y el análisis sobre el recuerdo simple."
+    "He distribuido las preguntas de selección múltiple asegurando que tres de ellas incluyan la instrucción 'Selecciona todas las correctas' tal como solicitaste.",
+    "He equilibrado los niveles cognitivos priorizando la aplicación y el análisis sobre los conceptos básicos para cumplir con tu exigencia del 60%."
    ],
    "advertencia": ""
   },
@@ -118,13 +118,13 @@
    "preguntas": [
     {
      "orden": 1,
-     "tema": "Fundamentos y triple restricción",
-     "nivel": "comprender",
+     "tema": "Fundamentos y ciclo de vida",
+     "nivel": "recordar",
      "tipo": "truefalse",
-     "fuente": "Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo.",
+     "fuente": "En el inicio se define el proyecto, se identifica a los interesados y se autoriza el trabajo mediante el acta de constitución, el documento que nombra al director del proyecto y le da autoridad para usar los recursos.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "En la gestión de proyectos, si el alcance de un proyecto aumenta, es posible que sea necesario incrementar el tiempo o el presupuesto para mantener la calidad.",
+     "enunciado": "El acta de constitución es el documento oficial que otorga al director del proyecto la autoridad necesaria para utilizar los recursos de la organización.",
      "opciones": [
       {
        "texto": "Verdadero",
@@ -145,28 +145,28 @@
     },
     {
      "orden": 2,
-     "tema": "Ciclo de vida e interesados",
-     "nivel": "aplicar",
+     "tema": "Triple restricción e interesados",
+     "nivel": "comprender",
      "tipo": "multichoice",
-     "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+     "fuente": "Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un director de proyecto identifica a un inversor clave que posee un gran poder de decisión y un interés absoluto en el éxito del proyecto. Según la matriz de poder e interés, ¿cómo debe actuar el director? Selecciona todas las correctas.",
+     "enunciado": "Si durante la ejecución de un proyecto un cliente solicita añadir funcionalidades adicionales al producto original, ¿cómo afecta esto a la triple restricción?",
      "opciones": [
       {
-       "texto": "Gestionar a este interesado de cerca.",
-       "correcta": true
-      },
-      {
-       "texto": "Mantener al interesado informado mediante informes periódicos básicos.",
+       "texto": "Se reduce automáticamente la calidad del proyecto sin afectar el tiempo ni el costo.",
        "correcta": false
       },
       {
-       "texto": "Involucrar activamente al interesado en la toma de decisiones críticas.",
+       "texto": "Se requiere ajustar el tiempo, el costo o ambos para mantener el equilibrio.",
        "correcta": true
       },
       {
-       "texto": "Limitarse a monitorear sus acciones de manera pasiva.",
+       "texto": "El alcance se mantiene constante mientras se reduce el presupuesto asignado.",
+       "correcta": false
+      },
+      {
+       "texto": "Las operaciones continuas del negocio absorben el cambio sin impacto en el proyecto.",
        "correcta": false
       }
      ],
@@ -181,27 +181,27 @@
     {
      "orden": 3,
      "tema": "EDT y cronograma",
-     "nivel": "analizar",
+     "nivel": "aplicar",
      "tipo": "multichoice",
-     "fuente": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total.",
+     "fuente": "El nivel más bajo de la EDT es el paquete de trabajo, al que se le puede estimar costo y duración y asignar un responsable.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Durante la revisión del cronograma de un proyecto de construcción, se observa que una actividad crítica ha sufrido un retraso de tres días. ¿Qué implica esta situación para el proyecto?",
+     "enunciado": "Como director de proyecto, estás desglosando el trabajo de una nueva infraestructura. Selecciona las características que debe cumplir un paquete de trabajo en la EDT. Selecciona todas las correctas.",
      "opciones": [
       {
-       "texto": "La fecha de finalización del proyecto se retrasará tres días.",
+       "texto": "Se puede asignar un responsable específico para su ejecución.",
        "correcta": true
       },
       {
-       "texto": "El impacto depende de la holgura de las actividades posteriores.",
+       "texto": "Su duración debe ser obligatoriamente superior a un mes.",
        "correcta": false
       },
       {
-       "texto": "El costo total del proyecto se reducirá por la disminución de la duración.",
-       "correcta": false
+       "texto": "Es posible estimar su costo y duración de manera independiente.",
+       "correcta": true
       },
       {
-       "texto": "El impacto será nulo siempre que se ajusten las actividades no críticas.",
+       "texto": "Representa el nivel más alto de la estructura de desglose.",
        "correcta": false
       }
      ],
@@ -216,27 +216,27 @@
     {
      "orden": 4,
      "tema": "Costos y valor ganado",
-     "nivel": "aplicar",
+     "nivel": "analizar",
      "tipo": "multichoice",
-     "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR.",
+     "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR. Por ejemplo, si un proyecto lleva un valor ganado de 40 000 dólares y ha gastado 50 000 dólares, su IDC es 0,8.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un proyecto tiene un valor ganado de 60 000 dólares y un costo real de 80 000 dólares. ¿Cuál es el IDC y qué significa para el presupuesto? Selecciona todas las correctas.",
+     "enunciado": "Un proyecto presenta un valor ganado de 60 000 dólares y un costo real de 80 000 dólares. ¿Qué interpretación es correcta respecto a su desempeño financiero?",
      "opciones": [
       {
-       "texto": "El IDC es 0,75.",
-       "correcta": true
-      },
-      {
-       "texto": "El proyecto está por encima del presupuesto.",
-       "correcta": true
-      },
-      {
-       "texto": "El IDC es 1,33.",
+       "texto": "El proyecto es eficiente porque el IDC es mayor a 1.",
        "correcta": false
       },
       {
-       "texto": "El proyecto se encuentra por debajo del presupuesto.",
+       "texto": "El proyecto está por debajo del presupuesto ya que el costo real es mayor al valor ganado.",
+       "correcta": false
+      },
+      {
+       "texto": "El proyecto está por encima del presupuesto con un IDC de 0,75.",
+       "correcta": true
+      },
+      {
+       "texto": "El proyecto ha generado 1,33 dólares de trabajo por cada dólar invertido.",
        "correcta": false
       }
      ],
@@ -251,27 +251,27 @@
     {
      "orden": 5,
      "tema": "Costos y valor ganado",
-     "nivel": "aplicar",
+     "nivel": "analizar",
      "tipo": "multichoice",
-     "fuente": "El índice de desempeño del cronograma es IDP = VG / VP.",
+     "fuente": "La técnica del valor ganado permite medir el avance comparando tres valores: el valor planificado (VP), el valor ganado (VG), que es el costo presupuestado del trabajo realmente terminado, y el costo real (CR).",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Si un proyecto tiene un valor ganado de 50 000 dólares y un valor planificado de 50 000 dólares, ¿qué conclusión se puede obtener sobre el cronograma?",
+     "enunciado": "Considerando las métricas de valor ganado, identifica las afirmaciones que describen correctamente el estado de un proyecto. Selecciona todas las correctas.",
      "opciones": [
       {
-       "texto": "El proyecto va adelantado respecto al cronograma.",
-       "correcta": false
-      },
-      {
-       "texto": "El proyecto va según lo planificado.",
+       "texto": "El valor ganado representa el presupuesto del trabajo que se ha completado realmente.",
        "correcta": true
       },
       {
-       "texto": "El proyecto va retrasado respecto al cronograma.",
+       "texto": "El valor planificado indica lo que debería haberse gastado según el cronograma.",
+       "correcta": true
+      },
+      {
+       "texto": "El costo real siempre debe coincidir exactamente con el valor ganado en proyectos exitosos.",
        "correcta": false
       },
       {
-       "texto": "No se puede determinar sin conocer el costo real.",
+       "texto": "El índice de desempeño del cronograma se obtiene comparando el costo real con el valor planificado.",
        "correcta": false
       }
      ],
@@ -286,28 +286,28 @@
     {
      "orden": 6,
      "tema": "Gestión de riesgos",
-     "nivel": "evaluar",
+     "nivel": "aplicar",
      "tipo": "multichoice",
-     "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar.",
+     "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Ante una amenaza de incendio en el almacén central, el equipo decide contratar una póliza de seguros completa. ¿Qué estrategias de respuesta se están aplicando? Selecciona todas las correctas.",
+     "enunciado": "Ante la posibilidad de que un proveedor crítico no entregue materiales a tiempo, decides contratar una póliza de seguro que cubra las pérdidas económicas. ¿Qué estrategia de respuesta al riesgo estás aplicando?",
      "opciones": [
       {
-       "texto": "Transferir el riesgo.",
-       "correcta": true
-      },
-      {
-       "texto": "Mitigar el riesgo.",
+       "texto": "Mitigación.",
        "correcta": false
       },
       {
-       "texto": "Aceptar el riesgo.",
+       "texto": "Evitación.",
        "correcta": false
       },
       {
-       "texto": "Pasar el impacto económico a un tercero.",
+       "texto": "Transferencia.",
        "correcta": true
+      },
+      {
+       "texto": "Aceptación.",
+       "correcta": false
       }
      ],
      "items_izquierda": [],
@@ -321,27 +321,27 @@
     {
      "orden": 7,
      "tema": "Gestión de riesgos",
-     "nivel": "evaluar",
+     "nivel": "aplicar",
      "tipo": "multichoice",
      "fuente": "Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un equipo de proyecto identifica que la posible llegada anticipada de materiales tecnológicos podría acelerar la fase de pruebas. ¿Cómo debe ser clasificado este evento?",
+     "enunciado": "Identifica cuáles de las siguientes situaciones representan riesgos potenciales dentro de un proyecto. Selecciona todas las correctas.",
      "opciones": [
       {
-       "texto": "Como una amenaza que debe ser evitada.",
-       "correcta": false
-      },
-      {
-       "texto": "Como un riesgo con efecto positivo.",
+       "texto": "La posible renuncia de un miembro clave del equipo técnico durante la fase de ejecución.",
        "correcta": true
       },
       {
-       "texto": "Como un problema ya ocurrido que requiere corrección.",
+       "texto": "El pago de los salarios mensuales que ya ha sido programado en el presupuesto.",
        "correcta": false
       },
       {
-       "texto": "Como una tarea obligatoria en la EDT.",
+       "texto": "La posibilidad de que una nueva normativa legal afecte positivamente la viabilidad del producto.",
+       "correcta": true
+      },
+      {
+       "texto": "La finalización de todas las tareas planificadas según el cronograma establecido.",
        "correcta": false
       }
      ],
@@ -358,25 +358,25 @@
      "tema": "Gestión de riesgos",
      "nivel": "recordar",
      "tipo": "truefalse",
-     "fuente": "Un riesgo es un evento incierto que, si ocurre, tiene un efecto positivo o negativo en al menos un objetivo del proyecto.",
+     "fuente": "Los riesgos se identifican, se analizan según su probabilidad y su impacto y se les asigna una respuesta.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un riesgo se define exclusivamente como un evento que genera efectos negativos sobre los objetivos de un proyecto.",
+     "enunciado": "El análisis de riesgos en la gestión de proyectos se basa fundamentalmente en evaluar la probabilidad de ocurrencia y el impacto de cada evento incierto.",
      "opciones": [
       {
        "texto": "Verdadero",
-       "correcta": false
+       "correcta": true
       },
       {
        "texto": "Falso",
-       "correcta": true
+       "correcta": false
       }
      ],
      "items_izquierda": [],
      "items_derecha": [],
      "parejas": [],
      "huecos": [],
-     "respuesta_texto": "Falso",
+     "respuesta_texto": "Verdadero",
      "retroalimentacion": "",
      "rubrica": []
     }
@@ -385,19 +385,11 @@
   "equilibrar": {
    "preguntas": [
     {
-     "orden": 3,
+     "orden": 6,
      "incorrectas": [
-      "El costo total del proyecto aumenta por el uso de recursos.",
-      "El impacto es manejable mediante el ajuste de tareas no críticas.",
-      "El impacto depende de la holgura de las actividades posteriores."
-     ]
-    },
-    {
-     "orden": 5,
-     "incorrectas": [
-      "El proyecto va adelantado.",
-      "Se requiere el costo real.",
-      "El proyecto va retrasado."
+      "Mitigación pro",
+      "Evitación total",
+      "Aceptación pas"
      ]
     }
    ]
@@ -410,11 +402,11 @@
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "comprender"
+     "nivel": "recordar"
     },
     {
      "orden": 2,
-     "respuesta": "Gestionar a este interesado de cerca. | Involucrar activamente al interesado en la toma de decisiones críticas.",
+     "respuesta": "Se requiere ajustar el tiempo, el costo o ambos para mantener el equilibrio.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -422,15 +414,15 @@
     },
     {
      "orden": 3,
-     "respuesta": "La fecha de finalización del proyecto se retrasará tres días.",
+     "respuesta": "Es posible estimar su costo y duración de manera independiente. | Se puede asignar un responsable específico para su ejecución.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "analizar"
+     "nivel": "recordar"
     },
     {
      "orden": 4,
-     "respuesta": "El IDC es 0,75. | El proyecto está por encima del presupuesto.",
+     "respuesta": "El proyecto está por encima del presupuesto con un IDC de 0,75.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -438,15 +430,15 @@
     },
     {
      "orden": 5,
-     "respuesta": "El proyecto va según lo planificado.",
+     "respuesta": "El valor planificado indica lo que debería haberse gastado según el cronograma. | El valor ganado representa el presupuesto del trabajo que se ha completado realmente.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "aplicar"
+     "nivel": "comprender"
     },
     {
      "orden": 6,
-     "respuesta": "Transferir el riesgo. | Pasar el impacto económico a un tercero.",
+     "respuesta": "Transferencia.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -454,19 +446,113 @@
     },
     {
      "orden": 7,
-     "respuesta": "Como un riesgo con efecto positivo.",
+     "respuesta": "La posibilidad de que una nueva normativa legal afecte positivamente la viabilidad del producto. | La posible renuncia de un miembro clave del equipo técnico durante la fase de ejecución.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "comprender"
+     "nivel": "analizar"
     },
     {
      "orden": 8,
-     "respuesta": "Falso",
+     "respuesta": "Verdadero",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
      "nivel": "recordar"
+    }
+   ]
+  },
+  "subir": {
+   "preguntas": [
+    {
+     "orden": 3,
+     "tema": "EDT y cronograma",
+     "nivel": "aplicar",
+     "tipo": "multichoice",
+     "fuente": "El nivel más bajo de la EDT es el paquete de trabajo, al que se le puede estimar costo y duración y asignar un responsable.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Estás liderando un proyecto de construcción y debes validar si los elementos del nivel inferior de tu EDT son paquetes de trabajo adecuados. ¿Cuáles de las siguientes características confirman que un elemento es un paquete de trabajo válido? Selecciona dos opciones.",
+     "opciones": [
+      {
+       "texto": "El elemento representa la fase principal del proyecto y engloba todos los entregables de diseño.",
+       "correcta": false
+      },
+      {
+       "texto": "Es posible realizar una estimación fiable de los recursos financieros y el tiempo necesario para completarlo.",
+       "correcta": true
+      },
+      {
+       "texto": "Se ha definido una persona específica que asume la responsabilidad directa de la ejecución de dicho componente.",
+       "correcta": true
+      },
+      {
+       "texto": "El elemento tiene una duración predeterminada de al menos dos meses para asegurar la calidad de la entrega.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "Los paquetes de trabajo se definen por permitir la estimación de costos y tiempos, así como la asignación de responsables, independientemente de su duración específica siempre que cumpla con los límites de la regla práctica.",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Costos y valor ganado",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "El valor planificado (VP), el valor ganado (VG), que es el costo presupuestado del trabajo realmente terminado, y el costo real (CR).",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Analiza la siguiente situación: Un proyecto reporta un Valor Ganado (VG) de 60.000 dólares, un Valor Planificado (VP) de 80.000 dólares y un Costo Real (CR) de 50.000 dólares. ¿Qué conclusiones se pueden extraer sobre el desempeño del proyecto? Selecciona dos opciones.",
+     "opciones": [
+      {
+       "texto": "El proyecto presenta un retraso en el cronograma, ya que el trabajo completado es inferior a lo que se planificó realizar.",
+       "correcta": true
+      },
+      {
+       "texto": "El proyecto tiene un desempeño de costos eficiente, ya que el índice de desempeño del costo es superior a 1.",
+       "correcta": true
+      },
+      {
+       "texto": "El costo real coincide con el valor ganado, lo que indica que el proyecto se ejecutó exactamente según el presupuesto.",
+       "correcta": false
+      },
+      {
+       "texto": "El índice de desempeño del cronograma es mayor a 1, lo que demuestra que el equipo trabaja más rápido de lo previsto.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "Al ser VG (60k) menor que VP (80k), el IDP es menor a 1 (retraso). Al ser VG (60k) mayor que CR (50k), el IDC es mayor a 1 (eficiencia en costos).",
+     "rubrica": []
+    }
+   ]
+  },
+  "comprobar_subidas": {
+   "respuestas": [
+    {
+     "orden": 3,
+     "respuesta": "Es posible realizar una estimación fiable de los recursos financieros y el tiempo necesario para completarlo. | Se ha definido una persona específica que asume la responsabilidad directa de la ejecución de dicho componente.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "El proyecto tiene un desempeño de costos eficiente, ya que el índice de desempeño del costo es superior a 1. | El proyecto presenta un retraso en el cronograma, ya que el trabajo completado es inferior a lo que se planificó realizar.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
     }
    ]
   }
@@ -482,17 +568,17 @@
     "truefalse": 2
    },
    "por_tramo": {
-    "bajo": 2,
+    "bajo": 3,
     "medio": 3,
-    "alto": 3
+    "alto": 2
    },
    "temas": [
     {
-     "nombre": "Fundamentos y triple restricción",
+     "nombre": "Fundamentos y ciclo de vida",
      "preguntas": 1
     },
     {
-     "nombre": "Ciclo de vida e interesados",
+     "nombre": "Triple restricción e interesados",
      "preguntas": 1
     },
     {
@@ -510,7 +596,7 @@
    ],
    "casos": [],
    "supuestos": [
-    "He distribuido las preguntas de selección múltiple asegurando que 3 tengan una única respuesta correcta y 3 tengan varias, tal como solicitaste."
+    "He distribuido las preguntas de selección múltiple asegurando que tres de ellas incluyan la instrucción 'Selecciona todas las correctas' tal como solicitaste."
    ],
    "cambios_de_tipo": [],
    "advertencia": ""
@@ -527,70 +613,70 @@
    {
     "num": 1,
     "tipo": "truefalse",
-    "nivel": "comprender",
-    "enunciado": "",
+    "nivel": "recordar",
+    "enunciado": "El acta de constitución es el documento oficial que otorga al director del proyecto la aut",
     "respuesta": "Verdadero",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "Gestionar a este interesado de cerca. | Involucrar activamente al interesado en la toma de decisiones críticas.",
+    "nivel": "comprender",
+    "enunciado": "Si durante la ejecución de un proyecto un cliente solicita añadir funcionalidades adiciona",
+    "respuesta": "Se requiere ajustar el tiempo, el costo o ambos para mantener el equilibrio.",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "multichoice",
-    "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "La fecha de finalización del proyecto se retrasará tres días.",
-    "avisos": []
+    "nivel": "aplicar",
+    "enunciado": "Como director de proyecto, estás desglosando el trabajo de una nueva infraestructura. Sele",
+    "respuesta": "Es posible estimar su costo y duración de manera independiente. | Se puede asignar un responsable específico para su ejecución.",
+    "avisos": [
+     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
+    ]
    },
    {
     "num": 4,
     "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "El IDC es 0,75. | El proyecto está por encima del presupuesto.",
+    "nivel": "analizar",
+    "enunciado": "Un proyecto presenta un valor ganado de 60 000 dólares y un costo real de 80 000 dólares. ",
+    "respuesta": "El proyecto está por encima del presupuesto con un IDC de 0,75.",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "El proyecto va según lo planificado.",
+    "nivel": "analizar",
+    "enunciado": "Analiza la siguiente situación: Un proyecto reporta un Valor Ganado (VG) de 60.000 dólares",
+    "respuesta": "El proyecto tiene un desempeño de costos eficiente, ya que el índice de desempeño del costo es superior a 1. | El proyecto presenta un retraso en el cronograma, ya que el trabajo completado es inferio",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "multichoice",
-    "nivel": "evaluar",
-    "enunciado": "",
-    "respuesta": "Transferir el riesgo. | Pasar el impacto económico a un tercero.",
+    "nivel": "aplicar",
+    "enunciado": "Ante la posibilidad de que un proveedor crítico no entregue materiales a tiempo, decides c",
+    "respuesta": "Transferencia.",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "multichoice",
-    "nivel": "evaluar",
-    "enunciado": "",
-    "respuesta": "Como un riesgo con efecto positivo.",
-    "avisos": [
-     "Se contesta solo reconociendo una idea y el plan pedía evaluar: hazla más exigente"
-    ]
+    "nivel": "aplicar",
+    "enunciado": "Identifica cuáles de las siguientes situaciones representan riesgos potenciales dentro de ",
+    "respuesta": "La posibilidad de que una nueva normativa legal afecte positivamente la viabilidad del producto. | La posible renuncia de un miembro clave del equipo técnico durante la fase de ejecución.",
+    "avisos": []
    },
    {
     "num": 8,
     "tipo": "truefalse",
     "nivel": "recordar",
-    "enunciado": "",
-    "respuesta": "Falso",
+    "enunciado": "El análisis de riesgos en la gestión de proyectos se basa fundamentalmente en evaluar la p",
+    "respuesta": "Verdadero",
     "avisos": []
    }
   ],
-  "xml_sha256": "fa6668943bdd15d293fa4a9a4c4357bc9acd6b3f3eaf150ba8af1505f1f24b98"
+  "xml_sha256": "a33efc0adbb77ecf29c3f33dd439cba881735a4f321144d696d85f9e1ef3ac70"
  }
 }

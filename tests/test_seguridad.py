@@ -326,10 +326,14 @@ finally:
 threading.Thread(target=launcher._run_server, daemon=True).start()
 ok(launcher._wait_for_server(20), "el launcher reconoce su servidor por la firma")
 try:
-    urllib.request.urlopen(launcher.URL + "/api/history", timeout=3)
+    # 15 s: con el equipo ocupado (otra batería o una compilación a la vez) 3 s no alcanzaban y la batería se
+    # cortaba con una excepción en vez de decir qué falló (falla intermitente vista el 3-dic-2026).
+    urllib.request.urlopen(launcher.URL + "/api/history", timeout=15)
     ok(False, "servidor real sin token -> 401")
 except urllib.error.HTTPError as e:
     ok(e.code == 401, "servidor real sin token -> 401")
+except (urllib.error.URLError, OSError) as e:
+    ok(False, f"servidor real sin token -> 401 (no respondió: {type(e).__name__})")
 
 
 class _Impostor(http.server.BaseHTTPRequestHandler):

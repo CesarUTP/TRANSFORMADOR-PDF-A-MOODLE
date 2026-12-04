@@ -801,6 +801,88 @@ ok("eco" not in A.pistas_de_la_correcta(_mcp(1, "Según también la opción corr
                                 "¿Según el material, también cuál es la opción correcta?")),
    "las palabras vacías con tilde («según», «también», «opción») no cuentan como eco (se comparan sin tildes)")
 
+# «¿Algo más?»: cada opción, una instrucción concreta con lo que escribió el docente (antes, «Incluir: código»).
+enc_x = A.normalizar_encargo({**ENCARGO, "extras": ["codigo", "formulas", "retroalimentacion"],
+                              "detalles_extras": {"codigo": "Python", "formulas": "  ", "calculos": "no marcada", "otra": "x",
+                                                  "retroalimentacion": "dónde repasar"}})
+ok(enc_x["detalles_extras"] == {"codigo": "Python", "retroalimentacion": "dónde repasar"},
+   "solo el detalle de las opciones marcadas, sin vacíos ni claves desconocidas")
+t_x = A.texto_encargo(enc_x, A.reparto_por_tipo(enc_x))
+ok("fragmento de código de 3 a 15 líneas" in t_x and "Lenguaje (lo pide el docente): <<<Python>>>" in t_x
+   and "más o menos una de cada cuatro" in t_x and "Incluir:" not in t_x,
+   "código: cuántas, de qué largo, para qué, y en el lenguaje que pidió el docente")
+ok("Fórmulas: en varias preguntas" in t_x and "Lo que debe decir la retroalimentación (lo pide el docente): <<<dónde repasar>>>" in t_x,
+   "fórmulas y retroalimentación, con su detalle")
+ok("Lenguaje: el del material o el de la asignatura." in A.texto_encargo(A.normalizar_encargo({**ENCARGO, "extras": ["codigo"]}), {"multichoice": 10}),
+   "sin lenguaje escrito, el del material o la asignatura")
+
+# Subir el nivel (pedido del docente, 3-dic-2026): la que quedó fácil se reescribe y se comprueba otra vez; la nueva
+# se queda solo si pasa. Si no, la original con su aviso.
+floja_ia = copy.deepcopy(CREAR_IA)
+floja_ia["preguntas"][0]["nivel"] = "analizar"
+comprobar_floja = copy.deepcopy(COMPROBAR_IA)
+comprobar_floja["respuestas"][0]["nivel"] = "recordar"
+SUBIDA = {"preguntas": [{**copy.deepcopy(CREAR_IA["preguntas"][0]), "orden": 1, "nivel": "analizar",
+    "enunciado": "Un equipo revisa si sus normas de calidad son las adecuadas antes de medir resultados. ¿Qué proceso aplica?",
+    "opciones": [{"texto": "Aseguramiento de la calidad", "correcta": True}, {"texto": "Control de la calidad del producto", "correcta": False},
+                 {"texto": "Planificación de los recursos humanos", "correcta": False}, {"texto": "Cierre administrativo de fases", "correcta": False}]}]}
+def _comprobada(nivel="analizar", respuesta="Aseguramiento de la calidad", **mas):
+    return {"respuestas": [{"orden": 1, "respuesta": respuesta, "ambigua": False, "motivo": "", "otras_defendibles": [], "nivel": nivel, **mas}]}
+
+
+falso.respuestas = [floja_ia, comprobar_floja, SUBIDA, _comprobada()]
+n0 = len(falso.recibido)
+out_n = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})
+q1 = out_n["questions"][0]
+ok(falso.recibido[n0 + 2]["instruccion"] == ia_prompts.PROMPT_SUBIR_NIVEL and "Nivel que pide el plan: analizar" in falso.recibido[n0 + 2]["textos"][0]
+   and "se contesta solo recordando un dato" in falso.recibido[n0 + 2]["textos"][0],
+   "la floja se manda a reescribir con el nivel del plan y lo que se vio")
+ok(q1["data"]["stem"].startswith("Un equipo revisa") and not any("exigente" in a for a in q1["data"]["avisos_ia"]),
+   "pasa la comprobación: llega la reescrita, sin el aviso «hazla más exigente»")
+ok(out_n["answer_key"][1]["answer"] == "Aseguramiento de la calidad" and out_n["answer_key"][1]["correct_idx"] == A.adapt(A.preparar_payload(floja_ia))[1][1]["correct_idx"],
+   "la correcta queda en la misma letra que la original (el reparto de letras no cambia)")
+ok(q1["num"] == 1 and len(out_n["questions"]) == 5, "mismo número y mismas preguntas")
+for motivo, segunda in (("sigue siendo de recordar", _comprobada(nivel="recordar")),
+                        ("otra lectura da otra respuesta", _comprobada(respuesta="Control de la calidad del producto")),
+                        ("es ambigua", _comprobada(ambigua=True)),
+                        ("otra opción se puede defender", _comprobada(otras_defendibles=["Control de la calidad del producto"]))):
+    falso.respuestas = [floja_ia, comprobar_floja, SUBIDA, segunda]
+    q1 = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})["questions"][0]
+    ok(q1["data"]["stem"] == "¿Qué proceso audita los requisitos de calidad?" and any("hazla más exigente" in a for a in q1["data"]["avisos_ia"]),
+       f"si la reescrita {motivo}: queda la original con su aviso")
+mal_forma = copy.deepcopy(SUBIDA)
+mal_forma["preguntas"][0]["opciones"] = mal_forma["preguntas"][0]["opciones"][:3]
+falso.respuestas = [floja_ia, comprobar_floja, mal_forma]
+n0 = len(falso.recibido)
+q1 = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})["questions"][0]
+ok(len(falso.recibido) - n0 == 3 and q1["data"]["stem"] == "¿Qué proceso audita los requisitos de calidad?",
+   "si la reescrita cambia la forma (otra cantidad de opciones), se descarta sin otra llamada")
+falso.respuestas = [floja_ia, comprobar_floja, ia_proveedor.IARechazadaError(400, "x")]
+out_f = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})
+ok(len(out_f["questions"]) == 5 and A.AVISO_SIN_COMPROBACION not in out_f["catedra_ia"]["avisos"],
+   "si la llamada de reescribir falla, llega igual (y no se dice que falló la comprobación, que sí se hizo)")
+ok(A.preguntas_flojas([{"num": 1, "type": "shortanswer", "data": {"nivel": "analizar"}},
+                       {"num": 2, "type": "multichoice", "data": {"nivel": "analizar", "contexto": "Un caso"}},
+                       {"num": 3, "type": "numerical", "data": {"nivel": "aplicar"}}], {1: "recordar", 2: "recordar", 3: "recordar"}) == [3],
+   "no se reescriben la respuesta corta (su respuesta es un término) ni las de un caso compartido")
+
+# Fórmulas en texto plano (caso real, 3-dic-2026: «f(x) = x^2 - 4» salió así en el papel): se envuelven en \( … \).
+con_formulas = [{"orden": 1, "tipo": "numerical", "enunciado": "Para f(x) = x^2 - 4 en [0, 3], calcule x_m = (a + b) / 2.",
+                 "respuesta_texto": "1.5", "opciones": []},
+                {"orden": 2, "tipo": "shortanswer", "enunciado": "¿Qué método usa x_1 = x_0 - f(x_0) / f'(x_0)?", "respuesta_texto": "x^2"},
+                {"orden": 3, "tipo": "matching", "enunciado": "Empareja", "items_izquierda": ["f(x) = x^2"], "items_derecha": ["x^2"],
+                 "parejas": [{"izquierda": 1, "derecha": 1}]},
+                {"orden": 4, "tipo": "cloze", "enunciado": "La derivada de x^2 es [A].", "huecos": [{"marcador": "A", "opciones": [{"texto": "2x^1", "correcta": True}]}]}]
+ok(A.envolver_formulas(con_formulas) == 4, "se envuelven los textos con fórmulas sueltas")
+ok(con_formulas[0]["enunciado"] == "Para \\(f(x) = x^{2} - 4\\) en [0, 3], calcule \\(x_{m} = (a + b) / 2\\).",
+   "el enunciado queda en LaTeX (el papel, Moodle y el editor lo dibujan)")
+ok(con_formulas[1]["respuesta_texto"] == "x^2" and con_formulas[2]["items_derecha"] == ["x^2"]
+   and con_formulas[3]["huecos"][0]["opciones"][0]["texto"] == "2x^1",
+   "lo que Moodle muestra como texto plano no se toca: la respuesta que escribe el estudiante, la columna derecha del emparejamiento y las opciones de los espacios")
+ok(con_formulas[2]["items_izquierda"] == ["\\(f(x) = x^{2}\\)"], "la columna izquierda del emparejamiento sí")
+ok("nunca «x^2» ni «x_0» sueltos" in ia_prompts.PROMPT_CREAR_EVALUACION and "Mal: «f(x) = x^2 - 4»" in ia_prompts.PROMPT_CREAR_EVALUACION,
+   "el prompt dice con ejemplos que las fórmulas van en LaTeX, también dentro de una frase")
+
 crear_larga = {"preguntas": [dict(CREAR_IA["preguntas"][0], opciones=LARGA["opciones"])] + CREAR_IA["preguntas"][1:]}
 falso.respuestas = [crear_larga, {"preguntas": [{"orden": 1, "incorrectas": nuevas}]}, COMPROBAR_IA]
 n0 = len(falso.recibido)

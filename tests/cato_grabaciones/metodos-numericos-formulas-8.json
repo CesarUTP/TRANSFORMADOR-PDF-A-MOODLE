@@ -1,0 +1,515 @@
+{
+ "caso": "metodos-numericos-formulas-8",
+ "descripcion": "Fórmulas: métodos numéricos sin material, con numéricas y desarrollo (antes salían «x^2 - 4» en el papel).",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "equilibrada",
+  "dificultad": "media",
+  "extras": [
+   "calculos",
+   "formulas"
+  ],
+  "casos": false,
+  "origen": "tema",
+  "tema": "Métodos numéricos para raíces: bisección, falsa posición y Newton-Raphson",
+  "total": 8,
+  "tipos": {
+   "modo": "personalizado",
+   "cantidades": {
+    "multichoice": 2,
+    "numerical": 4,
+    "essay": 2
+   }
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-03",
+ "uso": {
+  "llamadas": 4,
+  "prompt_tokens": 6859,
+  "output_tokens": 3262,
+  "cached_tokens": 0,
+  "segundos": 10.8
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 4,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "multichoice": 2,
+   "numerical": 4,
+   "essay": 2
+  },
+  "tipos_creados": {
+   "multichoice": 2,
+   "numerical": 4,
+   "essay": 2
+  },
+  "avisos": {
+   "Comprueba el cálculo y el resultado": 4
+  },
+  "avisos_generales": [
+   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+  ],
+  "correcta_por_letra": {
+   "A": 1,
+   "D": 1
+  },
+  "correcta_es_la_mas_larga": 1,
+  "faltan": null
+ },
+ "ia": {
+  "resumen": {
+   "titulo": "Quiz: Métodos numéricos para raíces",
+   "temas": [
+    "Método de bisección",
+    "Método de falsa posición",
+    "Método de Newton-Raphson"
+   ],
+   "filas": [
+    {
+     "tema": "Método de bisección",
+     "tipo": "multichoice",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Método de falsa posición",
+     "tipo": "multichoice",
+     "nivel": "comprender",
+     "cantidad": 1
+    },
+    {
+     "tema": "Método de bisección",
+     "tipo": "numerical",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Método de falsa posición",
+     "tipo": "numerical",
+     "nivel": "aplicar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Método de Newton-Raphson",
+     "tipo": "numerical",
+     "nivel": "aplicar",
+     "cantidad": 2
+    },
+    {
+     "tema": "Método de bisección",
+     "tipo": "essay",
+     "nivel": "analizar",
+     "cantidad": 1
+    },
+    {
+     "tema": "Método de Newton-Raphson",
+     "tipo": "essay",
+     "nivel": "analizar",
+     "cantidad": 1
+    }
+   ],
+   "casos": [],
+   "supuestos": [
+    "He distribuido los niveles cognitivos para cumplir con tu solicitud de al menos un 60% en niveles de aplicar, analizar o evaluar."
+   ],
+   "advertencia": ""
+  },
+  "crear": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "tema": "Método de bisección",
+     "nivel": "comprender",
+     "tipo": "multichoice",
+     "fuente": "El método de bisección consiste en dividir el intervalo a la mitad y seleccionar el subintervalo donde ocurre el cambio de signo de la función.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "En el método de bisección, ¿cuál es el criterio fundamental para seleccionar el nuevo subintervalo de búsqueda en cada iteración?",
+     "opciones": [
+      {
+       "texto": "Se elige el subintervalo donde el producto de los valores de la función en los extremos es negativo.",
+       "correcta": true
+      },
+      {
+       "texto": "Se selecciona el subintervalo que contiene el valor absoluto más pequeño de la función.",
+       "correcta": false
+      },
+      {
+       "texto": "Se opta por el subintervalo donde la derivada de la función es positiva.",
+       "correcta": false
+      },
+      {
+       "texto": "Se escoge el subintervalo que posee la mayor longitud inicial dividida entre cuatro.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 2,
+     "tema": "Método de falsa posición",
+     "nivel": "comprender",
+     "tipo": "multichoice",
+     "fuente": "El método de falsa posición utiliza una línea recta que conecta los puntos de la función en los extremos para estimar la raíz.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "¿Qué diferencia principal presenta el método de falsa posición respecto al método de bisección al estimar la raíz de una función?",
+     "opciones": [
+      {
+       "texto": "Utiliza una interpolación lineal entre los extremos del intervalo en lugar de una simple división a la mitad.",
+       "correcta": true
+      },
+      {
+       "texto": "Requiere obligatoriamente el cálculo de la derivada de la función para cada paso del proceso.",
+       "correcta": false
+      },
+      {
+       "texto": "Garantiza siempre una convergencia más rápida que el método de Newton-Raphson en todos los casos.",
+       "correcta": false
+      },
+      {
+       "texto": "Divide el intervalo en partes iguales basándose en el valor promedio de la función en los extremos.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 3,
+     "tema": "Método de bisección",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "La primera aproximación de la raíz en el método de bisección se obtiene calculando el punto medio del intervalo inicial.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Dada la función f(x) = x^2 - 4 en el intervalo [0, 3], calcula la primera aproximación de la raíz mediante el método de bisección.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "1.5",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 4,
+     "tema": "Método de falsa posición",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "La fórmula de falsa posición para encontrar la raíz es xr = xu - (f(xu) * (xl - xu)) / (f(xl) - f(xu)).",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Para f(x) = x - 1 con xl = 0 y xu = 2, calcula la raíz usando la fórmula de falsa posición.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "1",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 5,
+     "tema": "Método de Newton-Raphson",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "El método de Newton-Raphson utiliza la fórmula iterativa xi+1 = xi - f(xi) / f'(xi) para aproximar la raíz.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Dada f(x) = x^2 - 2 y f'(x) = 2x, comenzando con x0 = 2, calcula el valor de x1 usando el método de Newton-Raphson.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "1.5",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 6,
+     "tema": "Método de Newton-Raphson",
+     "nivel": "aplicar",
+     "tipo": "numerical",
+     "fuente": "El método de Newton-Raphson utiliza la fórmula iterativa xi+1 = xi - f(xi) / f'(xi) para aproximar la raíz.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Para f(x) = x^3 - 1 y f'(x) = 3x^2, partiendo de x0 = 2, determina el valor de x1.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "1.4166666666667",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 7,
+     "tema": "Método de bisección",
+     "nivel": "analizar",
+     "tipo": "essay",
+     "fuente": "",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Analiza las limitaciones del método de bisección cuando se aplica a funciones que tienen múltiples raíces en un mismo intervalo o cuando el intervalo inicial no contiene una raíz. Justifica tu respuesta considerando la convergencia del método.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": [
+      {
+       "criterio": "Comprensión conceptual",
+       "descripcion": "Explica correctamente que el método requiere un cambio de signo y cómo esto afecta la detección de raíces."
+      },
+      {
+       "criterio": "Razonamiento crítico",
+       "descripcion": "Justifica cómo la falta de cambio de signo o la existencia de múltiples raíces impide la convergencia garantizada."
+      }
+     ]
+    },
+    {
+     "orden": 8,
+     "tema": "Método de Newton-Raphson",
+     "nivel": "analizar",
+     "tipo": "essay",
+     "fuente": "",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Compara el método de Newton-Raphson con el método de bisección en términos de velocidad de convergencia y requerimientos de información sobre la función. ¿En qué escenario sería preferible utilizar uno sobre el otro?",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": [
+      {
+       "criterio": "Análisis comparativo",
+       "descripcion": "Identifica que Newton-Raphson es más rápido pero requiere la derivada, mientras que bisección es más robusto."
+      },
+      {
+       "criterio": "Justificación de uso",
+       "descripcion": "Propone escenarios coherentes donde la disponibilidad de la derivada o la necesidad de estabilidad determinan la elección."
+      }
+     ]
+    }
+   ]
+  },
+  "equilibrar": {
+   "preguntas": [
+    {
+     "orden": 1,
+     "incorrectas": [
+      "Se escoge el subintervalo donde la función presenta un valor positivo en ambos extremos del segmento.",
+      "Se opta por el subintervalo donde la derivada de la función es positiva en todo el dominio definido.",
+      "Se selecciona el subintervalo que contiene el valor absoluto más pequeño de la función evaluada en el centro."
+     ]
+    },
+    {
+     "orden": 2,
+     "incorrectas": [
+      "Requiere el cálculo de la derivada de la función para determinar la pendiente en cada paso del proceso.",
+      "Divide el intervalo en partes iguales basándose en el valor promedio de la función en los extremos dados.",
+      "Garantiza una convergencia más rápida que el método de Newton-Raphson al analizar la curvatura de la función."
+     ]
+    }
+   ]
+  },
+  "comprobar": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "respuesta": "Se elige el subintervalo donde el producto de los valores de la función en los extremos es negativo.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "recordar"
+    },
+    {
+     "orden": 2,
+     "respuesta": "Utiliza una interpolación lineal entre los extremos del intervalo en lugar de una simple división a la mitad.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "comprender"
+    },
+    {
+     "orden": 3,
+     "respuesta": "1.5",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 4,
+     "respuesta": "1.0",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 5,
+     "respuesta": "1.5",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 6,
+     "respuesta": "1.4166666666666667",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "resumen": {
+   "titulo": "Quiz: Métodos numéricos para raíces",
+   "total": 8,
+   "minutos": 40,
+   "minutos_total": 40,
+   "por_tipo": {
+    "multichoice": 2,
+    "numerical": 4,
+    "essay": 2
+   },
+   "por_tramo": {
+    "bajo": 2,
+    "medio": 4,
+    "alto": 2
+   },
+   "temas": [
+    {
+     "nombre": "Método de bisección",
+     "preguntas": 3
+    },
+    {
+     "nombre": "Método de falsa posición",
+     "preguntas": 2
+    },
+    {
+     "nombre": "Método de Newton-Raphson",
+     "preguntas": 3
+    }
+   ],
+   "casos": [],
+   "supuestos": [],
+   "cambios_de_tipo": [],
+   "advertencia": ""
+  },
+  "catedra_ia": {
+   "avisos": [
+    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   ],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 4
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "enunciado": "En el método de bisección, ¿cuál es el criterio fundamental para seleccionar el nuevo subi",
+    "respuesta": "Se elige el subintervalo donde el producto de los valores de la función en los extremos es negativo.",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "enunciado": "¿Qué diferencia principal presenta el método de falsa posición respecto al método de bisec",
+    "respuesta": "Utiliza una interpolación lineal entre los extremos del intervalo en lugar de una simple división a la mitad.",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Dada la función \\(f(x) = x^{2} - 4\\) en el intervalo [0, 3], calcula la primera aproximaci",
+    "respuesta": "1.5",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   },
+   {
+    "num": 4,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Para \\(f(x) = x - 1\\) con xl = 0 y xu = 2, calcula la raíz usando la fórmula de falsa posi",
+    "respuesta": "1",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   },
+   {
+    "num": 5,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Dada \\(f(x) = x^{2} - 2\\) y \\(f'(x) = 2x\\), comenzando con x0 = 2, calcula el valor de x1 ",
+    "respuesta": "1.5",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   },
+   {
+    "num": 6,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Para \\(f(x) = x^{3} - 1\\) y \\(f'(x) = 3x^{2}\\), partiendo de x0 = 2, determina el valor de",
+    "respuesta": "1.4166666666667",
+    "avisos": [
+     "Comprueba el cálculo y el resultado"
+    ]
+   },
+   {
+    "num": 7,
+    "tipo": "essay",
+    "nivel": "analizar",
+    "enunciado": "Analiza las limitaciones del método de bisección cuando se aplica a funciones que tienen m",
+    "respuesta": "respuesta abierta, se califica manualmente",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "essay",
+    "nivel": "analizar",
+    "enunciado": "Compara el método de Newton-Raphson con el método de bisección en términos de velocidad de",
+    "respuesta": "respuesta abierta, se califica manualmente",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "874a497e2c11687e8f56429e8ac92388ed2201705f4ba4459c2d324cb2900b6f"
+ }
+}

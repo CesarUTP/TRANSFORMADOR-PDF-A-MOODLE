@@ -1603,6 +1603,12 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-q-ayuda { margin: -8px 0 4px; font-size: var(--text-md); line-height: 1.55; color: var(--color-text-muted); }
 .ia-grupo { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ia-ayuda { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; }
+/* «¿Algo más?»: una opción por fila; su campo, justo debajo y alineado con su texto (16 + 18 + 14 px de la fila). */
+.ia-extras { display: flex; flex-direction: column; gap: 10px; }
+.ia-extra-detalle { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 6px 48px; }
+.ia-extra-detalle[hidden] { display: none; }
+.ia-extra-detalle .form-input { max-width: 32rem; }
+.ia-extra .ia-fila-texto small { max-width: 72ch; }
 
 /* Las opciones: una lista de filas que se tocan enteras (48 px o más), la etiqueta al lado del control. */
 .ia-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
@@ -1742,6 +1748,7 @@ strong.txt-fuerte { color: var(--color-text); }
   .ia-respuestas dd { grid-column: 1; }
   .ia-respuestas dl > div button { grid-row: 1 / span 2; grid-column: 2; }
   .ia-tipo-fila { flex-wrap: wrap; }
+  .ia-extra-detalle { padding-left: 16px; }
   /* En pantalla estrecha, la etiqueta arriba y su contador debajo; los cuatro segmentos en dos filas. */
   .ia-forma-fila { grid-template-columns: 1fr; padding-left: 0; }
   .ia-forma-correctas { padding-left: 0; }

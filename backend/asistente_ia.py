@@ -40,9 +40,10 @@ from config import GEMINI_MAX_OUTPUT_TOKENS, GEMINI_REQUEST_TIMEOUT_SECONDS_JSON
 from extractor import (DocumentoDemasiadoGrande, MAX_IMAGE_PAGES, comprobar_paginas, extract_pages_text,
                        extract_text_from_txt, join_pages_with_markers, render_all_pages_as_images)
 from extractor_docx import DocxInvalido, leer_docx
+from formulas_sueltas import envolver
 from ia_cancelacion import ConversionCancelada, comprobar_cancelacion
 from ia_prompts import (PREAMBULO_CATO, COMPROBAR_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CREAR_EVALUACION,
-                        PROMPT_EQUILIBRAR_OPCIONES, PROMPT_RESUMEN_EVALUACION, PROMPT_TILDES, RESUMEN_SCHEMA, TILDES_SCHEMA)
+                        PROMPT_EQUILIBRAR_OPCIONES, PROMPT_RESUMEN_EVALUACION, PROMPT_SUBIR_NIVEL, PROMPT_TILDES, RESUMEN_SCHEMA, TILDES_SCHEMA)
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen, parte_texto
 from ia_seleccion import comprobar_finalizacion, contador_de_progreso
 from modelo import SIN_RESPUESTA
@@ -92,6 +93,25 @@ EXTRAS = {
     "formulas": "fórmulas",
     "retroalimentacion": "retroalimentación para el estudiante en cada pregunta",
 }
+# Lo que pide DE VERDAD cada opción de «¿Algo más?» (antes iba una palabra suelta, «Incluir: código; fórmulas», y
+# Gemini decidía cuántas y cómo; en código, ni el lenguaje). Con lo que escribe el docente al marcarla (`detalles_extras`).
+_EXTRA_EN_ENCARGO = {
+    "casos_reales": "Casos prácticos: plantea las preguntas como situaciones reales en las que se aplica lo de la asignatura, "
+                    "no como definiciones.",
+    "calculos": "Cálculos: en varias preguntas (más o menos una de cada cuatro, salvo que el docente diga otra cosa) hay que "
+                "calcular con los datos completos del enunciado; resultados que se obtienen a mano o con calculadora.",
+    "codigo": "Código: en varias preguntas (más o menos una de cada cuatro, salvo que el docente diga otra cosa) hay un "
+              "fragmento de código de 3 a 15 líneas para leerlo, predecir su resultado, completarlo o encontrar el error; "
+              "va en el enunciado, línea por línea con su sangría.",
+    "formulas": "Fórmulas: en varias preguntas (más o menos una de cada cuatro, salvo que el docente diga otra cosa) hay que "
+                "usar, aplicar o reconocer las fórmulas del tema, escritas en LaTeX entre \\( y \\).",
+}
+_EXTRA_SIN_DETALLE = {
+    "casos_reales": "Contexto de los casos: el de la asignatura y el tema (si no hay, el del material).",
+    "codigo": "Lenguaje: el del material o el de la asignatura.",
+}
+_EXTRA_DETALLE = {"casos_reales": "Contexto de los casos", "calculos": "Qué cálculos", "codigo": "Lenguaje",
+                  "formulas": "Qué fórmulas", "retroalimentacion": "Lo que debe decir la retroalimentación"}
 
 # ── Frases de «Revisar» (data.avisos_ia) y avisos generales ────────────────
 AVISO_FUENTE_NO = "No encontré este dato en tu material: compruébalo"
@@ -351,6 +371,9 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         "extras": extras, "objetivos": _texto(d.get("objetivos"), 3000),
         "duracion": duracion, "detalles": detalles, "contexto_casos": _texto(d.get("contexto_casos"), 200),
         "mc_correctas": {"modo": modo_mc, "cuantas": cuantas_mc or 0},
+        # Lo que el docente escribe al marcar una opción de «¿Algo más?» (los casos van en contexto_casos).
+        "detalles_extras": {k: _texto(v, 200) for k, v in (d.get("detalles_extras") if isinstance(d.get("detalles_extras"), dict) else {}).items()
+                            if k in EXTRAS and k != "casos_reales" and k in extras and _texto(v, 200)},
         "indicaciones": _texto(d.get("indicaciones"), 2000),
         "existentes": [e for e in existentes if e],
         "previas": previas,
@@ -534,14 +557,18 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     lineas.append(f"- Exigencia: {exigencia}. Unas {tramos['bajo']} de recordar o comprender, {tramos['medio']} de aplicar y {tramos['alto']} de analizar, evaluar o crear.")
     dificultad = DIFICULTADES.get(enc["dificultad"], f"<<<{_delimitado(enc['dificultad'])}>>>")
     lineas.append(f"- Dificultad: {dificultad}.")
-    if enc["extras"]:
-        lineas.append("- Incluir: " + "; ".join(EXTRAS[e] for e in enc["extras"]) + ".")
-    if "casos_reales" in enc["extras"]:
-        contexto = enc.get("contexto_casos")
-        lineas.append(f"- Contexto de los casos: <<<{_delimitado(contexto)}>>>." if contexto
-                      else "- Contexto de los casos: el de la asignatura y el tema (si no hay, el del material).")
+    detalles_extras = {**(enc.get("detalles_extras") or {}), "casos_reales": enc.get("contexto_casos") or ""}
+    for extra in (e for e in EXTRAS if e in enc["extras"] and e in _EXTRA_EN_ENCARGO):
+        lineas.append(f"- {_EXTRA_EN_ENCARGO[extra]}")
+        detalle = detalles_extras.get(extra)
+        if detalle:
+            lineas.append(f"  {_EXTRA_DETALLE[extra]} (lo pide el docente): <<<{_delimitado(detalle)}>>>.")
+        elif extra in _EXTRA_SIN_DETALLE:
+            lineas.append(f"  {_EXTRA_SIN_DETALLE[extra]}")
     if "retroalimentacion" in enc["extras"]:
         lineas.append("- Retroalimentación: en cada pregunta (salvo desarrollo), dos o tres frases para el estudiante: por qué la respuesta es la correcta y qué confusión revela el error más probable.")
+        if detalles_extras.get("retroalimentacion"):
+            lineas.append(f"  {_EXTRA_DETALLE['retroalimentacion']} (lo pide el docente): <<<{_delimitado(detalles_extras['retroalimentacion'])}>>>.")
     else:
         lineas.append("- Retroalimentación: no; deja retroalimentacion vacía.")
     if enc["objetivos"]:
@@ -1331,6 +1358,27 @@ def _textos_de(q: Dict[str, Any]) -> List[Tuple[str, Any, Any]]:
     return sitios
 
 
+# Donde Moodle muestra texto PLANO (sin MathJax), una fórmula \( … \) se vería con sus barras: la respuesta que escribe
+# el estudiante, la columna derecha del emparejamiento (va en una lista desplegable) y las opciones de los espacios.
+_SIN_LATEX = re.compile(r"\.(respuesta_texto|d\d+|h\d+\.\d+)$")
+
+
+def envolver_formulas(preguntas: List[Dict[str, Any]]) -> int:
+    """Envuelve en \\( … \\) las fórmulas que la IA escribió en texto plano («x^2 - 4», «x_m = (a + b) / 2»): así se ven
+    bien en el editor, en Moodle y en el papel. Medido con Gemini real: aunque el prompt pide LaTeX, a veces no lo
+    hace. Devuelve cuántos textos cambiaron."""
+    cambiados = 0
+    for q in preguntas:
+        for i, contenedor, clave in _textos_de(q):
+            if _SIN_LATEX.search(i):
+                continue
+            nuevo = envolver(contenedor[clave])
+            if nuevo != contenedor[clave]:
+                contenedor[clave] = nuevo
+                cambiados += 1
+    return cambiados
+
+
 def texto_para_tildes(preguntas: List[Dict[str, Any]]) -> str:
     return json.dumps({"textos": [{"id": i, "texto": c[k]} for q in preguntas for i, c, k in _textos_de(q)]}, ensure_ascii=False)
 
@@ -1416,6 +1464,35 @@ def avisos_de_estructura(q: Dict[str, Any], varias_correctas: bool = False) -> L
         elif len(respuesta) >= 4 and re.search(r"(?<!\w)" + re.escape(respuesta) + r"(?!\w)", _norm(q.get("enunciado"))):
             avisos.append("El enunciado ya contiene la respuesta")
     return avisos
+
+
+def marcar_pregunta(q: Dict[str, Any], cruda: Dict[str, Any], enc: Dict[str, Any], fuentes: Optional["Fuentes"],
+                    varias_pedidas: int) -> None:
+    """Lo que Cato deja en cada pregunta al llegar al editor: que la creó la IA, su nivel, su rúbrica y los motivos de
+    «Revisar» que el código ve sin la IA (cita, forma, estructura, tildes). Los de la comprobación se suman después."""
+    data = q["data"]
+    data["creada_ia"] = True
+    if cruda.get("nivel") in NIVELES:
+        data["nivel"] = cruda["nivel"]
+    avisos: List[str] = []
+    if fuentes is not None and q["type"] != "essay":
+        fuente = _texto(cruda.get("fuente"), 1500)
+        if not fuente:
+            avisos.append(AVISO_SIN_FUENTE)
+        elif not fuentes.contiene(fuente) and not describe_el_caso(fuente, data.get("contexto") or ""):
+            avisos.append(AVISO_FUENTE_NO)
+    if q["type"] == "numerical":
+        avisos.append(AVISO_CALCULO)
+    avisos += avisos_de_forma(cruda, enc["detalles"])
+    avisos += avisos_de_estructura(cruda, varias_correctas=varias_pedidas > 0)
+    sin_tilde = palabra_sin_tilde(cruda) if enc["idioma"].lower().startswith("espa") else None
+    if sin_tilde:
+        avisos.append(AVISO_TILDES.format(palabra=sin_tilde))
+    if q["type"] == "essay":
+        rubrica = _rubrica(cruda)
+        if rubrica:
+            data["info_calificador"] = rubrica
+    data["avisos_ia"] = avisos
 
 
 def _rubrica(q: Dict[str, Any]) -> str:
@@ -1535,6 +1612,14 @@ def otras_defendibles(q: Dict[str, Any], respuesta: str, r: Dict[str, Any]) -> L
     return [opciones[k] for k in opciones if k in marcadas]
 
 
+def nivel_flojo(pedido: Any, visto: Any) -> bool:
+    """¿La pregunta pide claramente menos de lo que decía el plan? (el plan, analizar o más y basta con recordar o
+    reconocer; o aplicar y basta con recordar). Entre «comprender» y «aplicar» la comprobación duda: no cuenta."""
+    if pedido not in NIVELES or visto not in NIVELES:
+        return False
+    return (TRAMO_DE_NIVEL[pedido] == "alto" and TRAMO_DE_NIVEL[visto] == "bajo") or (pedido == "aplicar" and visto == "recordar")
+
+
 def comprobar_niveles(preguntas: List[Dict[str, Any]], datos: Dict[str, Any]) -> Dict[int, str]:
     """El nivel que la comprobación ve en cada pregunta; avisa en las que piden bastante menos de lo que decía el
     plan. Devuelve {num: nivel visto} (solo las que la comprobación clasificó)."""
@@ -1544,11 +1629,146 @@ def comprobar_niveles(preguntas: List[Dict[str, Any]], datos: Dict[str, Any]) ->
             vistos[_entero(r["orden"])] = r["nivel"]
     for q in preguntas:
         visto, pedido = vistos.get(q["num"]), q["data"].get("nivel")
-        if visto and pedido in NIVELES and (TRAMO_DE_NIVEL[pedido] == "alto" and TRAMO_DE_NIVEL[visto] == "bajo"
-                                            or pedido == "aplicar" and visto == "recordar"):
+        if nivel_flojo(pedido, visto):
             q["data"].setdefault("avisos_ia", []).append(
                 AVISO_NIVEL_BAJO.format(como=_COMO_SE_CONTESTA[visto], pedido=pedido))
     return {n: v for n, v in vistos.items() if any(q["num"] == n for q in preguntas)}
+
+
+# ── Subir el nivel de las que quedaron fáciles (pedido del docente, 3-dic-2026) ──────────────────────────────────
+# Antes solo se avisaba («hazla más exigente»). Ahora otra llamada las reescribe al nivel del plan y una comprobación
+# más las contesta sin ver la clave: la nueva se queda SOLO si su respuesta coincide, no tiene otra opción defendible y
+# de verdad exige el nivel pedido. Si no, queda la original con su aviso. Las de un caso compartido no se reescriben
+# (el caso es de varias preguntas) ni la respuesta corta (su respuesta es un término: casi siempre es de recordar).
+_SUBIBLES = ("multichoice", "truefalse", "numerical")
+
+
+def preguntas_flojas(preguntas: List[Dict[str, Any]], vistos: Dict[int, str]) -> List[int]:
+    """Los números de las preguntas que se pueden reescribir para que exijan el nivel del plan."""
+    return [q["num"] for q in preguntas if q["type"] in _SUBIBLES and not q["data"].get("contexto")
+            and nivel_flojo(q["data"].get("nivel"), vistos.get(q["num"]))]
+
+
+def texto_para_subir(crudas: Dict[int, Dict[str, Any]], vistos: Dict[int, str]) -> str:
+    """Las preguntas flojas tal como están, con lo que pide su plan y lo que se ve, para reescribirlas."""
+    bloques = []
+    for num, c in crudas.items():
+        opciones = [o for o in c.get("opciones") or [] if isinstance(o, dict)]
+        lineas = [f"PREGUNTA (orden {num})", f"Tipo: {NOMBRE_TIPO.get(c.get('tipo'), c.get('tipo'))} ({c.get('tipo')})",
+                  f"Tema: <<<{_delimitado(str(c.get('tema') or ''))}>>>",
+                  f"Nivel que pide el plan: {c.get('nivel')}",
+                  f"Cómo quedó: se contesta solo {_COMO_SE_CONTESTA.get(vistos.get(num), 'recordando un dato')}"]
+        if opciones:
+            lineas.append(f"Forma: {len(opciones)} opciones, {sum(1 for o in opciones if o.get('correcta'))} correcta(s)")
+        lineas.append(f"Enunciado actual: <<<{_delimitado(str(c.get('enunciado') or ''))}>>>")
+        lineas += [f"- {'[correcta] ' if o.get('correcta') else ''}<<<{_delimitado(str(o.get('texto') or ''))}>>>" for o in opciones]
+        if c.get("respuesta_texto"):
+            lineas.append(f"Respuesta actual: <<<{_delimitado(str(c['respuesta_texto']))}>>>")
+        bloques.append("\n".join(lineas))
+    return "PREGUNTAS PARA HACER MÁS EXIGENTES\n\n" + "\n\n".join(bloques)
+
+
+def candidatas_subidas(preguntas: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
+                       crudas: List[Dict[str, Any]], datos: Dict[str, Any], flojas: List[int],
+                       enc: Dict[str, Any], varias_pedidas: int) -> List[Dict[str, Any]]:
+    """Las reescritas que respetan la forma de la original (mismo tipo, mismas opciones y correctas, sin defectos de
+    estructura), ya preparadas como pregunta del editor con el número de la original. Aún sin comprobar."""
+    sanear_preguntas(datos)
+    ajustar_forma(datos, enc["detalles"])
+    envolver_formulas(datos.get("preguntas") or [])
+    indice = {q["num"]: i for i, q in enumerate(preguntas)}
+    salida = []
+    for nueva in datos.get("preguntas") or []:
+        num = _entero(nueva.get("orden"))
+        if num not in flojas or num not in indice:
+            continue
+        i = indice[num]
+        vieja = crudas[i]
+        if nueva.get("tipo") != vieja.get("tipo"):
+            continue
+        correctas = lambda q: sum(1 for o in q.get("opciones") or [] if o.get("correcta"))  # noqa: E731
+        if len(nueva.get("opciones") or []) != len(vieja.get("opciones") or []) or correctas(nueva) != correctas(vieja):
+            continue
+        if avisos_de_estructura(nueva, varias_correctas=varias_pedidas > 0):
+            continue
+        nueva = copy.deepcopy(nueva)
+        nueva.update({"orden": 1, "tema": vieja.get("tema"), "nivel": vieja.get("nivel"), "enunciado_compartido": "",
+                      "sigue_enunciado_compartido": False, "clave_texto": "", "respuesta_marcada": True, "origen_tabla": False,
+                      "comparte_imagen_anterior": False, "pagina": 0, "confianza": "alta"})
+        for o in nueva.get("opciones") or []:
+            o.setdefault("letra_original", "")
+        # La correcta, en la misma letra que la original (el reparto de letras de la evaluación no cambia).
+        idx = (answer_key.get(num) or {}).get("correct_idx") or []
+        _mezclar(nueva, idx[0] if len(idx) == 1 and correctas(nueva) == 1 else None)
+        qs, clave = adapt({"preguntas": [nueva]})
+        if not qs or 1 not in clave:
+            continue
+        qs[0]["num"] = num
+        salida.append({"i": i, "num": num, "pregunta": qs[0], "clave": clave[1], "cruda": nueva})
+    return salida
+
+
+def aceptar_subidas(preguntas: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], crudas: List[Dict[str, Any]],
+                    candidatas: List[Dict[str, Any]], revision: Dict[str, Any], vistos: Dict[int, str],
+                    enc: Dict[str, Any], fuentes: Optional["Fuentes"], varias_pedidas: int) -> int:
+    """Pone en su lugar las reescritas que pasan la comprobación (misma respuesta, sin ambigüedad ni otra opción
+    defendible, y del nivel pedido). Devuelve cuántas se reemplazaron."""
+    por_orden = {_entero(r.get("orden")): r for r in revision.get("respuestas") or [] if isinstance(r, dict)}
+    hechas = 0
+    for c in candidatas:
+        q, clave, r = c["pregunta"], c["clave"], por_orden.get(c["num"])
+        respuesta = str(clave.get("answer") or "")
+        if (not r or r.get("ambigua") is True or not respuesta or respuesta == SIN_RESPUESTA
+                or not coincide(q["type"], respuesta, str(r.get("respuesta") or ""), q["data"].get("options") or {})
+                or (q["type"] == "multichoice" and otras_defendibles(q, respuesta, r))
+                or r.get("nivel") not in NIVELES or nivel_flojo(c["cruda"].get("nivel"), r.get("nivel"))):
+            continue
+        marcar_pregunta(q, c["cruda"], enc, fuentes, varias_pedidas)
+        preguntas[c["i"]], answer_key[c["num"]], crudas[c["i"]] = q, clave, c["cruda"]
+        vistos[c["num"]] = r["nivel"]
+        hechas += 1
+    return hechas
+
+
+def subir_nivel(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], crudas: List[Dict[str, Any]],
+                vistos: Dict[int, str], enc: Dict[str, Any], fuentes: Optional["Fuentes"], varias_pedidas: int,
+                material: List[ParteIA], cache_mat: "CacheDelMaterial", cache: Dict[str, Any], progress: ProgressFn) -> int:
+    """Reescribe las preguntas flojas y se queda con las que pasan otra comprobación (dos llamadas, solo si hay
+    flojas). Si algo falla, todo queda como estaba: cada floja con su aviso «hazla más exigente»."""
+    flojas = preguntas_flojas(questions, vistos)
+    if not flojas:
+        return 0
+    try:
+        indice = {q["num"]: i for i, q in enumerate(questions)}
+        if "subir" in cache:
+            subida = copy.deepcopy(cache["subir"])
+        else:
+            _emitir(progress, type="stage", key="review", message="Haciendo más exigentes las preguntas que quedaron fáciles…")
+            texto = texto_para_subir({n: crudas[indice[n]] for n in flojas}, vistos)
+            subida = _llamar(PROMPT_SUBIR_NIVEL, [parte_texto(texto)], CREAR_SCHEMA, 0.6, material=material, cache=cache_mat,
+                             on_retry=_al_reintentar(progress))
+            cache["subir"] = copy.deepcopy(subida)
+        comprobar_cancelacion()
+        candidatas = candidatas_subidas(questions, answer_key, crudas, copy.deepcopy(subida), flojas, enc, varias_pedidas)
+        if not candidatas:
+            return 0
+        if "comprobar_subidas" in cache:
+            revision = copy.deepcopy(cache["comprobar_subidas"])
+        else:
+            _emitir(progress, type="stage", key="review", message="Comprobando las preguntas reescritas…")
+            lista = "PREGUNTAS PARA CONTESTAR\n\n" + "\n\n".join(
+                texto_para_comprobar(c["pregunta"], len(c["clave"].get("correct_idx") or []) > 1) for c in candidatas)
+            revision = _llamar(PROMPT_COMPROBAR_EVALUACION, [parte_texto(lista)], COMPROBAR_SCHEMA, 0.0, material=material,
+                               cache=cache_mat, on_retry=_al_reintentar(progress))
+            cache["comprobar_subidas"] = copy.deepcopy(revision)
+        hechas = aceptar_subidas(questions, answer_key, crudas, candidatas, revision, vistos, enc, fuentes, varias_pedidas)
+        logger.info("Cato: se hicieron más exigentes %d de %d pregunta(s) flojas.", hechas, len(flojas))
+        return hechas
+    except ConversionCancelada:
+        raise
+    except Exception as exc:  # noqa: BLE001 — sin esto, llegan las originales con su aviso
+        logger.warning("Cato: no se pudo hacer más exigentes las preguntas: %s", exc)
+        return 0
 
 
 def exigencia_baja(preguntas: List[Dict[str, Any]], filas: List[Dict[str, Any]], vistos: Dict[int, str]) -> Optional[str]:
@@ -1712,33 +1932,14 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
             except Exception as exc:  # noqa: BLE001 — sin esto, llega igual y cada pregunta lo avisa
                 logger.warning("Cato: no se pudieron poner las tildes: %s", exc)
             comprobar_cancelacion()
+        n_formulas = envolver_formulas(payload["preguntas"])
+        if n_formulas:
+            logger.info("Cato: se escribieron en LaTeX las fórmulas de %d texto(s).", n_formulas)
         varias_pedidas = mc_con_varias(enc, sum(f["cantidad"] for f in filas if f["tipo"] == "multichoice"))
         questions, answer_key = adapt(payload)
         fuentes = Fuentes(mats) if any(m.texto.strip() for m in mats) else None
         for q, cruda in zip(questions, payload["preguntas"]):
-            data = q["data"]
-            data["creada_ia"] = True
-            if cruda.get("nivel") in NIVELES:
-                data["nivel"] = cruda["nivel"]
-            avisos: List[str] = []
-            if fuentes is not None and q["type"] != "essay":
-                fuente = _texto(cruda.get("fuente"), 1500)
-                if not fuente:
-                    avisos.append(AVISO_SIN_FUENTE)
-                elif not fuentes.contiene(fuente) and not describe_el_caso(fuente, data.get("contexto") or ""):
-                    avisos.append(AVISO_FUENTE_NO)
-            if q["type"] == "numerical":
-                avisos.append(AVISO_CALCULO)
-            avisos += avisos_de_forma(cruda, enc["detalles"])
-            avisos += avisos_de_estructura(cruda, varias_correctas=varias_pedidas > 0)
-            sin_tilde = palabra_sin_tilde(cruda) if enc["idioma"].lower().startswith("espa") else None
-            if sin_tilde:
-                avisos.append(AVISO_TILDES.format(palabra=sin_tilde))
-            if q["type"] == "essay":
-                rubrica = _rubrica(cruda)
-                if rubrica:
-                    data["info_calificador"] = rubrica
-            data["avisos_ia"] = avisos
+            marcar_pregunta(q, cruda, enc, fuentes, varias_pedidas)
 
         avisos_generales: List[str] = []
         if enc["origen"] == "tema":
@@ -1782,7 +1983,10 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                                        on_retry=_al_reintentar(progress))
                     cache["comprobar"] = copy.deepcopy(revision)
                 comprobar_respuestas(questions, answer_key, revision)
-                baja = exigencia_baja(questions, filas, comprobar_niveles(questions, revision))
+                vistos = comprobar_niveles(questions, revision)
+                subir_nivel(questions, answer_key, payload["preguntas"], vistos, enc, fuentes, varias_pedidas, material,
+                            cache_mat, cache, progress)
+                baja = exigencia_baja(questions, filas, vistos)
                 if baja:
                     avisos_generales.append(baja)
             except ConversionCancelada:

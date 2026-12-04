@@ -18,18 +18,18 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-02",
+ "grabado": "2026-12-03",
  "uso": {
-  "llamadas": 4,
-  "prompt_tokens": 39971,
-  "output_tokens": 5669,
-  "cached_tokens": 32274,
-  "segundos": 15.3
+  "llamadas": 6,
+  "prompt_tokens": 64854,
+  "output_tokens": 7169,
+  "cached_tokens": 44992,
+  "segundos": 23.0
  },
  "metricas": {
   "pedidas": 12,
   "creadas": 12,
-  "para_revisar": 3,
+  "para_revisar": 2,
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 5,
@@ -48,11 +48,11 @@
    "essay": 1
   },
   "avisos": {
-   "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente": 1,
-   "Se contesta solo recordando un dato y el plan pedía analizar: hazla más exigente": 2
+   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1,
+   "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente": 1
   },
   "avisos_generales": [
-   "Quedó menos exigente que el plan: 4 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
+   "Quedó menos exigente que el plan: 5 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
   ],
   "correcta_por_letra": {
    "A": 1,
@@ -60,7 +60,7 @@
    "C": 1,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 3,
+  "correcta_es_la_mas_larga": 2,
   "faltan": null
  },
  "ia": {
@@ -69,7 +69,7 @@
    "temas": [
     "Primeros pasos e instalación",
     "Uso de la clave de Gemini",
-    "Conversión y edición de evaluaciones",
+    "Proceso de conversión y edición",
     "Exportación a Moodle y papel",
     "Mantenimiento y resolución de problemas"
    ],
@@ -87,13 +87,13 @@
      "cantidad": 1
     },
     {
-     "tema": "Conversión y edición de evaluaciones",
+     "tema": "Proceso de conversión y edición",
      "tipo": "multichoice",
      "nivel": "aplicar",
      "cantidad": 2
     },
     {
-     "tema": "Conversión y edición de evaluaciones",
+     "tema": "Proceso de conversión y edición",
      "tipo": "cloze",
      "nivel": "comprender",
      "cantidad": 1
@@ -105,13 +105,13 @@
      "cantidad": 3
     },
     {
-     "tema": "Exportación a Moodle y papel",
+     "tema": "Mantenimiento y resolución de problemas",
      "tipo": "matching",
      "nivel": "aplicar",
      "cantidad": 2
     },
     {
-     "tema": "Mantenimiento y resolución de problemas",
+     "tema": "Proceso de conversión y edición",
      "tipo": "essay",
      "nivel": "evaluar",
      "cantidad": 1
@@ -119,13 +119,14 @@
    ],
    "casos": [
     {
-     "tema": "Conversión y edición de evaluaciones",
-     "descripcion": "Situación de un docente que intenta convertir un PDF escaneado y debe gestionar las marcas de revisión.",
+     "tema": "Proceso de conversión y edición",
+     "descripcion": "Situación de un docente que intenta convertir un PDF escaneado y debe revisar las marcas de respuesta sugeridas por la IA.",
      "preguntas": 3
     }
    ],
    "supuestos": [
-    "He incluido el caso práctico dentro de las preguntas de selección múltiple para cumplir con tu solicitud de casos y niveles de análisis."
+    "He incluido el caso práctico dentro de las preguntas de selección múltiple para cumplir con el nivel de análisis solicitado.",
+    "He distribuido los niveles cognitivos asegurando que la mayoría de las preguntas requieran aplicar o analizar el funcionamiento de la herramienta."
    ],
    "advertencia": ""
   },
@@ -139,7 +140,7 @@
      "fuente": "Cátedra es una aplicación de escritorio para docentes. Lleva tus evaluaciones a Moodle y al papel, y las ordena por materia. Funciona en tu propio equipo.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "La aplicación Cátedra requiere una conexión a internet permanente para poder realizar las funciones de edición y exportación de evaluaciones.",
+     "enunciado": "La aplicación Cátedra requiere conexión a internet permanente para realizar todas sus funciones, incluyendo la edición y exportación de archivos.",
      "opciones": [
       {
        "texto": "Verdadero",
@@ -166,7 +167,7 @@
      "fuente": "La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "La versión actual de Cátedra para macOS es compatible con equipos que utilizan procesadores Intel.",
+     "enunciado": "La versión de Cátedra para macOS es compatible con equipos que utilizan procesadores Intel.",
      "opciones": [
       {
        "texto": "Verdadero",
@@ -193,7 +194,7 @@
      "fuente": "Cátedra usa la IA de Google (Gemini) para ordenar las preguntas de tus documentos y en sus ayudas. Necesita tu propia clave: la aplicación no trae ninguna.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Nombre de la inteligencia artificial de Google que utiliza la aplicación Cátedra para procesar y ordenar las preguntas de los documentos.",
+     "enunciado": "Nombre de la inteligencia artificial de Google que utiliza Cátedra para procesar y ordenar las preguntas de las evaluaciones.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -205,28 +206,28 @@
     },
     {
      "orden": 4,
-     "tema": "Conversión y edición de evaluaciones",
+     "tema": "Proceso de conversión y edición",
      "nivel": "aplicar",
      "tipo": "multichoice",
      "fuente": "Cátedra lee el documento en tu equipo (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas.",
-     "enunciado_compartido": "Un docente desea convertir un archivo PDF escaneado que contiene una evaluación de selección múltiple. Al procesar el archivo, el sistema le advierte que el documento es una imagen y que las respuestas marcadas deben ser verificadas.",
+     "enunciado_compartido": "Situación de un docente que intenta convertir un PDF escaneado y debe revisar las marcas de respuesta sugeridas por la IA.",
      "sigue_enunciado_compartido": false,
-     "enunciado": "¿Qué acción debe realizar el docente ante este aviso de revisión?",
+     "enunciado": "Al procesar un PDF escaneado que no contiene texto seleccionable, ¿qué acción debe realizar el docente para garantizar la precisión de la evaluación?",
      "opciones": [
       {
-       "texto": "Aceptar las respuestas sugeridas por la IA sin realizar cambios adicionales",
+       "texto": "Confiar plenamente en la lectura automática de la IA sin realizar cambios adicionales.",
        "correcta": false
       },
       {
-       "texto": "Comparar cada respuesta marcada con el documento original para confirmar su exactitud",
+       "texto": "Comparar cada respuesta marcada por la IA con el documento original para confirmar su exactitud.",
        "correcta": true
       },
       {
-       "texto": "Eliminar el archivo y convertirlo nuevamente utilizando un formato de texto plano",
+       "texto": "Eliminar todas las preguntas marcadas como Revisar antes de generar el archivo XML.",
        "correcta": false
       },
       {
-       "texto": "Ignorar las marcas de revisión, ya que el sistema garantiza la precisión total",
+       "texto": "Solicitar a la IA que genere nuevas respuestas basadas en el contexto del documento.",
        "correcta": false
       }
      ],
@@ -240,28 +241,28 @@
     },
     {
      "orden": 5,
-     "tema": "Conversión y edición de evaluaciones",
+     "tema": "Proceso de conversión y edición",
      "nivel": "aplicar",
      "tipo": "multichoice",
      "fuente": "Si una pregunta no trae su respuesta marcada, queda incompleta para que tú la completes.",
-     "enunciado_compartido": "",
+     "enunciado_compartido": "Situación de un docente que intenta convertir un PDF escaneado y debe revisar las marcas de respuesta sugeridas por la IA.",
      "sigue_enunciado_compartido": true,
-     "enunciado": "Tras la conversión, una de las preguntas aparece marcada en rojo y no permite generar el archivo XML. ¿Cuál es la causa más probable?",
+     "enunciado": "Si tras la conversión automática de un documento una pregunta aparece en color rojo, ¿qué significa esta señal?",
      "opciones": [
       {
-       "texto": "La pregunta tiene una redacción compleja que requiere una mejora por parte de la IA",
+       "texto": "La pregunta ha sido procesada correctamente pero requiere revisión manual por su complejidad.",
        "correcta": false
       },
       {
-       "texto": "El sistema ha detectado que la pregunta carece de una respuesta correcta marcada",
+       "texto": "La pregunta está incompleta porque falta información como el enunciado, las opciones o la respuesta.",
        "correcta": true
       },
       {
-       "texto": "La pregunta fue clasificada como material de estudio y no como parte de la evaluación",
+       "texto": "El sistema ha detectado un error de formato que impide la exportación a Moodle.",
        "correcta": false
       },
       {
-       "texto": "El puntaje asignado a la pregunta supera el máximo permitido por el sistema",
+       "texto": "La IA no ha podido encontrar una imagen asociada al enunciado de la pregunta.",
        "correcta": false
       }
      ],
@@ -275,159 +276,28 @@
     },
     {
      "orden": 6,
-     "tema": "Conversión y edición de evaluaciones",
-     "nivel": "comprender",
-     "tipo": "cloze",
-     "fuente": "Cátedra lee el documento en tu equipo (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": true,
-     "enunciado": "Al procesar un documento, la aplicación [A] el contenido en el equipo del docente, mientras que utiliza la [B] para organizar las preguntas según el [C] detectado.",
-     "opciones": [
-      {
-       "texto": "lee",
-       "correcta": true
-      },
-      {
-       "texto": "borra",
-       "correcta": false
-      },
-      {
-       "texto": "imprime",
-       "correcta": false
-      },
-      {
-       "texto": "modifica",
-       "correcta": false
-      },
-      {
-       "texto": "inteligencia artificial",
-       "correcta": true
-      },
-      {
-       "texto": "base de datos",
-       "correcta": false
-      },
-      {
-       "texto": "manual de usuario",
-       "correcta": false
-      },
-      {
-       "texto": "servidor externo",
-       "correcta": false
-      },
-      {
-       "texto": "formato",
-       "correcta": true
-      },
-      {
-       "texto": "archivo XML",
-       "correcta": false
-      },
-      {
-       "texto": "puntaje total",
-       "correcta": false
-      },
-      {
-       "texto": "perfil docente",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [
-      {
-       "marcador": "A",
-       "opciones": [
-        {
-         "texto": "lee",
-         "correcta": true
-        },
-        {
-         "texto": "borra",
-         "correcta": false
-        },
-        {
-         "texto": "imprime",
-         "correcta": false
-        },
-        {
-         "texto": "modifica",
-         "correcta": false
-        }
-       ]
-      },
-      {
-       "marcador": "B",
-       "opciones": [
-        {
-         "texto": "inteligencia artificial",
-         "correcta": true
-        },
-        {
-         "texto": "base de datos",
-         "correcta": false
-        },
-        {
-         "texto": "manual de usuario",
-         "correcta": false
-        },
-        {
-         "texto": "servidor externo",
-         "correcta": false
-        }
-       ]
-      },
-      {
-       "marcador": "C",
-       "opciones": [
-        {
-         "texto": "formato",
-         "correcta": true
-        },
-        {
-         "texto": "archivo XML",
-         "correcta": false
-        },
-        {
-         "texto": "puntaje total",
-         "correcta": false
-        },
-        {
-         "texto": "perfil docente",
-         "correcta": false
-        }
-       ]
-      }
-     ],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 7,
-     "tema": "Exportación a Moodle y papel",
-     "nivel": "analizar",
+     "tema": "Proceso de conversión y edición",
+     "nivel": "aplicar",
      "tipo": "multichoice",
-     "fuente": "Mezclar el orden de las opciones: en los documentos la clave suele ir en orden (1-a, 2-b…) y en papel eso delata las respuestas.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Al exportar una evaluación a papel, ¿por qué es recomendable activar la opción de mezclar el orden de las opciones?",
+     "fuente": "Cátedra no inventa preguntas ni respuestas: ordena lo que ya está en tu documento.",
+     "enunciado_compartido": "Situación de un docente que intenta convertir un PDF escaneado y debe revisar las marcas de respuesta sugeridas por la IA.",
+     "sigue_enunciado_compartido": true,
+     "enunciado": "Ante una propuesta de la IA que el docente considera incorrecta durante la revisión, ¿cuál es el procedimiento adecuado?",
      "opciones": [
       {
-       "texto": "Para reducir la cantidad de papel utilizado en la impresión final",
+       "texto": "Aceptar la sugerencia para no interrumpir el proceso de generación del XML.",
        "correcta": false
       },
       {
-       "texto": "Para evitar que la correspondencia entre el número de pregunta y la letra de la opción sea predecible",
+       "texto": "Corregir manualmente la respuesta correcta en el editor antes de generar el archivo final.",
        "correcta": true
       },
       {
-       "texto": "Para facilitar la corrección automática mediante el archivo XML de Moodle",
+       "texto": "Eliminar la pregunta y añadirla nuevamente esperando que la IA proporcione una respuesta distinta.",
        "correcta": false
       },
       {
-       "texto": "Para asegurar que todas las opciones mantengan el mismo formato visual en el documento",
+       "texto": "Ignorar la corrección, ya que el archivo XML final se puede editar directamente en Moodle.",
        "correcta": false
       }
      ],
@@ -440,29 +310,111 @@
      "rubrica": []
     },
     {
+     "orden": 7,
+     "tema": "Proceso de conversión y edición",
+     "nivel": "comprender",
+     "tipo": "cloze",
+     "fuente": "Cátedra lee el documento en tu equipo (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Para convertir una evaluación, el usuario puede cargar archivos en formato [A], [B] o [C] a través de la pantalla inicial de la aplicación.",
+     "opciones": [],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [
+      {
+       "marcador": "A",
+       "opciones": [
+        {
+         "texto": "PDF",
+         "correcta": true
+        },
+        {
+         "texto": "JPG",
+         "correcta": false
+        },
+        {
+         "texto": "PNG",
+         "correcta": false
+        },
+        {
+         "texto": "CSV",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "B",
+       "opciones": [
+        {
+         "texto": "DOCX",
+         "correcta": true
+        },
+        {
+         "texto": "PPTX",
+         "correcta": false
+        },
+        {
+         "texto": "XLSX",
+         "correcta": false
+        },
+        {
+         "texto": "HTML",
+         "correcta": false
+        }
+       ]
+      },
+      {
+       "marcador": "C",
+       "opciones": [
+        {
+         "texto": "TXT",
+         "correcta": true
+        },
+        {
+         "texto": "RTF",
+         "correcta": false
+        },
+        {
+         "texto": "ODT",
+         "correcta": false
+        },
+        {
+         "texto": "XML",
+         "correcta": false
+        }
+       ]
+      }
+     ],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
      "orden": 8,
      "tema": "Exportación a Moodle y papel",
      "nivel": "analizar",
      "tipo": "multichoice",
-     "fuente": "Los puntos se respetan, también las preguntas que valen 0: no se reparten de nuevo.",
+     "fuente": "En el papel el enunciado sale una sola vez; en Moodle va dentro de cada pregunta, para que se entienda aunque se mezclen.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un docente edita un archivo Moodle XML que contiene preguntas con diferente valoración. ¿Qué sucede con los puntos al generar el nuevo XML?",
+     "enunciado": "¿Cuál es la principal ventaja de que el enunciado compartido se incluya dentro de cada pregunta al exportar a Moodle?",
      "opciones": [
       {
-       "texto": "El sistema redistribuye automáticamente los puntos para que todas las preguntas valgan lo mismo",
+       "texto": "Permite reducir el tamaño total del archivo XML generado.",
        "correcta": false
       },
       {
-       "texto": "El sistema solicita al docente que asigne un puntaje total de 100 puntos obligatoriamente",
-       "correcta": false
-      },
-      {
-       "texto": "El sistema respeta los puntos originales de cada pregunta, incluyendo aquellas que tienen un valor de 0",
+       "texto": "Asegura la comprensión de cada ítem incluso si las preguntas se presentan de forma aleatoria.",
        "correcta": true
       },
       {
-       "texto": "El sistema ignora los puntos existentes y asigna un valor predeterminado a cada tipo de pregunta",
+       "texto": "Facilita la edición del texto en el banco de preguntas de Moodle.",
+       "correcta": false
+      },
+      {
+       "texto": "Permite que las imágenes asociadas se visualicen correctamente en todos los navegadores.",
        "correcta": false
       }
      ],
@@ -479,25 +431,25 @@
      "tema": "Exportación a Moodle y papel",
      "nivel": "analizar",
      "tipo": "multichoice",
-     "fuente": "Con Puntos enteros (pestaña Preguntas, activada de fábrica) el PDF y el Word llevan su propia copia de los puntos, en enteros y con el mismo total.",
+     "fuente": "Mezclar el orden de las opciones: en los documentos la clave suele ir en orden (1-a, 2-b…) y en papel eso delata las respuestas.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Al utilizar la función de Puntos enteros durante la exportación a papel, ¿qué ocurre con el archivo Moodle XML original?",
+     "enunciado": "Al preparar una evaluación para imprimir, ¿por qué es recomendable activar la función de mezclar el orden de las opciones?",
      "opciones": [
       {
-       "texto": "El archivo XML se actualiza automáticamente con los nuevos valores enteros",
+       "texto": "Para que el formato de página sea más eficiente y ahorre espacio en papel.",
        "correcta": false
       },
       {
-       "texto": "El archivo XML no experimenta cambios en la calificación de las preguntas",
+       "texto": "Para evitar que los estudiantes deduzcan respuestas basándose en una secuencia predecible.",
        "correcta": true
       },
       {
-       "texto": "El archivo XML se bloquea para evitar errores de importación en Moodle",
+       "texto": "Para asegurar que las opciones como todas las anteriores se mantengan al final.",
        "correcta": false
       },
       {
-       "texto": "El archivo XML debe ser regenerado manualmente para reflejar los cambios",
+       "texto": "Para que la clave de respuestas sea más fácil de calificar manualmente por el docente.",
        "correcta": false
       }
      ],
@@ -512,50 +464,33 @@
     {
      "orden": 10,
      "tema": "Exportación a Moodle y papel",
-     "nivel": "aplicar",
-     "tipo": "matching",
-     "fuente": "Exportar en PDF o Word: abre la pantalla del PDF y el Word (con su clave, hoja de respuestas, versiones o modo folleto).",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "Con Puntos enteros (pestaña Preguntas, activada de fábrica) el PDF y el Word llevan su propia copia de los puntos, en enteros y con el mismo total.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Asocie los elementos de la evaluación con su propósito en la exportación a papel.",
-     "opciones": [],
-     "items_izquierda": [
-      "Clave de respuestas",
-      "Modo folleto",
-      "Hoja de respuestas",
-      "Perfil de encabezado",
-      "Puntos enteros"
-     ],
-     "items_derecha": [
-      "Permite verificar la opción correcta",
-      "Pone dos páginas por cara para doblar",
-      "Espacio para nombre y calificación",
-      "Institución, logos y datos docentes",
-      "Facilita la calificación manual",
-      "Formato de archivo XML"
-     ],
-     "parejas": [
+     "enunciado": "Si una evaluación tiene un puntaje total que resulta en valores decimales complejos, ¿qué efecto tiene activar la opción de puntos enteros en la exportación?",
+     "opciones": [
       {
-       "izquierda": 1,
-       "derecha": 1
+       "texto": "Cambia el valor de las preguntas en el archivo Moodle XML original.",
+       "correcta": false
       },
       {
-       "izquierda": 2,
-       "derecha": 2
+       "texto": "Ajusta los puntos en el PDF y Word para facilitar la calificación manual sin alterar el XML.",
+       "correcta": true
       },
       {
-       "izquierda": 3,
-       "derecha": 3
+       "texto": "Obliga a que todas las preguntas tengan exactamente el mismo valor numérico.",
+       "correcta": false
       },
       {
-       "izquierda": 4,
-       "derecha": 4
-      },
-      {
-       "izquierda": 5,
-       "derecha": 5
+       "texto": "Reduce el número total de preguntas para que la suma sea un número entero.",
+       "correcta": false
       }
      ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
      "huecos": [],
      "respuesta_texto": "",
      "retroalimentacion": "",
@@ -563,28 +498,28 @@
     },
     {
      "orden": 11,
-     "tema": "Exportación a Moodle y papel",
+     "tema": "Mantenimiento y resolución de problemas",
      "nivel": "aplicar",
      "tipo": "matching",
-     "fuente": "En Moodle sigues usando el XML completo y allí configuras el sorteo.",
+     "fuente": "Cátedra guarda un registro de errores (sin el contenido de tus evaluaciones) en errores.log; su ruta aparece en Acerca de → Privacidad y datos.",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Relacione las funciones de gestión de evaluaciones con su contexto de uso.",
+     "enunciado": "Relacione el problema técnico con la acción correctiva propuesta por el manual de usuario.",
      "opciones": [],
      "items_izquierda": [
-      "Sorteo de preguntas",
-      "Generación de versiones",
-      "Archivo Moodle XML",
-      "Cátedra",
-      "Banco de preguntas"
+      "PDF parece dañado",
+      "Clave no aceptada",
+      "Generar XML no avanza",
+      "Archivo demasiado pesado",
+      "Error de conexión"
      ],
      "items_derecha": [
-      "Configuración realizada dentro de Moodle",
-      "Evaluaciones distintas en papel",
-      "Formato importado en el cuestionario",
-      "Aplicación de escritorio para docentes",
-      "Lugar donde Moodle guarda las preguntas",
-      "Configuración del perfil de encabezado"
+      "Volver a guardar el archivo o probar otra copia",
+      "Copiar de nuevo la clave sin espacios",
+      "Completar preguntas pendientes",
+      "Usar un archivo más liviano o dividirlo",
+      "Cerrar y abrir Cátedra",
+      "Actualizar el sistema operativo"
      ],
      "parejas": [
       {
@@ -616,12 +551,64 @@
     {
      "orden": 12,
      "tema": "Mantenimiento y resolución de problemas",
+     "nivel": "aplicar",
+     "tipo": "matching",
+     "fuente": "Cátedra guarda un registro de errores (sin el contenido de tus evaluaciones) en errores.log; su ruta aparece en Acerca de → Privacidad y datos.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Identifique el elemento o archivo con su descripción correspondiente según la estructura de Cátedra.",
+     "opciones": [],
+     "items_izquierda": [
+      "errores.log",
+      "Catedra.dmg",
+      "Moodle XML",
+      "Folleto",
+      "Perfil de encabezado"
+     ],
+     "items_derecha": [
+      "Registro de incidencias técnicas",
+      "Instalador para macOS",
+      "Formato importable en cuestionarios",
+      "Impresión de dos páginas por cara",
+      "Datos de institución y docente",
+      "Clave de acceso de la IA"
+     ],
+     "parejas": [
+      {
+       "izquierda": 1,
+       "derecha": 1
+      },
+      {
+       "izquierda": 2,
+       "derecha": 2
+      },
+      {
+       "izquierda": 3,
+       "derecha": 3
+      },
+      {
+       "izquierda": 4,
+       "derecha": 4
+      },
+      {
+       "izquierda": 5,
+       "derecha": 5
+      }
+     ],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "",
+     "rubrica": []
+    },
+    {
+     "orden": 13,
+     "tema": "Proceso de conversión y edición",
      "nivel": "evaluar",
      "tipo": "essay",
      "fuente": "",
      "enunciado_compartido": "",
      "sigue_enunciado_compartido": false,
-     "enunciado": "Un docente encuentra que el archivo XML generado no es importado correctamente por Moodle. Analice el procedimiento que debe seguir para diagnosticar y solucionar este error, justificando la importancia de revisar las preguntas no incluidas.",
+     "enunciado": "Analice y justifique por qué es indispensable realizar una revisión humana después de convertir un documento con Cátedra, incluso cuando la IA sugiere respuestas completas. Considere la naturaleza del proceso de lectura y la responsabilidad pedagógica del docente.",
      "opciones": [],
      "items_izquierda": [],
      "items_derecha": [],
@@ -632,15 +619,15 @@
      "rubrica": [
       {
        "criterio": "Contenido",
-       "descripcion": "Identifica correctamente los pasos de reabrir el XML en Cátedra, revisar las preguntas no incluidas y verificar los motivos de exclusión."
+       "descripcion": "El docente identifica correctamente que la IA puede interpretar erróneamente marcas o imágenes y que la validación humana garantiza la integridad de la evaluación."
       },
       {
        "criterio": "Razonamiento",
-       "descripcion": "Justifica por qué es necesario revisar las preguntas no incluidas, vinculándolo con las limitaciones de formato que Moodle puede presentar."
+       "descripcion": "El docente justifica la necesidad de revisión basándose en la limitación de la IA para reconocer contextos complejos o documentos escaneados."
       },
       {
        "criterio": "Claridad",
-       "descripcion": "Expone el proceso de diagnóstico de forma lógica y coherente, utilizando la terminología adecuada del manual."
+       "descripcion": "La respuesta es coherente, utiliza terminología técnica adecuada del manual y presenta argumentos estructurados."
       }
      ]
     }
@@ -649,11 +636,27 @@
   "equilibrar": {
    "preguntas": [
     {
+     "orden": 4,
+     "incorrectas": [
+      "Descartar las preguntas marcadas como Revisar antes de proceder con el archivo XML final.",
+      "Pedir a la IA que redacte nuevas respuestas utilizando el contexto del documento escaneado.",
+      "Validar la lectura automática de la IA mediante un proceso de verificación externa adicional."
+     ]
+    },
+    {
+     "orden": 5,
+     "incorrectas": [
+      "La pregunta ha sido procesada correctamente pero requiere una validación manual por su alta complejidad técnica.",
+      "La IA no ha podido encontrar una imagen asociada al enunciado de la pregunta durante el proceso de conversión.",
+      "El sistema ha detectado un error de formato en la pregunta que impide la exportación a Moodle."
+     ]
+    },
+    {
      "orden": 8,
      "incorrectas": [
-      "El sistema descarta los puntos existentes y aplica un valor estándar según la categoría de pregunta",
-      "El sistema realiza un ajuste de los puntos para equilibrar el peso de cada pregunta en el cuestionario",
-      "El sistema requiere que el docente defina una puntuación máxima global para el archivo XML importado"
+      "Optimiza el espacio de almacenamiento del archivo XML al reducir la redundancia de datos.",
+      "Garantiza que las imágenes asociadas al enunciado se visualicen correctamente en todos los navegadores web disponibles.",
+      "Simplifica la edición posterior del texto en el banco de preguntas de Moodle."
      ]
     }
    ]
@@ -686,7 +689,7 @@
     },
     {
      "orden": 4,
-     "respuesta": "Comparar cada respuesta marcada con el documento original para confirmar su exactitud",
+     "respuesta": "Comparar cada respuesta marcada por la IA con el documento original para confirmar su exactitud.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
@@ -694,35 +697,129 @@
     },
     {
      "orden": 5,
-     "respuesta": "El sistema ha detectado que la pregunta carece de una respuesta correcta marcada",
+     "respuesta": "La pregunta está incompleta porque falta información como el enunciado, las opciones o la respuesta.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "analizar"
+     "nivel": "recordar"
     },
     {
-     "orden": 7,
-     "respuesta": "Para evitar que la correspondencia entre el número de pregunta y la letra de la opción sea predecible",
+     "orden": 6,
+     "respuesta": "Corregir manualmente la respuesta correcta en el editor antes de generar el archivo final.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "aplicar"
+    },
+    {
+     "orden": 8,
+     "respuesta": "Asegura la comprensión de cada ítem incluso si las preguntas se presentan de forma aleatoria.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
      "nivel": "comprender"
     },
     {
-     "orden": 8,
-     "respuesta": "El sistema respeta los puntos originales de cada pregunta, incluyendo aquellas que tienen un valor de 0",
+     "orden": 9,
+     "respuesta": "Para evitar que los estudiantes deduzcan respuestas basándose en una secuencia predecible.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "recordar"
+     "nivel": "comprender"
+    }
+   ]
+  },
+  "subir": {
+   "preguntas": [
+    {
+     "orden": 8,
+     "tema": "Exportación a Moodle y papel",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "En el papel el enunciado sale una sola vez; en Moodle va dentro de cada pregunta, para que se entienda aunque se mezclen.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Un docente configura un cuestionario en Moodle utilizando el archivo XML generado por Cátedra. Si el cuestionario está ajustado para presentar las preguntas en orden aleatorio a cada estudiante, ¿qué implicación tiene que el enunciado compartido se integre dentro de cada pregunta en lugar de aparecer como un bloque único?",
+     "opciones": [
+      {
+       "texto": "Permite que Moodle gestione el espacio de almacenamiento del banco de preguntas de manera más eficiente al evitar la duplicidad de archivos.",
+       "correcta": false
+      },
+      {
+       "texto": "Facilita la visualización de las imágenes incrustadas, asegurando que el navegador las cargue correctamente en cada iteración del cuestionario.",
+       "correcta": false
+      },
+      {
+       "texto": "Mantiene la coherencia lógica del ítem para el estudiante, permitiéndole responder correctamente sin depender de la posición o el orden en que aparezca la pregunta.",
+       "correcta": true
+      },
+      {
+       "texto": "Simplifica la tarea del docente al momento de corregir errores de redacción en el banco de preguntas, ya que el texto solo debe modificarse en una única instancia.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "La integración del enunciado en cada pregunta es una medida técnica de Moodle para garantizar que el contexto sea siempre visible para el estudiante, independientemente de cómo el sistema baraje las preguntas.",
+     "rubrica": []
     },
     {
      "orden": 9,
-     "respuesta": "El archivo XML no experimenta cambios en la calificación de las preguntas",
+     "tema": "Exportación a Moodle y papel",
+     "nivel": "analizar",
+     "tipo": "multichoice",
+     "fuente": "Mezclar el orden de las opciones: en los documentos la clave suele ir en orden (1-a, 2-b…) y en papel eso delata las respuestas.",
+     "enunciado_compartido": "",
+     "sigue_enunciado_compartido": false,
+     "enunciado": "Al diseñar una evaluación impresa, usted observa que, si mantiene el mismo orden de opciones que en su documento original, los estudiantes con mayor rendimiento identifican patrones en la clave de respuestas. Ante esta situación, ¿cuál es el efecto pedagógico de activar la función de mezclar opciones?",
+     "opciones": [
+      {
+       "texto": "Optimiza la distribución del texto en la página, permitiendo reducir el número total de hojas necesarias para la impresión.",
+       "correcta": false
+      },
+      {
+       "texto": "Rompe la correlación entre la posición física de la respuesta y su validez, obligando al estudiante a evaluar el contenido de cada opción en lugar de buscar patrones predictivos.",
+       "correcta": true
+      },
+      {
+       "texto": "Asegura que opciones complejas, como aquellas que agrupan varios conceptos, mantengan su posición lógica al final de la lista para facilitar su lectura.",
+       "correcta": false
+      },
+      {
+       "texto": "Agiliza el proceso de corrección manual del docente al estandarizar la disposición visual de las respuestas correctas en todas las versiones del examen.",
+       "correcta": false
+      }
+     ],
+     "items_izquierda": [],
+     "items_derecha": [],
+     "parejas": [],
+     "huecos": [],
+     "respuesta_texto": "",
+     "retroalimentacion": "Mezclar las opciones es una estrategia para aumentar la validez de la evaluación, ya que impide que el estudiante utilice la estructura del examen como un atajo para adivinar la respuesta correcta.",
+     "rubrica": []
+    }
+   ]
+  },
+  "comprobar_subidas": {
+   "respuestas": [
+    {
+     "orden": 8,
+     "respuesta": "Mantiene la coherencia lógica del ítem para el estudiante, permitiéndole responder correctamente sin depender de la posición o el orden en que aparezca la pregunta.",
      "ambigua": false,
      "motivo": "",
      "otras_defendibles": [],
-     "nivel": "recordar"
+     "nivel": "comprender"
+    },
+    {
+     "orden": 9,
+     "respuesta": "Rompe la correlación entre la posición física de la respuesta y su validez, obligando al estudiante a evaluar el contenido de cada opción en lugar de buscar patrones predictivos.",
+     "ambigua": false,
+     "motivo": "",
+     "otras_defendibles": [],
+     "nivel": "analizar"
     }
    ]
   }
@@ -756,22 +853,22 @@
      "preguntas": 1
     },
     {
-     "nombre": "Conversión y edición de evaluaciones",
-     "preguntas": 3
+     "nombre": "Proceso de conversión y edición",
+     "preguntas": 4
     },
     {
      "nombre": "Exportación a Moodle y papel",
-     "preguntas": 5
+     "preguntas": 3
     },
     {
      "nombre": "Mantenimiento y resolución de problemas",
-     "preguntas": 1
+     "preguntas": 2
     }
    ],
    "casos": [
     {
-     "tema": "Conversión y edición de evaluaciones",
-     "descripcion": "Situación de un docente que intenta convertir un PDF escaneado y debe gestionar las marcas de revisión.",
+     "tema": "Proceso de conversión y edición",
+     "descripcion": "Situación de un docente que intenta convertir un PDF escaneado y debe revisar las marcas de respuesta sugeridas por la IA.",
      "preguntas": 3
     }
    ],
@@ -781,11 +878,11 @@
   },
   "catedra_ia": {
    "avisos": [
-    "Quedó menos exigente que el plan: 4 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
+    "Quedó menos exigente que el plan: 5 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
    ],
    "pedidas": 12,
    "creadas": 12,
-   "para_revisar": 3
+   "para_revisar": 2
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -794,7 +891,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "recordar",
-    "enunciado": "",
+    "enunciado": "La aplicación Cátedra requiere conexión a internet permanente para realizar todas sus func",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -802,7 +899,7 @@
     "num": 2,
     "tipo": "truefalse",
     "nivel": "recordar",
-    "enunciado": "",
+    "enunciado": "La versión de Cátedra para macOS es compatible con equipos que utilizan procesadores Intel",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -810,7 +907,7 @@
     "num": 3,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "",
+    "enunciado": "Nombre de la inteligencia artificial de Google que utiliza Cátedra para procesar y ordenar",
     "respuesta": "Gemini",
     "avisos": []
    },
@@ -818,81 +915,79 @@
     "num": 4,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "Comparar cada respuesta marcada con el documento original para confirmar su exactitud",
+    "enunciado": "Al procesar un PDF escaneado que no contiene texto seleccionable, ¿qué acción debe realiza",
+    "respuesta": "Comparar cada respuesta marcada por la IA con el documento original para confirmar su exactitud.",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "El sistema ha detectado que la pregunta carece de una respuesta correcta marcada",
-    "avisos": []
+    "enunciado": "Si tras la conversión automática de un documento una pregunta aparece en color rojo, ¿qué ",
+    "respuesta": "La pregunta está incompleta porque falta información como el enunciado, las opciones o la respuesta.",
+    "avisos": [
+     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
+    ]
    },
    {
     "num": 6,
-    "tipo": "cloze",
-    "nivel": "comprender",
-    "enunciado": "Al procesar un documento, la aplicación [A: borra / imprime / lee / modifica] el contenido",
-    "respuesta": "A. lee; B. inteligencia artificial; C. formato",
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Ante una propuesta de la IA que el docente considera incorrecta durante la revisión, ¿cuál",
+    "respuesta": "Corregir manualmente la respuesta correcta en el editor antes de generar el archivo final.",
     "avisos": []
    },
    {
     "num": 7,
-    "tipo": "multichoice",
-    "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "Para evitar que la correspondencia entre el número de pregunta y la letra de la opción sea predecible",
-    "avisos": [
-     "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente"
-    ]
+    "tipo": "cloze",
+    "nivel": "comprender",
+    "enunciado": "Para convertir una evaluación, el usuario puede cargar archivos en formato [A: CSV / PDF /",
+    "respuesta": "A. PDF; B. DOCX; C. TXT",
+    "avisos": []
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "El sistema respeta los puntos originales de cada pregunta, incluyendo aquellas que tienen un valor de 0",
+    "enunciado": "¿Cuál es la principal ventaja de que el enunciado compartido se incluya dentro de cada pre",
+    "respuesta": "Asegura la comprensión de cada ítem incluso si las preguntas se presentan de forma aleatoria.",
     "avisos": [
-     "Se contesta solo recordando un dato y el plan pedía analizar: hazla más exigente"
+     "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente"
     ]
    },
    {
     "num": 9,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "",
-    "respuesta": "El archivo XML no experimenta cambios en la calificación de las preguntas",
-    "avisos": [
-     "Se contesta solo recordando un dato y el plan pedía analizar: hazla más exigente"
-    ]
+    "enunciado": "Al diseñar una evaluación impresa, usted observa que, si mantiene el mismo orden de opcion",
+    "respuesta": "Rompe la correlación entre la posición física de la respuesta y su validez, obligando al estudiante a evaluar el contenido de cada opción en lugar de buscar patrones predictivos.",
+    "avisos": []
    },
    {
     "num": 10,
     "tipo": "matching",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "1-b; 2-e; 3-d; 4-c; 5-a",
+    "enunciado": "Relacione el problema técnico con la acción correctiva propuesta por el manual de usuario.",
+    "respuesta": "1-a; 2-b; 3-d; 4-e; 5-f",
     "avisos": []
    },
    {
     "num": 11,
     "tipo": "matching",
     "nivel": "aplicar",
-    "enunciado": "",
-    "respuesta": "1-c; 2-d; 3-e; 4-f; 5-b",
+    "enunciado": "Identifique el elemento o archivo con su descripción correspondiente según la estructura d",
+    "respuesta": "1-b; 2-e; 3-d; 4-a; 5-c",
     "avisos": []
    },
    {
     "num": 12,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "",
+    "enunciado": "Analice y justifique por qué es indispensable realizar una revisión humana después de conv",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "a0c29f6b76b2b3af051681ce8102b11280b7aaa4d7470b4b219200e84736fe30"
+  "xml_sha256": "596552025994f35a1d184cbbfae833445e71b21d80ada409d0d78690a4eb80ef"
  }
 }

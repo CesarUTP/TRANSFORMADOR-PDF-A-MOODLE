@@ -61,6 +61,20 @@ CASOS: Dict[str, Tuple[str, Dict[str, Any]]] = {
         {**BASE, "origen": "material", "materiales": ["gestion-de-proyectos.txt"], "total": 8,
          "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 6, "truefalse": 2}},
          "mc_correctas": {"modo": "mixta", "cuantas": 0}}),
+    "metodos-numericos-formulas-8": (
+        "Fórmulas: métodos numéricos sin material, con numéricas y desarrollo (antes salían «x^2 - 4» en el papel).",
+        {**BASE, "origen": "tema", "tema": "Métodos numéricos para raíces: bisección, falsa posición y Newton-Raphson",
+         "total": 8, "extras": ["calculos", "formulas"],
+         "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 2, "numerical": 4, "essay": 2}}}),
+    "programacion-codigo-8": (
+        "«¿Algo más?» con Código y el detalle «Python»: una de cada cuatro con código, en ese lenguaje.",
+        {**BASE, "origen": "tema", "tema": "Estructuras de control: condicionales y bucles", "total": 8,
+         "tipos": {"modo": "mezcla"}, "extras": ["codigo"], "detalles_extras": {"codigo": "Python"}}),
+    "fisica-formulas-calculos-8": (
+        "«¿Algo más?» con Fórmulas («las de MRU y MRUA») y Cálculos («la mitad con cálculos»).",
+        {**BASE, "origen": "tema", "tema": "Cinemática: movimiento rectilíneo uniforme y uniformemente acelerado", "total": 8,
+         "tipos": {"modo": "mezcla"}, "extras": ["calculos", "formulas"],
+         "detalles_extras": {"formulas": "las de MRU y MRUA", "calculos": "la mitad con cálculos"}}),
     "manual-largo-12": (
         "Material largo (el manual de usuario de Cátedra, unas 7 000 palabras): la que más aprovecha el caché.",
         {**BASE, "origen": "material", "materiales": ["manual-catedra.txt"], "total": 12, "nivel_estudiantes": "Docentes",
@@ -103,7 +117,7 @@ def huella(resumen: Dict[str, Any], salida: Dict[str, Any], build_xml) -> Dict[s
         "completeness_notice": salida["completeness_notice"],
         "omitidas": len(salida["skipped_questions"]),
         "preguntas": [{"num": q["num"], "tipo": q["type"], "nivel": q["data"].get("nivel"),
-                       "enunciado": (q["data"].get("text") or "")[:90],
+                       "enunciado": (q["data"].get("stem") or q["data"].get("text") or "")[:90],
                        "respuesta": _respuesta((clave.get(q["num"]) or {}).get("answer")),
                        "avisos": q["data"].get("avisos_ia", [])} for q in salida["questions"]],
         "xml_sha256": hashlib.sha256(xml.encode("utf-8")).hexdigest(),

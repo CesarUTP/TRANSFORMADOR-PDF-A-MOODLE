@@ -128,6 +128,10 @@ class RespuestaInterrumpida(ErrorIA, RuntimeError):
 # poniendo la clave en su atributo `mensajes`.
 
 MENSAJES_ES: Dict[str, str] = {
+    "modelo_retirado": (
+        "Google ya no ofrece el modelo de IA que usa esta versión de Cátedra. "
+        "Actualízala desde «Acerca de → Buscar actualizaciones»."
+    ),
     "cuota_diaria": (
         "Se alcanzó el límite diario de uso del servicio de IA. "
         "Se restablece automáticamente cada día (medianoche, hora del Pacífico). "

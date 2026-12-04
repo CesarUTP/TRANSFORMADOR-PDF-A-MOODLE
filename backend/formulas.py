@@ -46,6 +46,7 @@ LIMITE_PIXELES = 12_000_000              # tope de una imagen (una matriz enorme
 _DESCONOCIDO = re.compile(r"<(?:mi|mo|mn)\b[^>]*>\s*\\")
 # En texto lineal se leen mal: aunque `latex_texto` sepa escribirlas, se dibujan.
 _MARCAS_LINEALES = ("_(", "^(", "√(", "∛(", "∜(")
+_MARCA_SUELTA = re.compile(r"[\w)][_^][A-Za-z0-9]")
 _FRACCION = re.compile(r"\\[dtc]?frac(?![A-Za-z])")
 _CON_LIMITES = re.compile(r"\\(?:int|iint|iiint|oint|sum|prod|lim|bigcup|bigcap)(?![A-Za-z])\s*(?:\\limits\s*)?[_^]")
 _NUMERO = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -71,6 +72,9 @@ def conviene_dibujar(latex: str, como_texto: Optional[str]) -> bool:
     if como_texto is None:
         return True
     if any(m in como_texto for m in _MARCAS_LINEALES):
+        return True
+    # Un exponente o subíndice de UNA letra sin versión Unicode («e^x», «x_r») quedaba escrito con su ^ o su _.
+    if _MARCA_SUELTA.search(como_texto):
         return True
     if "/" in como_texto and _FRACCION.search(latex):
         return True

@@ -100,6 +100,28 @@ function grupoDeForma(t) {
     </fieldset>`;
 }
 
+/**
+ * «¿Algo más?»: una opción por fila, cada una con lo que cambia en la evaluación y, al marcarla, su campo justo
+ * debajo (proximidad). Antes solo «Casos prácticos» y «Retroalimentación» decían algo, y solo los casos tenían campo:
+ * el docente no sabía qué cambiaba al marcar «Código» ni podía decir el lenguaje.
+ */
+function extrasHtml() {
+  return `<div class="ia-extras">${L.OPCIONES.extras.map(([valor, titulo, efecto]) => {
+    const d = L.DETALLE_EXTRA[valor];
+    const id = valor === 'casos_reales' ? 'ia-contexto' : `ia-extra-${valor}`;
+    const nombre = valor === 'casos_reales' ? 'contextoCasos' : `extra-${valor}`;
+    return `<div class="ia-extra">
+        <label class="ia-fila"><input type="checkbox" name="extras" value="${valor}" aria-controls="${id}-caja">
+          <span class="ia-fila-texto"><strong>${esc_html(titulo)}</strong><small>${esc_html(efecto)}</small></span></label>
+        <div class="ia-extra-detalle" id="${id}-caja" hidden>
+          <label class="field-label" for="${id}">${esc_html(d.etiqueta)} <span class="opcional">(opcional)</span></label>
+          <input type="text" id="${id}" name="${nombre}" class="form-input" maxlength="200" autocomplete="off" placeholder="${esc_html(d.ejemplo)}" aria-describedby="${id}-ayuda">
+          <p id="${id}-ayuda" class="ia-ayuda">${esc_html(d.ayuda)}</p>
+        </div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
 function formularioHtml() {
   const cantidades = L.TIPOS.map(([t, nombre]) => `<div class="ia-tipo-fila">
       <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${nombre}</span>
@@ -184,12 +206,7 @@ function formularioHtml() {
         ${opciones('exigencia', L.OPCIONES.exigencia, { otro: { etiqueta: 'Qué tan exigente la quieres', ejemplo: 'Ej.: que razonen con casos, no que memoricen' } })}</fieldset>`)}
 
     ${pregunta('extras', `<fieldset class="ia-grupo"><legend class="sr-only">Qué incluir</legend>
-        ${opciones('extras', L.OPCIONES.extras, { tipo: 'checkbox' })}</fieldset>
-      <div class="form-group ia-grupo" id="ia-contexto-caja" hidden>
-        <label class="field-label" for="ia-contexto">¿En qué contexto? <span class="opcional">(opcional)</span></label>
-        <input type="text" id="ia-contexto" name="contextoCasos" class="form-input" maxlength="200" autocomplete="off" placeholder="Ej.: situaciones de su futuro trabajo" aria-describedby="ia-contexto-ayuda">
-        <p id="ia-contexto-ayuda" class="ia-ayuda">Si lo dejas vacío, los casos salen de la asignatura y del tema.</p>
-      </div>
+        ${extrasHtml()}</fieldset>
       <details class="ia-mas">
         <summary>Objetivos o indicaciones <span class="opcional">(opcional)</span></summary>
         <div class="form-group ia-grupo">
@@ -200,7 +217,7 @@ function formularioHtml() {
           <label class="field-label" for="ia-indicaciones">Otras indicaciones</label>
           <textarea id="ia-indicaciones" name="indicaciones" class="form-input" rows="3" maxlength="2000" placeholder="Ej.: Sin preguntas sobre el capítulo 3"></textarea>
         </div>
-      </details>`, 'Todo es opcional.')}
+      </details>`, 'Todo es opcional. Cada opción dice qué cambia en tu evaluación; al marcarla, puedes darme un detalle.')}
 
     <div class="ia-nav">
       <button type="submit" id="ia-siguiente" class="btn btn-primary"><span>Siguiente</span> <i data-lucide="arrow-right" class="ico-16" aria-hidden="true"></i></button>
@@ -240,6 +257,7 @@ function volcar() {
     if (el && !(el instanceof RadioNodeList)) el.value = r[nombre] || '';
   }
   f.querySelectorAll('input[name="extras"]').forEach(x => { x.checked = r.extras.includes(x.value); });
+  L.OPCIONES.extras.forEach(([v]) => { if (v !== 'casos_reales') $(`ia-extra-${v}`).value = (r.detallesExtras || {})[v] || ''; });
   L.TIPOS.forEach(([t]) => { $(`ia-cant-${t}`).value = String(r.cantidades[t] || 0); });
   if (r.cantidad !== null) $('ia-cantidad').value = String(r.cantidad);
   Object.keys(L.FORMA).forEach(k => { $(`ia-forma-${k}`).value = String(r.forma[k]); });
@@ -258,6 +276,7 @@ function leer() {
     if (el && !(el instanceof RadioNodeList)) r[nombre] = el.value;
   }
   r.extras = [...f.querySelectorAll('input[name="extras"]:checked')].map(x => x.value);
+  r.detallesExtras = Object.fromEntries(L.OPCIONES.extras.filter(([v]) => v !== 'casos_reales').map(([v]) => [v, $(`ia-extra-${v}`).value]));
   L.TIPOS.forEach(([t]) => { r.cantidades[t] = L.entero($(`ia-cant-${t}`).value) ?? 0; });
   Object.keys(L.FORMA).forEach(k => { r.forma[k] = L.entero($(`ia-forma-${k}`).value) ?? r.forma[k]; });
   r.forma.mc_correctas = f.querySelector('input[name="mc_correctas"]:checked')?.value || 'unica';
@@ -279,7 +298,7 @@ function actualizar() {
   $('ia-tema').placeholder = sinMaterial ? 'Ej.: El tema: sus subtemas, separados por comas' : 'Ej.: Unidad 2';
   $('ia-tema-ayuda').textContent = sinMaterial ? 'Sin material, el tema es lo único que tengo: escríbelo con sus subtemas.'
     : 'Si lo dejas vacío, uso todo tu material.';
-  $('ia-contexto-caja').hidden = !r.extras.includes('casos_reales');
+  L.OPCIONES.extras.forEach(([v]) => { $(`${v === 'casos_reales' ? 'ia-contexto' : `ia-extra-${v}`}-caja`).hidden = !r.extras.includes(v); });
 
   // Al agregar: lo que ya tiene la evaluación se dice donde importa (material, duración, tipos).
   const agregar = L.esAgregar(r);
@@ -763,7 +782,8 @@ function armar() {
     actualizar();
     // Elegir «Otro» lleva al campo para escribirlo.
     if (e.target.type === 'radio' && e.target.value === 'otro') $(`ia-${e.target.name}-otro`)?.focus();
-    if (e.target.name === 'extras' && e.target.value === 'casos_reales' && e.target.checked) $('ia-contexto').focus();
+    // Marcar una opción de «¿Algo más?» lleva a su campo (para decir el contexto, el lenguaje…).
+    if (e.target.name === 'extras' && e.target.checked) $(e.target.value === 'casos_reales' ? 'ia-contexto' : `ia-extra-${e.target.value}`)?.focus();
   });
   $('ia-atras').addEventListener('click', () => {
     leer();
