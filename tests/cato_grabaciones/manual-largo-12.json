@@ -29,7 +29,7 @@
  "metricas": {
   "pedidas": 12,
   "creadas": 12,
-  "para_revisar": 2,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 5,
@@ -47,13 +47,8 @@
    "matching": 2,
    "essay": 1
   },
-  "avisos": {
-   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1,
-   "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente": 1
-  },
-  "avisos_generales": [
-   "Quedó menos exigente que el plan: 5 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
-  ],
+  "avisos": {},
+  "avisos_generales": [],
   "correcta_por_letra": {
    "A": 1,
    "B": 2,
@@ -877,12 +872,10 @@
    "advertencia": ""
   },
   "catedra_ia": {
-   "avisos": [
-    "Quedó menos exigente que el plan: 5 de 12 preguntas piden aplicar, analizar o evaluar y el plan tenía 8. Las que dicen «hazla más exigente» se pueden mejorar."
-   ],
+   "avisos": [],
    "pedidas": 12,
    "creadas": 12,
-   "para_revisar": 2
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -925,9 +918,7 @@
     "nivel": "aplicar",
     "enunciado": "Si tras la conversión automática de un documento una pregunta aparece en color rojo, ¿qué ",
     "respuesta": "La pregunta está incompleta porque falta información como el enunciado, las opciones o la respuesta.",
-    "avisos": [
-     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
-    ]
+    "avisos": []
    },
    {
     "num": 6,
@@ -951,9 +942,7 @@
     "nivel": "analizar",
     "enunciado": "¿Cuál es la principal ventaja de que el enunciado compartido se incluya dentro de cada pre",
     "respuesta": "Asegura la comprensión de cada ítem incluso si las preguntas se presentan de forma aleatoria.",
-    "avisos": [
-     "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente"
-    ]
+    "avisos": []
    },
    {
     "num": 9,

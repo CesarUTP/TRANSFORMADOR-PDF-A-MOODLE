@@ -86,9 +86,20 @@ _CLOZE_SLOT_OPEN = re.compile(r"([A-Za-z]):\s*")
 # Opciones que dependen de su POSICIÓN («todas las anteriores», «A y B», «la opción C»…): al mezclar el orden
 # pierden el sentido, así que esa pregunta NO se mezcla (ni en el PDF y el Word ni en el XML de Moodle).
 # Las letras sueltas se separan con coma o con « y / e / o »: así «def», «bed» o «age» no cuentan.
-OPCION_POSICIONAL = re.compile(r"\b(anteriores?|ambas|ambos|las dos|los dos|todas las (opciones|respuestas|de arriba)|"
-                               r"ninguna de (las|los)|ninguno de (las|los)|(opci[oó]n|incisos?|literal(es)?)\s+[A-J])\b|"
-                               r"\b[A-J]\s*,\s*[A-J]\b|\b[A-J]\s+(y|e|o)\s+[A-J]\b", re.I)
+# «Ambos», «los dos» o «anteriores» solo cuentan cuando se refieren a las OPCIONES («Ambas son correctas», «Todas las
+# anteriores», «Las dos anteriores»), no en una frase («casi horizontal en ambos extremos», «las etapas anteriores»):
+# antes bastaba la palabra y una opción normal dejaba sin mezclar la pregunta (caso real, 3-dic-2026). La MISMA regla
+# está en frontend/js/editor/calidad.js (DEPENDE_DEL_ORDEN), con la misma tabla de pruebas.
+_A_OPCIONES = "opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales"
+OPCION_POSICIONAL = re.compile(
+    r"(?<!\w)(?:"
+    r"(?:todas|todos|ninguna|ninguno)\s+(?:de\s+)?(?:las|los)\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\s+arriba)"
+    r"|(?:las|los)\s+(?:dos\s+|tres\s+)?anteriores"
+    r"|(?:la|el)\s+anterior\s*\.?\s*$"
+    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*\.?\s*$|\s+(?:son|est[aá]n|{_A_OPCIONES})\b)"
+    rf"|(?:ambas|ambos|las\s+dos|los\s+dos)\s+(?:{_A_OPCIONES})"
+    r"|(?:opci[oó]n|incisos?|literal(?:es)?)\s+[A-J]"
+    r")(?!\w)|\b[A-J]\s*,\s*[A-J]\b|\b[A-J]\s+(?:y|e|o)\s+[A-J]\b", re.I)
 
 def find_cloze_brackets(text: str) -> List[Tuple[int, int, str, str]]:
     """

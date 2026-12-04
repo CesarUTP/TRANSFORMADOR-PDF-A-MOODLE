@@ -14,7 +14,7 @@ import { construirClozeDesdeSegmentos, huecoDeEstructura, indicesUtilizables, pa
 import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './editor/respuesta-indices.js';
 import * as proc from './editor/procedencia.js';
 import { abiertasPorDefecto, recortar } from './editor/plegado-logica.js';
-import { detectarProblemas, normalizar, similitud } from './editor/calidad.js';
+import { DEPENDE_DEL_ORDEN, detectarProblemas, normalizar, similitud } from './editor/calidad.js';
 import { duplicarPregunta, moverGrupo, moverPregunta, movimientosDe, reordenar } from './editor/orden-logica.js';
 import { cambiarRango, contextoDe, empezarCompartido, heredarContexto, imagenesPropias, imagenesQueTendria, limitesDeTramo, marcarImagenesComunes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './editor/compartido-logica.js';
 import { datosDeFilas, filasConDistractores, resumenDeFilas } from './editor/emparejamiento-logica.js';
@@ -1104,6 +1104,12 @@ prueba('orden: duplicar copia la pregunta, su clave y su enunciado compartido, j
   res.questions[1].data.stem = 'copia';
   res.answer_key[2].de = 'otra';
   igual([res.questions[0].data.stem, res.answer_key[1].de, res.skipped_questions[0].despues_de], ['P1', 'P1', 3]);
+});
+
+prueba('Opciones que dependen del orden: la misma tabla que tests/test_xml_validador.py', () => {
+  // «Ambos» o «anteriores» en una frase no cuentan (caso real: «…casi horizontal en ambos extremos»).
+  for (const t of ["A y B", "B, C", "A e I", "C o D", "A,B", "la opción C", "Todas las anteriores", "Ambas", "Ambas son correctas", "Ambos.", "Ninguna de las anteriores", "Ninguno de los anteriores", "Las dos anteriores", "Solo la anterior", "Ambas opciones son válidas", "Todas las opciones", "Los dos están bien", "inciso b"]) igual(DEPENDE_DEL_ORDEN.test(t), true, `«${t}» depende del orden`);
+  for (const t of ["def", "bed", "bee", "dye", "age", "Python", "H2O", "La pendiente de la curva es casi horizontal en ambos extremos.", "Los dos métodos convergen igual", "Comparado con las etapas anteriores", "Es mayor que el anterior valor", "Ninguna de las fases termina", "Ambos países firmaron el tratado"]) igual(DEPENDE_DEL_ORDEN.test(t), false, `«${t}» no depende del orden`);
 });
 
 // ── IA asistida: avisos de calidad sin IA (editor/calidad.js) y sugerencias ────

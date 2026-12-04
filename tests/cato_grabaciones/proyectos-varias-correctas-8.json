@@ -37,7 +37,7 @@
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
-  "para_revisar": 1,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 6,
@@ -47,16 +47,14 @@
    "truefalse": 2,
    "multichoice": 6
   },
-  "avisos": {
-   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1
-  },
+  "avisos": {},
   "avisos_generales": [],
   "correcta_por_letra": {
    "A": 1,
-   "B": 1,
+   "C": 1,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 0,
+  "correcta_es_la_mas_larga": 1,
   "faltan": null
  },
  "ia": {
@@ -605,7 +603,7 @@
    "avisos": [],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 1
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -632,9 +630,7 @@
     "nivel": "aplicar",
     "enunciado": "Como director de proyecto, estás desglosando el trabajo de una nueva infraestructura. Sele",
     "respuesta": "Es posible estimar su costo y duración de manera independiente. | Se puede asignar un responsable específico para su ejecución.",
-    "avisos": [
-     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
-    ]
+    "avisos": []
    },
    {
     "num": 4,
@@ -677,6 +673,6 @@
     "avisos": []
    }
   ],
-  "xml_sha256": "a33efc0adbb77ecf29c3f33dd439cba881735a4f321144d696d85f9e1ef3ac70"
+  "xml_sha256": "d264d3f73a1a886338615d3e9dc2ef1c7dbab77acd76056bd59c1c76766ecfb4"
  }
 }

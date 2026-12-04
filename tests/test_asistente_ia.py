@@ -443,26 +443,14 @@ vistos = A.comprobar_niveles(qs_niv, {"respuestas": [
     {"orden": 1, "nivel": "recordar"}, {"orden": 2, "nivel": "comprender"}, {"orden": 3, "nivel": "recordar"},
     {"orden": 4, "nivel": "analizar"}, {"orden": 5, "nivel": "recordar"}, {"orden": 99, "nivel": "recordar"},
     {"orden": 6, "nivel": "inventado"}]})
-ok(qs_niv[0]["data"]["avisos_ia"] == ["Se contesta solo recordando un dato y el plan pedía evaluar: hazla más exigente"],
-   "el plan pedía evaluar y basta con recordar un término: se avisa con el nivel pedido")
-ok(not qs_niv[1]["data"]["avisos_ia"], "aplicar visto como comprender: no se avisa (la comprobación duda en ese borde)")
-ok(qs_niv[2]["data"]["avisos_ia"] == ["Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"],
-   "aplicar visto como recordar: se avisa")
-ok(not qs_niv[3]["data"]["avisos_ia"] and not qs_niv[4]["data"]["avisos_ia"], "el nivel coincide: nada")
+ok(all(not q["data"]["avisos_ia"] for q in qs_niv),
+   "la comprobación del nivel no deja avisos «hazla más exigente» (pedido del usuario, 3-dic-2026: decide el docente)")
 ok(vistos == {1: "recordar", 2: "comprender", 3: "recordar", 4: "analizar", 5: "recordar"},
    "solo cuentan los niveles válidos de preguntas que existen")
 ok(not A.comprobar_niveles([_qn(1, "analizar")], {"respuestas": [{"orden": 1, "respuesta": "x"}]})
-   and not A.comprobar_niveles([_qn(1, "analizar")], {}), "una comprobación sin niveles (grabaciones viejas) no avisa nada")
-filas_niv = [{"tema": "T", "tipo": "multichoice", "nivel": "aplicar", "cantidad": 4},
-             {"tema": "T", "tipo": "multichoice", "nivel": "analizar", "cantidad": 2}]
-baja = A.exigencia_baja(qs_niv, filas_niv, vistos)
-ok(baja and "2 de 6 preguntas piden aplicar" in baja and "el plan tenía 6" in baja,
-   "quedan 2 de aplicar hacia arriba y el plan tenía 6: aviso general con las cifras (las que no se comprueban usan su nivel)")
-ok(A.exigencia_baja(qs_niv[:3], filas_niv, {1: "recordar", 2: "aplicar", 3: "aplicar"}) is None,
-   "si llegaron menos de las pedidas (3 de 6), se compara con la misma proporción: 2 de 3 está bien (no por las que faltan)")
-ok(A.exigencia_baja(qs_niv, [{**filas_niv[0], "cantidad": 3}, filas_niv[1], {**filas_niv[0], "nivel": "recordar", "cantidad": 1}],
-                   {1: "recordar"}) is None,
-   "si falta poco (4 de aplicar hacia arriba y el plan tenía 5), no se avisa")
+   and not A.comprobar_niveles([_qn(1, "analizar")], {}), "una comprobación sin niveles (grabaciones viejas) no ve nada")
+ok(not hasattr(A, "exigencia_baja") and not hasattr(A, "AVISO_NIVEL_BAJO"),
+   "ya no hay aviso general «Quedó menos exigente que el plan…» ni aviso por pregunta")
 crudas_t = [{"tema": "Evaporación"}, {"tema": " evaporación "}, {"tema": "Acuíferos"}]
 filas_t = [{"tema": "Evaporación", "cantidad": 2}, {"tema": "Acuíferos", "cantidad": 1}, {"tema": "Glaciares", "cantidad": 1},
            {"tema": "Glaciares", "cantidad": 2}, {"tema": "Vacío", "cantidad": 0}]
@@ -572,6 +560,12 @@ ok("YA TIENE 30 preguntas" in falso.recibido[-1]["textos"][0] and "¿Qué audita
 ok(res3["previas"] == {"multichoice": 30} and res3["minutos_total"] > res3["minutos"] and A.no_cabe(res3["minutos_total"], 45)
    and "dura 45" not in res3["advertencia"],
    f"los minutos cuentan las que ya tiene; el aviso de duración lo da la pantalla en vivo ({res3['minutos']} + previas = {res3['minutos_total']})")
+
+# Un emoji partido en el JSON de la IA (un sustituto suelto) se quita al recibir: antes rompía la semilla de la mezcla
+# con un error 500 (revisión de la 3.12, prueba al azar). Pasa por _llamar, igual que crear, comprobar y las demás.
+falso.respuestas = [{**RESUMEN_IA, "titulo": "Quiz " + chr(0xD83D) + "final"}]
+res4 = A.proponer_resumen({"encargo": enc_mat})
+ok(res4["titulo"] == "Quiz final", "un sustituto suelto en lo que responde la IA se quita al recibirlo")
 ok(res["minutos_total"] == res["minutos"] and res["previas"] == {}, "sin previas, los minutos son los de siempre")
 
 CREAR_IA = {"preguntas": [
@@ -817,7 +811,7 @@ ok("Lenguaje: el del material o el de la asignatura." in A.texto_encargo(A.norma
    "sin lenguaje escrito, el del material o la asignatura")
 
 # Subir el nivel (pedido del docente, 3-dic-2026): la que quedó fácil se reescribe y se comprueba otra vez; la nueva
-# se queda solo si pasa. Si no, la original con su aviso.
+# se queda solo si pasa. Si no, la original (sin aviso de nivel: decide el docente).
 floja_ia = copy.deepcopy(CREAR_IA)
 floja_ia["preguntas"][0]["nivel"] = "analizar"
 comprobar_floja = copy.deepcopy(COMPROBAR_IA)
@@ -848,8 +842,8 @@ for motivo, segunda in (("sigue siendo de recordar", _comprobada(nivel="recordar
                         ("otra opción se puede defender", _comprobada(otras_defendibles=["Control de la calidad del producto"]))):
     falso.respuestas = [floja_ia, comprobar_floja, SUBIDA, segunda]
     q1 = A.crear_evaluacion({"encargo": ENCARGO, "resumen": resumen_aprobado})["questions"][0]
-    ok(q1["data"]["stem"] == "¿Qué proceso audita los requisitos de calidad?" and any("hazla más exigente" in a for a in q1["data"]["avisos_ia"]),
-       f"si la reescrita {motivo}: queda la original con su aviso")
+    ok(q1["data"]["stem"] == "¿Qué proceso audita los requisitos de calidad?" and not any("exigente" in a for a in q1["data"].get("avisos_ia", [])),
+       f"si la reescrita {motivo}: queda la original, sin aviso de nivel")
 mal_forma = copy.deepcopy(SUBIDA)
 mal_forma["preguntas"][0]["opciones"] = mal_forma["preguntas"][0]["opciones"][:3]
 falso.respuestas = [floja_ia, comprobar_floja, mal_forma]

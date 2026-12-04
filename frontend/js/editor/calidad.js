@@ -58,8 +58,16 @@ function firma(q) {
 // La MISMA regla con la que el XML y el papel deciden no mezclar (OPCION_POSICIONAL, backend/answer_matching.py):
 // si cambia allí, cambia aquí. Los límites de palabra cuentan las letras con tilde, como en Python.
 const _I = '(?<![\\p{L}\\p{N}_])', _F = '(?![\\p{L}\\p{N}_])';
-const DEPENDE_DEL_ORDEN = new RegExp(
-  `${_I}(?:anteriores?|ambas|ambos|las dos|los dos|todas las (?:opciones|respuestas|de arriba)|ninguna de (?:las|los)|ninguno de (?:las|los)|(?:opci[oó]n|incisos?|literal(?:es)?)\\s+[A-J])${_F}`
+// «Ambos» o «anteriores» solo cuentan si se refieren a las opciones («Ambas son correctas»), no en una frase («en ambos
+// extremos»): antes bastaba la palabra (caso real, 3-dic-2026).
+const _A_OPCIONES = 'opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales';
+export const DEPENDE_DEL_ORDEN = new RegExp(
+  `${_I}(?:(?:todas|todos|ninguna|ninguno)\\s+(?:de\\s+)?(?:las|los)\\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\\s+arriba)`
+  + `|(?:las|los)\\s+(?:dos\\s+|tres\\s+)?anteriores`
+  + `|(?:la|el)\\s+anterior\\s*\\.?\\s*$`
+  + `|^\\s*(?:ambas|ambos|las\\s+dos|los\\s+dos|las\\s+tres|los\\s+tres)(?=\\s*\\.?\\s*$|\\s+(?:son|est[aá]n|${_A_OPCIONES})${_F})`
+  + `|(?:ambas|ambos|las\\s+dos|los\\s+dos)\\s+(?:${_A_OPCIONES})`
+  + `|(?:opci[oó]n|incisos?|literal(?:es)?)\\s+[A-J])${_F}`
   + `|${_I}[A-J]\\s*,\\s*[A-J]${_F}|${_I}[A-J]\\s+(?:y|e|o)\\s+[A-J]${_F}`, 'iu');
 const POSICION = /\b(?:la\s+)?(?:opci[oó]n|respuesta|alternativa)\s+[a-e]\b/i;
 

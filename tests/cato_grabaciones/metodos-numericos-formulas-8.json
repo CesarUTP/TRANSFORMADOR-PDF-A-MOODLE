@@ -51,13 +51,13 @@
    "Comprueba el cálculo y el resultado": 4
   },
   "avisos_generales": [
-   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
    "A": 1,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 1,
+  "correcta_es_la_mas_larga": 0,
   "faltan": null
  },
  "ia": {
@@ -428,7 +428,7 @@
   },
   "catedra_ia": {
    "avisos": [
-    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
    ],
    "pedidas": 8,
    "creadas": 8,
@@ -510,6 +510,6 @@
     "avisos": []
    }
   ],
-  "xml_sha256": "874a497e2c11687e8f56429e8ac92388ed2201705f4ba4459c2d324cb2900b6f"
+  "xml_sha256": "acc266d03ad5e674d2bdb492f1c895a39952da01c448936faa44fbe3e4727d40"
  }
 }

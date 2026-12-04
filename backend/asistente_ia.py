@@ -48,6 +48,7 @@ from ia_proveedor import ParteIA, SolicitudIA, parte_imagen, parte_texto
 from ia_seleccion import comprobar_finalizacion, contador_de_progreso
 from modelo import SIN_RESPUESTA
 from schema_adapter import _SLOT, adapt
+from xml_builder import quitar_sustitutos
 from validator import partition_questions
 
 logger = logging.getLogger(__name__)
@@ -121,22 +122,19 @@ AVISO_AMBIGUA = "Puede tener más de una respuesta defendible: revísala"
 # Selección múltiple: la comprobación revisa cada incorrecta como un estudiante que reclama la nota.
 AVISO_DEFENDIBLE = "La opción «{opcion}» también se puede defender como correcta: cámbiala o acláralo en el enunciado"
 AVISO_CALCULO = "Comprueba el cálculo y el resultado"
-AVISO_SIN_MATERIAL = "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+AVISO_SIN_MATERIAL = "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
 AVISO_ESCANEADO = "Tu material es un PDF escaneado: no se pudo comprobar cada dato contra el texto."
 AVISO_SIN_COMPROBACION = "No se pudo hacer la comprobación de las respuestas: revísalas tú."
 # La comprobación dice qué nivel exige DE VERDAD cada pregunta (la etiqueta de la IA que la escribió casi siempre
-# repite el plan). Se avisa solo cuando la distancia es clara (medido con Gemini real: entre «comprender» y «aplicar» la
-# comprobación duda): el plan pedía analizar o más y basta con recordar o reconocer, o pedía aplicar y basta con recordar.
-AVISO_NIVEL_BAJO = "Se contesta solo {como} y el plan pedía {pedido}: hazla más exigente"
+# repite el plan). Las flojas (distancia clara; medido con Gemini real: entre «comprender» y «aplicar» la comprobación
+# duda) se intentan reescribir (`subir_nivel`). No se avisa al docente (pedido del usuario, 3-dic-2026): decide él.
 _COMO_SE_CONTESTA = {"recordar": "recordando un dato", "comprender": "reconociendo una idea"}
-AVISO_EXIGENCIA_BAJA = ("Quedó menos exigente que el plan: {reales} de {n} preguntas piden aplicar, analizar o evaluar "
-                        "y el plan tenía {plan}. Las que dicen «hazla más exigente» se pueden mejorar.")
 AVISO_TEMA_SIN_PREGUNTAS = "Del tema «{tema}» no llegó ninguna pregunta: agrega una con Cato o a mano."
 AVISO_TILDES = "Le faltan tildes (por ejemplo, «{palabra}»): corrígelas"
 AVISO_VARIAS_CORRECTAS = ("Pediste {pedidas} de selección múltiple con varias respuestas correctas y llegaron {llegaron}: "
                           "revisa sus claves en el editor.")
 PALABRAS_POR_PREGUNTA_MIN = 40       # menos que esto, el material no alcanza y la IA completa con lo que sabe
-AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cato tuvo que completar con conocimiento general. "
+AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cato tuvo que completar con su conocimiento. "
                         "Comprueba los datos de cada pregunta, o pide menos preguntas.")
 
 
@@ -677,7 +675,9 @@ def _llamar_solicitud(solicitud: SolicitudIA, largo: int, on_texto=None, on_retr
         datos = json.loads(resultado.text)
         if not isinstance(datos, dict):
             raise ValueError("respuesta sin objeto JSON")
-        return datos
+        # Un emoji partido en el JSON («\\ud83d» suelto) no es un carácter: rompía la semilla de la mezcla (500) y no se
+        # puede guardar en el XML ni en la base. Se quita al recibir (revisión de la 3.12, prueba al azar).
+        return quitar_sustitutos(datos)
 
     return ia_reintentos.generar_con_reintentos(solicitud, largo, leer, GEMINI_REQUEST_TIMEOUT_SECONDS_JSON,
                                                 on_texto, on_retry)
@@ -1621,24 +1621,19 @@ def nivel_flojo(pedido: Any, visto: Any) -> bool:
 
 
 def comprobar_niveles(preguntas: List[Dict[str, Any]], datos: Dict[str, Any]) -> Dict[int, str]:
-    """El nivel que la comprobación ve en cada pregunta; avisa en las que piden bastante menos de lo que decía el
-    plan. Devuelve {num: nivel visto} (solo las que la comprobación clasificó)."""
+    """El nivel que la comprobación ve en cada pregunta: {num: nivel visto} (solo las que clasificó). Sirve para
+    reescribir las flojas; no deja avisos (el docente decide si una pregunta es lo bastante exigente)."""
     vistos: Dict[int, str] = {}
     for r in datos.get("respuestas") or []:
         if isinstance(r, dict) and _entero(r.get("orden")) is not None and r.get("nivel") in NIVELES:
             vistos[_entero(r["orden"])] = r["nivel"]
-    for q in preguntas:
-        visto, pedido = vistos.get(q["num"]), q["data"].get("nivel")
-        if nivel_flojo(pedido, visto):
-            q["data"].setdefault("avisos_ia", []).append(
-                AVISO_NIVEL_BAJO.format(como=_COMO_SE_CONTESTA[visto], pedido=pedido))
     return {n: v for n, v in vistos.items() if any(q["num"] == n for q in preguntas)}
 
 
 # ── Subir el nivel de las que quedaron fáciles (pedido del docente, 3-dic-2026) ──────────────────────────────────
-# Antes solo se avisaba («hazla más exigente»). Ahora otra llamada las reescribe al nivel del plan y una comprobación
-# más las contesta sin ver la clave: la nueva se queda SOLO si su respuesta coincide, no tiene otra opción defendible y
-# de verdad exige el nivel pedido. Si no, queda la original con su aviso. Las de un caso compartido no se reescriben
+# Otra llamada las reescribe al nivel del plan y una comprobación más las contesta sin ver la clave: la nueva se queda
+# SOLO si su respuesta coincide, no tiene otra opción defendible y de verdad exige el nivel pedido. Si no, queda la
+# original, sin aviso de nivel (desde el 3-dic-2026 el docente decide si la deja así o la hace más difícil). Las de un caso compartido no se reescriben
 # (el caso es de varias preguntas) ni la respuesta corta (su respuesta es un término: casi siempre es de recordar).
 _SUBIBLES = ("multichoice", "truefalse", "numerical")
 
@@ -1734,7 +1729,7 @@ def subir_nivel(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str,
                 vistos: Dict[int, str], enc: Dict[str, Any], fuentes: Optional["Fuentes"], varias_pedidas: int,
                 material: List[ParteIA], cache_mat: "CacheDelMaterial", cache: Dict[str, Any], progress: ProgressFn) -> int:
     """Reescribe las preguntas flojas y se queda con las que pasan otra comprobación (dos llamadas, solo si hay
-    flojas). Si algo falla, todo queda como estaba: cada floja con su aviso «hazla más exigente»."""
+    flojas). Si algo falla, todo queda como estaba (las originales)."""
     flojas = preguntas_flojas(questions, vistos)
     if not flojas:
         return 0
@@ -1766,27 +1761,9 @@ def subir_nivel(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str,
         return hechas
     except ConversionCancelada:
         raise
-    except Exception as exc:  # noqa: BLE001 — sin esto, llegan las originales con su aviso
+    except Exception as exc:  # noqa: BLE001 — sin esto, llegan las originales
         logger.warning("Cato: no se pudo hacer más exigentes las preguntas: %s", exc)
         return 0
-
-
-def exigencia_baja(preguntas: List[Dict[str, Any]], filas: List[Dict[str, Any]], vistos: Dict[int, str]) -> Optional[str]:
-    """Aviso general si, con el nivel que ve la comprobación (o el del plan, en las que no comprueba), quedan
-    bastantes menos preguntas de aplicar hacia arriba de las que aprobó el docente."""
-    # Si llegaron menos de las del plan (faltan u omitidas), se compara con la misma proporción, no con el plan entero:
-    # si no, el aviso de exigencia saldría por las que faltan (eso ya lo dice el aviso de las que faltan).
-    pedidas = sum(f["cantidad"] for f in filas)
-    altas = sum(f["cantidad"] for f in filas if TRAMO_DE_NIVEL[f["nivel"]] != "bajo")
-    plan = round(altas * len(preguntas) / pedidas) if pedidas else altas
-    reales = 0
-    for q in preguntas:
-        nivel = vistos.get(q["num"]) or q["data"].get("nivel")
-        reales += nivel in NIVELES and TRAMO_DE_NIVEL[nivel] != "bajo"
-    n = len(preguntas)
-    if n and plan - reales >= 2 and (plan - reales) >= 0.2 * n:
-        return AVISO_EXIGENCIA_BAJA.format(reales=reales, n=n, plan=plan)
-    return None
 
 
 def temas_sin_preguntas(crudas: List[Dict[str, Any]], filas: List[Dict[str, Any]]) -> List[str]:
@@ -1932,9 +1909,12 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
             except Exception as exc:  # noqa: BLE001 — sin esto, llega igual y cada pregunta lo avisa
                 logger.warning("Cato: no se pudieron poner las tildes: %s", exc)
             comprobar_cancelacion()
-        n_formulas = envolver_formulas(payload["preguntas"])
-        if n_formulas:
-            logger.info("Cato: se escribieron en LaTeX las fórmulas de %d texto(s).", n_formulas)
+        try:
+            n_formulas = envolver_formulas(payload["preguntas"])
+            if n_formulas:
+                logger.info("Cato: se escribieron en LaTeX las fórmulas de %d texto(s).", n_formulas)
+        except Exception as exc:  # noqa: BLE001 — es un retoque: sin él, la evaluación llega igual (antes un fallo aquí la perdía entera)
+            logger.warning("Cato: no se pudieron escribir las fórmulas en LaTeX: %s", exc)
         varias_pedidas = mc_con_varias(enc, sum(f["cantidad"] for f in filas if f["tipo"] == "multichoice"))
         questions, answer_key = adapt(payload)
         fuentes = Fuentes(mats) if any(m.texto.strip() for m in mats) else None
@@ -1986,9 +1966,6 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 vistos = comprobar_niveles(questions, revision)
                 subir_nivel(questions, answer_key, payload["preguntas"], vistos, enc, fuentes, varias_pedidas, material,
                             cache_mat, cache, progress)
-                baja = exigencia_baja(questions, filas, vistos)
-                if baja:
-                    avisos_generales.append(baja)
             except ConversionCancelada:
                 raise
             except Exception as exc:  # noqa: BLE001 — también un error de la IA (HTTPException): la evaluación llega con un aviso

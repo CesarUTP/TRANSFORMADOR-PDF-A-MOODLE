@@ -42,15 +42,15 @@ def _letras(trozo: str) -> List[str]:
 
 def _es_matematico(trozo: str) -> bool:
     """Un trozo sin espacios que puede ser parte de una fórmula: sus palabras son letras sueltas o funciones."""
-    if not _TROZO_MATEMATICO.fullmatch(trozo):
-        return False
+    if not _TROZO_MATEMATICO.fullmatch(trozo) or trozo.startswith("'"):
+        return False             # «'a'» es una letra entre comillas, no una prima (revisión del 3-dic-2026)
     # Solo letras sueltas o nombres de función: «cosa» o «seno» son palabras, no «cos» + «a» (revisión del 3-dic-2026).
     return all(len(p) == 1 or p in _FUNCIONES for p in _letras(trozo)) and not re.fullmatch(r"[.,]+", trozo)
 
 
 def _sin_puntuacion_final(trozo: str) -> Tuple[str, str]:
     """«4,» → («4», «,»): la coma o el punto que cierran la frase no son de la fórmula."""
-    m = re.fullmatch(r"(.*?)([.,:;]*)", trozo)
+    m = re.fullmatch(r"(.*?)([.,:;?!]*)", trozo, re.S)
     return m.group(1), m.group(2)
 
 
@@ -66,6 +66,9 @@ def _equilibrado(s: str) -> bool:
 def _es_formula(s: str) -> bool:
     """¿El tramo es de verdad una fórmula? (no basta «[0, 3]» ni «(2 pts)»)."""
     if len(s) < 3 or not _equilibrado(s) or not re.search(r"[A-Za-z0-9]", s):
+        return False
+    # Un tramo no empieza ni termina en un operador: «$5 * 3» dejaba fuera el «$5» y envolvía «* 3».
+    if s[0] in "*/=^_+" or s[-1] in "*/=^_+-−":
         return False
     if re.search(r"[\^_'*]", s) and re.search(r"[A-Za-z0-9)]\s*[\^_]|'|\*", s):
         return True
@@ -84,7 +87,8 @@ def _grupo(s: str, i: int) -> Tuple[str, int]:
                 return s[i + 1:j], j + 1
             j += 1
         return s[i:], len(s)
-    m = re.match(r"[-−]?[A-Za-z0-9]+(?:\.[0-9]+)?", s[i:])
+    # Números, o letras con sus números detrás (x_1, x_max, x_n2); «H_2O» es H₂O, no H con «2O» abajo.
+    m = re.match(r"[-−]?(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z]+[0-9]*)", s[i:])
     if m:
         return m.group(0), i + m.end()
     return "", i
@@ -138,7 +142,8 @@ def _envolver_tramo(texto: str) -> str:
         j = i
         while j + 2 < len(piezas):
             actual, siguiente = _sin_puntuacion_final(piezas[j])[0], piezas[j + 2]
-            if _sin_puntuacion_final(piezas[j])[1] or not _es_matematico(_sin_puntuacion_final(siguiente)[0]):
+            # Un salto de línea corta (una fórmula no sigue en la línea de abajo: así también se cortaba el código).
+            if "\n" in piezas[j + 1] or _sin_puntuacion_final(piezas[j])[1] or not _es_matematico(_sin_puntuacion_final(siguiente)[0]):
                 break
             if not (actual[-1:] in _OPERADOR_FINAL or siguiente[:1] in _OPERADOR_INICIAL or siguiente[:1] in "(" and actual[-1:] in "=+-−*/"):
                 break
@@ -169,6 +174,12 @@ def envolver(texto: Optional[str]) -> Optional[str]:
     return "".join(partes)
 
 
+# Lo que no se toca: los corchetes («[0, 3]», «[A]» de completar) y un texto entre comillas simples («'Mayor que
+# 10'»: la comilla de cierre no es una prima; caso real de una grabación). Una prima va pegada a su letra («f'(x)»),
+# así que la comilla que abre (sin letra delante) no se confunde con ella.
+_INTOCABLE = re.compile(r"(\[[^\]]*\]|(?<![\w)])'[^'\n]*'(?![\w(]))")
+
+
 def _por_corchetes(texto: str) -> str:
-    """Los corchetes («[0, 3]», «[A]» de completar) cortan: se envuelve lo que hay entre ellos, por separado."""
-    return "".join(p if p.startswith("[") else _envolver_tramo(p) for p in re.split(r"(\[[^\]]*\])", texto))
+    """Se envuelve lo que hay entre los corchetes y los textos entre comillas, por separado."""
+    return "".join(p if _INTOCABLE.fullmatch(p) else _envolver_tramo(p) for p in _INTOCABLE.split(texto))

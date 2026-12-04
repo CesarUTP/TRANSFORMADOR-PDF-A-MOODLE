@@ -51,10 +51,11 @@
    "Comprueba el cálculo y el resultado": 1
   },
   "avisos_generales": [
-   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
-   "C": 2,
+   "B": 1,
+   "C": 1,
    "D": 1
   },
   "correcta_es_la_mas_larga": 0,
@@ -502,7 +503,7 @@
   },
   "catedra_ia": {
    "avisos": [
-    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
    ],
    "pedidas": 8,
    "creadas": 8,
@@ -578,6 +579,6 @@
     ]
    }
   ],
-  "xml_sha256": "60252883affbc152d5bcb211e320ae0ca0444aa03cd469c50b7a13b9b6014888"
+  "xml_sha256": "402ec81a32d5fcf337c1c5f1406f2813918bea90f60fe4e26d74287cc8e817a6"
  }
 }

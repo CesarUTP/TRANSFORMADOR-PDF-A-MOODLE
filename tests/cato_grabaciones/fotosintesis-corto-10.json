@@ -29,7 +29,7 @@
  "metricas": {
   "pedidas": 10,
   "creadas": 10,
-  "para_revisar": 1,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 5,
@@ -45,11 +45,9 @@
    "matching": 1,
    "cloze": 1
   },
-  "avisos": {
-   "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente": 1
-  },
+  "avisos": {},
   "avisos_generales": [
-   "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas."
+   "Tu material es corto para 10 preguntas: Cato tuvo que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
   ],
   "correcta_por_letra": {
    "A": 1,
@@ -764,15 +762,15 @@
    "casos": [],
    "supuestos": [],
    "cambios_de_tipo": [],
-   "advertencia": "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas."
+   "advertencia": "Tu material es corto para 10 preguntas: Cato tuvo que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
   },
   "catedra_ia": {
    "avisos": [
-    "Tu material es corto para 10 preguntas: Cato tuvo que completar con conocimiento general. Comprueba los datos de cada pregunta, o pide menos preguntas."
+    "Tu material es corto para 10 preguntas: Cato tuvo que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
    ],
    "pedidas": 10,
    "creadas": 10,
-   "para_revisar": 1
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -839,9 +837,7 @@
     "nivel": "analizar",
     "enunciado": "Analizando el balance de la fotosíntesis, ¿cuál es la relación correcta entre los producto",
     "respuesta": "La energía lumínica es necesaria para generar glucosa y liberar oxígeno.",
-    "avisos": [
-     "Se contesta solo reconociendo una idea y el plan pedía analizar: hazla más exigente"
-    ]
+    "avisos": []
    },
    {
     "num": 9,

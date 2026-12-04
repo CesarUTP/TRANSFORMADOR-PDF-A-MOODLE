@@ -38,7 +38,7 @@
  "metricas": {
   "pedidas": 5,
   "creadas": 5,
-  "para_revisar": 1,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
    "matching": 2,
@@ -52,9 +52,7 @@
    "shortanswer": 1,
    "essay": 1
   },
-  "avisos": {
-   "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente": 1
-  },
+  "avisos": {},
   "avisos_generales": [],
   "correcta_por_letra": {},
   "correcta_es_la_mas_larga": 0,
@@ -409,7 +407,7 @@
    "avisos": [],
    "pedidas": 5,
    "creadas": 5,
-   "para_revisar": 1
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -444,9 +442,7 @@
     "nivel": "aplicar",
     "enunciado": "Si un ingeniero busca una zona geológica donde pueda extraer agua del subsuelo para abaste",
     "respuesta": "acuífero",
-    "avisos": [
-     "Se contesta solo recordando un dato y el plan pedía aplicar: hazla más exigente"
-    ]
+    "avisos": []
    },
    {
     "num": 5,

@@ -320,9 +320,13 @@ for opciones, debe in (
     ok(bool(st.avisos) == (not debe), f"…{'sin aviso' if debe else 'con un aviso que lo dice'}")
 _, st = mc_xml({"A": "Uno", "B": "Dos", "C": "Todas las anteriores"})
 ok("la 1" in st.avisos[0] and "NO se mezclan" in st.avisos[0], f"el aviso dice qué preguntas ({st.avisos[0][:80]}…)")
-for t in ("def", "bed", "bee", "dye", "age", "Python", "H2O"):
+# La MISMA tabla que frontend/js/pruebas.js («depende del orden»): Python y la pantalla deciden igual. «Ambos» o
+# «anteriores» en una frase no cuentan (caso real: «…casi horizontal en ambos extremos» dejaba sin mezclar la pregunta).
+POSICIONALES_SI = ['A y B', 'B, C', 'A e I', 'C o D', 'A,B', 'la opción C', 'Todas las anteriores', 'Ambas', 'Ambas son correctas', 'Ambos.', 'Ninguna de las anteriores', 'Ninguno de los anteriores', 'Las dos anteriores', 'Solo la anterior', 'Ambas opciones son válidas', 'Todas las opciones', 'Los dos están bien', 'inciso b']
+POSICIONALES_NO = ['def', 'bed', 'bee', 'dye', 'age', 'Python', 'H2O', 'La pendiente de la curva es casi horizontal en ambos extremos.', 'Los dos métodos convergen igual', 'Comparado con las etapas anteriores', 'Es mayor que el anterior valor', 'Ninguna de las fases termina', 'Ambos países firmaron el tratado']
+for t in POSICIONALES_NO:
     ok(not OPCION_POSICIONAL.search(t), f"«{t}» no es una opción posicional")
-for t in ("A y B", "B, C", "A e I", "C o D", "A,B", "la opción C", "Todas las anteriores", "Ambas"):
+for t in POSICIONALES_SI:
     ok(OPCION_POSICIONAL.search(t), f"«{t}» sí lo es")
 
 print("El total que se guarda es el que suma Moodle")

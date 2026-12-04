@@ -1,5 +1,5 @@
 {
-  "version": "3.11",
+  "version": "3.12",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.11: Cato hace más exigentes las preguntas fáciles y escribe bien las fórmulas, «¿Algo más?» explica cada opción, la conversión avisa si la IA cambió palabras del documento y Cátedra cambia sola de modelo si Google retira el actual."
+  "notas": "Versión 3.12: más estable. Cato ya no pierde la evaluación cuando una fórmula ocupa dos líneas, las opciones con «ambos» o «anterior» ya no se marcan por error y se mezclan, y Cato deja de pedir «hazla más exigente»: eso lo decides tú."
 }

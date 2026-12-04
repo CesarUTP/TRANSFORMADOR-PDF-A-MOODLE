@@ -52,7 +52,7 @@
    "Tiene opciones repetidas": 1
   },
   "avisos_generales": [
-   "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+   "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
    "A": 1,
@@ -518,7 +518,7 @@
   },
   "catedra_ia": {
    "avisos": [
-    "Sin material, Cato usó conocimiento general: comprueba los datos de cada pregunta."
+    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
    ],
    "pedidas": 8,
    "creadas": 8,

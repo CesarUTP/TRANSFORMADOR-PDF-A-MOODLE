@@ -81,6 +81,28 @@ for latex, dibujar in (("e^{x} - 3x", True), ("x_{r} = b - a", True), ("x^{2} - 
     ok(formulas.conviene_dibujar(latex, latex_a_texto(latex)) == dibujar,
        f"«{latex}»: " + ("se dibuja (no hay «ˣ» ni «ᵣ» en la fuente: antes salía «e^x»)" if dibujar else "se escribe como texto (x², x₀)"))
 
+print("4. Revisión antes de la 3.12 (casos que salían mal)")
+for texto, esperado, por_que in (
+        ("La letra 'a' es una vocal.", "La letra 'a' es una vocal.", "una letra entre comillas no es una prima"),
+        ("El valor de 'x' cambia.", "El valor de 'x' cambia.", "ídem con «'x'»"),
+        ("Si x = 15, ¿cuál imprime 'Mayor que 10'?", "Si x = 15, ¿cuál imprime 'Mayor que 10'?",
+         "lo que va entre comillas no se toca (la de cierre no es una prima; caso de una grabación)"),
+        ("Para f'(x) = 2x y g'(x) = 3, compare.", "Para \\(f'(x) = 2x\\) y \\(g'(x) = 3\\), compare.", "las primas pegadas a su letra sí"),
+        ("El costo es $5 * 3 unidades.", "El costo es $5 * 3 unidades.", "no se envuelve un tramo que empieza con «*» (dejaba «$5 \\(\\cdot 3\\)»)"),
+        ("Use H_2O como ejemplo.", "Use \\(H_{2}O\\) como ejemplo.", "«H_2O»: el subíndice es el número, no «2O»"),
+        ("¿cuánto vale n^2?", "¿cuánto vale \\(n^{2}\\)?", "el «?» final no impide envolver"),
+        ("Halle x_r y x_10.", "Halle \\(x_{r}\\) y \\(x_{10}\\).", "subíndice de una letra o de un número")):
+    ok(envolver(texto) == esperado, f"{por_que}: {envolver(texto)!r}")
+
+for texto, esperado in (("Sea f(x) = x^2 +\n3x - 1.", "Sea f(x) = x^2 +\n3x - 1."),
+                        ("Si f(x) = x^2 - 4\ncalcule f(2).", "Si \\(f(x) = x^{2} - 4\\)\ncalcule f(2)."),
+                        ("a^2 +\n\nb^2", "a^2 +\n\n\\(b^{2}\\)")):
+    try:
+        salida = envolver(texto)
+    except Exception as exc:  # noqa: BLE001
+        salida = f"ERROR {exc}"
+    ok(salida == esperado, f"una fórmula partida en dos líneas no rompe nada (antes: error y Cato perdía la evaluación): {salida!r}")
+
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")
 sys.exit(1 if fallas else 0)
