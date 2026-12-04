@@ -430,6 +430,75 @@ def g_robot(page, c, ctx):
     c.foto("22-recorrido.png", clip={"x": 60, "y": 40, "width": 1160, "height": 620})
 
 
+def g_cato(page, c, ctx):
+    """Crear con Cato, de punta a punta. La demostración reproduce lo que Gemini respondió de verdad en un caso grabado
+    (servidor_demo_manual.py): el material «ciclo del agua» y un Quiz de 10 preguntas en 45 minutos."""
+    material = RAIZ / "tests" / "cato_grabaciones" / "materiales" / "ciclo-del-agua.txt"
+
+    def elegir(nombre, valor):
+        page.locator(f"label:has(input[name='{nombre}'][value='{valor}'])").first.click()
+        c.esperar(300)
+
+    def siguiente():
+        page.click("#ia-siguiente")
+        c.esperar(700)
+
+    recargar(page, c)
+    page.click("#inicio-cero")
+    c.esperar(1200)
+    page.fill("#nuevo-nombre", "Quiz 1 de Ciencias")
+    page.keyboard.press("Tab")
+    c.esperar(400)
+    page.locator("[data-accion='abrirCatedraIA']").first.click()
+    page.wait_for_selector("#ia-siguiente", state="visible")
+    c.esperar(1200)
+    page.set_input_files("#ia-archivo", str(material))
+    page.wait_for_selector(".ia-archivo.es-listo", timeout=15000)
+    c.ocultar_robot(False)                               # en esta pantalla el robot se sienta junto al título
+    c.esperar(3000)
+    page.evaluate("(() => { const b = document.getElementById('asistente-burbuja'); if (b) b.style.display = 'none'; })()")
+    c.esperar(300)
+    c.foto("24-cato-material.png", marcas=[("label:has(input[name='origen'][value='material'])", 1, "izq", 6, 6), ("#ia-archivos", 2),
+                                           ("#ia-siguiente", 3)])
+    siguiente()
+    c.ocultar_robot()                                    # después del paso 1 el robot vuelve a su esquina
+    elegir("evaluacion", "Quiz")
+    siguiente()
+    siguiente()                                          # el tema: vacío, se usa todo el material
+    elegir("nivel", "Primeros años de universidad")
+    siguiente()
+    elegir("duracion", "45")
+    siguiente()
+    elegir("tipos", "mezcla")
+    page.fill("#ia-cantidad", "10")
+    page.dispatch_event("#ia-cantidad", "input")
+    c.esperar(500)
+    c.foto("25-cato-tipos.png", marcas=[("label:has(input[name='tipos'][value='mezcla'])", 1, "izq", 6, 6), ("#ia-cantidad", 2),
+                                        ("#ia-formas", 3, "izq", 6, 6)])
+    siguiente()
+    elegir("casos", "no")
+    siguiente()
+    elegir("exigencia", "equilibrada")
+    siguiente()
+    page.locator("label:has(input[name='extras'][value='calculos'])").first.click()
+    c.esperar(500)
+    c.foto("26-cato-algo-mas.png", marcas=[("label:has(input[name='extras'][value='calculos'])", 1, "izq", 6, 6), ("#ia-extra-calculos", 2)])
+    page.locator("label:has(input[name='extras'][value='calculos'])").first.click()
+    c.esperar(300)
+    siguiente()                                          # «Ver el resumen»
+    page.wait_for_selector("#ia-crear", state="visible", timeout=30000)
+    c.esperar(1200)
+    c.foto("27-cato-resumen.png", marcas=[(".ia-res-tipos", 1, "izq", -18, 0), ("#ia-res-tiempo", 2, "izq", 150, 10),
+                                          (".ia-respuestas summary", 3), ("#ia-crear", 4)])
+    page.click("#ia-crear")
+    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=60000)
+    c.esperar(2500)
+    c.ocultar_robot()
+    c.sin_avisos_flotantes()
+    c.arriba()
+    c.foto("28-cato-editor.png", clip={"x": 60, "y": 0, "width": 1160, "height": 800}, marcas=[(".ia-aviso-editor", 1, "izq", 6, 6)])
+
+
 def g_sinclave(page, c, ctx):
     recargar(page, c)
     page.evaluate("""async () => { const { apiFetch } = await import('/js/api.js'); await apiFetch('/api/api-key', { method: 'DELETE' }); }""")
@@ -441,7 +510,8 @@ def g_sinclave(page, c, ctx):
 
 
 GRUPOS = {"inicio": g_inicio, "cargar": g_cargar, "editor": g_editor, "original": g_original, "final": g_final, "pdf": g_pdf,
-          "versiones": g_versiones, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "sinclave": g_sinclave}
+          "versiones": g_versiones, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato,
+          "sinclave": g_sinclave}
 
 
 def main() -> int:

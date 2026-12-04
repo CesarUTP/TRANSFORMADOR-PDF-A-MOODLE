@@ -145,6 +145,7 @@ PALETAS = {
         ("Aviso", "#ac5f05", "Algo que conviene revisar."),
         ("Error", "#d31b44", "Algo que impide continuar."),
         ("Verde de acción", "#047857", "Convertir, generar y aceptar."),
+        ("Rojo de borrar", "#be123c", "Solo lo que borra trabajo del docente."),
     ],
     "tipos": [
         ("Selección múltiple", "#0270a9", ""), ("Verdadero o falso", "#047854", ""), ("Emparejamiento", "#a25904", ""),

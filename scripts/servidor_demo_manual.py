@@ -177,6 +177,50 @@ _k4 = {"1": {"type": "multichoice", "answer": "El calado de los barcos", "correc
 database.save_conversion("quiz4_lectura.pdf", "Quiz-4-Geografia", 8.0, "<quiz/>",
                          json.dumps({"questions": _q4, "answer_key": _k4}, ensure_ascii=False), geo["id"], "Quiz 4")
 
+# Cato sin Gemini: una IA simulada que REPRODUCE lo que Gemini respondió de verdad en un caso grabado de las pruebas
+# (tests/cato_grabaciones/agua-mezcla-10.json: el material «ciclo del agua», un Quiz de 10 preguntas en 45 minutos).
+# Cada llamada se reconoce por la instrucción que lleva. Así las capturas de Cato muestran preguntas reales.
+GRABACION_CATO = RAIZ / "tests" / "cato_grabaciones" / "agua-mezcla-10.json"
+import time  # noqa: E402
+
+import ia_prompts  # noqa: E402
+import ia_proveedor  # noqa: E402
+from ia_proveedor import ProveedorIA, RespuestaIA  # noqa: E402
+
+
+class _CatoGrabado(ProveedorIA):
+    nombre = "grabada"
+    _PASOS = [("PROMPT_RESUMEN_EVALUACION", ["resumen"]), ("PROMPT_SUBIR_NIVEL", ["subir"]),
+              ("PROMPT_EQUILIBRAR_OPCIONES", ["equilibrar"]), ("PROMPT_TILDES", ["tildes"]),
+              ("PROMPT_COMPROBAR_EVALUACION", ["comprobar", "comprobar_subidas"]), ("PROMPT_CREAR_EVALUACION", ["crear", "faltan"])]
+
+    def __init__(self):
+        self.ia = json.loads(GRABACION_CATO.read_text(encoding="utf-8"))["ia"]
+        self.usadas = {}
+
+    def generar(self, partes, *, instruccion="", esquema=None, temperatura=0.0, max_tokens=None, stream=True,
+                on_texto=None, timeout=60, cache=None):
+        texto = instruccion + "\n".join(p.texto or "" for p in partes if not p.es_imagen)
+        for constante, claves in self._PASOS:
+            if getattr(ia_prompts, constante) in texto:
+                if constante == "PROMPT_RESUMEN_EVALUACION":
+                    self.usadas = {}            # una evaluación nueva: se repite la grabación desde el principio
+                k = self.usadas.get(constante, 0)
+                self.usadas[constante] = k + 1
+                clave = claves[min(k, len(claves) - 1)]
+                break
+        else:
+            raise RuntimeError("La demostración solo simula a Cato.")
+        respuesta = json.dumps(self.ia.get(clave) or {"preguntas": []}, ensure_ascii=False)
+        time.sleep(1.5)
+        if on_texto:
+            on_texto(respuesta)
+        return RespuestaIA(text=respuesta, finish_reason="STOP")
+
+
+ia_proveedor.registrar_proveedor("grabada", _CatoGrabado)
+os.environ["CONVERSOR_PROVEEDOR_IA"] = "grabada"
+
 if __name__ == "__main__":
     import uvicorn
     import main  # noqa: E402

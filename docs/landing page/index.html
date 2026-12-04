@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cátedra: del examen que ya tienes, a Moodle y al papel</title>
-  <meta name="description" content="Cátedra convierte tus exámenes en PDF, Word o TXT a Moodle XML, los imprime en PDF o Word con su clave, saca varias versiones y los ordena por materia. Una app de escritorio para docentes.">
+  <title>Cátedra · Gestión de evaluaciones para docentes</title>
+  <meta name="description" content="Cátedra es una aplicación de escritorio para docentes que convierte evaluaciones en PDF, Word o TXT a Moodle XML, las crea con asistencia de IA a partir del material del curso, las imprime en PDF o Word con su clave y las ordena por materia.">
   <meta name="theme-color" content="#1e3a5f">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PA">
-  <meta property="og:title" content="Cátedra: del examen que ya tienes, a Moodle y al papel">
-  <meta property="og:description" content="Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.">
+  <meta property="og:title" content="Cátedra · Gestión de evaluaciones para docentes">
+  <meta property="og:description" content="Del documento a Moodle y al papel, con el docente al mando.">
   <meta property="og:image" content="https://cesarutp.github.io/TRANSFORMADOR-PDF-A-MOODLE/landing%20page/img/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -22,403 +22,294 @@
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-  <a class="saltar" href="#apertura">Saltar al contenido</a>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-  <div class="escritorio">
-    <header class="barra">
-      <a class="barra__marca" href="#top" aria-label="Cátedra, inicio">
-        <img src="img/icono.svg" alt="" width="38" height="38">
-        Cátedra
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <a class="marca" href="#top" aria-label="Cátedra, inicio de la página">
+        <img src="img/icono-claro.svg" alt="" width="40" height="40">
+        <span class="marca__texto"><span class="marca__nombre">Cátedra</span><span class="marca__lema">Gestión de evaluaciones</span></span>
       </a>
-      <nav aria-label="Enlaces del proyecto">
-        <ul class="barra__enlaces">
-          <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/blob/main/docs/manual-usuario/Catedra-Manual-de-Usuario.pdf" rel="noopener">Manual<span class="solo-ancho"> de usuario</span></a></li>
-          <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE" rel="noopener">GitHub</a></li>
+      <nav class="cabecera__nav" aria-label="Secciones">
+        <ul>
+          <li><a href="#descripcion">Descripción</a></li>
+          <li><a href="#funciones">Funciones</a></li>
+          <li><a href="#datos">Datos</a></li>
+          <li><a href="#requisitos">Requisitos</a></li>
+          <li><a href="#documentacion">Documentación</a></li>
         </ul>
       </nav>
-    </header>
-
-    <div class="escritorio__rejilla" id="top">
-      <main class="hoja">
-
-        <!-- Encabezado: el de los exámenes que Cátedra imprime -->
-        <header class="encabezado">
-          <img class="encabezado__logo encabezado__logo--icono" src="img/icono.svg" alt="Símbolo de Cátedra: una C ámbar con tres viñetas" width="84" height="84">
-          <div>
-            <p class="encabezado__nombre">Cátedra</p>
-            <p class="encabezado__lema">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p>
-          </div>
-          <img class="encabezado__logo encabezado__logo--robot" src="img/robot.webp" alt="El robot ayudante de Cátedra, saludando" width="84" height="84">
-        </header>
-
-
-        <!-- Apertura: titular y pregunta 1 -->
-        <section class="intro" id="apertura" aria-labelledby="titular">
-          <h1 id="titular"><span class="linea">Del examen que ya tienes,</span> <span class="linea">a Moodle y al papel.</span></h1>
-          <p class="entradilla">Sube tu examen en PDF, Word o TXT, o un XML de Moodle que ya tengas. Cátedra lo ordena en preguntas, tú lo revisas con tu original al lado y lo exportas como Moodle XML, como PDF o Word listo para imprimir o en varias versiones.</p>
-
-          <div class="descarga-rapida">
-            <a class="boton" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-              <span data-dl-texto>Descargar desde GitHub</span>
-            </a>
-            <p class="descarga__meta" data-dl-meta></p>
-            <p class="descarga__aviso" data-dl-aviso hidden></p>
-          </div>
-
-          <div class="pregunta">
-            <p class="enunciado"><span class="num">1.</span>¿Qué necesitas hacer con tu examen?<small>Marque todas las que correspondan.</small></p>
-            <ul class="opciones" id="opciones-apertura">
-              <li style="--i:0">
-                <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span>
-                <div><a href="#paso-exporta"><span>Llevarlo a Moodle</span></a><p>Moodle XML con los siete tipos de pregunta, sus puntos y sus respuestas.</p></div>
-              </li>
-              <li style="--i:1">
-                <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span>
-                <div><a href="#paso-exporta"><span>Imprimirlo</span></a><p>PDF o Word con tu encabezado, tus logos y su clave; o folleto con hoja de respuestas.</p></div>
-              </li>
-              <li style="--i:2">
-                <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span>
-                <div><a href="#parejas"><span>Sacar varias versiones</span></a><p>De un banco grande, hasta 12 parciales distintos, cada uno con su clave.</p></div>
-              </li>
-              <li style="--i:3">
-                <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span>
-                <div><a href="#parejas"><span>Ordenarlo por materia</span></a><p>Todos tus exámenes en un lugar, para reabrirlos, descargarlos o imprimirlos de nuevo.</p></div>
-              </li>
-            </ul>
-            <p class="clave">Respuesta: <mark>todas las anteriores</mark>.</p>
-          </div>
-
-          <figure class="figura">
-            <div class="figura__marco"><img src="img/figura-original.webp" width="1380" height="936" alt="Ventana de revisión de Cátedra: la pregunta 3 recortada de su página original, y debajo la respuesta que propone la app con las marcas «Interpretada por la IA, revisar» y «Confianza baja»." fetchpriority="high"></div>
-            <figcaption><b>Figura 1.</b> La revisión con el original: la pregunta junto a su página, con la respuesta que propone Cátedra y qué tanto confiar en ella. Datos de ejemplo.</figcaption>
-          </figure>
-
-          <div class="frente">
-            <dl class="cuadro">
-              <div><dt>Programa:</dt><dd>Cátedra</dd></div>
-              <div><dt>Versión:</dt><dd data-version>última en GitHub</dd></div>
-              <div><dt>Sistema:</dt><dd data-sistemas>macOS (chip Apple)</dd></div>
-              <div><dt>Tamaño:</dt><dd data-tamano>—</dd></div>
-            </dl>
-            <p class="facilitador"><span><b>Facilitador:</b> tú</span><span><b>Actividad:</b> presentación de Cátedra</span></p>
-
-            <section class="indicaciones" aria-labelledby="t-indicaciones">
-              <h2 id="t-indicaciones">Indicaciones generales</h2>
-              <ul>
-                <li>Cátedra no inventa preguntas ni respuestas: lo que tu documento no trae queda señalado.</li>
-                <li>La IA ayuda a ordenar el examen; tú revisas cada pregunta antes de exportar.</li>
-                <li>Tu archivo se procesa en tu equipo: a la IA solo va el texto extraído y, si hace falta, imágenes de algunas páginas. Sin cuenta, sin cookies y sin analítica.</li>
-              </ul>
-            </section>
-          </div>
-        </section>
-
-        <!-- I parte -->
-        <section class="parte" id="como-funciona" aria-labelledby="t-como">
-          <h2 id="t-como">Cómo funciona</h2>
-          <p class="indicacion"><b>Indicación:</b> siga los pasos en el orden en que ocurren.</p>
-
-          <ol class="pasos">
-            <li class="paso paso--sube" id="paso-sube">
-              <div class="paso__texto">
-                <div class="paso__cabeza"><span class="paso__num" aria-hidden="true">1</span><h3>Sube tu documento</h3></div>
-                <p>Arrástralo o búscalo en tu equipo: PDF, Word, TXT o un XML de Moodle. No necesita un formato especial; basta con que las preguntas estén numeradas o separadas.</p>
-                <p class="paso__nota">Un PDF escaneado se lee como imagen (hasta 15 páginas) y todas sus respuestas quedan marcadas «Revisar», para que las verifiques.</p>
-              </div>
-              <figure class="figura">
-                <div class="figura__marco"><img src="img/paso-sube.webp" width="1270" height="500" loading="lazy" alt="Pantalla inicial de Cátedra: una zona para arrastrar el examen, con los formatos PDF, DOCX, TXT y XML."></div>
-                <figcaption><b>Figura 2.</b> Arrastra tu examen aquí.</figcaption>
-              </figure>
-            </li>
-
-            <li class="paso paso--revisa" id="paso-revisa">
-              <div class="paso__texto">
-                <div class="paso__cabeza"><span class="paso__num" aria-hidden="true">2</span><h3>Revisa con tu original al lado</h3></div>
-                <p>Cada pregunta indica su página: ábrela y compárala con lo que Cátedra leyó. Las respuestas que tu documento marca (color, subrayado, marca de verificación) las resuelve el código; lo que interpreta la IA queda señalado.</p>
-                <dl class="leyenda">
-                  <div><dt><span class="marca-ia marca-ia--pagina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Pág. 3</span></dt><dd>En qué página de tu PDF está la pregunta.</dd></div>
-                  <div><dt><span class="marca-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Revisar</span></dt><dd>Conviene confirmarla, y dice por qué.</dd></div>
-                </dl>
-              </div>
-              <figure class="figura">
-                <div class="figura__marco"><img src="img/paso-revisa.webp" width="1235" height="550" loading="lazy" alt="Pantalla de revisión: una fila por pregunta con su tipo y su respuesta, y a la derecha un mapa del examen con las preguntas incompletas y las que conviene revisar."></div>
-                <figcaption><b>Figura 3.</b> La revisión: una fila por pregunta; la que pide atención se abre sola y dice por qué. Datos de ejemplo.</figcaption>
-              </figure>
-            </li>
-
-            <li class="paso paso--exporta" id="paso-exporta">
-              <div class="paso__texto">
-                <div class="paso__cabeza"><span class="paso__num" aria-hidden="true">3</span><h3>Exporta lo que necesites</h3></div>
-                <ul class="salidas">
-                  <li><span><b>Moodle XML</b>, para importarlo desde el banco de preguntas de tu curso, con los puntos que tú decidas.</span></li>
-                  <li><span><b>PDF con su clave</b>, o folleto, hoja de respuestas y clave, con tu encabezado y tus logos.</span></li>
-                  <li><span><b>Word editable</b> con exactamente lo mismo que el PDF, para cambiarlo antes de imprimir.</span></li>
-                  <li><span><b>Un ZIP con varias versiones</b>, cada una con su propia clave.</span></li>
-                  <li><span><b>Puntos a tu manera</b>: escribes cuánto vale cada pregunta de cada tipo y el total del examen es la suma.</span></li>
-                  <li><span><b>Puntos enteros</b> en el PDF, si prefieres calificar sin decimales. El XML conserva los del editor.</span></li>
-                </ul>
-              </div>
-              <figure class="figura">
-                <div class="figura__marco"><img src="img/paso-exporta.webp" width="800" height="568" loading="lazy" alt="Pantalla de exportar en PDF: datos del examen y qué incluir a la izquierda, y la vista previa de la página a la derecha."></div>
-                <figcaption><b>Figura 4.</b> La vista previa del PDF, página por página, con tu encabezado. Datos de ejemplo.</figcaption>
-              </figure>
-            </li>
-          </ol>
-        </section>
-
-        <!-- II parte -->
-        <section class="parte" id="verdadero-falso" aria-labelledby="t-vf">
-          <h2 id="t-vf">Verdadero o falso: la IA, tus datos y tus puntos</h2>
-          <p class="indicacion"><b>Indicación:</b> marque la respuesta correcta. Aquí la IA no decide por ti.</p>
-
-          <ol class="vf">
-            <li>
-              <span class="vf__num">1.</span>
-              <div>
-                <p class="vf__afirmacion">Cátedra inventa las respuestas que tu documento no trae.</p>
-                <div class="vf__burbujas"><span class="burbuja"><i></i>Verdadero</span><span class="burbuja burbuja--marcada"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>Sin marca, la pregunta queda señalada.</b> Si quieres, puedes pedir una sugerencia a la IA: solo se aplica si la aceptas, y se queda marcada como «Sugerida por IA».</p>
-              </div>
-            </li>
-            <li>
-              <span class="vf__num">2.</span>
-              <div>
-                <p class="vf__afirmacion">Tus exámenes se guardan en una cuenta en la nube.</p>
-                <div class="vf__burbujas"><span class="burbuja"><i></i>Verdadero</span><span class="burbuja burbuja--marcada"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>No hay cuenta, ni cookies, ni analítica.</b> Tu archivo se procesa en tu equipo; a la IA solo se envía el texto extraído y, cuando hace falta, imágenes de algunas páginas.</p>
-              </div>
-            </li>
-            <li>
-              <span class="vf__num">3.</span>
-              <div>
-                <p class="vf__afirmacion">Puedes revisar y exportar sin conexión a internet.</p>
-                <div class="vf__burbujas"><span class="burbuja burbuja--marcada"><i></i>Verdadero</span><span class="burbuja"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>Solo hace falta conexión</b> para que la IA ordene las preguntas y para buscar actualizaciones.</p>
-              </div>
-            </li>
-            <li>
-              <span class="vf__num">4.</span>
-              <div>
-                <p class="vf__afirmacion">Necesitas una clave de la IA de Google (Gemini).</p>
-                <div class="vf__burbujas"><span class="burbuja burbuja--marcada"><i></i>Verdadero</span><span class="burbuja"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>Google ofrece un nivel sin costo, con límites de uso</b> (consúltalo en AI Studio). Se usa para convertir documentos y en las ayudas con IA; crear desde cero o editar un XML no la necesita. Cátedra te explica cómo conseguirla cuando haga falta y la guarda cifrada en tu equipo.</p>
-              </div>
-            </li>
-            <li>
-              <span class="vf__num">5.</span>
-              <div>
-                <p class="vf__afirmacion">Los puntos enteros del PDF cambian el XML de Moodle.</p>
-                <div class="vf__burbujas"><span class="burbuja"><i></i>Verdadero</span><span class="burbuja burbuja--marcada"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>El XML conserva los puntos del editor.</b> Solo el PDF los reparte en enteros, con el mismo total, para calificar en papel sin redondeos.</p>
-              </div>
-            </li>
-            <li>
-              <span class="vf__num">6.</span>
-              <div>
-                <p class="vf__afirmacion">Cátedra te avisa cuando algo llegaría a Moodle distinto de lo que ves.</p>
-                <div class="vf__burbujas"><span class="burbuja burbuja--marcada"><i></i>Verdadero</span><span class="burbuja"><i></i>Falso</span></div>
-                <p class="vf__explicacion"><b>Son avisos, no bloqueos.</b> Por ejemplo: «Completar» vale puntos enteros, un número como «1,000» puede ser mil o uno con tres decimales, y una opción como «todas las anteriores» no se mezcla en Moodle.</p>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        <!-- III parte -->
-        <section class="parte" id="parejas" aria-labelledby="t-parejas">
-          <h2 id="t-parejas">Emparejamiento: qué resuelve cada función</h2>
-          <p class="indicacion"><b>Indicación:</b> relacione cada necesidad con lo que hace Cátedra. Como en tus exámenes, la segunda columna va mezclada.</p>
-
-          <div class="parejas-caja" id="parejas-caja">
-          <ol class="parejas">
-            <li class="pareja">
-              <p class="necesidad" style="--fa:1"><span class="parejas__letra">1.</span><span>Tengo un examen de 100 preguntas y quiero tres parciales.</span></p>
-              <p class="capacidad" style="--fb:5"><span class="parejas__letra">e)</span><span><b>Versiones</b>Hasta 12 parciales de un banco, en un ZIP, cada uno con su clave.</span></p>
-            </li>
-            <li class="pareja">
-              <p class="necesidad" style="--fa:2"><span class="parejas__letra">2.</span><span>Mis exámenes están repartidos por todas partes.</span></p>
-              <p class="capacidad" style="--fb:1"><span class="parejas__letra">a)</span><span><b>Mis materias</b>Una biblioteca por materia, con todo lo que exportaste.</span></p>
-            </li>
-            <li class="pareja">
-              <p class="necesidad" style="--fa:3"><span class="parejas__letra">3.</span><span>Debo imprimirlo con el membrete de mi facultad.</span></p>
-              <p class="capacidad" style="--fb:4"><span class="parejas__letra">d)</span><span><b>Perfiles de encabezado</b>Institución, logos, márgenes y tipo de letra a tu gusto.</span></p>
-            </li>
-            <li class="pareja">
-              <p class="necesidad" style="--fa:4"><span class="parejas__letra">4.</span><span>Quiero calificar en papel sin decimales.</span></p>
-              <p class="capacidad" style="--fb:2"><span class="parejas__letra">b)</span><span><b>Puntos enteros</b>El PDF reparte los puntos sin decimales y con el mismo total.</span></p>
-            </li>
-            <li class="pareja">
-              <p class="necesidad" style="--fa:5"><span class="parejas__letra">5.</span><span>No sé por dónde empezar.</span></p>
-              <p class="capacidad" style="--fb:6"><span class="parejas__letra">f)</span><span><b>Un robot ayudante</b>Te explica cada pantalla, paso a paso.</span></p>
-            </li>
-            <li class="pareja">
-              <p class="necesidad" style="--fa:6"><span class="parejas__letra">6.</span><span>Quiero que cada tipo de pregunta valga lo que yo decida.</span></p>
-              <p class="capacidad" style="--fb:3"><span class="parejas__letra">c)</span><span><b>Puntos según el tipo</b>Escribes cuánto vale cada pregunta de cada tipo y el total es la suma.</span></p>
-            </li>
-          </ol>
-          <svg class="uniones" aria-hidden="true" focusable="false"></svg>
-          </div>
-
-          <div class="tipos-franja">
-            <p>Y entiende los siete tipos de pregunta de Moodle:</p>
-            <ul class="tipos">
-              <li style="--c:var(--t-multiple)">Opción múltiple</li>
-              <li style="--c:var(--t-vf)">Verdadero/Falso</li>
-              <li style="--c:var(--t-pareo)">Emparejamiento</li>
-              <li style="--c:var(--t-completar)">Completar</li>
-              <li style="--c:var(--t-ensayo)">Ensayo</li>
-              <li style="--c:var(--t-corta)">Respuesta corta</li>
-              <li style="--c:var(--t-numerica)">Numérica</li>
-            </ul>
-          </div>
-
-          <div class="figuras-apiladas">
-            <figure class="figura">
-              <div class="figura__marco"><img src="img/versiones.webp" width="790" height="660" loading="lazy" alt="Pantalla de versiones: cuatro pestañas (Versión A a D) con sus puntos y la vista previa de una versión."></div>
-              <figcaption><b>Figura 5.</b> Versiones: cada pestaña con su suma de puntos y su vista previa. Datos de ejemplo.</figcaption>
-            </figure>
-            <figure class="figura">
-              <div class="figura__marco"><img src="img/materias.webp" width="800" height="420" loading="lazy" alt="Mis materias: tarjetas de materias con su número de exámenes."></div>
-              <figcaption><b>Figura 6.</b> Mis materias, con todo lo que exportaste en cada una. Datos de ejemplo.</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <!-- IV parte -->
-        <section class="parte" id="antes" aria-labelledby="t-antes">
-          <h2 id="t-antes">Antes de descargar</h2>
-          <p class="indicacion"><b>Indicación:</b> lea lo que sigue; es lo que preguntan los docentes antes de instalar.</p>
-
-          <div class="faq">
-            <details>
-              <summary>¿Qué necesito para empezar?</summary>
-              <div class="faq__respuesta">
-                <p>Una computadora con <b>macOS con chip Apple (M1 o posterior)</b> o con <b>Windows</b>, tus exámenes y, para convertirlos, una clave de la API de Gemini, la IA de Google.</p>
-                <p>La clave se consigue en <a href="https://aistudio.google.com/apikey" rel="noopener">Google AI Studio</a>. Cátedra te la pide la primera vez que vaya a usar la IA, la comprueba con Google y la guarda cifrada en tu equipo.</p>
-              </div>
-            </details>
-            <details>
-              <summary>¿Y si mi Mac es Intel?</summary>
-              <div class="faq__respuesta">
-                <p>No: la versión para macOS está compilada para chip Apple (M1 o posterior). Si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip» o «Procesador».</p>
-              </div>
-            </details>
-            <details>
-              <summary>¿Qué aviso de seguridad voy a ver al abrirla?</summary>
-              <div class="faq__respuesta">
-                <p>Cátedra aún no está firmada con un certificado de Apple ni de Microsoft, así que tu sistema puede mostrar un aviso la primera vez. Descárgala siempre desde esta página o desde GitHub.</p>
-                <ul>
-                  <li><b>macOS:</b> abre Ajustes del Sistema → Privacidad y seguridad y elige «Abrir de todos modos».</li>
-                  <li><b>Windows:</b> si aparece «Windows protegió su PC», pulsa «Más información» y luego «Ejecutar de todas formas».</li>
-                </ul>
-              </div>
-            </details>
-            <details>
-              <summary>¿Cómo sé que lo que descargué es el archivo original?</summary>
-              <div class="faq__respuesta">
-                <p>Cada versión publica la <b>huella SHA-256</b> de sus instaladores, en las notas de la versión y en el archivo <code>SHA256SUMS.txt</code>. Si la calculas en tu equipo y da el mismo valor, el archivo es exactamente el que se publicó.</p>
-                <ul>
-                  <li><b>macOS:</b> en Terminal, <code>shasum -a 256 Catedra.dmg</code>.</li>
-                  <li><b>Windows:</b> en el Símbolo del sistema, <code>certutil -hashfile Catedra_Setup.exe SHA256</code>.</li>
-                </ul>
-                <p>Si el valor no coincide, no instales ese archivo.</p>
-              </div>
-            </details>
-            <details>
-              <summary>¿Qué se envía a Google y es privado?</summary>
-              <div class="faq__respuesta">
-                <p>Tu archivo se procesa en tu equipo. A Google solo se envía lo necesario para ordenar las preguntas: el texto extraído y, cuando hace falta, imágenes de algunas páginas.</p>
-                <p>Con la clave <b>gratuita</b> de Gemini, según los términos de Google, lo que se envía puede usarse para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada en tu cuenta de Google) no. Si tus exámenes son confidenciales, activa la facturación.</p>
-              </div>
-            </details>
-            <details>
-              <summary>¿Se conecta con Moodle?</summary>
-              <div class="faq__respuesta">
-                <p>No directamente. Cátedra genera el archivo Moodle XML y tú lo importas desde el banco de preguntas de tu curso. Es una herramienta independiente: no es de Moodle ni lo pretende.</p>
-              </div>
-            </details>
-            <details>
-              <summary>¿Dónde pido ayuda?</summary>
-              <div class="faq__respuesta">
-                <p>El <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/blob/main/docs/manual-usuario/Catedra-Manual-de-Usuario.pdf" rel="noopener">Manual de usuario (PDF)</a> explica cada paso con capturas. Si algo no funciona, cuéntalo en <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/issues" rel="noopener">GitHub</a>.</p>
-              </div>
-            </details>
-          </div>
-        </section>
-
-        <!-- Descarga -->
-        <section class="parte" id="descarga" aria-labelledby="t-descarga">
-          <h2 id="t-descarga">Descarga Cátedra</h2>
-          <p class="indicacion"><b>Indicación:</b> marque su sistema.</p>
-
-          <fieldset class="sistemas">
-            <legend class="solo-lectores">Sistema operativo</legend>
-            <label class="sistema">
-              <input type="radio" name="so" value="mac" checked>
-              <span><b>macOS</b><small>Chip Apple (M1 o posterior) · archivo .dmg<span data-estado-mac></span></small></span>
-            </label>
-            <label class="sistema">
-              <input type="radio" name="so" value="win">
-              <span><b>Windows</b><small>Instalador .exe<span data-estado-win></span></small></span>
-            </label>
-          </fieldset>
-
-          <div class="descarga">
-            <a class="boton" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-              <span data-dl-texto>Descargar desde GitHub</span>
-            </a>
-            <p class="descarga__meta" data-dl-meta></p>
-            <p class="descarga__aviso" data-dl-aviso hidden></p>
-            <p class="descarga__enlaces">
-              <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases" rel="noopener">Notas de cada versión</a>
-              <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/blob/main/docs/manual-usuario/Catedra-Manual-de-Usuario.pdf" rel="noopener">Manual de usuario (PDF)</a>
-            </p>
-          </div>
-
-          <p class="fin"><span>Fin de la hoja.</span><span>Antes de entregar, revise sus respuestas.</span></p>
-        </section>
-      </main>
-
-      <!-- Hoja de respuestas: navegación y descarga, siempre a la vista -->
-      <aside class="respuestas" aria-label="Hoja de respuestas">
-        <h2>Hoja de respuestas</h2>
-        <nav aria-label="Partes de la página">
-          <ol>
-            <li><a href="#apertura" data-parte="apertura"><i></i>Qué necesitas</a></li>
-            <li><a href="#como-funciona" data-parte="como-funciona"><i></i>Cómo funciona</a></li>
-            <li><a href="#verdadero-falso" data-parte="verdadero-falso"><i></i>IA, datos y puntos</a></li>
-            <li><a href="#parejas" data-parte="parejas"><i></i>Qué resuelve cada función</a></li>
-            <li><a href="#antes" data-parte="antes"><i></i>Antes de descargar</a></li>
-            <li><a href="#descarga" data-parte="descarga"><i></i>Descarga</a></li>
-          </ol>
-        </nav>
-        <a class="boton boton--lleno" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          <span data-dl-texto>Descargar desde GitHub</span>
-        </a>
-        <p class="respuestas__meta" data-dl-meta></p>
-        <a class="respuestas__otro" href="#descarga" data-dl-otro>Otro sistema</a>
-      </aside>
+      <a class="boton boton--azul boton--chico" href="#requisitos">Descargar</a>
     </div>
+  </header>
 
-    <footer class="pie">
-      <ul class="pie__enlaces">
-        <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE" rel="noopener">Código en GitHub</a></li>
-        <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases" rel="noopener">Versiones</a></li>
-        <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/blob/main/docs/manual-usuario/Catedra-Manual-de-Usuario.pdf" rel="noopener">Manual de usuario</a></li>
-        <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/blob/main/docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf" rel="noopener">Manual de identidad visual</a></li>
-        <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/issues" rel="noopener">Reportar un problema</a></li>
-      </ul>
-      <p>Cátedra es independiente de Moodle; Moodle es una marca de Moodle Pty Ltd. Las capturas de esta página usan datos de ejemplo. Tipografías Outfit y Hanken Grotesk, con licencia SIL OFL.</p>
-    </footer>
+  <section class="portada" id="top" aria-labelledby="titular">
+    <div class="contenedor portada__rejilla">
+      <div class="portada__texto">
+        <h1 id="titular">Gestión de evaluaciones para docentes: del documento a Moodle y al papel.</h1>
+        <span class="filete" aria-hidden="true"></span>
+        <p class="entradilla">Cátedra es una aplicación de escritorio que convierte las evaluaciones del docente en el formato que Moodle importa, las crea con asistencia de inteligencia artificial a partir del material del curso y las prepara para imprimir con su clave. Cada pregunta pasa por la revisión del docente antes de salir.</p>
+        <div class="descarga">
+          <a class="boton boton--claro" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
+            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+            <span data-dl-texto>Descargar desde GitHub</span>
+          </a>
+          <a class="enlace-claro" href="#requisitos">Requisitos e instaladores</a>
+        </div>
+        <p class="descarga__meta" data-dl-meta></p>
+        <p class="descarga__aviso" data-dl-aviso hidden></p>
+      </div>
+      <figure class="portada__figura">
+        <div class="marco"><img src="img/pantalla-editor.webp" alt="El editor de Cátedra con las preguntas de una evaluación, el reparto de puntos y el mapa de preguntas a la derecha" width="1600" height="1103" fetchpriority="high"></div>
+        <figcaption>El editor de Cátedra 3.12. Datos de ejemplo.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="ficha" aria-label="Ficha técnica">
+    <div class="contenedor">
+      <dl class="ficha__datos">
+        <div><dt>Tipo</dt><dd>Aplicación de escritorio, en el equipo del docente</dd></div>
+        <div><dt>Sistemas</dt><dd>macOS (chip Apple) y Windows</dd></div>
+        <div><dt>Entrada</dt><dd>PDF, Word, TXT o Moodle XML</dd></div>
+        <div><dt>Salida</dt><dd>Moodle XML; PDF y Word con su clave</dd></div>
+        <div><dt>Versión vigente</dt><dd><span data-version>la última publicada en GitHub</span></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="contenedor documento">
+    <nav class="indice" aria-label="Índice">
+      <p class="indice__titulo">Contenido</p>
+      <ol>
+        <li><a href="#descripcion" data-indice>Descripción general</a></li>
+        <li><a href="#funciones" data-indice>Funciones</a></li>
+        <li><a href="#ia" data-indice>La inteligencia artificial</a></li>
+        <li><a href="#datos" data-indice>Tratamiento de los datos</a></li>
+        <li><a href="#moodle" data-indice>Compatibilidad con Moodle</a></li>
+        <li><a href="#requisitos" data-indice>Requisitos e instalación</a></li>
+        <li><a href="#documentacion" data-indice>Documentación</a></li>
+      </ol>
+    </nav>
+
+    <main id="contenido" class="cuerpo">
+
+      <section class="capitulo" id="descripcion" aria-labelledby="t-descripcion">
+        <h2 id="t-descripcion"><span class="num">1</span> Descripción general</h2>
+        <p class="destacado">Moodle no admite pegar una evaluación ya redactada: cada pregunta se carga a mano o se escribe en un archivo XML de sintaxis estricta. Cátedra reduce ese trabajo de horas a una revisión de minutos, sin quitarle al docente el control de lo que entrega.</p>
+        <p>El docente parte de lo que ya tiene. Puede convertir una evaluación escrita en PDF, Word o TXT, abrir un Moodle XML de su banco de preguntas, escribir la evaluación desde cero o encargar a Cato, el asistente de Cátedra, que la redacte a partir del material de clase. Los cuatro caminos terminan en el mismo editor, y del editor sale el archivo para Moodle o el documento para imprimir.</p>
+        <h3>Principios de funcionamiento</h3>
+        <dl class="principios">
+          <div><dt>Fidelidad al documento</dt><dd>Al convertir, Cátedra no inventa preguntas ni respuestas. La clave o la marca del documento manda; una pregunta sin respuesta queda incompleta hasta que el docente la completa.</dd></div>
+          <div><dt>Revisión obligatoria</dt><dd>Nada se exporta sin pasar por el editor. Lo que la aplicación no pudo comprobar se marca «Revisar», con el motivo escrito.</dd></div>
+          <div><dt>Datos en el equipo</dt><dd>Las evaluaciones, las materias y los perfiles se guardan en el equipo del docente. No hay cuentas, cookies ni analítica.</dd></div>
+          <div><dt>Una sola vía hacia Moodle</dt><dd>Lo que se importa a Moodle es el Moodle XML. El PDF y el Word son documentos de apoyo para el papel: salen de las mismas preguntas y de la misma clave.</dd></div>
+        </dl>
+      </section>
+
+      <section class="capitulo" id="funciones" aria-labelledby="t-funciones">
+        <h2 id="t-funciones"><span class="num">2</span> Funciones</h2>
+
+        <article class="funcion">
+          <div class="funcion__texto">
+            <h3><span class="num">2.1</span> Conversión de documentos</h3>
+            <p>Cátedra lee el documento en el equipo (texto, color, resaltado, subrayado, tablas e imágenes) y una IA ordena su estructura. Las respuestas marcadas en el documento se resuelven en el código, no en la IA.</p>
+            <ul class="lista">
+              <li>Siete tipos de pregunta de Moodle, también con varias respuestas correctas.</li>
+              <li>Cada pregunta junto al recorte de su página original, para compararla.</li>
+              <li>Aviso cuando la IA cambió palabras del documento.</li>
+              <li>PDF escaneados: se leen como imagen y cada respuesta queda para revisar.</li>
+            </ul>
+          </div>
+          <figure class="funcion__figura">
+            <div class="marco"><img src="img/pantalla-original.webp" alt="Ventana que muestra el recorte de la página original de una pregunta junto a la respuesta que propone Cátedra" width="1380" height="951" loading="lazy"></div>
+            <figcaption>Revisión con el documento original. Datos de ejemplo.</figcaption>
+          </figure>
+        </article>
+
+        <article class="funcion funcion--invertida">
+          <div class="funcion__texto">
+            <h3><span class="num">2.2</span> Creación asistida con Cato</h3>
+            <p>Cato pregunta al docente, una cosa a la vez, el material, el tipo de evaluación, la duración, cuántas preguntas y de qué tipos, y el nivel de exigencia. Antes de crear nada presenta un resumen para aprobar.</p>
+            <ul class="lista">
+              <li>Material propio: hasta cinco archivos o un texto; también solo un tema.</li>
+              <li>Cada respuesta se busca en el material y otra lectura contesta las preguntas sin ver la clave.</li>
+              <li>Opciones sin pistas: la correcta no se delata por su largo ni por sus palabras.</li>
+              <li>Lo que no se pudo comprobar llega marcado para revisar.</li>
+            </ul>
+          </div>
+          <figure class="funcion__figura">
+            <div class="marco"><img src="img/pantalla-cato.webp" alt="Resumen de las decisiones del docente antes de crear una evaluación con Cato: preguntas por tipo, niveles, tiempo y temas" width="1600" height="1000" loading="lazy"></div>
+            <figcaption>Resumen previo a la creación. Preguntas reales de Gemini sobre un material de ejemplo.</figcaption>
+          </figure>
+        </article>
+
+        <article class="funcion">
+          <div class="funcion__texto">
+            <h3><span class="num">2.3</span> Documentos para imprimir</h3>
+            <p>La misma evaluación se exporta en PDF o en Word editable, con el encabezado de la institución y su clave de respuestas.</p>
+            <ul class="lista">
+              <li>Evaluación con espacio para contestar, o hoja de preguntas y hoja de respuestas aparte.</li>
+              <li>Opciones mezcladas; la clave usa las letras impresas.</li>
+              <li>Partes por tipo, puntos enteros, fórmulas dibujadas y modo folleto.</li>
+              <li>Perfiles de encabezado con logos, guardados por institución.</li>
+            </ul>
+          </div>
+          <figure class="funcion__figura">
+            <div class="marco"><img src="img/pantalla-exportar.webp" alt="Pantalla de exportación con las opciones de la evaluación y la vista previa de la primera página impresa" width="1600" height="1147" loading="lazy"></div>
+            <figcaption>Exportación con vista previa del papel. Datos de ejemplo.</figcaption>
+          </figure>
+        </article>
+
+        <div class="funciones-pares">
+          <article class="funcion-breve">
+            <figure>
+              <div class="marco"><img src="img/pantalla-versiones.webp" alt="Pestañas de cuatro versiones de una evaluación, con el ajuste de puntos de cada una" width="1600" height="1333" loading="lazy"></div>
+            </figure>
+            <h3><span class="num">2.4</span> Versiones de una evaluación</h3>
+            <p>Una evaluación amplia sirve de banco para sortear hasta doce versiones impresas, por tipo o al azar, sin repetir preguntas cuando alcanzan. Cada versión lleva su propia clave.</p>
+          </article>
+          <article class="funcion-breve">
+            <figure>
+              <div class="marco"><img src="img/pantalla-materias.webp" alt="Pantalla Mis materias con tres materias y sus evaluaciones guardadas" width="1600" height="800" loading="lazy"></div>
+            </figure>
+            <h3><span class="num">2.5</span> Organización por materia</h3>
+            <p>Las evaluaciones quedan guardadas por materia, con su docente, grupo y encabezado, para reabrirlas, exportarlas o descargar de nuevo su Moodle XML.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="capitulo" id="ia" aria-labelledby="t-ia">
+        <h2 id="t-ia"><span class="num">3</span> La inteligencia artificial</h2>
+        <p>Cátedra usa Gemini, de Google, con la clave del propio docente. La IA interviene en tareas acotadas y su trabajo queda siempre a la vista. Si Google retira el modelo en uso, la aplicación pasa sola al modelo que lo reemplaza.</p>
+        <div class="tabla-envoltura">
+          <table class="tabla tabla--dos">
+            <caption class="sr-only">Reparto del trabajo entre la IA y el código de Cátedra</caption>
+            <thead><tr><th scope="col">La IA</th><th scope="col">El código de Cátedra, sin IA</th></tr></thead>
+            <tbody>
+              <tr><td>Ordena un documento en preguntas y opciones.</td><td>Lee las marcas de respuesta y la tabla de respuestas del documento.</td></tr>
+              <tr><td>Rechaza lo que no es una evaluación.</td><td>Detiene libros y material de estudio antes de consultar a la IA.</td></tr>
+              <tr><td>Con Cato, redacta las preguntas y otra lectura las contesta sin la clave.</td><td>Busca cada dato en el material y reparte la correcta entre las letras.</td></tr>
+              <tr><td>A pedido del docente, sugiere una respuesta, mejora la redacción o escribe la retroalimentación.</td><td>Valida la evaluación contra lo que Moodle acepta y genera el XML, el PDF, el Word y las versiones.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="capitulo" id="datos" aria-labelledby="t-datos">
+        <h2 id="t-datos"><span class="num">4</span> Tratamiento de los datos</h2>
+        <div class="tabla-envoltura">
+          <table class="tabla">
+            <caption class="sr-only">Qué datos se guardan y cuáles salen del equipo</caption>
+            <tbody>
+              <tr><th scope="row">En el equipo del docente</th><td>Las evaluaciones, las materias, los perfiles de encabezado y la clave de Gemini, cifrada.</td></tr>
+              <tr><th scope="row">Enviado a Google</th><td>Solo lo necesario para la tarea: el texto extraído del documento y, cuando hace falta, la imagen de algunas páginas; o el material entregado a Cato. Nunca el archivo original.</td></tr>
+              <tr><th scope="row">Solo en memoria</th><td>El PDF original de la revisión y el material de Cato, mientras la aplicación está abierta.</td></tr>
+              <tr><th scope="row">Clave de Gemini</th><td>Es del docente; la aplicación no trae ninguna. Se pide la primera vez que una acción usa la IA y se comprueba con Google antes de guardarse.</td></tr>
+              <tr><th scope="row">Plan gratuito de Gemini</th><td>Según los términos de Google, puede usar lo que recibe para mejorar sus productos y personas pueden revisarlo; con el plan de pago, no. Para evaluaciones confidenciales se recomienda activar la facturación.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="capitulo" id="moodle" aria-labelledby="t-moodle">
+        <h2 id="t-moodle"><span class="num">5</span> Compatibilidad con Moodle</h2>
+        <p>El archivo que genera Cátedra se importa en <em>Banco de preguntas → Importar → Formato XML de Moodle</em>. La importación se verificó en una instalación real de Moodle con 25 preguntas de prueba, que entraron como se esperaba.</p>
+        <div class="tabla-envoltura">
+          <table class="tabla tipos">
+            <caption class="sr-only">Tipos de pregunta y cómo llegan a Moodle</caption>
+            <thead><tr><th scope="col">Tipo de pregunta</th><th scope="col">En Moodle</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="tipo" style="--c:#0270a9"></span>Selección múltiple</th><td>Una o varias correctas; con varias, cada incorrecta marcada resta.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#047854"></span>Verdadero o falso</th><td>Una sola respuesta.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#a25904"></span>Emparejamiento</th><td>Con opciones de más, para que no se resuelva por descarte.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#6d28d9"></span>Completar</th><td>Cada espacio con sus opciones; puntos enteros, como exige Moodle.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#0f766e"></span>Respuesta corta</th><td>Sin distinguir mayúsculas.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#c2410c"></span>Numérica</th><td>Valor exacto.</td></tr>
+              <tr><th scope="row"><span class="tipo" style="--c:#be185d"></span>Desarrollo</th><td>Con la rúbrica como información para quien califica.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="capitulo" id="requisitos" aria-labelledby="t-requisitos">
+        <h2 id="t-requisitos"><span class="num">6</span> Requisitos e instalación</h2>
+        <div class="tabla-envoltura">
+          <table class="tabla">
+            <caption class="sr-only">Instaladores de la versión vigente</caption>
+            <thead><tr><th scope="col">Sistema</th><th scope="col">Instalador</th><th scope="col">Estado</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">macOS con chip Apple (M1 o posterior)</th><td><code>Catedra.dmg</code></td><td data-estado="mac">Consulte la versión en GitHub</td></tr>
+              <tr><th scope="row">Windows</th><td><code>Catedra_Setup.exe</code></td><td data-estado="win">Consulte la versión en GitHub</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="nota">La versión para Mac no funciona en equipos con procesador Intel. Se necesita conexión a internet solo para las funciones con IA y para buscar actualizaciones; la aplicación avisa cuando hay una versión nueva.</p>
+        <div class="descarga descarga--cuerpo">
+          <a class="boton boton--azul" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
+            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+            <span data-dl-texto>Descargar desde GitHub</span>
+          </a>
+          <a class="enlace" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" rel="noopener">Notas de la versión y todas las descargas</a>
+        </div>
+        <p class="descarga__meta descarga__meta--oscura" data-dl-meta></p>
+        <p class="descarga__aviso descarga__aviso--oscura" data-dl-aviso hidden></p>
+        <h3>Comprobación de la descarga</h3>
+        <p>Cada versión publica la huella SHA-256 de sus instaladores, en sus notas y en el archivo <code>SHA256SUMS.txt</code>. Si la huella del archivo descargado no coincide, no debe instalarse.</p>
+        <div class="codigos">
+          <p><span>macOS</span><code>shasum -a 256 Catedra.dmg</code></p>
+          <p><span>Windows</span><code>certutil -hashfile Catedra_Setup.exe SHA256</code></p>
+        </div>
+        <p class="nota">La aplicación no está firmada por un desarrollador registrado en Apple o Microsoft. La primera vez, el sistema puede pedir confirmación para abrirla; el manual de usuario describe el procedimiento.</p>
+      </section>
+
+      <section class="capitulo" id="documentacion" aria-labelledby="t-documentacion">
+        <h2 id="t-documentacion"><span class="num">7</span> Documentación</h2>
+        <ul class="documentos">
+          <li>
+            <a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf">
+              <span class="documentos__titulo">Manual de usuario</span>
+              <span class="documentos__detalle">PDF · 42 páginas · para Cátedra 3.12. Instalación, cada función paso a paso, referencia y problemas frecuentes.</span>
+            </a>
+          </li>
+          <li>
+            <a href="../identidad/Catedra-Manual-de-Identidad-Visual.pdf">
+              <span class="documentos__titulo">Manual de identidad visual</span>
+              <span class="documentos__detalle">PDF · 25 páginas · versión 1.4. Símbolo, colores, tipografía, voz y aplicaciones de la marca.</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE" rel="noopener">
+              <span class="documentos__titulo">Repositorio del proyecto</span>
+              <span class="documentos__detalle">GitHub · el código, las pruebas y la descripción técnica.</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases" rel="noopener">
+              <span class="documentos__titulo">Historial de versiones</span>
+              <span class="documentos__detalle">GitHub · las notas de cada versión, con sus instaladores y huellas.</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
   </div>
 
-  <!-- Barra de descarga para pantallas estrechas -->
-  <div class="barra-descarga" data-barra-descarga aria-label="Descargar Cátedra">
-    <p class="barra-descarga__texto"><b>Cátedra</b><span data-dl-meta></span></p>
-    <a class="boton" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener"><span data-dl-texto>Descargar</span></a>
-  </div>
+  <footer class="pie">
+    <div class="contenedor pie__rejilla">
+      <div class="pie__marca">
+        <img src="img/icono.svg" alt="" width="48" height="48">
+        <div>
+          <p class="pie__nombre">Cátedra</p>
+          <p class="pie__lema">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p>
+        </div>
+      </div>
+      <div class="pie__texto">
+        <p>Desarrollada por los ingenieros César González y Vicente Urriola.</p>
+        <p>Moodle es una marca registrada de Moodle Pty Ltd. Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas.</p>
+      </div>
+    </div>
+  </footer>
 
   <script src="app.js" defer></script>
 </body>

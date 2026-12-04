@@ -82,7 +82,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div style="display:flex;align-items:center;gap:7mm;"><div style="width:30mm;height:30mm;"><svg class="lg"><use href="#logo-principal"/></svg></div>
     <div><div class="t" style="font-size:38pt;">Cátedra</div><div style="font-size:12pt;color:#cbd5e1;max-width:120mm;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</div></div></div>
   <div><div class="ey">Manual de identidad visual</div><h1 style="font-size:50pt;max-width:200mm;">Una marca sobria, cercana y hecha para enseñar.</h1></div>
-  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Versión 1.3 · diciembre de 2026 · para Cátedra 3.6</span><span>Desarrollada por los ingenieros César González y Vicente Urriola</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Versión 1.4 · diciembre de 2026 · para Cátedra 3.12</span><span>Desarrollada por los ingenieros César González y Vicente Urriola</span></div>
 </section>
 
 <!-- 2. CONTENIDO -->
@@ -99,7 +99,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
       <table><tr><td class="num">05</td><td><b>Tipografía</b> · familias y jerarquía</td><td class="num">15</td></tr>
       <tr><td class="num">06</td><td><b>La interfaz</b> · componentes, íconos, marcas y el robot</td><td class="num">17</td></tr>
       <tr><td class="num">07</td><td><b>Voz y tono</b> · cómo habla Cátedra y su vocabulario</td><td class="num">21</td></tr>
-      <tr><td class="num">08</td><td><b>Aplicaciones y uso legal</b> · pantalla, papel y archivos</td><td class="num">23</td></tr></table>
+      <tr><td class="num">08</td><td><b>Aplicaciones y uso legal</b> · pantalla, web, papel y archivos</td><td class="num">23</td></tr></table>
     </div>
   </div>
   <div class="card" style="margin-top:14mm;max-width:190mm;"><h3>Cómo usar este manual</h3><p>Es la referencia de quien diseña, escribe o publica algo de Cátedra: la aplicación, su sitio en GitHub, un documento o una presentación. Los archivos del logo están en la carpeta <span class="mono">assets/marca/</span> del repositorio y este documento se regenera con <span class="mono">scripts/generar_manual_identidad.py</span>, de modo que los colores y las medidas de aquí son las que usa el código.</p></div>
@@ -111,8 +111,8 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div class="ey">01 · La marca</div><h2>Qué es Cátedra</h2>
   <div class="dos">
     <div>
-      <p class="lead" style="margin-bottom:5mm;">Una aplicación de escritorio para docentes que lleva sus evaluaciones de punta a punta: las convierte desde un documento o se escriben en ella, las prepara para Moodle y las lleva al papel.</p>
-      <p>Cátedra convierte evaluaciones en PDF, Word o TXT a <b>Moodle XML</b>, las compara con el original, las imprime en <b>PDF o Word con su clave</b>, saca <b>varias versiones</b> y las ordena por <b>materia</b>. La inteligencia artificial ayuda a ordenar las preguntas, pero <b>nunca decide sola</b>: todo queda a la vista y editable.</p>
+      <p class="lead" style="margin-bottom:5mm;">Una aplicación de escritorio para docentes que lleva sus evaluaciones de punta a punta: las convierte desde un documento, las crea con Cato o se escriben en ella, las prepara para Moodle y las lleva al papel.</p>
+      <p>Cátedra convierte evaluaciones en PDF, Word o TXT a <b>Moodle XML</b>, las compara con el original, las crea con <b>Cato</b> desde el material del docente, las imprime en <b>PDF o Word con su clave</b>, saca <b>varias versiones</b> y las ordena por <b>materia</b>. La inteligencia artificial ordena, escribe y comprueba, pero <b>nunca decide sola</b>: todo llega al editor, a la vista y editable.</p>
       <p>Funciona en Windows y macOS, en el propio equipo del docente, sin cuenta y sin cookies.</p>
     </div>
     <div>
@@ -122,7 +122,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   </div>
   <h3 style="margin-top:3mm;">Lo que hace</h3>
   <div class="cuatro bajas" style="margin-top:1.5mm;">
-    <div class="card"><h3>Empieza como quieras</h3><p>Convierte un documento, escribe desde cero o edita un Moodle XML.</p></div>
+    <div class="card"><h3>Empieza como quieras</h3><p>Convierte un documento, créala con Cato, escríbela desde cero o edita un Moodle XML.</p></div>
     <div class="card"><h3>Revisa</h3><p>Un solo editor: cada pregunta junto a su página original y lo que falta, a la vista.</p></div>
     <div class="card"><h3>Lleva a Moodle y al papel</h3><p>Moodle XML; PDF o Word con tu encabezado, su clave y varias versiones.</p></div>
     <div class="card"><h3>Ordena</h3><p>Mis materias y Mi perfil: tus evaluaciones y tus datos, una sola vez.</p></div>
@@ -135,8 +135,8 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div class="ey">01 · La marca</div><h2>Esencia: lo que Cátedra defiende</h2>
   <p class="lead" style="margin-bottom:7mm;">Propósito: que el docente dedique su tiempo a enseñar y no a transcribir evaluaciones, sin perder nunca el control de lo que entrega.</p>
   <div class="cinco" style="grid-template-columns:repeat(5,1fr);">
-    <div class="card"><h3>Fiel al documento</h3><p>Nunca inventa preguntas ni respuestas. La clave o la marca del documento manda; sin marca, no se inventa.</p></div>
-    <div class="card"><h3>El docente decide</h3><p>Todo lo que hace la IA se ve y se puede editar. Solo se aplica si el docente lo acepta.</p></div>
+    <div class="card"><h3>Fiel al documento</h3><p>Al convertir, nunca inventa preguntas ni respuestas. La clave o la marca del documento manda; sin marca, no se inventa.</p></div>
+    <div class="card"><h3>El docente decide</h3><p>Todo lo que hace la IA, también lo que escribe Cato, llega al editor con sus dudas a la vista. Nada se exporta sin pasar por ahí.</p></div>
     <div class="card"><h3>Privada y local</h3><p>Las evaluaciones viven en el equipo del docente: sin cuenta, sin cookies, sin analítica.</p></div>
     <div class="card"><h3>Clara para todos</h3><p>Sin tecnicismos. Cato, el robot ayudante, propone recorridos guiados para quien no sabe por dónde empezar.</p></div>
     <div class="card"><h3>De punta a punta</h3><p>Crea, revisa, exporta, imprime y ordena: todo el ciclo de una evaluación en un solo lugar.</p></div>
@@ -300,8 +300,8 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <section class="p gris">
   <div class="ey">04 · Color</div><h2>Los colores de la interfaz</h2>
   <div class="grupo"><div class="t">Base de la aplicación (modo claro, el predeterminado)</div><div class="cinco angosta" style="grid-template-columns:repeat(8,1fr);gap:3mm;"><!--PALETA_INTERFAZ--></div></div>
-  <div class="dos" style="gap:10mm;">
-    <div class="grupo"><div class="t">Estados y acciones</div><div class="cuatro angosta" style="gap:3mm;"><!--PALETA_ESTADOS--></div></div>
+  <div class="dos" style="gap:8mm;grid-template-columns:1.3fr 1fr;">
+    <div class="grupo"><div class="t">Estados y acciones</div><div class="cuatro angosta" style="grid-template-columns:repeat(5,1fr);gap:2.5mm;"><!--PALETA_ESTADOS--></div></div>
     <div class="grupo"><div class="t">Tipos de pregunta</div><div class="cuatro" style="grid-template-columns:repeat(4,1fr);gap:3mm;"><!--PALETA_TIPOS--></div><p class="nota" style="margin-top:2mm;">Cada tipo conserva siempre su color y su ícono: al agregar, en el editor y en el resumen final.</p></div>
   </div>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
@@ -349,19 +349,22 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <section class="p">
   <div class="ey">05 · Tipografía</div><h2>Jerarquía</h2>
   <div class="dos" style="grid-template-columns:1fr 95mm;">
-    <div>
+    <div class="contrastes">
       <table>
         <tr><th>Nivel</th><th>Ejemplo</th><th>Familia · peso · tamaño</th></tr>
-        <tr><td>Titular</td><td style="font-family:'Outfit';font-weight:800;font-size:19pt;letter-spacing:-.3px;">Tu evaluación está lista</td><td class="num">Outfit 800 · 22–28 px</td></tr>
-        <tr><td>Título</td><td style="font-family:'Outfit';font-weight:800;font-size:15pt;">Preguntas y puntos por tipo</td><td class="num">Outfit 800 · 19 px</td></tr>
-        <tr><td>Destacado</td><td style="font-weight:700;font-size:12pt;">Elige cuántas versiones quieres</td><td class="num">Hanken 700 · 16 px</td></tr>
-        <tr><td>Texto</td><td style="font-weight:500;font-size:10.5pt;">Sortea preguntas de esta evaluación para armar varios parciales.</td><td class="num">Hanken 500 · 14 px</td></tr>
+        <tr><td>Pantalla</td><td style="font-family:'Outfit';font-weight:800;font-size:14.5pt;letter-spacing:-.3px;white-space:nowrap;">¿Cómo quieres empezar?</td><td class="num">Outfit 800 · 28 px</td></tr>
+        <tr><td>Paso</td><td style="font-family:'Outfit';font-weight:800;font-size:15.5pt;">¿Cuánto dura?</td><td class="num">Outfit 800 · 22 px</td></tr>
+        <tr><td>Sección</td><td style="font-family:'Outfit';font-weight:800;font-size:14pt;">Clave de Gemini</td><td class="num">Outfit 800 · 20 px</td></tr>
+        <tr><td>Título</td><td style="font-family:'Outfit';font-weight:800;font-size:12.5pt;white-space:nowrap;">Puntos por tipo</td><td class="num">Outfit 800 · 19 px</td></tr>
+        <tr><td>Destacado</td><td style="font-weight:700;font-size:11.5pt;">Elige cuántas versiones</td><td class="num">Hanken 700 · 16 px</td></tr>
+        <tr><td>Texto</td><td style="font-weight:500;font-size:10.5pt;">Sortea preguntas para armar varios parciales.</td><td class="num">Hanken 500 · 14 px</td></tr>
+        <tr><td>Rótulo de campo</td><td style="font-weight:700;font-size:10pt;">Nombre de la actividad</td><td class="num">Hanken 700 · 14 px</td></tr>
         <tr><td>Auxiliar</td><td style="font-weight:500;font-size:9.5pt;color:var(--pizarra);">Se guardan solo en este equipo.</td><td class="num">Hanken 500 · 12,5 px</td></tr>
-        <tr><td>Etiqueta</td><td style="font-weight:800;font-size:8.6pt;letter-spacing:.4px;text-transform:uppercase;color:var(--pizarra);">Categoría de Moodle</td><td class="num">Hanken 800 · 11,5 px · MAYÚS</td></tr>
+        <tr><td>Chip y tipo</td><td style="font-weight:800;font-size:8.6pt;letter-spacing:.4px;text-transform:uppercase;color:var(--pizarra);">Selección múltiple</td><td class="num">Hanken 800 · 11,5 px · MAYÚS</td></tr>
         <tr><td>Código</td><td class="mono">Catedra_Setup.exe</td><td class="num">JetBrains Mono 500 · 13 px</td></tr>
       </table>
     </div>
-    <div class="card"><h3>Criterios</h3><ul class="l" style="font-size:9.5pt;"><li>Interlineado del texto: <b>1,6</b>. De los títulos: 1,2.</li><li>Los títulos llevan un ligero espaciado negativo (−0,3 a −0,5 px).</li><li>Solo las etiquetas van en mayúsculas, con espaciado positivo.</li><li>Alineación a la izquierda. No se justifica el texto en pantalla.</li><li>Nada de texto con degradado ni con contorno.</li><li>El nombre se escribe <b>Cátedra</b>, siempre con tilde (en nombres de archivo, <span class="mono">Catedra</span>).</li></ul></div>
+    <div class="card"><h3>Criterios</h3><ul class="l" style="font-size:9.5pt;"><li>Interlineado del texto: <b>1,6</b>. De los títulos: 1,2.</li><li>Los títulos llevan un ligero espaciado negativo (−0,3 a −0,5 px).</li><li>Ningún tamaño se escribe a mano: todo sale de la escala (11,5 · 12,5 · 14 · 16 · 19 · 20 · 22 · 28 px).</li><li>Mayúsculas solo en chips y etiquetas de tipo. Los rótulos de campo van en caja normal, en 700.</li><li>Alineación a la izquierda. No se justifica el texto en pantalla.</li><li>Nada de texto con degradado ni con contorno.</li><li>El nombre se escribe <b>Cátedra</b>, siempre con tilde (en nombres de archivo, <span class="mono">Catedra</span>).</li></ul></div>
   </div>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
 </section>
@@ -372,21 +375,23 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div class="dos" style="grid-template-columns:1.2fr 1fr;">
     <div>
       <div class="card" style="margin-bottom:5mm;"><h3>Componentes</h3>
-        <div style="margin:3mm 0;"><span class="btn b1">Exportar evaluación</span> &nbsp; <span class="btn" style="background:#047857;color:#fff;">Descargar Moodle XML</span> &nbsp; <span class="btn b2">Volver al editor</span> &nbsp; <span class="btn b3">Descartar</span></div>
-        <div class="campo" style="margin:3mm 0;max-width:110mm;">Ej.: Parcial 1</div>
+        <div style="margin:3mm 0;"><span class="btn b1">Siguiente</span> &nbsp; <span class="btn" style="background:#047857;color:#fff;">Generar XML</span> &nbsp; <span class="btn b2">Volver al editor</span> &nbsp; <span class="btn" style="background:#fff1f2;color:#be123c;border:1px solid #f5b3c1;"><i data-lucide="trash-2" style="width:3.6mm;height:3.6mm;vertical-align:-0.6mm;"></i> Descartar</span></div>
+        <div style="font-weight:700;font-size:9.5pt;margin-top:3mm;">Nombre de la actividad</div>
+        <div class="campo" style="margin:1.5mm 0 3mm;max-width:110mm;">Ej.: Parcial 1</div>
         <div><span class="tipo" style="background:rgba(2,132,199,.12);color:#0270a9;">Selección múltiple</span><span class="tipo" style="background:rgba(5,150,105,.12);color:#047854;">Verdadero o falso</span><span class="tipo" style="background:rgba(217,119,6,.12);color:#a25904;">Emparejamiento</span><span class="tipo" style="background:rgba(109,40,217,.12);color:#6d28d9;">Completar</span><span class="tipo" style="background:rgba(190,24,93,.12);color:#be185d;">Desarrollo</span><span class="tipo" style="background:rgba(15,118,110,.12);color:#0f766e;">Respuesta corta</span><span class="tipo" style="background:rgba(194,65,12,.12);color:#c2410c;">Numérica</span></div>
         <div style="margin-top:3mm;"><span class="paso on"><i>1</i> Cargar y configurar</span> &nbsp;—&nbsp; <span class="paso"><i>2</i> Revisar preguntas</span> &nbsp;—&nbsp; <span class="paso"><i>3</i> Exportar</span></div>
       </div>
     </div>
     <div>
-      <div class="card" style="margin-bottom:5mm;"><h3>Esquinas</h3><div style="display:flex;gap:4mm;align-items:flex-end;margin-top:2mm;"><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:8px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:14px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:20px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:28px;"></div></div><p class="mono" style="margin-top:2mm;">8 · 14 · 20 · 28 px</p><p class="nota">8: detalles · 14: botones y campos · 20: tarjetas · 28: ventanas</p></div>
-      <div class="card"><h3>Espacio</h3><div style="display:flex;gap:3mm;align-items:flex-end;margin-top:2mm;"><div style="width:6px;height:6px;background:var(--azul);"></div><div style="width:10px;height:10px;background:var(--azul);"></div><div style="width:16px;height:16px;background:var(--azul);"></div><div style="width:24px;height:24px;background:var(--azul);"></div><div style="width:32px;height:32px;background:var(--azul);"></div></div><p class="mono" style="margin-top:2mm;">6 · 10 · 16 · 24 · 32 px</p></div>
+      <div class="card" style="margin-bottom:5mm;"><h3>Esquinas</h3><div style="display:flex;gap:4mm;align-items:flex-end;margin-top:2mm;"><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:4px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:8px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:14px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:20px;"></div><div style="width:14mm;height:14mm;border:2px solid var(--azul);border-radius:28px;"></div></div><p class="mono" style="margin-top:2mm;">4 · 8 · 14 · 20 · 28 px</p><p class="nota">4 marcas en el texto · 8 detalles · 14 botones y campos · 20 tarjetas · 28 ventanas.</p></div>
+      <div class="card"><h3>Espacio y ancho</h3><div style="display:flex;gap:3mm;align-items:flex-end;margin-top:2mm;"><div style="width:6px;height:6px;background:var(--azul);"></div><div style="width:10px;height:10px;background:var(--azul);"></div><div style="width:16px;height:16px;background:var(--azul);"></div><div style="width:24px;height:24px;background:var(--azul);"></div><div style="width:32px;height:32px;background:var(--azul);"></div></div><p class="mono" style="margin-top:2mm;">6 · 10 · 16 · 24 · 32 px</p><p class="nota">Todas las pantallas miden lo mismo (1100 px con su margen); la columna del editor, 860.</p></div>
     </div>
   </div>
-  <div class="tres" style="margin-top:6mm;">
-    <div class="card"><h3>Plana</h3><p>Fondos lisos. Sin degradados ni halos de color. Las sombras, cuando hay, son neutras y muy suaves.</p></div>
-    <div class="card"><h3>Pocos colores con oficio</h3><p>Azul para la acción principal; verde para el paso que produce el resultado (convertir, generar y descargar) y para aceptar. El ámbar queda para el símbolo.</p></div>
-    <div class="card"><h3>Claridad primero</h3><p>Es una herramienta de trabajo: la jerarquía y la previsibilidad pesan más que la expresión.</p></div>
+  <div class="cuatro bajas" style="margin-top:4mm;">
+    <div class="card"><h3>Color con significado</h3><p>Azul avanza; verde produce el resultado; <b>rojo solo para lo que borra</b>, con ícono y verbo. Cerrar y Volver, neutros.</p></div>
+    <div class="card"><h3>Plana</h3><p>Fondos lisos, sin degradados ni halos. El ámbar queda para el símbolo.</p></div>
+    <div class="card"><h3>Lo que flota</h3><p>En claro, solo una sombra suave; en oscuro, borde de 1 px y sombra leve. Nunca borde fino con sombra amplia.</p></div>
+    <div class="card"><h3>Responde al puntero</h3><p>Un botón sube 1 px al pasar y se hunde al pulsar; una tarjeta, 2 px. Con «reducir movimiento», nada se mueve.</p></div>
   </div>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
 </section>
@@ -423,7 +428,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div style="display:grid;grid-template-columns:80mm 1fr;gap:14mm;align-items:center;">
     <div style="width:80mm;height:80mm;"><svg class="lg"><use href="#robot"/></svg></div>
     <div>
-      <p class="lead" style="margin-bottom:5mm;">Se llama <b>Cato</b>: el ícono de Cátedra hecho robot. Vive en la esquina inferior izquierda de la aplicación, ofrece un recorrido guiado de la pantalla en la que estás y, en el editor, crea evaluaciones desde el material del docente.</p>
+      <p class="lead" style="margin-bottom:5mm;">Se llama <b>Cato</b>: el ícono de Cátedra hecho robot. Vive en la esquina inferior izquierda, ofrece un recorrido guiado de la pantalla en la que estás y da nombre a la función que crea evaluaciones: <b>Crear con Cato</b> (o <b>Agregar con Cato</b>). En esa pantalla, el mismo robot se sienta junto al título.</p>
       <div class="dos" style="gap:8mm;">
         <div><h3>Cómo es</h3><ul class="l" style="font-size:9.5pt;"><li>Cabeza blanca de cantos redondos con una pantalla azul marino.</li><li>Ojos felices y sonrisa en celeste; una oreja y la bolita de la antena en ámbar.</li><li>Cuerpo azul marino con la «C» ámbar del símbolo.</li><li>Dos manos sueltas: la derecha saluda.</li><li>Su ficha es celeste en modo claro y azul medio (#335C8C) en oscuro.</li><li>Se arma en 3D con código: no usa ninguna imagen ni modelo.</li></ul></div>
         <div><h3>Cómo se comporta</h3><ul class="l" style="font-size:9.5pt;"><li>Se mueve unos segundos al aparecer o saludar y después se queda quieto.</li><li>Mientras lo señalas con el cursor o el teclado, respira, parpadea y sigue el cursor.</li><li>Saluda con la mano.</li><li>Se presenta: «¡Hola, soy Cato!». Habla en primera persona y tutea («Te hago unas preguntas»).</li><li>Con «reducir movimiento», se queda quieto.</li></ul></div>
@@ -451,7 +456,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     <div>
       <div class="si"><small>✓ Así sí</small>«¿Cómo quieres empezar?»</div>
       <div class="si"><small>✓ Así sí</small>«Falta tu clave de Gemini. Agrégala en «Acerca de → Clave de Gemini» (es gratis).»</div>
-      <div class="si"><small>✓ Así sí</small>«Tu evaluación está lista.»</div>
+      <div class="si"><small>✓ Así sí</small>«Hola, soy Cato. Te pregunto unas cosas, una a la vez, y te muestro un resumen.»</div>
       <div class="no2"><small>✕ Así no</small>«¡¡Increíble!! Nuestra revolucionaria IA convirtió tu examen por arte de magia.»</div>
       <div class="no2"><small>✕ Así no</small>«Error 422: unprocessable entity.»</div>
     </div>
@@ -463,7 +468,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <section class="p">
   <div class="ey">07 · Voz y tono</div><h2>Un solo nombre para cada cosa</h2>
   <p class="lead" style="margin-bottom:5mm;">Vale igual en la pantalla, en los avisos, en la Guía, en los recorridos y en el manual.</p>
-  <div class="dos" style="gap:8mm;"><table style="background:#fff;font-size:9.4pt;"><tr><th style="width:44%">Decimos</th><th>En lugar de</th></tr><tr><td><b>evaluación</b></td><td>«examen» (queda para ejemplos y tipos de actividad, como «Examen final»)</td></tr><tr><td><b>Selección múltiple</b></td><td>opción múltiple</td></tr><tr><td><b>Verdadero o falso</b></td><td>cierto/falso</td></tr><tr><td><b>Desarrollo</b></td><td>ensayo</td></tr><tr><td><b>Completar · sus espacios</b></td><td>huecos, cloze</td></tr><tr><td><b>nombre de la actividad · tipo de actividad</b></td><td>título, categoría del examen</td></tr><tr><td><b>puntaje total</b></td><td>nota máxima</td></tr><tr><td><b>clave de Gemini</b></td><td>API key, token</td></tr></table><table style="background:#fff;font-size:9.4pt;"><tr><th style="width:44%">Decimos</th><th>En lugar de</th></tr><tr><td><b>Agregar</b></td><td>añadir</td></tr><tr><td><b>Borrar · Quitar · Descartar</b></td><td>eliminar para todo: lo guardado, una parte, lo no guardado</td></tr><tr><td><b>Haz clic</b></td><td>pulsa, presiona</td></tr><tr><td><b>Cátedra</b></td><td>la app, el sistema</td></tr><tr><td><b>Mis materias</b></td><td>Historial</td></tr><tr><td><b>editor</b></td><td>revisión (para el trabajo a medias)</td></tr><tr><td><b>Moodle XML</b></td><td>XML a secas, archivo de Moodle</td></tr><tr><td><b>equipo · predeterminado</b></td><td>computadora · por defecto</td></tr></table></div>
+  <div class="dos" style="gap:8mm;"><table style="background:#fff;font-size:9.4pt;"><tr><th style="width:44%">Decimos</th><th>En lugar de</th></tr><tr><td><b>evaluación</b></td><td>«examen» (queda para ejemplos y tipos de actividad, como «Examen final»)</td></tr><tr><td><b>Selección múltiple</b></td><td>opción múltiple</td></tr><tr><td><b>Verdadero o falso</b></td><td>cierto/falso</td></tr><tr><td><b>Desarrollo</b></td><td>ensayo</td></tr><tr><td><b>Completar · sus espacios</b></td><td>huecos, cloze</td></tr><tr><td><b>nombre de la actividad · tipo de actividad</b></td><td>título, categoría del examen</td></tr><tr><td><b>puntaje total</b></td><td>nota máxima</td></tr><tr><td><b>clave de Gemini</b></td><td>API key, token</td></tr><tr><td><b>Cato · Crear con Cato</b></td><td>Cátedra IA, el asistente</td></tr><tr><td><b>ítems</b> (cada pareja y cada espacio)</td><td>reactivos</td></tr></table><table style="background:#fff;font-size:9.4pt;"><tr><th style="width:44%">Decimos</th><th>En lugar de</th></tr><tr><td><b>Agregar</b></td><td>añadir</td></tr><tr><td><b>Borrar · Quitar · Descartar</b></td><td>eliminar para todo: lo guardado, una parte, lo no guardado</td></tr><tr><td><b>Haz clic</b></td><td>pulsa, presiona</td></tr><tr><td><b>Cátedra</b></td><td>la app, el sistema</td></tr><tr><td><b>Mis materias</b></td><td>Historial</td></tr><tr><td><b>editor</b></td><td>revisión (para el trabajo a medias)</td></tr><tr><td><b>Moodle XML</b></td><td>XML a secas, archivo de Moodle</td></tr><tr><td><b>equipo · predeterminado</b></td><td>computadora · por defecto</td></tr><tr><td><b>Rechazar</b> (una sugerencia de la IA)</td><td>descartar</td></tr><tr><td><b>Revisar · Incompleta</b></td><td>cualquier otra etiqueta</td></tr></table></div>
   <p class="nota" style="margin-top:4mm;">«Ej.:» para los ejemplos dentro de los campos. «Folleto» nombra solo el modo de impresión doblado; el documento es la «hoja de preguntas».</p>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
 </section>
@@ -496,6 +501,26 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
 </section>
 
+<!-- 24. LA PÁGINA WEB -->
+<section class="p">
+  <div class="ey">08 · Aplicaciones</div><h2>La página web: institucional</h2>
+  <p class="lead" style="margin-bottom:4mm;max-width:230mm;">Presenta Cátedra a instituciones, coordinaciones y docentes que aún no la usan. No es la aplicación ni un anuncio: es una ficha institucional, seria y verificable.</p>
+  <div class="tres" style="gap:6mm;">
+    <div class="card"><h3>Tono</h3><ul class="l" style="font-size:9.2pt;"><li>Impersonal o de «usted» («Descargue la versión…»). La aplicación tutea; la página, no.</li><li>Solo lo que se puede comprobar: qué hace, con qué límites, en qué equipos.</li><li>Sin exclamaciones, superlativos ni «IA» como reclamo.</li></ul></div>
+    <div class="card"><h3>Composición</h3><ul class="l" style="font-size:9.2pt;"><li>Cabecera blanca con el logo claro; portada y pie en azul marino con el logo principal.</li><li>12 columnas, ancho máximo de 1200 px y mucho blanco.</li><li>Secciones numeradas (01, 02…) y separadas por filetes de 1 px; sin sombras amplias.</li></ul></div>
+    <div class="card"><h3>Imagen y color</h3><ul class="l" style="font-size:9.2pt;"><li>Capturas reales en modo claro, en un marco sobrio (borde de 1 px, esquinas de 8 px).</li><li>Neutros, azul marino y azul; el ámbar solo en el símbolo y un filete.</li><li>Cato aparece en su función, nunca como protagonista de la portada.</li></ul></div>
+  </div>
+  <div class="dos" style="margin-top:4mm;gap:8mm;grid-template-columns:1.3fr 1fr;">
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="background:#fff;padding:2.6mm 5mm;display:flex;align-items:center;gap:3mm;border-bottom:1px solid var(--borde);"><div style="width:7mm;height:7mm;"><svg class="lg"><use href="#logo-claro"/></svg></div><div class="t" style="font-size:11pt;color:#1e3a5f;">Cátedra</div><div style="margin-left:auto;display:flex;gap:5mm;font-size:7.5pt;color:#475569;font-weight:600;"><span>Funciones</span><span>Privacidad</span><span>Documentación</span><span style="color:#0369a1;">Descargar</span></div></div>
+      <div style="background:#1e3a5f;color:#fff;padding:4mm 5mm 5mm;"><div style="font-size:6.5pt;letter-spacing:.14em;text-transform:uppercase;color:#7dd3fc;font-weight:800;">Software para la gestión de evaluaciones</div><div class="t" style="font-size:16pt;margin-top:1.5mm;max-width:95mm;line-height:1.15;">Del documento a Moodle y al papel, con el docente al mando.</div><div style="height:0.6mm;width:14mm;background:#fbbf24;margin-top:3mm;"></div></div>
+      <div style="padding:3mm 5mm;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;font-size:7.2pt;color:#475569;"><div><b style="color:#0f172a;font-size:8pt;">01 · Convertir</b><br>PDF, Word o TXT a Moodle XML.</div><div><b style="color:#0f172a;font-size:8pt;">02 · Crear</b><br>Con Cato, desde el material.</div><div><b style="color:#0f172a;font-size:8pt;">03 · Imprimir</b><br>PDF o Word con su clave.</div></div>
+    </div>
+    <div class="card"><h3>Contenido mínimo</h3><p style="font-size:9.2pt;">Qué es y para quién · las funciones · cómo trata los datos y la clave de Gemini · requisitos (macOS con chip Apple, Windows) · descargas con su huella SHA-256 · manual de usuario y de identidad · créditos y el aviso de marcas de terceros.</p><p class="nota" style="margin-top:3mm;">La página vive en la carpeta <span class="mono">docs/landing page/</span> y la publica GitHub Pages desde <span class="mono">main</span>.</p></div>
+  </div>
+  <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
+</section>
+
 <!-- 20. LEGAL Y CIERRE -->
 <section class="p marino" style="display:flex;flex-direction:column;justify-content:space-between;">
   <div><div class="ey">08 · Uso legal y créditos</div><h2>Independiente y abierta con lo que usa</h2></div>
@@ -505,7 +530,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     <div><h3>Material de terceros</h3><p style="color:#cbd5e1;">Las tipografías Outfit, Hanken Grotesk y JetBrains Mono están bajo la licencia SIL OFL 1.1. El robot ayudante usa three.js y los recorridos driver.js (MIT); los íconos son de Lucide (ISC). En el papel intervienen ReportLab, python-docx y ziamath, y las fuentes DejaVu, Liberation y STIX Two Math. La lista completa está en «Acerca de».</p>
       <h3 style="margin-top:6mm;">Créditos</h3><p style="color:#cbd5e1;">Cátedra es obra de los ingenieros César González y Vicente Urriola. Este manual se regenera con <span class="mono">scripts/generar_manual_identidad.py</span>.</p></div>
   </div>
-  <div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:5mm;"><div style="width:16mm;height:16mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div class="t" style="font-size:20pt;">Cátedra</div></div><div style="font-size:9pt;color:#94a3b8;">Manual de identidad visual · versión 1.3 · diciembre de 2026</div></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:5mm;"><div style="width:16mm;height:16mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div class="t" style="font-size:20pt;">Cátedra</div></div><div style="font-size:9pt;color:#94a3b8;">Manual de identidad visual · versión 1.4 · diciembre de 2026</div></div>
   <div class="pie"><span></span><span class="n"></span></div>
 </section>
 

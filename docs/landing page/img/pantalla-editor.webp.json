@@ -1,0 +1,4 @@
+{
+  "prompt": "ORIGIN (not generated): real screenshot of the Cátedra 3.12 desktop app running the demonstration server (scripts/servidor_demo_manual.py: invented data, fake API key, temp folder; Cato replays a recorded real Gemini answer, tests/cato_grabaciones/agua-mezcla-10.json), taken with scripts/capturas_manual_usuario.py with CAPTURAS_LIMPIAS (no numbered marks), source 03-revision.png, resized and converted to WebP. Data shown is synthetic and labelled on the page.",
+  "createdAt": "2026-12-04T14:24:26.535371Z"
+}
