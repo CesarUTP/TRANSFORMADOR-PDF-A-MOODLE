@@ -104,9 +104,9 @@ p { margin: 0; }
 .cabecera__nav a:hover { color: var(--azul); border-bottom-color: currentColor; }
 
 /* ── Portada ─────────────────────────────────────────────────────────── */
-.portada { background: var(--marino); color: var(--blanco); padding: clamp(48px, 7vw, 88px) 0 0; }
-.portada__rejilla { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: clamp(32px, 5vw, 64px); align-items: start; }
-.portada__texto { padding-bottom: clamp(40px, 6vw, 80px); }
+.portada { background: var(--marino); color: var(--blanco); padding: clamp(48px, 6vw, 80px) 0; }
+.portada__rejilla { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.portada__texto { min-width: 0; }
 .portada h1 { font-size: clamp(2.1rem, 3.1vw, 2.9rem); color: var(--blanco); max-width: 19ch; }
 .filete { display: block; width: 96px; height: 4px; background: var(--ambar); margin: 28px 0; transform-origin: left center; }
 .js .filete { animation: trazar 700ms var(--ease-out) 150ms both; }
@@ -121,14 +121,14 @@ p { margin: 0; }
 .descarga__meta--oscura { color: var(--pizarra); }
 .descarga__aviso--oscura { color: var(--pizarra); }
 
-.portada__figura { margin: 0; align-self: end; margin-bottom: -96px; position: relative; z-index: 2; }
+.portada__figura { margin: 0; }
 .marco { border: 1px solid var(--filete); border-radius: 8px; overflow: hidden; background: var(--blanco); }
 .portada .marco { border-color: #4a6a92; }
 figcaption { margin-top: 12px; font-size: 0.8125rem; color: var(--pizarra); }
-.portada figcaption { color: var(--pizarra); background: var(--fondo); margin-top: 0; padding-top: 12px; }
+.portada figcaption { color: #cbd9e8; }
 
 /* ── Ficha técnica ───────────────────────────────────────────────────── */
-.ficha { background: var(--fondo); border-bottom: 1px solid var(--filete); padding: 132px 0 40px; }
+.ficha { background: var(--fondo); border-bottom: 1px solid var(--filete); padding: 40px 0; }
 .ficha__datos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--filete); }
 .ficha__datos > div { padding: 18px 20px 4px 0; border-right: 1px solid var(--filete); }
 .ficha__datos > div + div { padding-left: 20px; }
@@ -230,9 +230,6 @@ figcaption { margin-top: 12px; font-size: 0.8125rem; color: var(--pizarra); }
   .cabecera .boton { margin-left: auto; }
   .portada__rejilla { grid-template-columns: 1fr; }
   .portada h1 { max-width: 20ch; }
-  .portada__texto { padding-bottom: 8px; }
-  .portada__figura { margin-bottom: -64px; }
-  .ficha { padding-top: 96px; }
   .documento { grid-template-columns: 1fr; padding-top: 48px; }
   .indice { position: static; }
   .funcion, .funciones-pares { grid-template-columns: 1fr; }
