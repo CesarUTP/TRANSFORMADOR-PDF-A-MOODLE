@@ -17,7 +17,7 @@
 ![Sin framework](https://img.shields.io/badge/interfaz-sin_framework-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Procesamiento local](https://img.shields.io/badge/procesamiento-en_tu_equipo-informational?style=flat-square)
 
-**[Descargar](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest)** · **[Página de Cátedra](https://cesarutp.github.io/TRANSFORMADOR-PDF-A-MOODLE/)** · **[Manual de usuario (PDF)](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf)** · **[Identidad visual (PDF)](docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf)**
+**[Descargar](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest)** · **[Página de Cátedra](https://catedra-edu.vercel.app/)** · **[Manual de usuario (PDF)](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf)** · **[Identidad visual (PDF)](docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf)**
 
 </div>
 
@@ -318,7 +318,7 @@ Cátedra/
 ├── tests/                 ← Baterías test_*.py, test_frontend.mjs, grabaciones de Cato y evaluaciones con Gemini
 ├── scripts/               ← verificar.py, publicar.py, generadores de manuales, servidor de demostración…
 ├── packaging/             ← comun/preparar.py (qué entra en la app), macos/ y windows/
-├── docs/                  ← Lo que publica GitHub Pages: página, manual de usuario e identidad
+├── docs/                  ← Lo que se publica en catedra-edu.vercel.app: página, manual de usuario e identidad
 ├── assets/                ← Ícono y logo (SVG)
 ├── samples/               ← Documentos de prueba (golden/ es lo esperado por tests/eval.py)
 ├── .github/workflows/     ← pruebas.yml, publicacion.yml, auditoria.yml
