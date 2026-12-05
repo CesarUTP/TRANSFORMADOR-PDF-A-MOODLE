@@ -4,9 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- Cátedra se abre siempre en claro: así no parpadea en oscuro antes de cargar los estilos. El modo lo fija
-       después `color-scheme` en el CSS según el tema elegido. -->
+  <!-- Claro mientras no se sepa el tema; js/tema-temprano.js pone el oscuro antes de dibujar si es el elegido (sin él,
+       con el tema oscuro la página salía un instante en blanco). -->
   <meta name="color-scheme" content="light" />
+  <script src="js/tema-temprano.js"></script>
   <title>Cátedra</title>
   <link rel="icon" type="image/png" href="img/icono.png">
   <meta name="description"

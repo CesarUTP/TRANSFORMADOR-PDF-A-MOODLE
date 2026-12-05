@@ -286,7 +286,46 @@ def leer_tema() -> str:
 
 def guardar_tema(tema: str) -> bool:
     """Lo llama la app cada vez que cambia el tema. Solo acepta «claro» u «oscuro»."""
-    return tema in _TEMAS and _guardar_preferencia("tema", tema)
+    if tema not in _TEMAS:
+        return False
+    if sys.platform == "darwin" and _VENTANA is not None:
+        try:
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(_apariencia_de_ventana, _VENTANA, tema)  # lo nativo, solo en el hilo principal
+        except Exception as exc:
+            _log(f"No se pudo cambiar la apariencia de la ventana: {exc}")
+    return _guardar_preferencia("tema", tema)
+
+
+def _apariencia_de_ventana(window, tema: str) -> None:
+    """macOS: la ventana sigue el tema de Cátedra, no la apariencia del sistema.
+
+    Sin esto, con el Mac en modo oscuro y Cátedra en claro, la vista web (opaca) se pintaba oscura un instante
+    antes de dibujar la apertura clara: un parpadeo oscuro → claro (y al revés con el Mac en claro). Ahora la
+    ventana toma la apariencia del tema (también la barra de título) y la vista web no pinta fondo propio: hasta que
+    se dibuja la página se ve el fondo de la ventana, que es el de la apertura.
+    """
+    try:
+        import AppKit
+        nombre = "NSAppearanceNameDarkAqua" if tema == "oscuro" else "NSAppearanceNameAqua"
+        ventana = window.native
+        ventana.setAppearance_(AppKit.NSAppearance.appearanceNamed_(nombre))
+        ventana.setBackgroundColor_(_color_nativo(_SPLASH_FONDO_CLARO if tema == "claro" else _SPLASH_FONDO))
+    except Exception as exc:
+        _log(f"No se pudo poner la apariencia de la ventana: {exc}")
+    try:
+        from webview.platforms.cocoa import BrowserView
+        vista = BrowserView.instances.get(window.uid)
+        if vista is not None and vista.webview is not None:
+            vista.webview.setValue_forKey_(False, "drawsBackground")
+    except Exception as exc:
+        _log(f"No se pudo quitar el fondo de la vista web: {exc}")
+
+
+def _color_nativo(hexa: str):
+    import AppKit
+    r, g, b = (int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(r, g, b, 1.0)
 
 
 def open_url(url: str) -> bool:
@@ -733,6 +772,9 @@ def main():
     # Lo único que el JS de la ventana puede llamar en Python (ver arriba).
     _VENTANA = window
     window.expose(save_xml_file, open_url, guardar_tema)
+    if sys.platform == "darwin":
+        # before_show corre en el hilo principal, con la ventana ya creada y antes de mostrarla.
+        window.events.before_show += lambda: _apariencia_de_ventana(window, tema)
 
     def _stage(fraccion: float, texto: str) -> None:
         # Informa una etapa REAL del arranque a la splash (barra + texto).
