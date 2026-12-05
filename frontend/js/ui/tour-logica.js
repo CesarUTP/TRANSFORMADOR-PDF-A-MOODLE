@@ -52,10 +52,12 @@ export const TOURS = {
       { el: '.editor-vacio', titulo: 'Tu primera pregunta', texto: 'Elige el tipo y escríbela. Llega vacía: Cátedra no pone texto ni respuestas por ti.', lado: 'top' },
       { el: '[data-accion="toggleFilterMenu"]', titulo: 'Mostrar', texto: 'Deja ver solo un tipo de pregunta o las que están <b>para revisar</b>. Las que ocultes igual van al XML.', lado: 'bottom' },
       { el: '[data-accion="togglePointsToolMenu"]', titulo: 'Puntos', texto: 'Cuánto suman frente al total. Repártelos igual para todas, o escribe cuántos puntos vale <b>cada pregunta de cada tipo</b>: el total de la evaluación es la suma. Puedes deshacerlo.', lado: 'bottom' },
+      { el: '[data-accion="toggleCatoMenu"]', titulo: 'Ayuda de Cato', texto: 'Contesto tu evaluación <b>sin ver tu clave</b> y te marco para revisar lo que no coincide o se puede defender de otra forma. También escribo la retroalimentación que falta. Nada cambia hasta que lo aceptas.', lado: 'bottom' },
       { el: '#btn-plegar-todas', titulo: 'Abrir o plegar todas', texto: 'Despliega todas las preguntas para leerlas seguidas, o las pliega para verlas en una lista corta.', lado: 'bottom' },
       // El marco se explica donde está: antes de las tarjetas si encabeza la lista; si no, después.
       { el: '.editor-tools + .grupo-compartido .bloque-compartido', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'bottom' },
       { el: '.editor-card .card-head', titulo: 'Cada pregunta es una tarjeta',texto: 'Plegada muestra su número, tipo, enunciado, respuesta y puntos. La primera vez todas salen abiertas; con la flecha la pliegas o la vuelves a abrir.', lado: 'bottom' },
+      { el: '.editor-card .stem-ia', titulo: 'Ayuda de la IA en cada pregunta', texto: '<b>Mejorar redacción</b> corrige ortografía y claridad sin tocar datos; <b>Sugerir respuesta</b> propone la respuesta correcta (o, en desarrollo, la esperada) y <b>Reescribir en otro tipo</b> la escribe como otro tipo de pregunta. Nada cambia hasta que <b>aceptas</b> la propuesta. Usan tu clave de Gemini.', lado: 'bottom' },
       { el: '.editor-card .card-orden', titulo: 'Ordenar y duplicar', texto: 'Sube o baja la pregunta, o duplícala para usarla como base de otra.', lado: 'bottom' },
       // Solo cuando «Pág. N» es un botón: al reabrir desde Mis materias no hay original y es una simple etiqueta.
       { el: '.editor-card .proc-boton', titulo: 'Pág. N: compara con el original',texto: 'Si tu evaluación es un PDF, este botón abre el <b>recorte de la página</b> donde está la pregunta, junto a la respuesta que propone Cátedra.', lado: 'bottom' },
@@ -89,6 +91,7 @@ export const TOURS = {
       { el: '.destino:not(.destino-moodle)', titulo: 'Para imprimir', texto: 'En <b>PDF</b> o en <b>Word</b> editable, con su clave, con hoja de respuestas aparte, en varias versiones o en modo folleto. Se abre una pantalla con <b>vista previa</b>.', lado: 'left' },
       { el: '#exito-materia', titulo: 'Guardada en tu materia', texto: 'Aquí ves en qué materia quedó y puedes cambiarla.', lado: 'top' },
       { el: '#points-chart-card', titulo: 'Preguntas y puntos por tipo', texto: 'Cuántas preguntas y cuántos puntos hay de cada tipo, y cuánto pesa cada uno en el total.', lado: 'top' },
+      { el: '#final-exigencia', titulo: 'Tiempo y exigencia', texto: 'Cuánto suele tomar contestarla, según el tipo de cada pregunta, y, si me lo pides, cuántas piden recordar, aplicar o analizar. Es una orientación: ajústala a tu grupo.', lado: 'top' },
       { el: '#btn-reset-success', titulo: 'Empezar otra evaluación', texto: 'Vuelve al inicio para empezar con otra.', lado: 'top' },
     ],
   },

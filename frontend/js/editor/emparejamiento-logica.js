@@ -61,6 +61,26 @@ export function datosDeFilas(filas) {
   return { colA, colB, pares, clave: clave.join('; '), distractores: distractores.length };
 }
 
+/**
+ * Las filas del editor con las parejas que propone la IA («Sugerir respuesta»): cada concepto de la
+ * columna A lleva el texto de la B que le toca y lo que sobra de la B queda como opción de más.
+ * `colA`, `colB` y `pares` son los de la pregunta TAL COMO SE MANDÓ a la IA (la de datosDeFilas):
+ * en un emparejamiento sin resolver el lado derecho de cada fila está vacío y los textos de la B son
+ * opciones de más, así que se empareja por texto, no por la fila en la que estaba.
+ * Devuelve null si la propuesta no cubre todos los conceptos o repite una letra (no se aplica a medias).
+ */
+export function filasConSugerencia(colA, colB, pares) {
+  const A = colA || {}, B = colB || {}, P = pares || {};
+  const numeros = Object.keys(A).sort((x, y) => Number(x) - Number(y));
+  const letras = numeros.map(n => String(P[n] || '').toLowerCase());
+  if (!numeros.length || letras.some(l => !String(B[l] || '').trim()) || new Set(letras).size !== letras.length) return null;
+  const filas = numeros.map((n, k) => ({ left: String(A[n] ?? ''), right: String(B[letras[k]]), distractor: false }));
+  const usadas = new Set(letras);
+  Object.keys(B).sort().filter(l => !usadas.has(l) && String(B[l] || '').trim())
+    .forEach(l => filas.push({ left: '', right: String(B[l]), distractor: true }));
+  return filas;
+}
+
 /** «3 parejas», «2 parejas y 1 opción de más» (resumen de la tarjeta plegada). */
 export function resumenDeFilas(parejas, distractores) {
   const base = parejas === 1 ? '1 pareja' : `${parejas} parejas`;

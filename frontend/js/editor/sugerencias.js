@@ -1,21 +1,24 @@
 /**
- * sugerencias.js — «Sugerir respuesta con IA» (IA asistida, 2.0).
+ * sugerencias.js — «Sugerir respuesta» (IA asistida; desde la 3.15 en TODOS los tipos, junto a «Mejorar redacción»).
  *
- * Cuando la clave del documento no trae la respuesta de una pregunta, la IA puede
- * PROPONERLA. Reglas del producto que aquí se cumplen:
- *   · nunca se aplica sola: se muestra la propuesta (con su motivo) y solo «Aceptar»
- *     la pone en la tarjeta;
- *   · queda marcada: la pregunta sale con origen «Revisar» (origen «sugerida») y
- *     mientras el docente no la edite;
+ * La IA PROPONE la respuesta de una pregunta. Reglas del producto que aquí se cumplen:
+ *   · nunca se aplica sola: primero se muestra la propuesta (con su motivo y, si la pregunta ya tenía
+ *     respuesta, la del docente al lado) y solo «Aceptar» la pone en la tarjeta;
+ *   · se resuelve ENTERA: un emparejamiento con todas sus parejas, un «Completar» con todos sus espacios
+ *     (el servidor rechaza una propuesta a medias);
+ *   · si la pregunta no tenía respuesta, «Aceptar» la marca; si coincide con la del docente, solo se avisa;
+ *   · queda marcada: la pregunta sale «Revisar» (origen «sugerida») mientras el docente no la edite;
  *   · es reversible: «Deshacer» devuelve la respuesta que había.
+ * En «Desarrollo» propone la respuesta esperada para quien califica, en el campo de la rúbrica.
  * El servidor valida la propuesta contra las opciones de la pregunta (backend/ayuda_ia.py).
  */
 import { apiFetch } from '../api.js';
 import { notificar } from '../estado.js';
 import { showToast } from '../ui/toast.js';
-import { crearIconos, esc_html } from '../util.js';
-import { collectEditorData } from './tarjetas.js';
-import { describirSugerencia } from './sugerencias-logica.js';
+import { crearIconos, esc_html, scrollBehavior } from '../util.js';
+import { collectEditorData, filasDeParejas, proponerTexto, rehacerParejas } from './tarjetas.js';
+import { casoDePropuesta, describirSugerencia } from './sugerencias-logica.js';
+import { filasConSugerencia } from './emparejamiento-logica.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 
 const MAX_SIMULTANEAS = 2;
@@ -23,35 +26,77 @@ let enCurso = 0;
 
 const tarjetas = () => Array.from(document.querySelectorAll('#editor-questions-container .editor-card'));
 
-// ── Aplicar la propuesta a la tarjeta, y poder deshacerla ─────────────────
-const CONTROLES = '.q-opt-correct, .q-ans, .q-sa-answer, .q-nu-answer, .pair-right, .cloze-option-row input[type="radio"], .cloze-option-row input[type="checkbox"]';
+// ── La respuesta que hay ahora en la tarjeta, en la forma de la propuesta ─────
+/** Las opciones con texto de un espacio de «Completar» (las posiciones del servidor cuentan solo esas). */
+const opcionesConTexto = (hueco) => Array.from(hueco.querySelectorAll('.cloze-option-row'))
+  .filter(f => f.querySelector('.cloze-option-input')?.value.trim());
 
-/** Foto de los controles que definen la respuesta (para «Deshacer»). */
-function fotoRespuesta(card) {
-  return Array.from(card.querySelectorAll(CONTROLES)).map(el => ({ el, checked: el.checked, value: el.value }));
+function respuestaActual(card, tipo, pregunta, clave) {
+  if (tipo === 'multichoice') {
+    return { letras: [...card.querySelectorAll('.q-opt-correct')].filter(c => c.checked).map(c => c.dataset.letter) };
+  }
+  if (tipo === 'truefalse') return { respuesta: card.querySelector('.q-ans:checked')?.value || '' };
+  if (tipo === 'shortanswer' || tipo === 'numerical') {
+    return { respuesta: card.querySelector('.q-sa-answer, .q-nu-answer')?.value || '' };
+  }
+  if (tipo === 'matching') {
+    // En los datos de la tarjeta cada concepto n lleva la letra de su fila; vacía si la fila no tiene pareja.
+    const colB = pregunta.data.col_b || {};
+    const pares = {};
+    Object.entries((clave && clave.pairs) || {}).forEach(([n, l]) => { if (String(colB[l] || '').trim()) pares[n] = l; });
+    return { pares };
+  }
+  if (tipo === 'cloze') {
+    const huecos = {};
+    ((clave && clave.huecos) || []).forEach(h => { huecos[h.letra] = h.correct_idx || []; });
+    return { huecos };
+  }
+  return null;
+}
+
+function opcionesCloze(clave) {
+  const out = {};
+  ((clave && clave.huecos) || []).forEach(h => { out[h.letra] = h.options || []; });
+  return out;
+}
+
+// ── Aplicar la propuesta a la tarjeta, y poder deshacerla ─────────────────
+const CONTROLES = '.q-opt-correct, .q-ans, .q-sa-answer, .q-nu-answer, .cloze-option-row input[type="radio"], .cloze-option-row input[type="checkbox"]';
+
+/** Foto de lo que define la respuesta (para «Deshacer»). En un emparejamiento, sus filas. */
+function fotoRespuesta(card, tipo) {
+  // También la marca «sugerida» que hubiera (de una propuesta aceptada antes): deshacer la devuelve tal cual.
+  const firma = card.dataset.firmaSugerida;
+  if (tipo === 'matching') return { firma, filas: filasDeParejas(card) };
+  return { firma, controles: Array.from(card.querySelectorAll(CONTROLES)).map(el => ({ el, checked: el.checked, value: el.value })) };
 }
 
 function restaurar(card, foto) {
-  foto.forEach(({ el, checked, value }) => {
+  if (!card.isConnected) return;
+  if (foto.filas) rehacerParejas(card, foto.filas);
+  (foto.controles || []).forEach(({ el, checked, value }) => {
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = checked; else el.value = value;
   });
-  delete card.dataset.firmaSugerida;
+  if (foto.firma) card.dataset.firmaSugerida = foto.firma; else delete card.dataset.firmaSugerida;
   avisarCambio(card);
 }
 
 function avisarCambio(card) {
-  card.dispatchEvent(new Event('change', { bubbles: true }));
+  // Desde un control de la tarjeta (y no desde la tarjeta): así lo oyen también los que escuchan dentro,
+  // como el constructor de «Completar», que vuelve a pintar sus espacios sin marcar.
+  (card.querySelector(CONTROLES) || card).dispatchEvent(new Event('change', { bubbles: true }));
   notificar('respuesta sugerida');
 }
 
-/** Pone la propuesta en los controles de la tarjeta. Devuelve false si no pudo. */
-export function aplicarSugerencia(card, tipo, sug) {
+/** Pone la propuesta en los controles de la tarjeta. Devuelve false si no pudo (no se aplica a medias). */
+export function aplicarSugerencia(card, tipo, sug, pregunta) {
   if (tipo === 'multichoice') {
+    const casillas = [...card.querySelectorAll('.q-opt-correct')];
     const letras = new Set(sug.letras);
-    card.querySelectorAll('.q-opt-correct').forEach(cb => { cb.checked = letras.has(cb.dataset.letter); });
+    if (![...letras].every(L => casillas.some(cb => cb.dataset.letter === L))) return false;
+    casillas.forEach(cb => { cb.checked = letras.has(cb.dataset.letter); });
   } else if (tipo === 'truefalse') {
-    const botones = [...card.querySelectorAll('.q-ans')];
-    const elegido = botones.find(b => b.value === sug.respuesta);
+    const elegido = [...card.querySelectorAll('.q-ans')].find(b => b.value === sug.respuesta);
     if (!elegido) return false;
     elegido.checked = true;
   } else if (tipo === 'shortanswer' || tipo === 'numerical') {
@@ -59,24 +104,22 @@ export function aplicarSugerencia(card, tipo, sug) {
     if (!campo) return false;
     campo.value = sug.respuesta;
   } else if (tipo === 'matching') {
-    // Cada fila empareja un elemento de la columna A con su pareja: la propuesta
-    // cambia QUÉ pareja lleva cada fila, con los mismos textos que ya hay.
-    const filas = Array.from(card.querySelectorAll('.matching-pair-row:not([data-distractor])'));
-    const derechas = filas.map(f => f.querySelector('.pair-right').value);
-    for (const [n, letra] of Object.entries(sug.pares)) {
-      const fila = filas[Number(n) - 1];
-      const origen = letra.charCodeAt(0) - 97;
-      if (!fila || origen < 0 || origen >= derechas.length) return false;
-      fila.querySelector('.pair-right').value = derechas[origen];
-    }
+    const d = (pregunta && pregunta.data) || {};
+    const filas = filasConSugerencia(d.col_a, d.col_b, sug.pares);
+    if (!filas || !rehacerParejas(card, filas)) return false;
   } else if (tipo === 'cloze') {
     const huecos = Array.from(card.querySelectorAll('.cloze-blank-card'));
+    const cambios = [];
     for (const [letra, idx] of Object.entries(sug.huecos)) {
       const hueco = huecos[letra.charCodeAt(0) - 65];
-      const filas = hueco ? Array.from(hueco.querySelectorAll('.cloze-option-row')) : [];
-      if (!filas[idx]) return false;
-      filas.forEach((f, k) => { const m = f.querySelector('input[type="radio"], input[type="checkbox"]'); if (m) m.checked = k === idx; });
+      const fila = hueco ? opcionesConTexto(hueco)[idx] : null;
+      if (!fila) return false;
+      cambios.push([hueco, fila]);
     }
+    cambios.forEach(([hueco, fila]) => hueco.querySelectorAll('.cloze-option-row').forEach(f => {
+      const m = f.querySelector('input[type="radio"], input[type="checkbox"]');
+      if (m) m.checked = f === fila;
+    }));
   } else {
     return false;
   }
@@ -84,30 +127,71 @@ export function aplicarSugerencia(card, tipo, sug) {
 }
 
 // ── La propuesta en pantalla ──────────────────────────────────────────────
-function mostrarPropuesta(card, pos, pregunta, datos) {
-  card.querySelector(':scope .q-ia-respuesta')?.remove();
+const TITULO = {
+  vacia: 'Respuesta sugerida por la IA',
+  distinta: 'La IA propone otra respuesta',
+  igual: 'La IA coincide con tu respuesta',
+};
+const NOTA = {
+  vacia: 'La pregunta no tiene respuesta. Verifica la propuesta antes de aceptarla: si la aceptas, queda marcada y la pregunta pasa a «Revisar».',
+  distinta: 'Verifica cuál es la correcta. Si aceptas, la propuesta reemplaza tu respuesta y la pregunta pasa a «Revisar» (puedes deshacerlo).',
+  igual: 'No hay nada que cambiar.',
+};
+
+/** Lo que importa de la pregunta para la propuesta: si cambió desde que se pidió, la propuesta ya no vale. */
+function huellaDePregunta(pregunta) {
+  const d = (pregunta && pregunta.data) || {};
+  return JSON.stringify([pregunta && pregunta.type, d.stem, d.text, d.options, d.col_a, d.col_b]);
+}
+
+function mostrarPropuesta(card, pos, pregunta, clave, datos) {
+  const ancla = card.querySelector('.q-sugerir');
+  if (!ancla) return;
+  ancla.replaceChildren();
   const tipo = datos.tipo;
-  const texto = describirSugerencia(tipo, datos.sugerencia, pregunta);
+  const extra = { opcionesCloze: opcionesCloze(clave) };
+  const actual = respuestaActual(card, tipo, pregunta, clave);
+  const caso = casoDePropuesta(tipo, actual, datos.sugerencia, pregunta);
+  const propuesta = describirSugerencia(tipo, datos.sugerencia, pregunta, extra);
   const box = document.createElement('div');
-  // `q-ia-propuesta`: «Generar XML» avisa de las propuestas sin aceptar ni descartar.
-  box.className = 'q-ia-propuesta q-ia-respuesta';
+  // `q-ia-propuesta`: «Generar XML» avisa de las propuestas sin aceptar ni rechazar.
+  box.className = `q-ia-propuesta q-ia-respuesta q-ia-${caso}`;
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', `Respuesta sugerida por la IA para la pregunta ${pos}`);
+  const filas = caso === 'distinta'
+    ? `<dl class="q-ia-comparar">
+        <div><dt>Tu respuesta</dt><dd>${esc_html(describirSugerencia(tipo, actual, pregunta, extra))}</dd></div>
+        <div><dt>Propuesta de la IA</dt><dd><strong>${esc_html(propuesta)}</strong></dd></div>
+      </dl>`
+    : `<p class="q-ia-cambios-texto"><strong>${esc_html(propuesta)}</strong></p>`;
+  const icono = caso === 'igual' ? 'circle-check' : 'lightbulb';
   box.innerHTML = `
-    <p class="q-ia-cambios-titulo"><i data-lucide="wand-sparkles" aria-hidden="true"></i> Respuesta sugerida por la IA <span class="opcional">— no se aplica hasta que la aceptes</span></p>
-    <p class="q-ia-cambios-texto"><strong>${esc_html(texto)}</strong></p>
+    <p class="q-ia-cambios-titulo"><i data-lucide="${icono}" aria-hidden="true"></i> ${TITULO[caso]}${caso === 'igual' ? '' : ' <span class="opcional">— no se aplica hasta que la aceptes</span>'}</p>
+    ${filas}
     ${datos.motivo ? `<p class="card-note"><strong>Motivo:</strong> ${esc_html(datos.motivo)}</p>` : ''}
-    <p class="card-note">La pregunta no tenía respuesta: esta es una propuesta de la IA, verifícala antes de aceptarla. Si la aceptas, queda marcada «Revisar».</p>
+    <p class="card-note">${NOTA[caso]}</p>
     <div class="q-ia-acciones">
-      <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
-      <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Rechazar</button>
+      ${caso === 'igual'
+        ? `<button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Cerrar</button>`
+        : `<button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> ${caso === 'distinta' ? 'Aceptar y reemplazar' : 'Aceptar'}</button>
+           <button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Rechazar</button>`}
     </div>`;
-  card.querySelector('.q-sugerir').insertAdjacentElement('afterend', box);
+  ancla.appendChild(box);
   crearIconos(box);
 
-  box.querySelector('.q-ia-aceptar').addEventListener('click', () => {
-    const foto = fotoRespuesta(card);
-    if (!aplicarSugerencia(card, tipo, datos.sugerencia)) {
+  const huella = huellaDePregunta(pregunta);
+  box.querySelector('.q-ia-aceptar')?.addEventListener('click', () => {
+    // Si el docente cambió las opciones, las parejas o los espacios mientras miraba, la propuesta se pidió
+    // para otra pregunta: no se aplica (podría marcar una opción que ya no es la que la IA leyó).
+    const ahora = collectEditorData({ conImagenes: false }).questions[tarjetas().indexOf(card)];
+    if (huellaDePregunta(ahora) !== huella) {
+      box.remove();
+      showToast(`Cambiaste la pregunta ${pos} después de pedir la propuesta. Vuelve a pedirla.`, 'info');
+      return;
+    }
+    const foto = fotoRespuesta(card, tipo);
+    if (!aplicarSugerencia(card, tipo, datos.sugerencia, pregunta)) {
+      restaurar(card, foto);
       box.remove();
       showToast('No se pudo aplicar la propuesta a esta pregunta. Márcala tú.', 'error');
       return;
@@ -117,7 +201,7 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
     // si el docente la cambia después, la marca se quita (ver collectEditorData).
     const firmas = [];
     collectEditorData({ conImagenes: false, firmas });
-    card.dataset.firmaSugerida = firmas[pos - 1];
+    card.dataset.firmaSugerida = firmas[tarjetas().indexOf(card)];
     avisarCambio(card);
     showToast(`Respuesta sugerida aplicada en la pregunta ${pos}. Verifícala con tu documento`, 'success', {
       accion: { texto: 'Deshacer', alPulsar: () => { restaurar(card, foto); return null; } },
@@ -125,12 +209,26 @@ function mostrarPropuesta(card, pos, pregunta, datos) {
   });
   box.querySelector('.q-ia-descartar').addEventListener('click', () => {
     box.remove();
-    notificar('propuesta descartada');
+    notificar(caso === 'igual' ? 'propuesta cerrada' : 'propuesta descartada');
   });
-  box.querySelector('.q-ia-aceptar').focus({ preventScroll: true });
+  (box.querySelector('.q-ia-aceptar') || box.querySelector('.q-ia-descartar')).focus({ preventScroll: true });
+  box.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }
 
-/** Acción del botón «Sugerir respuesta con IA» (data-accion="sugerirRespuesta"). */
+/** Desarrollo: la respuesta esperada va al campo de la rúbrica, como las otras propuestas de texto. */
+function mostrarEsperada(card, pos, datos) {
+  const area = card.querySelector('.q-rubrica');
+  if (!area) return;
+  area.closest('details').open = true;
+  proponerTexto(area, datos.sugerencia.respuesta, {
+    que: 'la rúbrica', pos, aviso: 'Respuesta esperada aplicada',
+    nota: area.value.trim()
+      ? 'Si la aceptas, reemplaza lo que hay en la rúbrica (puedes deshacerlo). En Moodle la ve quien califica, no el estudiante.'
+      : 'Es la respuesta que espera quien califica. En Moodle la ve quien califica, no el estudiante.',
+  });
+}
+
+/** Acción del botón «Sugerir respuesta» (data-accion="sugerirRespuesta"). */
 export async function sugerirRespuesta(btn) {
   const card = btn.closest('.editor-card');
   if (!card || btn.disabled) return;
@@ -143,6 +241,7 @@ export async function sugerirRespuesta(btn) {
   const { questions, answer_key } = collectEditorData();
   const pregunta = questions[pos];
   if (!pregunta) return;
+  const clave = answer_key[pregunta.num] ?? null;
 
   const etiqueta = btn.querySelector('span');
   const textoBtn = etiqueta.textContent;
@@ -156,7 +255,7 @@ export async function sugerirRespuesta(btn) {
     const res = await apiFetch('/api/sugerir_respuesta', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pregunta, respuesta: answer_key[pos + 1] ?? null }),
+      body: JSON.stringify({ pregunta, respuesta: clave }),
     });
     const datos = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -167,7 +266,8 @@ export async function sugerirRespuesta(btn) {
       showToast('La pregunta cambió mientras la IA respondía y su propuesta se descartó. Vuelve a pedirla.', 'info');
       return;
     }
-    mostrarPropuesta(card, pos + 1, pregunta, datos);
+    if (datos.tipo === 'essay') mostrarEsperada(card, pos + 1, datos);
+    else mostrarPropuesta(card, pos + 1, pregunta, clave, datos);
   } catch (e) {
     showToast(e instanceof TypeError ? 'No se pudo conectar con la aplicación.' : e.message, 'error');
   } finally {

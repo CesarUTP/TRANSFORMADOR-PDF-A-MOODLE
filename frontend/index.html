@@ -430,6 +430,24 @@
         <ul id="points-list" class="breakdown-list"></ul>
       </div>
 
+      <!-- Tiempo y exigencia (3.15): el tiempo lo calcula Cátedra según el tipo de cada pregunta; la exigencia la
+           clasifica Cato solo si se lo pides (usa la clave de Gemini). Se rellena en resultado.js. -->
+      <div id="final-exigencia" class="breakdown-card final-exigencia">
+        <div class="breakdown-cab">
+          <h3 class="breakdown-title">Tiempo y exigencia</h3>
+        </div>
+        <dl class="exigencia-datos">
+          <div>
+            <dt><i data-lucide="timer" aria-hidden="true"></i>Tiempo para contestar</dt>
+            <dd id="exigencia-tiempo"></dd>
+          </div>
+          <div>
+            <dt><i data-lucide="gauge" aria-hidden="true"></i>Qué piden las preguntas</dt>
+            <dd id="exigencia-niveles" aria-live="polite"></dd>
+          </div>
+        </dl>
+      </div>
+
       <div class="final-pie">
         <button type="button" id="btn-reset-success" class="btn btn-ghost">
           <i data-lucide="refresh-cw" class="ico-16"></i>
@@ -617,7 +635,7 @@
                 <li><strong>Solo evaluaciones.</strong> Si subes un libro, apuntes o material de estudio, aunque traiga preguntas de repaso, Cátedra se detiene: te lo pregunta antes de usar la IA o lo rechaza.</li>
                 <li><strong>Revisar contra el original.</strong> En un PDF, cada pregunta se compara con el recorte de su página, con la respuesta que propone Cátedra y de dónde salió. Lo que conviene confirmar lleva la marca «Revisar», con su motivo.</li>
                 <li><strong>Crear o completar una evaluación con Cato.</strong> Desde tu material (o solo un tema), Cato te pregunta cuántas preguntas, de qué tipos y qué tan exigentes, te muestra el resumen y la IA las escribe; tú las revisas en el editor.</li>
-                <li><strong>Apoyarte en la IA sin que decida por ti.</strong> Sugerir una respuesta que falta, escribir la retroalimentación, mejorar la redacción y avisar de preguntas repetidas: siempre lo ves antes y solo se aplica si lo aceptas.</li>
+                <li><strong>Apoyarte en la IA sin que decida por ti.</strong> Sugerir una respuesta que falta, revisar tu clave contestando sin verla, escribir la retroalimentación, mejorar la redacción y las opciones incorrectas, reescribir una pregunta en otro tipo y estimar el tiempo y la exigencia: siempre lo ves antes y solo se aplica si lo aceptas.</li>
                 <li><strong>Corregir un XML que ya tienes.</strong> Abre un Moodle XML (de esta aplicación o de tu banco de preguntas) en el mismo editor, sin IA, y vuelve a generarlo.</li>
                 <li><strong>Imprimir la evaluación en PDF o en Word.</strong> Con tu institución, logos y datos; con su clave, o con hoja de respuestas aparte. Cada documento se descarga por separado; el PDF, normal o en modo folleto. Las opciones se mezclan para que la clave no delate las respuestas. El Word es editable y dice exactamente lo mismo que el PDF.</li>
                 <li><strong>Sacar varias versiones de una evaluación.</strong> Una evaluación grande hace de banco: sorteas, por ejemplo, 4 parciales de 25 preguntas (al azar o con tantas de cada tipo), sin repetir preguntas entre versiones, y descargas un ZIP con el PDF y la clave de cada una.</li>
@@ -642,10 +660,13 @@
             <section class="guia-sec">
               <h3>Cómo reconoce la respuesta correcta</h3>
               <ul class="guia-lista">
-                <li><strong>Clave de respuestas</strong> al final del documento, con la letra («1. c») o el texto de la opción.</li>
-                <li><strong>Marcas en la propia evaluación:</strong> texto en color, resaltado, subrayado, negrita, o un ✓ / asterisco junto a la opción. En un PDF digital se leen directamente del archivo, no las adivina la IA.</li>
+                <li><strong>Clave de respuestas</strong> al final del documento, en una tabla, en un renglón («Clave: 1-c, 2-a») o una por renglón («1. c», «2. Evaporación», «3. 1-b, 2-d»), con la letra o el texto de la opción; o debajo de cada pregunta («Respuesta: b»). Si su numeración no cuadra con las preguntas (por ejemplo, partes que vuelven a empezar en 1), no se usa.</li>
+                <li><strong>Marcas en la propia evaluación:</strong> texto en color, resaltado, subrayado, negrita (también solo la letra), o una X, ✓, asterisco o «(correcta)» junto a la opción. En Word y en un PDF digital se leen directamente del archivo, no las adivina la IA; en un TXT, las marcas escritas.</li>
+                <li><strong>Verdadero o falso</strong> con la V o la F escrita en su espacio («7. V  El agua…», «( F ) La Luna…») o marcada.</li>
+                <li><strong>Emparejamiento</strong> con la letra o el código de su pareja escrito junto a cada ítem («( c )», «ABC»), también en una tabla.</li>
                 <li><strong>Cuadros con X,</strong> donde cada fila se une con la columna marcada (se convierten en emparejamiento).</li>
-                <li><strong>Sin respuesta marcada:</strong> Cátedra no la inventa; la pregunta queda señalada para que la completes. Si quieres, pídele una propuesta a la IA con <strong>Sugerir respuesta con IA</strong>: la ves con su motivo y solo se aplica si la aceptas; queda marcada «Revisar».</li>
+                <li><strong>Sin respuesta marcada</strong> (una evaluación sin resolver): Cátedra no la inventa; las preguntas llegan al editor señaladas como incompletas para que marques la respuesta. Si quieres, pídele una propuesta a la IA con <strong>Sugerir respuesta</strong>: la ves con su motivo y solo se aplica si la aceptas; queda marcada «Revisar».</li>
+                <li><strong>Los logos del encabezado</strong> no cuentan como imágenes de la evaluación: un documento con solo los logos de la institución se lee como texto.</li>
               </ul>
             </section>
 
@@ -703,7 +724,10 @@
               <ul class="guia-lista">
                 <li><strong>Mostrar:</strong> deja ver solo un tipo de pregunta o las que están <em>Para revisar</em>. Las preguntas ocultas igual se incluyen en el XML.</li>
                 <li><strong>Posibles problemas:</strong> Cátedra detecta sin IA preguntas repetidas o casi repetidas, opciones iguales, una opción que depende de las demás («todas las anteriores», «A y B») —Moodle <em>mezcla</em> el orden de las opciones y dejaría de tener sentido— emparejamientos o espacios con elementos repetidos y una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales). Aparecen como motivo de <em>Revisar</em> y no bloquean nada.</li>
-                <li><strong>Sugerir respuesta con IA:</strong> aparece solo en las preguntas a las que les falta la respuesta. La IA propone una (con su motivo), tú decides: <em>Aceptar</em> o <em>Rechazar</em>, y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
+                <li><strong>Sugerir respuesta:</strong> está junto a <em>Mejorar redacción</em> en todas las preguntas (resaltado si falta la respuesta). La IA propone la respuesta con su motivo y <strong>nada cambia hasta que la aceptas</strong>: si la pregunta no tenía respuesta, <em>Aceptar</em> la marca; si ya tenía una distinta, ves las dos y <em>Aceptar y reemplazar</em> pone la de la IA; si coincide, solo te lo dice. Un emparejamiento se resuelve con <strong>todas</strong> sus parejas y un <em>Completar</em> con <strong>todos</strong> sus espacios. En <em>Desarrollo</em> propone la respuesta esperada para la rúbrica de quien califica. Lo aceptado queda en <em>Revisar</em> y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
+                <li><strong>Ayuda de Cato</strong> (en la barra, junto a <em>Puntos</em>): <em>Revisar la clave</em> hace que Cato conteste las preguntas de selección múltiple, verdadero o falso, respuesta corta y numéricas <strong>sin ver tu clave</strong>; las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <em>Revisar</em> con el motivo, y el motivo desaparece solo si cambias esa pregunta. <em>Escribir la retroalimentación</em> propone la de cada pregunta que no la tiene, y la aceptas o la rechazas en su pregunta. Gastan tu cuota de Gemini (unas pocas llamadas por evaluación).</li>
+                <li><strong>Mejorar opciones incorrectas</strong> (selección múltiple, junto a <em>Agregar opción</em>): Cato propone incorrectas más creíbles y del largo de la correcta, para que la respuesta no se delate. Ves cada opción antes y después; la correcta y las opciones como «todas las anteriores» no se tocan.</li>
+                <li><strong>Reescribir en otro tipo</strong> (junto a <em>Sugerir respuesta</em>): eliges el tipo y Cato escribe la misma pregunta así, con su respuesta. La ves completa antes de cambiar nada; <em>Aceptar y reemplazar</em> conserva sus puntos, sus imágenes y su enunciado compartido, y queda en <em>Revisar</em>. Puedes <em>Deshacer</em>.</li>
                 <li><strong>Puntos:</strong> muestra cuánto suman frente al total de la evaluación (en ámbar si no coinciden). Al abrirlo eliges cómo repartirlos: <em>Igual para todas</em> divide el total de la evaluación entre todas las preguntas; <em>Según el tipo</em> te deja escribir cuántos puntos vale <strong>cada pregunta</strong> de cada tipo, y el total de la evaluación es la suma (10 de selección múltiple a 2 puntos y 5 de completar a 5 puntos valen 45). Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo. Las preguntas de <em>Completar</em> valen puntos <strong>enteros</strong>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Al aplicar puedes <em>Deshacer</em>; también puedes cambiar los puntos de cada pregunta a mano, con coma o punto. Una pregunta sin puntos, con puntos negativos o un <em>Completar</em> con decimales queda incompleta: así lo que ves es lo que recibe Moodle.</li>
                 <li><strong>Enunciado compartido:</strong> cuando de un mismo caso, texto, figura o situación salen varias preguntas. Se ve como un <em>marco</em>: lo que está dentro va con ese enunciado y lo de fuera son preguntas independientes. Si el documento lo dice («del siguiente enunciado responda las preguntas 1 a 5»), la IA intenta reconocerlo; revísalo. Para crearlo, elige <em>Enunciado compartido</em> entre los tipos de pregunta, escribe el texto y agrégale sus preguntas una a una; con <em>Terminar enunciado compartido</em> vuelves a las preguntas independientes, y <em>Agregar pregunta a este enunciado</em> lo retoma. Con <em>Agregar imagen</em> en su cabecera (o soltándola ahí) adjuntas figuras que salen con el enunciado. La flecha de la cabecera <em>pliega</em> sus preguntas. Si las preguntas ya existen, usa <em>O ponlo en preguntas que ya tienes</em> y elige hasta cuál llega. No escribas los números de las preguntas: se agregan solos. En el PDF y el Word sale una sola vez antes del grupo; en Moodle va dentro de cada pregunta, para que se entienda aunque se mezclen.</li>
                 <li><strong>Mover y duplicar:</strong> las flechas de cada pregunta la suben o la bajan y el botón de al lado la duplica (la copia queda justo después, con su respuesta y sus puntos: revisa el total). Las preguntas de un enunciado compartido se mueven dentro de su grupo; el grupo completo, con las flechas de su bloque. Con un filtro puesto, las flechas se esconden.</li>
@@ -735,6 +759,7 @@
               <ul class="guia-lista">
                 <li><strong>Deshacer:</strong> al borrar una pregunta o aplicar un reparto de puntos aparece un aviso abajo con el botón <em>Deshacer</em> (dura unos segundos; si pasas el mouse encima, espera).</li>
                 <li><strong>Tu trabajo se guarda solo</strong> en este equipo. Si la ventana se cierra, al volver a abrir Cátedra aparece <em>Seguir editando</em>.</li>
+                <li><strong>Tiempo y exigencia</strong> (pantalla final): cuánto suele tomar contestar la evaluación, calculado sin IA según el tipo de cada pregunta (los espacios de un <em>Completar</em> y las parejas de un emparejamiento cuentan), y, si haces clic en <em>Calcular con Cato</em>, cuántas preguntas piden recordar o comprender, aplicar, o analizar y evaluar. Es una orientación: ajústala a tu grupo.</li>
                 <li><strong>Volver al editor:</strong> desde la pantalla final puedes regresar a corregir algo y generar el XML de nuevo. <strong>Descartar</strong> (en rojo, con una papelera) pide confirmación antes de borrar la evaluación completa. En Cátedra, el rojo solo marca lo que borra tu trabajo; <em>Cerrar</em>, <em>Cancelar</em> y <em>Volver</em> no borran nada.</li>
                 <li><strong>Reabrir una evaluación:</strong> cada XML generado queda guardado en <em>Mis materias</em>; desde ahí la reabres en el editor cuando quieras (ver «PDF, Word y materias»).</li>
               </ul>
@@ -1879,7 +1904,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <ul class="guia-caminos">
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="list-checks"></i></span><span><strong>Moodle XML listo para importar,</strong> de pruebas en PDF, Word o TXT, con los 7 tipos de pregunta, imágenes, fórmulas y retroalimentación, validado contra lo que Moodle acepta y con avisos cuando algo se vería distinto allí (puntos, orden de las opciones, números ambiguos).</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página, con el origen de la respuesta y, si conviene revisarla, el motivo. Nada se decide solo.</span></li>
-                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> sugerir respuestas faltantes, escribir retroalimentación, mejorar la redacción y detectar preguntas repetidas; siempre visible y editable.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> sugerir respuestas faltantes, revisar tu clave contestando sin verla, escribir retroalimentación, mejorar la redacción y las opciones incorrectas, reescribir una pregunta en otro tipo y estimar el tiempo y la exigencia; nada cambia sin que lo aceptes.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y, en el editor, crea la evaluación o le agrega las preguntas que le faltan, desde tu material o un tema. Te pregunta una cosa a la vez (cuántas preguntas y de qué tipos, contando los ítems; cómo es cada una; qué tan exigente), te muestra el resumen de tus decisiones, comprueba cada dato contra tu material y deja marcado lo dudoso para que lo revises.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>

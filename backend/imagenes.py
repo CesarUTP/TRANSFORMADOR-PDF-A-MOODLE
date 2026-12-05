@@ -62,7 +62,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from PIL import Image
 
-from extractor import MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_diminuta, juntar_exponentes
+from extractor import (MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_de_membrete, imagen_diminuta,
+                       juntar_exponentes)
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,7 @@ class ImagenUbicada:
     imagen: Image.Image
     inicio: Posicion
     fin: Posicion
+    ancho_cm: Optional[float] = None   # en Word, el ancho con que se ve en la hoja (para reconocer un logo)
 
 
 @dataclass
@@ -173,8 +175,8 @@ def extraer_imagenes_pdf(raw: bytes) -> Ubicaciones:
                 ancho, alto = im["width"], im["height"]
                 if ancho > page.width * 0.85 and alto > page.height * 0.85:
                     continue  # página escaneada
-                if imagen_diminuta(im):
-                    continue  # viñeta, ícono
+                if imagen_diminuta(im) or imagen_de_membrete(page, im, n - 1):
+                    continue  # viñeta, ícono, logo del encabezado
                 if repetidas[clave_imagen(im)] > 1 and len(paginas) > 1:
                     continue  # logo o encabezado repetido
                 caja = (max(0, im["x0"]), max(0, im["top"]), min(page.width, im["x1"]), min(page.height, im["bottom"]))
@@ -377,11 +379,27 @@ def codificar(img: Image.Image) -> Dict[str, str]:
     return {"ext": ext, "b64": base64.b64encode(buf.getvalue()).decode("ascii")}
 
 
+# Un título de parte o sección («II PARTE: IDENTIFIQUE…», «SECCIÓN B», «… VALOR 25 PTS.»): lo que viene debajo ya no
+# es de la pregunta de arriba (caso del usuario, 5-dic-2026: el dibujo de la parte del wireframe se pegaba a la
+# última pregunta de selección múltiple).
+_SECCION = re.compile(
+    r"^\s*(?:(?:[IVXLC]{1,6}|\d{1,2}|primera|segunda|tercera|cuarta|quinta|sexta)\s*[.\-–]?\s*(?:parte|secci[oó]n)\b"
+    r"|(?:parte|secci[oó]n)\s+(?:[IVXLC]{1,6}|\d{1,2}|[A-H])\b)"
+    r"|\bvalor\s*:?\s*\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\b", re.I)
+
+
+def es_titulo_de_seccion(texto: str) -> bool:
+    return bool(_SECCION.search(re.sub(r"⟦/?[^⟧]*⟧", "", texto or "")))
+
+
 def _es_de_otra(lineas: List[Linea], desde: Posicion, hasta: Posicion, q: Dict[str, Any], inicios: set) -> bool:
     opciones = {_normalizar(o) for o in (q["data"].get("options") or {}).values()} - {""}
     for l in lineas:
         if desde < l.pos < hasta:
             if _NUMERADA.match(l.texto) and l.pos not in inicios:
+                return True
+            # «VALOR 20 PUNTOS» al final del propio enunciado no es un título de parte.
+            if es_titulo_de_seccion(l.texto) and _normalizar(l.texto) not in _normalizar(_enunciado(q)):
                 return True
             if opciones and _normalizar(l.texto) in opciones:
                 return True
@@ -505,10 +523,13 @@ def _enunciado_omitido(lineas: List[Linea], img: ImagenUbicada, ubicadas, questi
         if not n or n in usados or (enunciado_previo and n in enunciado_previo):
             break
         bloque.insert(0, l.texto.strip())
-        if _NUMERADA.match(l.texto) or len(bloque) >= 4:
+        if _NUMERADA.match(l.texto) or es_titulo_de_seccion(l.texto) or len(bloque) >= 4:
             break
     texto = re.sub(r"^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*", "", " ".join(bloque), flags=re.I).strip()
     texto = re.sub(r"⟦/?[^⟧]*⟧", "", texto)
+    # Un título de parte como enunciado: sin «II PARTE:» delante ni «VALOR 25 PTS.» detrás.
+    texto = re.sub(r"^\s*(?:[IVXLC]{1,6}|\d{1,2})\s*[.\-–]?\s*parte\s*[:.\-–]\s*", "", texto, flags=re.I)
+    texto = re.sub(r"[\s.,;:]*\bvalor\s*:?\s*\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\.?\s*$", "", texto, flags=re.I).strip()
     if len(_normalizar(texto)) < 12:
         return None
     ya = {_normalizar(_enunciado(q)) for q in questions}
@@ -647,6 +668,14 @@ def _asignar(questions: List[Dict[str, Any]], ub: Ubicaciones, omitidas: Optiona
             if hallada:
                 texto, despues_de = hallada
                 cod = codificar(img.imagen)
+                # Varias imágenes bajo el mismo enunciado omitido: una sola pregunta con todas (hasta el máximo).
+                previa = next((o for o in omitidas if o.get("recoverable_data", {}).get("stem") == texto), None)
+                if previa is not None:
+                    imgs = previa["recoverable_data"]["images"]
+                    if len(imgs) < MAX_POR_PREGUNTA:
+                        imgs.append({"name": f"omitida{omitidas.index(previa) + 1}-{len(imgs) + 1}.{cod['ext']}",
+                                     "mime": MIMES[cod["ext"]], "b64": cod["b64"]})
+                    continue
                 omitidas.append({
                     "num": (despues_de or 0) + 1, "type": "essay",
                     "reasons": [f"{MOTIVO_OMITIDA}"], "preview": texto[:200],

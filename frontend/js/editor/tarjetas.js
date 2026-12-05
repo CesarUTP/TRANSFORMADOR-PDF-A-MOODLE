@@ -18,6 +18,7 @@ import { pintarDatosExamen } from './datos-examen.js';
 import { MAX_OPCIONES, MIN_OPCIONES, conOpcionNueva, preguntaEnBlanco, sinOpcion } from './nuevo-logica.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers, textoConFormulas, tieneFormulas } from '../util.js';
+import { frasesVigentes, huellaRevision } from './revision-logica.js';
 import { copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml } from './procedencia.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 
@@ -562,11 +563,34 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
         Puntos: <strong id="points-assigned-label">0 / 0 pts</strong>
         <i data-lucide="chevron-down" class="chev" aria-hidden="true"></i>
       </button>
+      <button type="button" class="btn btn-ghost toolbar-btn" data-accion="toggleCatoMenu" aria-expanded="false" aria-controls="cato-tool-panel">
+        <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+        Ayuda de Cato
+        <i data-lucide="chevron-down" class="chev" aria-hidden="true"></i>
+      </button>
       <button type="button" id="btn-plegar-todas" class="btn btn-ghost toolbar-btn toolbar-btn-corto" data-accion="alternarTodas" aria-label="Abrir todas las preguntas">
         <i data-lucide="chevrons-up-down" style="width:16px;height:16px;"></i> <span>Abrir todas</span>
       </button>
     </div>
     <div id="filter-chips-bar" class="collapsible-panel"></div>
+    <div id="cato-tool-panel" class="collapsible-panel cato-panel">
+      <p class="points-help">Cato revisa toda la evaluación con IA (usa tu clave de Gemini). Nada cambia hasta que lo aceptes.</p>
+      <div class="cato-accion">
+        <div class="cato-accion-texto">
+          <p class="cato-accion-nombre">Revisar la clave</p>
+          <p>Contesta cada pregunta sin ver tu clave. Te marca para revisar las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-accion="revisarClave" data-este><i data-lucide="key-round" style="width:14px;height:14px;"></i> <span>Revisar la clave</span></button>
+      </div>
+      <div class="cato-accion">
+        <div class="cato-accion-texto">
+          <p class="cato-accion-nombre">Escribir la retroalimentación</p>
+          <p>De las preguntas que no la tienen. Cada una aparece en su pregunta para que la aceptes o la rechaces.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-accion="escribirRetroalimentaciones" data-este><i data-lucide="message-square-text" style="width:14px;height:14px;"></i> <span>Escribir la retroalimentación</span></button>
+      </div>
+      <p id="cato-tool-resultado" class="cato-resultado" role="status"></p>
+    </div>
     <div id="points-tool-panel" class="collapsible-panel" style="flex-direction:column;gap:12px;">
       <div class="puntos-modos" role="group" aria-label="Cómo repartir los puntos">
         <button type="button" id="points-mode-equal" class="btn btn-ghost btn-sm" aria-pressed="false" data-accion="setPointsToolMode" data-arg="equal" style="flex:1;">Igual para todas</button>
@@ -836,10 +860,11 @@ function _cardHtml(q, i, keyInfo, mov) {
     // El enunciado se ESCAPA: un examen con "<" o "</textarea>" rompía la
     // tarjeta (el texto se insertaba como HTML dentro del <textarea>).
     html += `<div><div class="stem-cabecera"><label class="field-label" for="q-stem-${i}">Enunciado</label>
+      <div class="stem-ia">
       <button type="button" class="btn btn-ghost btn-sm" data-accion="mejorarEnunciado" data-este
         aria-label="Mejorar redacción del enunciado de la pregunta ${N} (con IA)" title="Con IA (usa tu clave de Gemini): corrige ortografía, tildes y claridad sin cambiar datos, código ni fórmulas">
         <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i> <span>Mejorar redacción</span>
-      </button></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta">${esc_html(q.data.stem || '')}</textarea></div>`;
+      </button>${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta">${esc_html(q.data.stem || '')}</textarea></div>`;
     // Las imágenes van junto al enunciado, como en Moodle: son parte de la
     // pregunta (el código de «¿Cuántos errores tiene?»), no de la respuesta.
     html += imagenesHtml(q, i, N, mov.enGrupo);
@@ -885,9 +910,13 @@ function _cardHtml(q, i, keyInfo, mov) {
         ${optEntries.length > MIN_OPCIONES ? `<button type="button" class="btn btn-icon btn-danger-text q-opt-quitar" data-accion="quitarOpcion" data-este data-letter="${L}" aria-label="Quitar la opción ${L}" title="Quitar la opción"><i data-lucide="x" style="width:15px;height:15px;" aria-hidden="true"></i></button>` : ''}
       </div>`;
     });
-    if (optEntries.length < MAX_OPCIONES) {
-      html += `<button type="button" class="btn btn-ghost btn-sm q-opt-agregar" data-accion="agregarOpcion" data-este><i data-lucide="plus" style="width:14px;height:14px;" aria-hidden="true"></i> Agregar opción</button>`;
-    }
+    // Herramientas de las opciones: agregar una y, con IA, mejorar las incorrectas (la propuesta sale en `.q-opciones-ia`).
+    html += `<div class="q-opt-herramientas">${optEntries.length < MAX_OPCIONES
+      ? `<button type="button" class="btn btn-ghost btn-sm q-opt-agregar" data-accion="agregarOpcion" data-este><i data-lucide="plus" style="width:14px;height:14px;" aria-hidden="true"></i> Agregar opción</button>` : ''}
+      <button type="button" class="btn btn-ghost btn-sm q-opt-mejorar" data-accion="mejorarOpciones" data-este
+        aria-label="Mejorar con IA las opciones incorrectas de la pregunta ${N}" title="Con IA (usa tu clave de Gemini): propone opciones incorrectas más creíbles y de largo parecido a la correcta; solo se aplican si las aceptas">
+        <i data-lucide="wand-sparkles" style="width:14px;height:14px;" aria-hidden="true"></i> <span>Mejorar opciones incorrectas</span>
+      </button></div><div class="q-opciones-ia"></div>`;
     html += `<p class="card-note mc-resta-nota"${optEntries.filter(([l, t]) => isOptCorrect(l, t)).length > 1 ? '' : ' hidden'}><i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;"></i> ${TEXTO_RESTAN}</p></fieldset>`;
 
   } else if (q.type === 'truefalse') {
@@ -899,7 +928,8 @@ function _cardHtml(q, i, keyInfo, mov) {
     </fieldset>`;
 
   } else if (q.type === 'cloze') {
-    html += `<div class="sec"><p class="field-label">Enunciado con espacios en blanco</p>
+    html += `<div class="sec"><div class="stem-cabecera"><p class="field-label">Enunciado con espacios en blanco</p>
+      <div class="stem-ia">${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div>
       <p class="card-note" style="margin:0 0 8px;">Escribe el texto normal y haz clic en <strong>Espacio en blanco</strong> donde falte una palabra; luego marca la opción correcta.</p>
     </div>`;
     const segments = parseClozeSegments(q.data.text || '', keyInfo.answer, keyInfo.huecos);
@@ -948,23 +978,35 @@ function _cardHtml(q, i, keyInfo, mov) {
 
   // En «Completar» el enunciado es el constructor de espacios: las
   // imágenes van debajo de él.
-  return html + (q.type === 'cloze' ? imagenesHtml(q, i, N, mov.enGrupo) : '') + _sugerirHtml(q, N)
+  return html + (q.type === 'cloze' ? imagenesHtml(q, i, N, mov.enGrupo) : '') + _sugerirHtml(q)
     + `<div class="card-pie">${_retroalimentacionHtml(q, i, N)}</div></article>`;
 }
 
-// «Sugerir respuesta con IA» (2.0): solo se ve cuando a la pregunta le FALTA la respuesta
-// (la clave del documento no la traía; ver refreshQuestionIssues y editor.css). Un ensayo
-// no tiene respuesta que sugerir.
-function _sugerirHtml(q, N) {
-  if (q.type === 'essay') return '';
-  return `<div class="q-sugerir">
-    <button type="button" class="btn btn-ghost btn-sm q-sugerir-btn" data-accion="sugerirRespuesta" data-este
-      aria-label="Sugerir con IA la respuesta de la pregunta ${N}"
-      title="Con IA (usa tu clave de Gemini): propone una respuesta; solo se aplica si la aceptas y queda marcada como sugerida">
-      <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i> <span>Sugerir respuesta con IA</span>
-    </button>
-    <span class="card-note">Falta la respuesta correcta.</span>
-  </div>`;
+// «Sugerir respuesta» (2.0; en la cabecera junto a «Mejorar redacción» desde la 3.15): en TODOS los tipos y
+// aunque la pregunta ya tenga respuesta. Lo que propone la IA aparece en `.q-sugerir` (debajo de la respuesta)
+// y no se aplica hasta que el docente lo acepta (ver sugerencias.js). En «Desarrollo» propone la respuesta
+// esperada para quien califica, que se muestra bajo la rúbrica.
+function _botonSugerirHtml(q, N) {
+  const ayuda = q.type === 'essay'
+    ? 'Con IA (usa tu clave de Gemini): propone la respuesta esperada para quien califica; solo se aplica si la aceptas'
+    : 'Con IA (usa tu clave de Gemini): propone la respuesta correcta; solo se aplica si la aceptas, y queda para revisar';
+  return `<button type="button" class="btn btn-ghost btn-sm q-sugerir-btn" data-accion="sugerirRespuesta" data-este
+        aria-label="Sugerir con IA la respuesta de la pregunta ${N}" title="${ayuda}">
+        <i data-lucide="lightbulb" style="width:14px;height:14px;"></i> <span>Sugerir respuesta</span>
+      </button>`;
+}
+
+function _sugerirHtml(q) {
+  return (q.type === 'essay' ? '' : '<div class="q-sugerir"></div>') + '<div class="q-tipo-ia"></div>';
+}
+
+// «Reescribir en otro tipo» (3.15): Cato propone la misma pregunta en otro tipo. Primero se elige el tipo y después
+// se ve la pregunta nueva; nada cambia hasta «Aceptar y reemplazar» (ver cato-editor.js).
+function _botonTipoHtml(N) {
+  return `<button type="button" class="btn btn-ghost btn-sm q-tipo-btn" data-accion="abrirCambioTipo" data-este aria-expanded="false"
+        aria-label="Reescribir con IA la pregunta ${N} en otro tipo" title="Con IA (usa tu clave de Gemini): propone la misma pregunta escrita en otro tipo; solo se aplica si la aceptas">
+        <i data-lucide="replace" style="width:14px;height:14px;"></i> <span>Reescribir en otro tipo</span>
+      </button>`;
 }
 
 // Retroalimentación OPCIONAL: la ve el estudiante después de responder.
@@ -1012,7 +1054,7 @@ async function _pedirIA(btn, url, cuerpo, aplicar, ocupado) {
   const pregunta = questions[pos];
   if (!pregunta) return;
 
-  const etiqueta = btn.querySelector('span');
+  const etiqueta = btn.querySelector('[data-etiqueta]') || btn.querySelector('span');
   const textoBtn = etiqueta.textContent;
   // El botón no cambia de ancho al pasar a «Mejorando…».
   btn.style.minWidth = `${btn.offsetWidth}px`;
@@ -1109,7 +1151,7 @@ function _diffHtml(antes, despues) {
  * Si el campo tenía texto, se ven las diferencias; si estaba vacío, el
  * texto propuesto. Solo «Aceptar» cambia el campo (con «Deshacer»).
  */
-function _proponer(campo, propuesta, { que, pos, aviso, alAplicar = () => {} }) {
+function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = () => {}, enfocar = true }) {
   const contenedor = campo.parentElement;
   contenedor.querySelector(':scope > .q-ia-propuesta')?.remove();
   const base = campo.value;
@@ -1122,6 +1164,7 @@ function _proponer(campo, propuesta, { que, pos, aviso, alAplicar = () => {} }) 
   box.innerHTML = `
     <p class="q-ia-cambios-titulo"><i data-lucide="wand-sparkles" aria-hidden="true"></i> Propuesta de la IA <span class="opcional">— no se aplica hasta que la aceptes</span></p>
     <p class="q-ia-cambios-texto">${cuerpo}</p>
+    ${nota ? `<p class="card-note">${esc_html(nota)}</p>` : ''}
     <p class="q-ia-desactualizada" hidden>Editaste el campo después de pedir la propuesta: si la aceptas, reemplaza lo que escribiste.</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
@@ -1158,9 +1201,33 @@ function _proponer(campo, propuesta, { que, pos, aviso, alAplicar = () => {} }) 
     campo.focus({ preventScroll: true });
     notificar('propuesta descartada');
   });
-  // El foco va a «Aceptar»: con teclado, decidir es un Enter (o Tab + Enter).
+  // El foco va a «Aceptar»: con teclado, decidir es un Enter (o Tab + Enter). Con varias propuestas a la vez
+  // (retroalimentación de toda la evaluación) no se mueve nada: el docente las recorre.
+  if (!enfocar) return;
   box.querySelector('.q-ia-aceptar').focus({ preventScroll: true });
   box.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+}
+
+export { _proponer as proponerTexto, _pedirIA as pedirIA, _diffHtml as diffHtml };
+
+/** Las filas de un emparejamiento tal como están en la tarjeta ([{left, right, distractor}]). */
+export function filasDeParejas(card) {
+  return Array.from(card.querySelectorAll('.matching-pairs-list .matching-pair-row')).map(row => ({
+    left: row.dataset.distractor ? '' : (row.querySelector('.pair-left')?.value || ''),
+    right: row.querySelector('.pair-right')?.value || '',
+    distractor: Boolean(row.dataset.distractor),
+  }));
+}
+
+/** Vuelve a dibujar las filas de un emparejamiento (al aceptar o deshacer una respuesta sugerida). */
+export function rehacerParejas(card, filas) {
+  const list = card.querySelector('.matching-pairs-list');
+  if (!list) return false;
+  let np = 0, nd = 0;
+  list.innerHTML = filas.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np)).join('');
+  crearIconos(list);
+  list.querySelectorAll('textarea').forEach(autoGrowTextarea);
+  return true;
 }
 
 /** Propuestas de la IA que el docente aún no aceptó ni descartó. */
@@ -1387,6 +1454,11 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     if (fbEl) {
       const fb = fbEl.value.trim();
       if (fb) newQ.data.feedback = fb; else delete newQ.data.feedback;
+    }
+    // La revisión de Cato vale para la pregunta que revisó: si cambió el enunciado, las opciones o la respuesta, sus
+    // frases de «Revisar» ya no dicen la verdad y se quitan.
+    if (newQ.data.revision_ia && !frasesVigentes(newQ.data.revision_ia, huellaRevision(newQ, ak[qNum])).length) {
+      delete newQ.data.revision_ia;
     }
 
     qs.push(newQ);

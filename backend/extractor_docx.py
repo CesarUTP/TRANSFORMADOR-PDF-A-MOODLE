@@ -32,7 +32,7 @@ from typing import Dict, List, Optional, Tuple
 from lxml import etree
 from PIL import Image
 
-from extractor import _color_name, _is_marker_fill, _render_table, escribir_exponente
+from extractor import _INICIO_DE_CONTENIDO, _color_name, _is_marker_fill, _render_table, escribir_exponente
 from imagenes import ImagenUbicada, Linea, Ubicaciones, cargar_reducida
 
 logger = logging.getLogger(__name__)
@@ -496,7 +496,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
     tablas: List[List[List[str]]] = []
     imagenes: List[ImagenUbicada] = []
 
-    def imagen(rid: Optional[str]) -> None:
+    def imagen(rid: Optional[str], ancho_cm: Optional[float] = None) -> None:
         if not rid or rid not in rels or len(imagenes) >= MAX_IMAGENES:
             return
         destino = rels[rid]
@@ -523,7 +523,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
         # El párrafo en curso (aún no agregado a la lista): la imagen está en
         # su mismo renglón, como el "9. [imagen] ¿qué tipo de error es?".
         aqui = (len(lineas_planas),)
-        imagenes.append(ImagenUbicada(im, aqui, aqui))
+        imagenes.append(ImagenUbicada(im, aqui, aqui, ancho_cm))
 
     def prefijo(p) -> str:
         np_ = p.find("w:pPr/w:numPr", NS)
@@ -630,7 +630,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                             # Las imágenes de dentro de un cuadro de texto se
                             # leen con el cuadro (más abajo), no aquí.
                             for b in x.xpath(".//a:blip[not(ancestor::w:txbxContent)]", namespaces=NS):
-                                imagen(b.get(R_EMBED))
+                                imagen(b.get(R_EMBED), _ancho_cm(b))
                             for d in x.xpath(".//v:imagedata[not(ancestor::w:txbxContent)]", namespaces=NS):
                                 imagen(d.get(R_ID))
                             if profundidad < 3:
@@ -725,13 +725,38 @@ def _leer_docx(raw: bytes) -> DocxLeido:
 
     limpio = lambda ls: "\n".join(l for l in ls if l.strip())  # noqa: E731
     lineas = [Linea((i,), t) for i, t in enumerate(lineas_planas) if t.strip()]
+    imagenes = [im for im in imagenes if not _es_membrete(im, lineas)]
     return DocxLeido(limpio(lineas_planas), limpio(lineas_ricas), tablas, Ubicaciones(lineas, imagenes))
 
 
-def docx_tiene_imagenes(raw: bytes) -> bool:
-    """Chequeo barato para el aviso de «casos especiales»."""
+def _ancho_cm(blip) -> Optional[float]:
+    """El ancho con que se ve la imagen en la hoja, en EMU (360 000 por cm): el de la propia imagen (pic:spPr) y,
+    si no lo trae, el del dibujo (wp:extent). En un grupo («dos logos en una franja») wp:extent es el del grupo."""
     try:
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            return any(n.startswith("word/media/") for n in z.namelist())
-    except zipfile.BadZipFile:
+        ext = (blip.xpath("ancestor::*[local-name()='pic'][1]/*[local-name()='spPr']/*[local-name()='xfrm']"
+                          "/*[local-name()='ext']")
+               or blip.xpath("ancestor::*[local-name()='inline' or local-name()='anchor'][1]/*[local-name()='extent']"))
+        return int(ext[0].get("cx")) / 360000 if ext else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _es_membrete(im: ImagenUbicada, lineas: List[Linea]) -> bool:
+    """El logo de la institución arriba del todo (misma idea que extractor.imagen_de_membrete en un PDF): pequeño
+    (hasta 7 cm de ancho), entre los primeros renglones y sin ninguna pregunta ni mención de una imagen encima ni a
+    su lado. Un logo no va a la IA, ni a una pregunta, ni hace saltar el aviso de imágenes."""
+    if im.ancho_cm is None or im.ancho_cm > 7:
+        return False
+    encima = [l.texto for l in lineas if l.pos <= im.inicio]
+    if len(encima) > 6 or not any(l.pos > im.inicio for l in lineas):
+        return False
+    return not _INICIO_DE_CONTENIDO.search("\n".join(encima))
+
+
+def docx_tiene_imagenes(raw: bytes) -> bool:
+    """Para el aviso de «casos especiales»: las imágenes que de verdad llegan a la IA (las del cuerpo, sin el logo
+    del membrete). Antes contaba cualquier archivo de word/media/, también el logo del encabezado de página."""
+    try:
+        return bool(leer_docx(raw).ubicaciones.imagenes)
+    except DocxInvalido:
         return False

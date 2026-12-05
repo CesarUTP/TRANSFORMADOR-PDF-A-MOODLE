@@ -45,10 +45,13 @@ from formatter import verify_and_format, extract_structured, extract_missing, co
 from imagenes import asignar_imagenes, candidatas_omitidas_numeradas, extraer_imagenes_pdf
 from schema_adapter import adapt, sanear_payload
 import mark_resolver
-from mark_resolver import resolve_answer_marks, resolve_table_marks, resolve_tf_marks
+from clave_documento import resolver_clave_del_documento
+from mark_resolver import (resolve_answer_marks, resolve_code_matching, resolve_inline_matching, resolve_table_marks,
+                           resolve_tf_marks)
 from parser import parse_answer_key, build_questions
 from schema_adapter import rellenar_claves_desde_tabla
 from validator import (
+    solo_falta_la_respuesta,
     partition_questions,
     pre_validate_raw_text,
     estimate_notice_count,
@@ -71,11 +74,12 @@ SCANNED_MARKS_NOTICE = (
 )
 
 # Nombre de la marca en el aviso: cualquier color es simplemente "color".
-_MARK_LABELS = {"resaltado": "resaltado", "subrayado": "subrayado", "negrita": "negrita", "mixta": "marcas"}
+_MARK_LABELS = {"resaltado": "resaltado", "subrayado": "subrayado", "negrita": "negrita", "mixta": "marcas",
+                "marca escrita": "la marca escrita junto a la opción"}
 
 
 def _marks_notice(mark: Any, applied: int, n_table: int, n_uncertain: int,
-                  fallback: Any, n_tf: int = 0) -> Any:
+                  fallback: Any, n_tf: int = 0, n_codigos: int = 0) -> Any:
     """Aviso corto cuando las respuestas salieron de marcas del documento
     (color, resaltado, subrayado, negrita o X en un cuadro). applied y
     n_table cuentan las preguntas que llegan al editor con la respuesta
@@ -86,11 +90,14 @@ def _marks_notice(mark: Any, applied: int, n_table: int, n_uncertain: int,
         kinds.append(_MARK_LABELS.get(mark, "color"))
     if n_table:
         kinds.append("cuadro con X")
+    if n_codigos:
+        kinds.append("las letras escritas en el pareo")
     if n_tf:
         kinds.append("marca en verdadero/falso")
     if not kinds:
         return fallback
-    return f"Respuestas identificadas por {' y '.join(kinds)}. Revísalas antes de aprobar."
+    lista = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " y " + kinds[-1]
+    return f"Respuestas identificadas por {lista}. Revísalas antes de aprobar."
 
 
 _COLOR_HINT_MIN_LEN = 20  # evita anclar con un enunciado demasiado corto/genérico
@@ -376,7 +383,9 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
         # Word ya trae sus marcas y tablas: mismo formato que un PDF de una página.
         marks = ([docx.texto_enriquecido], docx.tablas)
     else:
-        marks = None
+        # Un TXT no tiene colores, pero sí marcas escritas («X», «*», «(correcta)»), la clave al final o
+        # «Respuesta: b» debajo de cada pregunta: el código las lee igual (ver clave_documento.py).
+        marks = ([full_text], [])
 
     comprobar_cancelacion()
     expected = estimate_expected_questions(full_text)
@@ -871,6 +880,26 @@ def _finalize_structured(
     )
 
 
+def _sin_respuesta_al_editor(questions, valid, skipped, answer_key):
+    """Las preguntas a las que SOLO les falta la respuesta (el documento no la trae: un examen sin resolver) entran
+    al editor en su lugar, sin respuesta, en vez de quedar omitidas. Caso del usuario (5-dic-2026): un parcial sin
+    resolver salía con sus 18 preguntas de selección múltiple omitidas, a rescatar una por una. Nunca se inventa la
+    respuesta: el editor las muestra «Incompleta» y no deja generar el XML hasta marcarla."""
+    por_num = {q["num"]: q for q in questions}
+    pasan = {sq["num"] for sq in skipped
+             if sq.get("recoverable_data") is not None and sq.get("num") in por_num
+             and solo_falta_la_respuesta(sq.get("reasons") or [])}
+    if not pasan:
+        return valid, skipped
+    for num in pasan:
+        tipo = por_num[num]["type"]
+        answer_key[num] = {"type": tipo, "answer": "", **({"pairs": {}} if tipo == "matching" else {})}
+    orden = {q["num"]: i for i, q in enumerate(questions)}
+    valid = sorted(valid + [por_num[n] for n in pasan], key=lambda q: orden[q["num"]])
+    logger.info("%d pregunta(s) sin respuesta en el documento entran al editor para completarlas.", len(pasan))
+    return valid, [sq for sq in skipped if sq["num"] not in pasan]
+
+
 def _finalize_common(
     filename: str,
     questions: List[Dict[str, Any]],
@@ -896,12 +925,18 @@ def _finalize_common(
         # Siempre, no solo con texto en color: resaltado, subrayado y
         # negrita también son marcas. resolve_answer_marks decide si el
         # documento de verdad marca respuestas así (ver su docstring).
+        # La clave escrita en el documento (tabla o apartado al final, «Respuesta: b» debajo) va primero: manda
+        # sobre las marcas y sobre lo que dijo la IA (ver clave_documento.py).
+        n_clave = resolver_clave_del_documento(questions, effective_answer_key, pages, tables)
         mark_result = resolve_answer_marks(questions, effective_answer_key, pages)
         n_table = resolve_table_marks(questions, effective_answer_key, tables) if tables else 0
+        # Pareos con códigos («ABC» en la columna A y el mismo código junto a su pareja en la B).
+        n_table += resolve_code_matching(questions, effective_answer_key, tables) if tables else 0
+        n_table += resolve_inline_matching(questions, effective_answer_key, pages)
         n_tf = resolve_tf_marks(questions, effective_answer_key, pages)
-        if mark_result["applied"] or n_table or n_tf:
-            logger.info("Marcas resueltas en código: %d por marca (%s), %d por tabla, %d en verdadero/falso.",
-                        mark_result["applied"], mark_result["mark"], n_table, n_tf)
+        if mark_result["applied"] or n_table or n_tf or n_clave:
+            logger.info("Resueltas en código: %d de la clave del documento, %d por marca (%s), %d por tabla, "
+                        "%d en verdadero/falso.", n_clave, mark_result["applied"], mark_result["mark"], n_table, n_tf)
 
     # Modo Tolerante: separar preguntas válidas de las que hay que omitir
     # en vez de bloquear TODA la conversión por una sola pregunta
@@ -916,6 +951,8 @@ def _finalize_common(
         logger.info("Imágenes asignadas a preguntas: %d de %d.", n_img, len(imagenes_preguntas.imagenes))
 
     valid_questions, skipped_questions = partition_questions(questions, effective_answer_key)
+    valid_questions, skipped_questions = _sin_respuesta_al_editor(questions, valid_questions, skipped_questions,
+                                                                  effective_answer_key)
     # Preguntas con imagen que la IA no devolvió: se ofrecen para rescatar.
     skipped_questions.extend(omitidas_por_ia)
 
@@ -936,10 +973,13 @@ def _finalize_common(
     color_marks_notice = _marks_notice(
         mark_result["mark"],
         sum(1 for q in from_marks if q["type"] == "multichoice"),
-        sum(1 for q in from_marks if q["type"] == "matching"),
+        sum(1 for q in from_marks if q["type"] == "matching" and not q["data"].get("_pareo_por_codigos")),
         n_uncertain, color_marks_notice,
         sum(1 for q in from_marks if q["type"] == "truefalse"),
+        sum(1 for q in from_marks if q["data"].get("_pareo_por_codigos")),
     )
+    for q in questions:
+        q["data"].pop("_pareo_por_codigos", None)
 
     if not valid_questions:
         raise HTTPException(

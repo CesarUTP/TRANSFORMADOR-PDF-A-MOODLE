@@ -31,6 +31,34 @@ MIXED_MARKS = "mixta"
 _TAG = re.compile(r"⟦/?([a-záéíóú]+)⟧")
 _OPEN = re.compile(r"⟦([a-záéíóú]+)⟧")
 _LABEL = re.compile(r"^\s*(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s+")
+# Opción con LETRA: un renglón «1. …» en negrita es casi siempre un ENUNCIADO numerado, no una respuesta marcada
+# (caso del usuario, 5-dic-2026: un examen sin resolver con los enunciados en negrita gastaba un reintento de la IA).
+_LABEL_LETRA = re.compile(r"^\s*[A-Za-z]\s*[.)\-]\s+")
+
+# Marcas ESCRITAS junto a la opción (ataque al motor, 5-dic-2026: con una IA que no las ve, ninguna se resolvía):
+# delante de la letra («X b) …», «*b) …», «(x) b) …») o al final («… ✓», «… (correcta)», «…   X», «… *»).
+# Una «X» suelta al final solo cuenta con dos espacios o un tabulador delante: «Eje X» es una opción, no una marca.
+# «(x)» pegado a una palabra es «f(x)», no una casilla.
+MARCA_TEXTO = "marca escrita"
+_MARCA_DELANTE = re.compile(r"^\s*(?:\*+|[xX✓✔☑☒►➔→]|[\(\[]\s*[xX✓✔]\s*[\)\]])\s*(?=[A-Za-z]\s*[.)\-]\s)")
+_MARCA_DETRAS = re.compile(
+    r"(?:\s{2,}[xX]|\s+X|\s*[✓✔☑\uf0fc\uf0fe]|(?<=[^\W\d_]|[.)»\"'])\*+|\s+(?:←+|<-+|<=+)"
+    r"|\s+[\(\[]\s*(?:correct[ao]|respuesta(?:\s+correcta)?|x|✓|✔)\s*[\)\]])\s*$", re.IGNORECASE)
+# La letra de la opción sola, marcada: «⟦negrita⟧b)⟦/negrita⟧ Júpiter».
+# Lo que al final puede ser parte de la opción: una «X» («Eje X», «Generación X»), un «*» («char*», «a**») o un
+# «(x)» («h (x)»). Solo es marca si la opción que leyó la IA no lo trae (ver _candidates), y nunca se le quita al
+# texto de la opción.
+_FINAL_AMBIGUO = re.compile(r"(?:\s+[xX]|(?<=[^\W\d_]|[.)»\"'])\*+|\s+[\(\[]\s*[xX]\s*[\)\]])\s*$")
+_SOLO_ROTULO = re.compile(r"^\s*(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s*")
+_LETRA_MARCADA = re.compile(r"^\s*⟦([a-záéíóú]+)⟧\s*[A-Za-z]\s*[.)\-]?\s*⟦/\1⟧")
+
+
+def quitar_marca_texto(texto: str) -> Tuple[str, bool]:
+    """El texto sin la marca escrita de respuesta (si la trae) y si la traía. Lo que queda tiene que tener alguna
+    letra o número: «**» o «*» son opciones de un examen de programación, no una marca."""
+    t = str(texto or "")
+    sin = _MARCA_DETRAS.sub("", _MARCA_DELANTE.sub("", t))
+    return (sin, True) if sin != t and re.search(r"\w", _SOLO_ROTULO.sub("", sin)) else (t, False)
 
 
 def _norm(s: Any) -> str:
@@ -48,12 +76,15 @@ def _norm(s: Any) -> str:
 
 
 class _Line:
-    __slots__ = ("raw", "plain", "norm", "colors")
+    __slots__ = ("raw", "plain", "norm", "completo", "colors", "final_ambiguo")
 
     def __init__(self, raw: str):
         self.raw = raw
         self.plain = _TAG.sub("", raw)
-        self.norm = _norm(_LABEL.sub("", self.plain))
+        base, escrita = quitar_marca_texto(self.plain)
+        self.norm = _norm(_LABEL.sub("", base))
+        self.completo = _norm(_LABEL.sub("", self.plain))      # con lo que parecía marca («char*»)
+        self.final_ambiguo = bool(escrita and _FINAL_AMBIGUO.search(self.plain))
         # Color que cubre la MAYOR parte de la línea (o None si es texto normal).
         colored = Counter()
         pos, current = 0, None
@@ -74,6 +105,12 @@ class _Line:
         total = len(_LABEL.sub("", self.plain).strip()) or 1
         top = colored.most_common(1)
         self.colors = top[0][0] if top and top[0][1] >= 0.6 * total else None
+        if self.colors is None:
+            letra = _LETRA_MARCADA.match(raw)
+            if letra and _LABEL_LETRA.match(self.plain):
+                self.colors = letra.group(1)
+            elif escrita and _LABEL_LETRA.match(_MARCA_DELANTE.sub("", self.plain)):
+                self.colors = MARCA_TEXTO
 
 
 def _lines(pages: List[str]) -> List[_Line]:
@@ -114,7 +151,7 @@ def detectar_marca(pages: List[str]) -> Optional[str]:
     counts = Counter(
         ln.colors for ln in _lines(pages)
         if ln.colors and len(ln.plain) <= 140 and not ln.plain.rstrip().endswith(("?", ":"))
-        and (ln.colors != "negrita" or _LABEL.match(ln.plain))
+        and (ln.colors != "negrita" or _LABEL_LETRA.match(ln.plain))
     )
     if not counts:
         return None
@@ -140,7 +177,12 @@ def _find_anchor(lines: List[_Line], stem: str, start: int) -> Optional[int]:
 
 
 def _option_line(lines: List[_Line], lo: int, hi: int, option: str) -> Optional[int]:
-    opt = _norm(option)
+    # Primero el renglón que dice EXACTAMENTE la opción: «char*» no es «char» con una marca si existen las dos.
+    completa = _norm(option)
+    exacta = [i for i in range(lo, hi) if completa and lines[i].completo == completa]
+    if len(exacta) == 1:
+        return exacta[0]
+    opt = _norm(quitar_marca_texto(option)[0])
     if not opt:
         return None
     for i in range(lo, hi):
@@ -194,7 +236,8 @@ def _candidates(questions: List[Dict[str, Any]], lines: List[_Line], anchors: Li
         if len(set(found.values())) != len(found):
             continue
         located += 1
-        marks = {L: lines[i].colors for L, i in sorted(found.items())}
+        marks = {L: (None if lines[i].colors == MARCA_TEXTO and lines[i].final_ambiguo
+                     and _FINAL_AMBIGUO.search(options[L] or "") else lines[i].colors) for L, i in sorted(found.items())}
         if only is not None:
             letters = [L for L, m in marks.items() if m == only]
         else:
@@ -269,10 +312,23 @@ def resolve_answer_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, 
         # no se parte al leer de nuevo la respuesta (ver modelo.py).
         entry["correct_idx"] = indices
         q["data"]["answer_from_marks"] = True
+        _limpiar_marcas_escritas(q, entry)
         result["applied"] += 1
     if not result["applied"]:
         result["mark"] = None
     return result
+
+
+def _limpiar_marcas_escritas(q: Dict[str, Any], entry: Dict[str, Any]) -> None:
+    """Si la IA copió la marca dentro de la opción («Júpiter ✓», «*b) …»), se quita: el estudiante la vería."""
+    opciones = q["data"].get("options") or {}
+    for L, texto in list(opciones.items()):
+        limpio, tenia = quitar_marca_texto(texto)
+        if tenia and not _FINAL_AMBIGUO.search(str(texto)):
+            opciones[L] = limpio.strip()
+    if entry.get("correct_idx") and opciones:
+        orden = sorted(opciones)
+        entry["answer"] = " | ".join(opciones[orden[i]] for i in entry["correct_idx"] if i < len(orden))
 
 
 # ── Cuadros de marcas (REGLA 10) ─────────────────────────────────────────────
@@ -331,6 +387,252 @@ def resolve_table_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, D
             q["data"]["answer_from_marks"] = True
             break
     return changed
+
+
+# ── Emparejamiento resuelto con CÓDIGOS en la tabla ──────────────────────────
+# Pareo muy común en los parciales (caso del usuario, 5-dic-2026): una tabla de cuatro columnas
+#   [código A | texto A | código B | texto B]
+# donde cada texto de la columna B lleva el código del de la columna A que le corresponde. El código puede ser una
+# letra, un número o una combinación («ABC», «XWV», «12»). Sin esto la IA decidía la pareja por el significado y
+# salía «para revisar» aunque el documento la dijera. Solo se acepta si la tabla lo dice sin dudas.
+
+def _codigo(s: Any) -> str:
+    s = unicodedata.normalize("NFKC", str(s or "")).strip().upper()
+    return re.sub(r"[\s.):\-]+", "", s)
+
+
+def _es_codigo(s: Any) -> bool:
+    c = _codigo(s)
+    return 0 < len(c) <= 6 and len(str(s or "").split()) <= 2
+
+
+def _coincide(celda: Any, texto: Any) -> bool:
+    a, b = _norm(celda), _norm(texto)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    corto, largo = sorted((a, b), key=len)
+    # La IA a veces recorta o corrige una palabra; el PDF parte las celdas en renglones.
+    return len(corto) >= 12 and len(corto) >= 0.85 * len(largo) and corto in largo
+
+
+def _columna_de(tabla: List[List[str]], textos: List[str]) -> Optional[Tuple[int, Dict[str, int]]]:
+    """La columna donde están TODOS los textos (cada uno en una fila distinta) y la fila de cada uno."""
+    ancho = max((len(f) for f in tabla), default=0)
+    for j in range(ancho):
+        filas: Dict[str, int] = {}
+        for t in textos:
+            i = next((i for i, f in enumerate(tabla) if j < len(f) and i not in filas.values() and _coincide(f[j], t)),
+                     None)
+            if i is None:
+                break
+            filas[t] = i
+        if len(filas) == len(textos):
+            return j, filas
+    return None
+
+
+def _columna_de_codigos(tabla: List[List[str]], j: int, filas: List[int], excluir: Tuple[int, ...],
+                        vacios: bool) -> Optional[int]:
+    """La columna vecina de j con un código en cada una de esas filas (o vacía, si `vacios`)."""
+    for k in (j - 1, j + 1):
+        if k < 0 or k in excluir:
+            continue
+        celdas = [tabla[i][k] if k < len(tabla[i]) else "" for i in filas]
+        llenas = [c for c in celdas if str(c or "").strip()]
+        if not llenas and not vacios:
+            continue
+        if all(_es_codigo(c) for c in llenas) and (vacios or len(llenas) == len(celdas)):
+            return k
+    return None
+
+
+def resolve_code_matching(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
+                          tables: List[List[List[str]]]) -> int:
+    """Pareos con códigos (ver arriba). Devuelve cuántos cambió.
+
+    Reglas para no inventar: los códigos de la columna A no se repiten; cada uno tiene UNA pareja en la B; si TODAS
+    las parejas quedan fila con fila, los códigos son solo números de fila (1-1, 2-2…) y no una clave. Si un código
+    de la A no está en la B (una errata: «ñ» por «MNO») y queda UNA sola de cada lado, se emparejan por descarte,
+    pero sin marcarla como leída del documento: queda para revisar.
+    """
+    changed = 0
+    for q in questions:
+        if q.get("type") != "matching":
+            continue
+        col_a: Dict[str, str] = q["data"].get("col_a") or {}
+        col_b: Dict[str, str] = q["data"].get("col_b") or {}
+        if len(col_a) < 2 or not col_b:
+            continue
+        for tabla in tables:
+            tabla = [[str(c or "") for c in f] for f in tabla if f]
+            en_a = _columna_de(tabla, list(col_a.values()))
+            en_b = _columna_de(tabla, list(col_b.values()))
+            if not en_a or not en_b or en_a[0] == en_b[0]:
+                continue
+            (ja, filas_a), (jb, filas_b) = en_a, en_b
+            ka = _columna_de_codigos(tabla, ja, list(filas_a.values()), (jb,), vacios=False)
+            kb = _columna_de_codigos(tabla, jb, list(filas_b.values()), (ja, ka) if ka is not None else (ja,), vacios=True)
+            if ka is None or kb is None:
+                continue
+            fila_a = {n: filas_a[t] for n, t in col_a.items()}
+            fila_b = {l: filas_b[t] for l, t in col_b.items()}
+            cod_a = {n: _codigo(tabla[i][ka]) for n, i in fila_a.items()}
+            cod_b = {l: _codigo(tabla[i][kb]) if kb < len(tabla[i]) else "" for l, i in fila_b.items()}
+            if len(set(cod_a.values())) != len(cod_a) or not any(cod_b.values()):
+                break      # códigos repetidos en la A, o la B sin códigos (examen sin resolver): no hay clave
+            por_codigo: Dict[str, List[str]] = {}
+            for l, c in cod_b.items():
+                if c:
+                    por_codigo.setdefault(c, []).append(l)
+            if any(len(v) > 1 for v in por_codigo.values()):
+                break      # dos de la B con el mismo código: no se sabe cuál es
+            pares = {n: por_codigo[c][0] for n, c in cod_a.items() if c in por_codigo}
+            sueltas_a = [n for n in col_a if n not in pares]
+            sueltas_b = [l for l, c in cod_b.items() if c and c not in cod_a.values()]
+            por_descarte = False
+            if sueltas_a:
+                if len(sueltas_a) == 1 and len(sueltas_b) == 1 and len(col_a) == len(col_b):
+                    pares[sueltas_a[0]] = sueltas_b[0]
+                    por_descarte = True
+                else:
+                    break
+            if all(fila_a[n] == fila_b[l] for n, l in pares.items()):
+                break      # todo fila con fila: son números de fila, no una clave
+            ordenados = sorted(pares.items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else str(kv[0]))
+            nueva = "; ".join(f"{k}-{v}" for k, v in ordenados)
+            entrada = answer_key.setdefault(q["num"], {"type": "matching"})
+            if entrada.get("from_key"):
+                break      # la clave explícita del documento manda
+            if entrada.get("answer") != nueva:
+                entrada["answer"] = nueva
+                entrada["pairs"] = dict(ordenados)
+                changed += 1
+            if not por_descarte:
+                q["data"]["answer_from_marks"] = True
+                q["data"]["_pareo_por_codigos"] = True     # solo para el aviso (pipeline lo quita)
+            break
+    return changed
+
+
+# ── Pareo con la letra escrita en el renglón de cada ítem ────────────────────
+# «1. Capital de Francia ( c )», «__c__ 1. Capital de Francia», «1. Capital de Francia ___C___» (ataque al motor,
+# 5-dic-2026: sin una tabla, la letra que escribió el docente se perdía si la IA no la copiaba).
+_CODIGO_EN_ESPACIO = re.compile(r"[\(\[]\s*_*\s*([A-Za-z]{1,4})\s*_*\s*[\)\]]|_+\s*([A-Za-z]{1,4})\s*_+|^\s*([A-Za-z]{1,4})\s+(?=\d{1,2}\s*[.)\-]\s)")
+
+
+_ETIQUETA_EN_RENGLON = re.compile(r"(?:^|(?<=\s))[\(\[]?\s*([A-Za-z]{1,4}|\d{1,2})\s*[.)\]:\-]\s+")
+
+
+def etiquetas_en_documento(lines: List[_Line], items: Dict[str, str], desde: int = 0) -> Optional[Dict[str, str]]:
+    """{etiqueta del documento → clave interna} de los ítems de una columna: la etiqueta que va justo delante del
+    texto de cada ítem («a. Santiago», también a mitad de renglón cuando las dos columnas comparten renglón). Así
+    una letra escrita por el docente («1-c») apunta al ítem que ÉL rotuló «c», aunque la IA los haya ordenado de
+    otra forma. None si algún ítem no se encuentra o dos comparten etiqueta."""
+    salida: Dict[str, str] = {}
+    for clave, texto in items.items():
+        objetivo = _norm(texto)
+        if not objetivo:
+            return None
+        hallada = None
+        for ln in lines[desde:]:
+            marcas = list(_ETIQUETA_EN_RENGLON.finditer(ln.plain))
+            for k, m in enumerate(marcas):
+                fin = marcas[k + 1].start() if k + 1 < len(marcas) else len(ln.plain)
+                trozo = _norm(ln.plain[m.end():fin])
+                if trozo and (trozo == objetivo or (len(objetivo) >= 12 and trozo.startswith(objetivo[:40]))
+                              or (len(trozo) >= 12 and objetivo.startswith(trozo))):
+                    hallada = _codigo(m.group(1))
+                    break
+            if hallada:
+                break
+        if not hallada or hallada in salida:
+            return None
+        salida[hallada] = clave
+    return salida
+
+
+def _renglon_de(lines: List[_Line], texto: str, desde: int) -> Optional[int]:
+    clave = _norm(texto)
+    if len(clave) < 4:
+        return None
+    for i in range(desde, len(lines)):
+        n = lines[i].norm
+        if n == clave or (len(clave) >= 12 and clave in n) or (len(n) >= 12 and n.startswith(clave[:40])):
+            return i
+    return None
+
+
+def _es_rotulo_de(despues: str, textos_b: List[str]) -> bool:
+    """¿Lo que sigue a la letra es el texto de un ítem de la columna B? Entonces la letra lo rotula."""
+    resto = _norm(despues)
+    return any(resto == t or resto.startswith(t + " ") or (len(t) >= 12 and resto.startswith(t[:40]))
+               for t in textos_b)
+
+
+def resolve_inline_matching(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
+                            pages: List[str]) -> int:
+    """Pareos fuera de tabla con la letra de la columna B escrita junto a cada ítem de la A. Cada ítem de la B se
+    busca con su etiqueta («a.», «(B)», «ABC)») para saber a cuál apunta cada letra. Solo si TODOS los de la A
+    traen una letra que existe en la B y no se repite (con una sola que falte de cada lado, por descarte y para
+    revisar, como en resolve_code_matching). Un examen sin resolver («( ___ )») no tiene letras: no se toca."""
+    lines = _lines(pages)
+    cambiadas = 0
+    for q in questions:
+        if q.get("type") != "matching":
+            continue
+        col_a: Dict[str, str] = q["data"].get("col_a") or {}
+        col_b: Dict[str, str] = q["data"].get("col_b") or {}
+        if len(col_a) < 2 or len(col_b) < 2:
+            continue
+        entrada = answer_key.setdefault(q["num"], {"type": "matching"})
+        if entrada.get("from_key") or q["data"].get("answer_from_marks"):
+            continue      # la clave del documento o una tabla ya la resolvieron: no se toca
+        inicio = _find_anchor(lines, q["data"].get("stem") or "", 0) or 0
+        # La B: su etiqueta en el documento → su letra interna.
+        b_por_codigo = etiquetas_en_documento(lines, col_b, inicio)
+        if not b_por_codigo:
+            continue
+        textos_b = [t for t in (_norm(v) for v in col_b.values()) if t]
+        pares: Dict[str, str] = {}
+        sin_letra: List[str] = []
+        for n, texto in col_a.items():
+            i = _renglon_de(lines, texto, inicio)
+            if i is None:
+                pares = {}
+                break
+            # Con las dos columnas en el mismo renglón («1. Francia ( )   (a) Roma»), la letra seguida del texto de un
+            # ítem de la B es su RÓTULO, no la respuesta.
+            codigos = [c for m in _CODIGO_EN_ESPACIO.finditer(lines[i].plain)
+                       if not _es_rotulo_de(lines[i].plain[m.end():], textos_b)
+                       for c in m.groups() if c and _codigo(c) in b_por_codigo
+                       and _norm(texto) not in _norm(c)]
+            if len(codigos) == 1:
+                pares[n] = b_por_codigo[_codigo(codigos[0])]
+            elif not codigos:
+                sin_letra.append(n)
+            else:
+                pares = {}
+                break
+        if not pares or len(set(pares.values())) != len(pares):
+            continue
+        por_descarte = False
+        if sin_letra:
+            libres = [l for l in col_b if l not in pares.values()]
+            if len(sin_letra) == 1 and len(libres) == 1 and len(col_a) == len(col_b):
+                pares[sin_letra[0]] = libres[0]
+                por_descarte = True
+            else:
+                continue
+        ordenados = sorted(pares.items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else str(kv[0]))
+        entrada["answer"] = "; ".join(f"{k}-{v}" for k, v in ordenados)
+        entrada["pairs"] = dict(ordenados)
+        if not por_descarte:
+            q["data"]["answer_from_marks"] = True
+            q["data"]["_pareo_por_codigos"] = True
+        cambiadas += 1
+    return cambiadas
 
 
 # ── Verdadero/falso marcado en el propio documento ───────────────────────────
@@ -396,6 +698,38 @@ def _tf_mark(raw_lines: List[str]) -> Optional[str]:
     return found.pop() if len(found) == 1 else None
 
 
+# La respuesta ESCRITA en el espacio del verdadero/falso: «7. V  El agua…», «( F ) La Luna…», «__V__ El agua…», o al
+# final «… nivel del mar. (V)». Una V o F suelta solo en MAYÚSCULA (una «v» minúscula puede ser parte del texto); al
+# final, siempre dentro de paréntesis, corchetes o rayas.
+_TF_ESCRITA_DELANTE = re.compile(
+    r"^\s*(?:(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*)?(?:_+\s*)?(?:[\(\[]\s*_*\s*)?(?P<v>verdadero|falso|cierto|V|F)"
+    r"(?:\s*_*\s*[\)\]])?(?:\s*_+)?\s+(?P<resto>\S.*)$")
+_TF_ESCRITA_DETRAS = re.compile(
+    r"^(?P<resto>.*\S)\s*(?:[\(\[]\s*_*\s*(?P<v1>verdadero|falso|cierto|[VFvf])\s*_*\s*[\)\]]"
+    r"|_+\s*(?P<v2>verdadero|falso|cierto|[VFvf])\s*_+)\s*$", re.IGNORECASE)
+
+
+def _tf_escrita(lineas: List[_Line], enunciado: str) -> Optional[str]:
+    """V o F escrita junto al enunciado (ver arriba), solo si el resto del renglón ES el enunciado: así una «V» que
+    forma parte del texto («V es una variable») nunca se toma como respuesta."""
+    clave = _norm(enunciado)
+    if len(clave) < 12:
+        return None
+    hallado = set()
+    for ln in lineas:
+        texto = ln.plain.strip()
+        m = _TF_ESCRITA_DELANTE.match(texto)
+        if m and m.group("v").lower() in _TF_WORD and _norm(m.group("resto")).startswith(clave[:20]):
+            hallado.add(_TF_WORD[m.group("v").lower()])
+        sin_num = re.sub(r"^\s*(?:(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*)", "", texto, flags=re.IGNORECASE)
+        m = _TF_ESCRITA_DETRAS.match(sin_num)
+        if m:
+            resto = _norm(m.group("resto"))
+            if resto and (clave.endswith(resto[-20:]) or resto.endswith(clave[-20:])):
+                hallado.add(_TF_WORD[(m.group("v1") or m.group("v2")).lower()])
+    return hallado.pop() if len(hallado) == 1 else None
+
+
 def resolve_tf_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
                      pages: List[str]) -> int:
     """
@@ -414,7 +748,8 @@ def resolve_tf_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict
             continue
         lo = anchors[idx]
         hi = next((a for a in anchors[idx + 1:] if a is not None and a > lo), len(lines))
-        answer = _tf_mark([ln.raw for ln in lines[lo:min(hi, lo + 3)]])
+        answer = (_tf_mark([ln.raw for ln in lines[lo:min(hi, lo + 3)]])
+                  or _tf_escrita(lines[lo:min(hi, lo + 3)], (q.get("data") or {}).get("stem") or ""))
         if answer:
             found.append((q, answer))
     if not found or (len(found) >= 3 and len({a for _, a in found}) == 1):

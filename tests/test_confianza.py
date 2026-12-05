@@ -434,7 +434,9 @@ try:
     d1, d2 = por_num[1]["data"], por_num[2]["data"]
     ok(d1.get("origen_respuesta") == "documento" and d1.get("confianza") == "alta", "pregunta 1: clave del documento → documento / alta")
     ok(d2.get("origen_respuesta") == "documento" and d2.get("confianza") == "baja", "pregunta 2: rescatada por un reintento → baja, aunque venga de la clave")
-    ok(por_num[3]["data"].get("origen_respuesta") == "ia" and por_num[3]["data"].get("confianza") == "media", "pregunta 3 (sin clave ni marca): ia / media")
+    # s01 trae su clave al final («CLAVE DE RESPUESTAS»): desde la 3.15 el código la lee aunque la IA no la copie.
+    ok(por_num[3]["data"].get("origen_respuesta") == "documento" and por_num[3]["data"].get("confianza") == "alta",
+       "pregunta 3 (la IA no copió la clave): la clave del final del documento → documento / alta")
     ensayos = [q for q in con["questions"] if q["type"] == "essay"]
     ok(ensayos and all("origen_respuesta" not in q["data"] and "confianza" not in q["data"] for q in ensayos), "el ensayo no lleva origen_respuesta ni confianza")
     ok(all(q["data"].get("origen_respuesta") in ("documento", "marca", "ia") and q["data"].get("confianza") in ("alta", "media", "baja")

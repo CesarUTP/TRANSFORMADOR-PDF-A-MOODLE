@@ -21,7 +21,6 @@ salida de texto plano: con JSON, la IA escribía «\\frac» sin escapar y
 import base64
 import binascii
 import difflib
-import itertools
 import re
 import unicodedata
 from collections import Counter
@@ -30,7 +29,7 @@ from typing import Any, Dict, List
 from fastapi import HTTPException
 
 import ia_reintentos
-from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR  # noqa: F401 — los textos viven en ia_prompts.py
+from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR, PROMPT_ESPERADA  # noqa: F401 — los textos viven en ia_prompts.py
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen_b64, parte_texto
 
 MAX_CARACTERES = 600
@@ -246,6 +245,9 @@ _SENTIDO = [(clave, re.compile(rx)) for clave, rx in [
     ("multiplica", r"^(?:multiplic\w+|multiply)$"), ("divide", r"^(?:divid\w+|division|divide)$"),
 ]]
 
+# Claves que por sí solas suelen ser gramática, no sentido: solo cuentan si cambia también su opuesta.
+_SOLO_CON_SU_OPUESTO = {"con": "sin"}
+
 # Palabras funcionales o típicas del inicio de un enunciado: escritas con
 # mayúscula al comienzo de la oración no son nombres propios.
 _FUNCION = frozenset(_sin_tildes(w) for w in """
@@ -338,10 +340,16 @@ def cambios_indebidos(original: str, nuevo: str) -> List[str]:
     tot_o, ej_o = _por_clave(_claves_sentido(sin_o))
     tot_n, ej_n = _por_clave(_claves_sentido(sin_n))
     difieren = [c for c in set(tot_o) | set(tot_n) if tot_o[c] != tot_n[c]]
+    # «con» es sobre todo una preposición («las personas que interactúan con ella»): solo cambia el sentido cuando
+    # ocupa el lugar de un «sin» (y entonces «sin» también difiere). Caso del usuario, 5-dic-2026: una redacción
+    # correcta se rechazaba por agregar «con».
+    difieren = sorted(c for c in difieren if c not in _SOLO_CON_SU_OPUESTO or _SOLO_CON_SU_OPUESTO[c] in difieren)
     if difieren:
-        quitadas_p = [ej_o[c] for c in sorted(difieren) if tot_o[c] > tot_n[c]]
-        puestas_p = [ej_n[c] for c in sorted(difieren) if tot_n[c] > tot_o[c]]
-        pares = [f"«{a}» → «{b}»" for a, b in itertools.zip_longest(quitadas_p, puestas_p, fillvalue="(nada)")]
+        quitadas_p = [ej_o[c] for c in difieren if tot_o[c] > tot_n[c]]
+        puestas_p = [ej_n[c] for c in difieren if tot_n[c] > tot_o[c]]
+        pares = [f"«{a}» por «{b}»" for a, b in zip(quitadas_p, puestas_p)]
+        pares += [f"quitó «{a}»" for a in quitadas_p[len(puestas_p):]]
+        pares += [f"agregó «{b}»" for b in puestas_p[len(quitadas_p):]]
         motivos.append("palabras que cambian el sentido (" + ", ".join(pares[:3]) + ")")
     # Nombres propios y siglas: cada uno del original debe seguir (con tildes o
     # mayúsculas corregidas, o a lo sumo una errata), y no debe aparecer
@@ -447,13 +455,21 @@ def _texto_sugerir(q: Dict[str, Any], respuesta: Any) -> str:
         if isinstance(opciones, dict):
             lineas += [f"  {_s(l, 3)}) {_s(t, 500)}" for l, t in list(opciones.items())[:12]]
     elif tipo == "matching":
-        col_a, col_b = data.get("col_a") or {}, data.get("col_b") or {}
-        if isinstance(col_a, dict) and isinstance(col_b, dict):
-            lineas.append("Columna A:")
-            lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_a.items())[:20]]
-            lineas.append("Columna B:")
-            lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_b.items())[:20]]
+        col_a, col_b = _columnas(data)
+        lineas.append("Columna A:")
+        lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_a.items())[:20]]
+        lineas.append("Columna B:")
+        lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_b.items())[:26]]
     return "\n".join(lineas)
+
+
+def _columnas(data: Dict[str, Any]) -> "tuple[Dict[str, str], Dict[str, str]]":
+    """Las dos columnas de un emparejamiento con SOLO los elementos que tienen texto. En un emparejamiento
+    sin resolver el editor deja vacío el lado derecho de cada fila y pone los textos de la columna B como
+    opciones de más: las letras vacías no son opciones (la IA no debe elegirlas)."""
+    col_a, col_b = data.get("col_a") or {}, data.get("col_b") or {}
+    limpia = lambda col: {str(k): _s(v, 300) for k, v in col.items() if _s(v, 300)} if isinstance(col, dict) else {}  # noqa: E731
+    return limpia(col_a), limpia(col_b)
 
 
 def _motivo(texto: str) -> str:
@@ -513,9 +529,9 @@ def interpretar_sugerencia(texto: str, q: Dict[str, Any], respuesta: Any = None)
         return {"tipo": tipo, "sugerencia": {"respuesta": texto_resp}, "motivo": motivo}
 
     if tipo == "matching":
-        col_a, col_b = data.get("col_a") or {}, data.get("col_b") or {}
-        izq = {str(k): k for k in col_a} if isinstance(col_a, dict) else {}
-        der = {str(k).lower(): str(k).lower() for k in col_b} if isinstance(col_b, dict) else {}
+        col_a, col_b = _columnas(data)
+        izq = {k: k for k in col_a}
+        der = {k.lower(): k.lower() for k in col_b}
         pares: Dict[str, str] = {}
         for n, letra in re.findall(r"(\d+)\s*[-=:→>]+\s*([A-Za-z])\b", bruto):
             if n not in izq or letra.lower() not in der or n in pares or letra.lower() in pares.values():
@@ -540,11 +556,63 @@ def interpretar_sugerencia(texto: str, q: Dict[str, Any], respuesta: Any = None)
     raise HTTPException(status_code=422, detail="Este tipo de pregunta no tiene una respuesta que sugerir.")
 
 
+MAX_ESPERADA = 2000
+
+
+def _leer_esperada(resultado) -> Dict[str, Any]:
+    """Desarrollo: la respuesta esperada para quien califica, en texto plano (sin viñetas ni negritas)."""
+    _comprobar_fin(resultado)
+    texto = (resultado.text or "").strip().strip('"“”').strip()
+    # Solo la marca en MAYÚSCULAS del prompt («NO_SE: …»): una respuesta esperada puede empezar «No se trata de…».
+    m = re.match(r"NO[_ ]S[EÉ](?=\s*(?:[:.\-–]|$))\s*[:.\-–]?\s*", texto)
+    if m:
+        motivo = re.sub(r"\s+", " ", texto[m.end():]).strip()[:MAX_MOTIVO]
+        raise HTTPException(status_code=422, detail=(
+            "La IA no pudo proponer una respuesta esperada" + (f": {motivo}" if motivo else ".") + " Escríbela tú."))
+    lineas = []
+    for linea in texto.splitlines():
+        linea = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", linea)          # viñetas y numeración
+        linea = re.sub(r"^#{1,6}\s+", "", linea)                          # títulos de markdown (no el «#» de «C#»)
+        linea = re.sub(r"\*\*(.+?)\*\*", r"\1", linea).strip()
+        if linea:
+            lineas.append(linea)
+    limpio = "\n".join(lineas)
+    if not limpio:
+        raise ValueError("respuesta esperada vacía")
+    if len(limpio) > MAX_ESPERADA:
+        raise ValueError("respuesta esperada demasiado larga")
+    return {"tipo": "essay", "sugerencia": {"respuesta": limpio}, "motivo": ""}
+
+
+def _comprobar_que_se_puede(q: Dict[str, Any], respuesta: Any) -> None:
+    """Lo que falta en la pregunta para poder proponer una respuesta: se dice antes de gastar una llamada."""
+    tipo, data = q.get("type"), q.get("data") or {}
+    if tipo == "multichoice":
+        opciones = data.get("options") or {}
+        if not isinstance(opciones, dict) or sum(1 for t in opciones.values() if _s(t)) < 2:
+            raise HTTPException(status_code=422, detail="Escribe primero al menos dos opciones.")
+    elif tipo == "matching":
+        col_a_bruta = data.get("col_a") or {}
+        col_a, col_b = _columnas(data)
+        if not col_a or (isinstance(col_a_bruta, dict) and len(col_a) < len(col_a_bruta)):
+            raise HTTPException(status_code=422, detail="Escribe primero todos los elementos de la columna A.")
+        if len(col_b) < len(col_a):
+            raise HTTPException(status_code=422, detail="La columna B tiene menos elementos que la A: agrégalos primero.")
+    elif tipo == "cloze":
+        huecos = _huecos_de(q, respuesta)
+        if not huecos:
+            raise HTTPException(status_code=422, detail="La pregunta no tiene espacios en blanco.")
+        if any(len([o for o in h.opciones if str(o).strip()]) < 2 for h in huecos):
+            raise HTTPException(status_code=422, detail="Cada espacio necesita al menos dos opciones para elegir.")
+
+
 def sugerir_respuesta(q: Dict[str, Any], respuesta: Any = None) -> Dict[str, Any]:
-    """«Sugerir respuesta»: la IA propone la respuesta de una pregunta SIN clave."""
+    """«Sugerir respuesta»: la IA PROPONE la respuesta de una pregunta (la tenga o no); el docente decide.
+    En «Desarrollo» propone la respuesta esperada para quien califica."""
     _comprobar(q)
+    _comprobar_que_se_puede(q, respuesta)
     if q.get("type") == "essay":
-        raise HTTPException(status_code=422, detail="Una pregunta de desarrollo se califica a mano: no tiene respuesta correcta que sugerir.")
+        return _llamar(PROMPT_ESPERADA, _texto_sugerir(q, respuesta), _imagenes(q), _leer_esperada, 0.2, _TOKENS_SUGERIR)
 
     def leer(resultado):
         _comprobar_fin(resultado)

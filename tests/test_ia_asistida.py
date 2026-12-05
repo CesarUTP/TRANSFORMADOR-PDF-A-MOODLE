@@ -178,7 +178,48 @@ try:
 
     # Validaciones de la ruta
     ok(c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "multichoice", "data": {"stem": "  "}}}, headers=H).status_code == 422, "sin enunciado: 422")
-    ok(c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "essay", "data": {"stem": "Explica."}}}, headers=H).status_code == 422, "ensayo: 422")
+
+    # 3.15 — Desarrollo: la respuesta esperada para quien califica, en texto plano
+    n0 = len(falso.recibido)
+    falso.respuestas = ["**Respuesta esperada:** La fotosíntesis convierte luz en energía química.\n- Uso de conceptos: nombra la clorofila.\n2. Claridad: ordena las ideas."]
+    r = c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "essay", "data": {"stem": "Explica la fotosíntesis."}}}, headers=H)
+    ok(r.status_code == 200 and r.json() == {"tipo": "essay", "sugerencia": {"respuesta": "Respuesta esperada: La fotosíntesis convierte luz en energía química.\nUso de conceptos: nombra la clorofila.\nClaridad: ordena las ideas."}, "motivo": ""},
+       f"desarrollo: respuesta esperada sin viñetas ni negritas ({r.status_code} {r.text[:120]})")
+    ok(falso.recibido[n0][0] == ia_prompts.PROMPT_ESPERADA, "desarrollo: usa su propio texto para la IA")
+    falso.respuestas = ["NO_SE: falta saber de qué texto habla"]
+    r = c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "essay", "data": {"stem": "Comenta el texto."}}}, headers=H)
+    ok(r.status_code == 422 and "falta saber de qué texto" in r.json()["detail"] and "Escríbela tú" in r.json()["detail"], "desarrollo: NO_SE → 422 con el motivo")
+    falso.respuestas = ["No se trata solo de evaporación: incluye condensación y precipitación.\n## Criterios\nUso de C#: nombra las clases."]
+    r = c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "essay", "data": {"stem": "Explica el ciclo."}}}, headers=H)
+    ok(r.status_code == 200 and r.json()["sugerencia"]["respuesta"] == "No se trata solo de evaporación: incluye condensación y precipitación.\nCriterios\nUso de C#: nombra las clases.",
+       f"desarrollo: «No se trata…» no es NO_SE y el «#» de «C#» se conserva ({r.status_code} {r.text[:100]})")
+    falso.respuestas = ["   "] * 10
+    r = c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "essay", "data": {"stem": "Explica."}}}, headers=H)
+    ok(r.status_code >= 400 and "sugerencia" not in r.json(), "desarrollo: respuesta vacía → error, nada inventado")
+
+    # 3.15 — Emparejamiento sin resolver tal como lo manda el editor: filas con el lado derecho vacío y los
+    # textos de la columna B como opciones de más. Las letras vacías no se le muestran a la IA ni se aceptan.
+    MT_VACIO = {"type": "matching", "num": 1, "data": {"stem": "Relaciona.", "col_a": {"1": "Perú", "2": "Chile"},
+                "col_b": {"a": "", "b": "", "c": "Santiago", "d": "Lima", "e": "Quito"}}}
+    n0 = len(falso.recibido)
+    falso.respuestas = ["RESPUESTA: 1-d, 2-c\nMOTIVO: m"]
+    r = c.post("/api/sugerir_respuesta", json={"pregunta": MT_VACIO}, headers=H)
+    ok(r.status_code == 200 and r.json()["sugerencia"] == {"pares": {"1": "d", "2": "c"}}, "emparejamiento sin resolver: parejas con las letras que tienen texto")
+    enviado = falso.recibido[n0][1][0]
+    ok("  a. " not in enviado and "  b. " not in enviado and "c. Santiago" in enviado, "las letras vacías no se le muestran a la IA")
+    ok(falla("RESPUESTA: 1-a, 2-c\nMOTIVO: m", MT_VACIO), "una pareja con una letra vacía se descarta")
+
+    # 3.15 — Lo que falta se dice antes de gastar una llamada
+    n0 = len(falso.recibido)
+    for q, frase, etiqueta in [
+        ({"type": "multichoice", "data": {"stem": "¿?", "options": {"A": "Sí", "B": " "}}}, "dos opciones", "selección múltiple con una sola opción escrita"),
+        ({"type": "matching", "data": {"stem": "R.", "col_a": {"1": "x", "2": ""}, "col_b": {"a": "p", "b": "q"}}}, "columna A", "emparejamiento con un elemento de A vacío"),
+        ({"type": "matching", "data": {"stem": "R.", "col_a": {"1": "x", "2": "y"}, "col_b": {"a": "p", "b": ""}}}, "menos elementos", "emparejamiento con menos B que A"),
+        ({"type": "cloze", "data": {"text": "Sin espacios."}}, "espacios en blanco", "completar sin espacios"),
+    ]:
+        r = c.post("/api/sugerir_respuesta", json={"pregunta": q}, headers=H)
+        ok(r.status_code == 422 and frase in r.json()["detail"], f"{etiqueta}: 422 «{frase}»")
+    ok(len(falso.recibido) == n0, "ninguna de esas llamó a la IA")
     ok(c.post("/api/sugerir_respuesta", json={"pregunta": {"type": "raro", "data": {"stem": "x"}}}, headers=H).status_code == 422, "tipo desconocido: 422")
     ok(c.post("/api/sugerir_respuesta", json={}, headers=H).status_code == 422, "sin cuerpo: 422")
     ok(c.post("/api/sugerir_respuesta", json={"pregunta": MC}).status_code == 401, "sin token: 401")

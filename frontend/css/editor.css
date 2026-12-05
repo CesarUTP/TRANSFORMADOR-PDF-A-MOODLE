@@ -309,7 +309,9 @@ body.editor-active .review-rail { display: flex; }
 .tipo-compartido-icono { color: var(--color-accent); background: var(--color-accent-glow); border-color: var(--color-accent); }
 @media (hover: hover) and (pointer: fine) { .tipo-nuevo:hover { border-color: var(--color-accent); background: var(--color-accent-glow); } }
 .q-opt-quitar { flex-shrink: 0; }
-.q-opt-agregar { margin-top: 8px; }
+.q-opt-agregar { margin-top: 0; }
+/* Agregar opción y, con IA, mejorar las incorrectas (3.15): una fila bajo las opciones. */
+.q-opt-herramientas { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
 
 /* ── EDITOR CARDS (Interactive Question Editor) ──────────────────────── */
 .editor-card {
@@ -539,8 +541,10 @@ body.editor-active .review-rail { display: flex; }
   border-radius: var(--radius-sm); background: var(--color-surface-card);
   animation: fadeOnly var(--dur-enter) var(--ease-out);
 }
-.q-ia-cambios-titulo { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: var(--text-sm); font-weight: 800; color: var(--color-text-muted); }
-.q-ia-cambios-titulo svg { width: 13px; height: 13px; }
+/* En bloque (no flex): en pantalla estrecha «— no se aplica hasta que la aceptes» sigue en el renglón
+   siguiente en vez de formar una segunda columna. */
+.q-ia-cambios-titulo { margin: 0 0 4px; font-size: var(--text-sm); font-weight: 800; color: var(--color-text-muted); }
+.q-ia-cambios-titulo svg { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
 .q-ia-desactualizada { margin: 6px 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-warning); }
 .q-ia-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .q-ia-cambios-texto { margin: 0; font-size: var(--text-md); line-height: 1.6; white-space: pre-wrap; color: var(--color-text); }
@@ -834,6 +838,8 @@ body.editor-active .review-rail { display: flex; }
 @media (hover: hover) and (pointer: fine) {
   .stem-cabecera .btn-ghost:hover, .q-images.vacia .btn-ghost:hover { border-color: var(--color-border); background: var(--color-surface-hover); color: var(--color-text); }
 }
+/* A la pregunta le falta la respuesta: «Sugerir respuesta» se ve con el color de avanzar (sigue siendo opcional). */
+.editor-card.sin-respuesta .stem-cabecera .q-sugerir-btn { color: var(--color-primary); }
 
 @media (prefers-reduced-motion: reduce) {
   .editor-card.recien-abierta > :not(.card-head) { animation-name: fadeOnly; }
@@ -855,9 +861,15 @@ body.editor-active .review-rail { display: flex; }
 
 /* ── IA ASISTIDA (2.0) ────────────────────────────────────────────────────
    «Sugerir respuesta con IA»: solo si a la pregunta le FALTA la respuesta. */
-.q-sugerir { display: none; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 12px; }
-.editor-card.sin-respuesta .q-sugerir { display: flex; }
-.q-sugerir .card-note { margin: 0; }
+.stem-ia { display: flex; flex-wrap: wrap; gap: 2px; }
+/* En pantalla estrecha los dos botones caben en un renglón (sin borde en reposo, el relleno lateral sobra). */
+@media (max-width: 520px) { .stem-ia { margin-left: -8px; } .stem-ia .btn { padding-inline: 8px; } }
+.q-sugerir:empty { display: none; }
+.q-ia-comparar { display: grid; gap: 8px; margin: 4px 0 0; }
+.q-ia-comparar > div { display: grid; grid-template-columns: minmax(7.5rem, max-content) 1fr; gap: 4px 12px; align-items: baseline; }
+.q-ia-comparar dt { font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
+.q-ia-comparar dd { margin: 0; font-size: var(--text-md); line-height: 1.6; white-space: pre-wrap; color: var(--color-text); }
+@media (max-width: 520px) { .q-ia-comparar > div { grid-template-columns: 1fr; } }
 .q-ia-respuesta { margin-top: 10px; }
 .q-ia-respuesta .card-note { margin-top: 6px; }
 
@@ -867,3 +879,40 @@ body.editor-active .review-rail { display: flex; }
 .ia-aviso-editor > div { display: flex; flex-direction: column; gap: 4px; }
 
 .q-rubrica-box .q-rubrica { margin-top: 6px; }
+
+/* ── Ayuda de Cato en el editor (3.15) ───────────────────────────────────
+   Panel de la barra: dos acciones de toda la evaluación, cada una con lo que hace a la vista (no en un globo). */
+.cato-panel { flex-direction: column; gap: 10px; }
+.cato-panel > .points-help { margin: 0; }
+.cato-accion { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--color-border); }
+.cato-accion-texto { flex: 1 1 22rem; min-width: 0; }
+.cato-accion-texto p { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--color-text-muted); }
+.cato-accion-texto .cato-accion-nombre { font-size: var(--text-md); font-weight: 700; color: var(--color-text); margin-bottom: 2px; }
+.cato-accion .btn { flex-shrink: 0; }
+.cato-resultado { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--color-text); }
+.cato-resultado:empty { display: none; }
+.cato-resultado .text-link { font-size: inherit; }
+.cato-trabajando { color: var(--color-text-muted); }
+
+/* Propuestas de Cato dentro de una pregunta: vacías no ocupan lugar. */
+.q-opciones-ia:empty, .q-tipo-ia:empty { display: none; }
+.q-ia-opciones { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.q-ia-opciones li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 8px; align-items: baseline; }
+.q-ia-letra { font-weight: 800; color: var(--color-text-muted); text-align: center; }
+.q-ia-opciones li.es-correcta .q-ia-letra { color: var(--color-success); }
+.q-ia-correcta { font-size: var(--text-xs); font-weight: 700; color: var(--color-success); margin-left: 6px; }
+.q-ia-enunciado { margin-top: 4px; }
+.q-ia-tipo .q-ia-cambios-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.q-ia-tipo .q-ia-cambios-titulo .q-tipo-icono { margin-right: 0; }
+
+/* Reescribir en otro tipo: primero se elige el tipo (no es una propuesta todavía). */
+.q-tipo-elegir { margin-top: 8px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface-card); animation: fadeOnly var(--dur-enter) var(--ease-out); }
+.q-tipo-opciones { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.q-tipo-opcion { gap: 8px; }
+.q-tipo-icono { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px;
+  border: 1px solid; border-radius: var(--radius-xs); }
+.q-tipo-icono svg { width: 14px; height: 14px; margin: 0; }
+.q-tipo-elegir .card-note { margin: 0; }
+.editor-card .q-opt.q-ia-aplicado { animation: fadeOnly 180ms var(--ease-out); }

@@ -221,6 +221,20 @@ _ANSWER_ONLY_PATTERNS = [
 ]
 
 
+# El documento NO trae la respuesta (no que traiga una que no calza): la pregunta entra igual al editor, sin
+# respuesta, para que el docente la marque (ver pipeline._sin_respuesta_al_editor).
+_SIN_RESPUESTA_PATTERNS = [
+    r"no tiene una respuesta correcta especificada",
+    r"falta la respuesta en la clave",
+    r"no se encontró una clave de respuestas 'número-letra' válida",
+    r"no se encontró la respuesta correcta del espacio",
+]
+
+
+def solo_falta_la_respuesta(errors: List[str]) -> bool:
+    return bool(errors) and all(any(re.search(p, e) for p in _SIN_RESPUESTA_PATTERNS) for e in errors)
+
+
 def _is_answer_only_issue(errors: List[str]) -> bool:
     return bool(errors) and all(
         any(re.search(p, e) for p in _ANSWER_ONLY_PATTERNS) for e in errors

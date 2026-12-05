@@ -315,7 +315,14 @@ def _():
     lines = _lines([page])
     anchors = _anchors(qs, lines)
     located, candidates = _candidates(qs, lines, anchors, "rojo")
-    assert located == 0 and candidates == [], (located, candidates)  # colisión: no se ubica con certeza
+    # Desde la 3.15 cada opción busca primero el renglón que la dice EXACTAMENTE: la corta encuentra el suyo y la
+    # marca roja es solo de la larga (antes, la colisión hacía descartar la pregunta).
+    assert located == 1 and [(c[1], c[2]) for c in candidates] == [(["Estructura de datos abstracta compleja"], [1])], \
+        (located, candidates)
+    # Si la IA escribe la corta de otra forma (sin renglón exacto), la búsqueda difusa vuelve a chocar: no se decide.
+    qs[0]["data"]["options"]["A"] = "Estructura de datos abstractas"
+    located, candidates = _candidates(qs, lines, _anchors(qs, lines), "rojo")
+    assert candidates == [] or all(1 in c[2] and 0 not in c[2] for c in candidates), (located, candidates)
 
 
 @caso("marcas mezcladas (resaltado, subrayado, negrita): el código las resuelve")

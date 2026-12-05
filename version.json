@@ -1,5 +1,5 @@
 {
-  "version": "3.14",
+  "version": "3.15",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.14: la apertura ya no parpadea entre claro y oscuro al abrir Cátedra, y con el tema oscuro la app ya no destella en blanco al cargar. Trae todo lo de la 3.13: Cato lee PowerPoint y crea hasta 75 preguntas, y la app recuerda tus ajustes."
+  "notas": "Versión 3.15: Cátedra lee mejor las claves y marcas de tus evaluaciones, también sin resolver, y Cato te ayuda en el editor: sugiere respuestas, revisa tu clave sin verla, mejora las opciones incorrectas, escribe la retroalimentación y reescribe una pregunta en otro tipo."
 }

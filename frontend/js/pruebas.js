@@ -17,10 +17,10 @@ import { abiertasPorDefecto, recortar } from './editor/plegado-logica.js';
 import { DEPENDE_DEL_ORDEN, detectarProblemas, normalizar, similitud } from './editor/calidad.js';
 import { duplicarPregunta, moverGrupo, moverPregunta, movimientosDe, reordenar } from './editor/orden-logica.js';
 import { cambiarRango, contextoDe, empezarCompartido, heredarContexto, imagenesPropias, imagenesQueTendria, limitesDeTramo, marcarImagenesComunes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './editor/compartido-logica.js';
-import { datosDeFilas, filasConDistractores, resumenDeFilas } from './editor/emparejamiento-logica.js';
+import { datosDeFilas, filasConDistractores, filasConSugerencia, resumenDeFilas } from './editor/emparejamiento-logica.js';
 import { avisoDeMilesAmbiguo, milesAmbiguo, sinSeparadorDeMiles } from './numero-logica.js';
 import { faltaRespuesta } from './validacion.js';
-import { describirSugerencia } from './editor/sugerencias-logica.js';
+import { casoDePropuesta, describirSugerencia, mismaRespuesta, respuestaVacia } from './editor/sugerencias-logica.js';
 import { LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
 import { COLORES, activas, archivadas, avisoDeLimite, examenesDe, existeNombre, fechaCorta, filtrarExamenes, formatoBytes, nombreSugerido, normalizar as normalizarMateria, ordenarMaterias, planDelAsistente, sugerirMaterias, textoUso, variableDeColor } from './materias-logica.js';
 import { pestanaTrasTecla } from './ui/pestanas.js';
@@ -32,6 +32,7 @@ import { duracionValida, estimarDuracion, onProgressQueue, onProgressStage, stop
 import { MAX_VERSIONES, composicion, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
 import * as ia from './ui/catedra-ia-logica.js';
 import * as av from './avance-logica.js';
+import * as rev from './editor/revision-logica.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
 
 const casos = [];
@@ -1232,7 +1233,7 @@ prueba('calidad: emparejamiento y completar con elementos repetidos', () => {
   igual(detectarProblemas([], {}), []);
   igual(detectarProblemas(null), []);
 });
-prueba('IA asistida: «Sugerir respuesta» solo cuando FALTA la respuesta', () => {
+prueba('IA asistida: reconoce cuándo FALTA la respuesta (resalta «Sugerir respuesta»)', () => {
   igual(faltaRespuesta(['Falta marcar la respuesta correcta']), true);
   igual(faltaRespuesta(['Falta la respuesta']), true);
   igual(faltaRespuesta(['Falta elegir Verdadero o Falso']), true);
@@ -1263,6 +1264,52 @@ prueba('IA asistida: la propuesta se lee en palabras', () => {
   igual(describirSugerencia('matching', { pares: { 1: 'a' } }, q), 'Perú → Lima');
   igual(describirSugerencia('cloze', { huecos: { A: 1 } }, q), 'Espacio A: opción 2');
   igual(describirSugerencia('truefalse', { respuesta: 'Falso' }, q), 'Falso');
+  // 3.15: «Completar» con los textos de sus opciones; el emparejamiento dice qué concepto quedó sin pareja.
+  igual(describirSugerencia('cloze', { huecos: { A: 1, B: [0, 2] } }, q, { opcionesCloze: { A: ['uno', 'dos'], B: ['x', 'y', 'z'] } }), 'Espacio A: dos\nEspacio B: x + z');
+  const q2 = { data: { col_a: { 1: 'Perú', 2: 'Chile' }, col_b: { a: 'Lima', b: '' } } };
+  igual(describirSugerencia('matching', { pares: { 1: 'a' } }, q2), 'Perú → Lima\nChile → (sin pareja)');
+});
+prueba('Sugerir respuesta (3.15): vacía, igual o distinta, en cada tipo', () => {
+  const mc = { data: { options: { A: 'Marte', B: 'Júpiter' } } };
+  igual(casoDePropuesta('multichoice', { letras: [] }, { letras: ['B'] }, mc), 'vacia');
+  igual(casoDePropuesta('multichoice', { letras: ['B'] }, { letras: ['B'] }, mc), 'igual');
+  igual(casoDePropuesta('multichoice', { letras: ['A'] }, { letras: ['B'] }, mc), 'distinta');
+  igual(casoDePropuesta('multichoice', { letras: ['C', 'A'] }, { letras: ['A', 'C'] }, mc), 'igual');
+  igual(casoDePropuesta('truefalse', { respuesta: '' }, { respuesta: 'Falso' }, {}), 'vacia');
+  igual(casoDePropuesta('truefalse', { respuesta: 'Verdadero' }, { respuesta: 'Falso' }, {}), 'distinta');
+  igual(casoDePropuesta('shortanswer', { respuesta: '  Fotosíntesis ' }, { respuesta: 'fotosíntesis' }, {}), 'igual');
+  igual(casoDePropuesta('numerical', { respuesta: '3,5' }, { respuesta: '3.5' }, {}), 'igual');
+  igual(casoDePropuesta('numerical', { respuesta: '3,50' }, { respuesta: '3.6' }, {}), 'distinta');
+  igual(mismaRespuesta('numerical', { respuesta: '' }, { respuesta: '0' }, {}), false);
+  // Emparejamiento: se compara por TEXTO (sin resolver, el lado derecho de cada fila está vacío).
+  const mt = { data: { col_a: { 1: 'Perú', 2: 'Chile' }, col_b: { a: '', b: '', c: 'Santiago', d: 'Lima' } } };
+  igual(casoDePropuesta('matching', { pares: {} }, { pares: { 1: 'd', 2: 'c' } }, mt), 'vacia');
+  const mt2 = { data: { col_a: { 1: 'Perú', 2: 'Chile' }, col_b: { a: 'Lima', b: 'Santiago', c: 'Quito' } } };
+  igual(casoDePropuesta('matching', { pares: { 1: 'a', 2: 'b' } }, { pares: { 1: 'a', 2: 'b' } }, mt2), 'igual');
+  igual(casoDePropuesta('matching', { pares: { 1: 'a', 2: 'b' } }, { pares: { 1: 'a', 2: 'c' } }, mt2), 'distinta');
+  igual(casoDePropuesta('matching', { pares: { 1: 'a' } }, { pares: { 1: 'a', 2: 'b' } }, mt2), 'distinta');  // a medias: se muestra al lado
+  // Completar: posiciones; un espacio con varias correctas solo es igual si son exactamente las mismas.
+  igual(casoDePropuesta('cloze', { huecos: { A: [], B: [] } }, { huecos: { A: 0, B: 1 } }, {}), 'vacia');
+  igual(casoDePropuesta('cloze', { huecos: { A: [0], B: [1] } }, { huecos: { A: 0, B: 1 } }, {}), 'igual');
+  igual(casoDePropuesta('cloze', { huecos: { A: [0, 1], B: [1] } }, { huecos: { A: 0, B: 1 } }, {}), 'distinta');
+  igual(respuestaVacia('cloze', { huecos: { A: [0], B: [] } }), false);
+});
+prueba('Sugerir respuesta (3.15): el emparejamiento se rearma ENTERO con la propuesta', () => {
+  // Sin resolver: cada fila sin pareja y los textos de la B como opciones de más (así lo manda el editor).
+  const colA = { 1: 'Perú', 2: 'Chile' }, colB = { a: '', b: '', c: 'Santiago', d: 'Lima', e: 'Quito' };
+  igual(filasConSugerencia(colA, colB, { 1: 'd', 2: 'c' }), [
+    { left: 'Perú', right: 'Lima', distractor: false },
+    { left: 'Chile', right: 'Santiago', distractor: false },
+    { left: '', right: 'Quito', distractor: true },
+  ]);
+  // Lo que vuelve a leer el editor: dos parejas y una opción de más, sin letras vacías.
+  const d = datosDeFilas(filasConSugerencia(colA, colB, { 1: 'd', 2: 'c' }));
+  igual([d.colB, d.pares, d.distractores], [{ a: 'Lima', b: 'Santiago', c: 'Quito' }, { 1: 'a', 2: 'b' }, 1]);
+  // Una propuesta a medias, repetida o con una letra vacía no se aplica.
+  igual(filasConSugerencia(colA, colB, { 1: 'd' }), null);
+  igual(filasConSugerencia(colA, colB, { 1: 'd', 2: 'd' }), null);
+  igual(filasConSugerencia(colA, colB, { 1: 'a', 2: 'c' }), null);
+  igual(filasConSugerencia({}, colB, {}), null);
 });
 
 prueba('Exportar PDF: lo guardado se valida campo por campo', () => {
@@ -2068,6 +2115,71 @@ prueba('Cato: sus avisos salen como motivos de «Revisar» y se van al corregir 
   igual(proc.motivosDeRevision({ creada_ia: true, avisos_ia: ['Comprueba el cálculo y el resultado'] }, 'numerical'), ['Comprueba el cálculo y el resultado']);
   igual(proc.motivosDeRevision({ creada_ia: true, avisos_ia: ['x', 3, ''] }, 'essay'), ['x'], 'solo frases');
   igual(proc.motivosDeRevision({ origen_respuesta: 'docente', avisos_ia: ['x'] }, 'multichoice'), [], 'el docente la corrigió');
+});
+
+prueba('Ayuda de Cato: la revisión de la clave vale mientras la pregunta no cambie', () => {
+  const q = { type: 'multichoice', data: { stem: '¿Cuál?', options: { A: 'Uno', B: 'Dos' }, feedback: 'x' } };
+  const clave = { answer: 'Uno', correct_idx: [0] };
+  const h = rev.huellaRevision(q, clave);
+  igual(rev.huellaRevision({ ...q, data: { ...q.data, feedback: 'otra', images: [1] } }, clave), h, 'la retroalimentación y las imágenes no cuentan');
+  igual(rev.huellaRevision({ ...q, data: { ...q.data, stem: '¿Cuál es?' } }, clave) !== h, true, 'cambiar el enunciado sí');
+  igual(rev.huellaRevision(q, { answer: 'Dos', correct_idx: [1] }) !== h, true, 'cambiar la respuesta sí');
+  igual(rev.huellaRevision({ ...q, data: { ...q.data, options: { A: 'Uno', B: 'Tres' } } }, clave) !== h, true, 'cambiar una opción sí');
+  igual(rev.frasesVigentes({ huella: h, frases: ['a', '', 3, 'b'] }, h), ['a', 'b']);
+  igual(rev.frasesVigentes({ huella: 'otra', frases: ['a'] }, h), [], 'de otra versión de la pregunta: nada');
+  igual(rev.frasesVigentes(null, h), []);
+  igual(proc.motivosDeRevision({ origen_respuesta: 'docente', revision_ia: { frases: ['Cato contestó «B. Dos»: revisa la clave'] } }, 'multichoice'),
+    ['Cato contestó «B. Dos»: revisa la clave'], 'la revisión de Cato se ve aunque el docente ya corrigiera la respuesta');
+  igual(proc.motivosDeRevision({ avisos_ia: ['x'], revision_ia: { frases: ['x', 'y'] } }, 'multichoice'), ['x', 'y'], 'sin repetir frases');
+});
+
+prueba('Ayuda de Cato: el resumen de la revisión de la clave', () => {
+  const r = rev.resumenDeRevision([{ estado: 'coincide' }, { estado: 'otra' }, { estado: 'defendible' }, { estado: 'sin_clave' }, { estado: 'raro' }]);
+  igual([r.comprobadas, r.revisar, r.sin_clave], [3, 2, 1]);
+  igual(rev.textoDeRevision(r, 2), 'Cato contestó 3 preguntas sin ver tu clave: 2 quedaron para revisar. 1 no tiene respuesta: usa «Sugerir respuesta». Emparejamiento, completar y desarrollo no se comprueban así (2).');
+  igual(rev.textoDeRevision(rev.resumenDeRevision([{ estado: 'coincide' }])), 'Cato contestó 1 pregunta sin ver tu clave y coincide.');
+  igual(rev.textoDeRevision(rev.resumenDeRevision([{ estado: 'coincide' }, { estado: 'coincide' }, { estado: 'sin_comprobar' }])),
+    'Cato contestó 2 preguntas sin ver tu clave y todas coinciden. 1 no se pudo comprobar: vuelve a intentarlo.');
+});
+
+prueba('Tiempo para contestar: las mismas cifras que Cato (y completar o emparejamiento según su tamaño)', () => {
+  igual(rev.minutosDePregunta('multichoice'), 1.5);
+  igual(rev.minutosDePregunta('essay'), 10);
+  igual(rev.minutosDePregunta('cloze', { espacios: 5 }), 3.5);
+  igual(rev.minutosDePregunta('matching', { parejas: 4 }), 2.5);
+  igual(rev.minutosDePregunta('cloze'), 2, 'sin espacios contados: lo típico');
+  const espacios = (t) => findClozeBrackets(t).length;
+  const qs = [...Array(10)].map(() => ({ type: 'multichoice', data: {} }))
+    .concat([{ type: 'essay', data: {} }, { type: 'cloze', data: { text: 'Es [A: x / y] y [B: z / w].' } },
+      { type: 'matching', data: { col_a: { 1: 'a', 2: 'b', 3: '' } } }]);
+  igual(rev.minutosDeEvaluacion(qs, espacios), 30, '15 + 10 + 1,7 + 1,5 = 28,2 → 30');
+  igual(rev.minutosDeEvaluacion([{ type: 'truefalse', data: {} }]), 5, 'mínimo 5');
+  igual(rev.minutosDeEvaluacion([]), 0);
+  igual([rev.textoDeMinutos(45), rev.textoDeMinutos(60), rev.textoDeMinutos(75), rev.textoDeMinutos(120), rev.textoDeMinutos(0)],
+    ['unos 45 minutos', 'una hora', '1 hora y 15 minutos', 'unas 2 horas', '']);
+});
+
+prueba('Exigencia: cuántas piden recordar, aplicar o analizar', () => {
+  const r = rev.repartoDeNiveles({ 1: 'recordar', 2: 'aplicar', 3: 'analizar', 4: 'comprender', 5: 'inventado' }, [1, 2, 3, 4, 5, 6]);
+  igual(r, { bajo: 2, medio: 1, alto: 1, sin: 2 });
+  igual(rev.fraseDeExigencia(r), '50 % pide aplicar, analizar o evaluar (2 de 4)');
+  igual(rev.fraseDeExigencia({ bajo: 0, medio: 0, alto: 0, sin: 3 }), '');
+});
+
+prueba('Reescribir en otro tipo: la vista previa de la pregunta propuesta', () => {
+  let v = rev.vistaDePregunta({ type: 'multichoice', data: { stem: '¿Cuál?', options: { A: 'Dos', B: 'Uno' } } }, { answer: 'Uno', correct_idx: [1] });
+  igual(v.items, [{ etiqueta: 'A', texto: 'Dos', correcta: false }, { etiqueta: 'B', texto: 'Uno', correcta: true }]);
+  v = rev.vistaDePregunta({ type: 'multichoice', data: { stem: '¿Cuál?', options: { A: 'Dos', B: 'Uno' } } }, { answer: 'Uno' });
+  igual(v.items.map(i => i.correcta), [false, true], 'sin posiciones: por el texto');
+  v = rev.vistaDePregunta({ type: 'matching', data: { stem: 'Relaciona', col_a: { 1: 'A1', 2: 'A2' }, col_b: { a: 'B1', b: 'B3', c: 'B2' } } },
+    { pairs: { 1: 'a', 2: 'c' } });
+  igual(v.items.map(i => i.texto), ['A1 → B1', 'A2 → B2', 'Opción de más: B3']);
+  v = rev.vistaDePregunta({ type: 'cloze', data: { text: 'Es [A: y / x] y [B: z / w].' } },
+    { huecos: [{ letra: 'A', options: ['y', 'x'], correct_idx: [1] }, { letra: 'B', options: ['z', 'w'], correct_idx: [1] }] });
+  igual(v.enunciado, 'Es [A] y [B].');
+  igual(v.items.filter(i => i.correcta).map(i => `${i.etiqueta}:${i.texto}`), ['A:x', 'B:w']);
+  igual(rev.vistaDePregunta({ type: 'truefalse', data: { stem: 'Afirma' } }, { answer: 'Falso' }).respuesta, 'Falso');
+  igual(rev.vistaDePregunta({ type: 'essay', data: { stem: 'Explica', info_calificador: 'Contenido: x' } }, {}).rubrica, 'Contenido: x');
 });
 
 // ── Cómo se muestra (solo en pruebas.html; en Node no hay lista y no hace nada) ──

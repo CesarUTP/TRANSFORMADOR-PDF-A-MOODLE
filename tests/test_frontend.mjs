@@ -117,5 +117,28 @@ console.log('Recorridos guiados (frontend/js/ui/tour-logica.js):');
   }
 }
 
+// ── 4. Las acciones que usan el botón pulsado lo reciben (data-este) ─────
+// app.js llama ACCIONES[nombre] con el elemento solo si lleva data-este. Una función cuyo primer parámetro es el
+// botón (btn, boton) y un botón sin data-este = un clic que no hace nada (pasó con «Revisar la clave» en la 3.15).
+console.log('\nAcciones que reciben el botón (data-este):');
+{
+  const fuentes = [readFileSync(join(RAIZ, 'frontend', 'index.html'), 'utf8'), ...archivos.map((f) => readFileSync(f, 'utf8'))].join('\n');
+  const conBoton = new Set();
+  for (const m of fuentes.matchAll(/export (?:async )?function (\w+)\((?:btn|boton)\b/g)) conBoton.add(m[1]);
+  let revisadas = 0;
+  for (const nombre of conBoton) {
+    for (const m of fuentes.matchAll(new RegExp(`data-accion="${nombre}"`, 'g'))) {
+      const desde = fuentes.lastIndexOf('<', m.index);
+      const hasta = fuentes.indexOf('>', m.index);
+      const etiqueta = fuentes.slice(desde, hasta);
+      // Solo etiquetas de verdad: «<button … data-accion=» en el mismo renglón (no un selector dentro del código).
+      if (!/^<(button|a|div|span|li|label|input|select)\b[^<\n'`]*$/.test(fuentes.slice(desde, m.index))) continue;
+      revisadas++;
+      if (!/\bdata-este\b|\bdata-arg(-n)?=/.test(etiqueta)) falla(`data-accion="${nombre}" sin data-este: su función no recibe el botón`, etiqueta.slice(0, 120));
+    }
+  }
+  if (fallas === 0) ok(`${revisadas} botones de ${conBoton.size} acciones`);
+}
+
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

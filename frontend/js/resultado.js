@@ -14,7 +14,9 @@ import { showPanel } from './navegacion.js';
 import { progresoBreve, stopProgress } from './progreso.js';
 import { showToast } from './ui/toast.js';
 import { animarCifras } from './ui/cuenta.js';
-import { avisosDelXml, crearIconos, detalleDeError, esc_html, friendlyHttpError, humanizeSkipReason, scrollBehavior } from './util.js';
+import { pedirClaveSiFalta } from './ui/clave.js';
+import { fraseDeExigencia, minutosDeEvaluacion, repartoDeNiveles, textoDeMinutos } from './editor/revision-logica.js';
+import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, friendlyHttpError, humanizeSkipReason, scrollBehavior } from './util.js';
 
 // Recibe las preguntas TAL COMO se acaban de enviar a generar el XML
 // (con su `type` y `points` reales) y arma el resumen final: una sola
@@ -220,6 +222,7 @@ export async function generateXml() {
     // Después de guardar el nombre del archivo: el resumen lo muestra, y
     // si se calculaba antes salía un "•" suelto al final de la frase.
     const total = updateSuccessStats(questions);
+    pintarTiempoYExigencia(questions);
     const historialGuardado = stats.historial_guardado !== false;
     mostrarAvisosDelXml(stats);
     pintarEstadoDelArchivo(total, estado.currentParseResult?.skipped_questions?.length || 0, avisosDelXml(stats).length);
@@ -306,5 +309,61 @@ export async function saveFileToUser(blob, filename, successMsg) {
   } catch (_) {
     fallo();
     return false;
+  }
+}
+
+// ── Tiempo y exigencia (3.15) ────────────────────────────────────────────
+// El tiempo sale del tipo de cada pregunta (las mismas cifras que usa Cato al crear; completar y emparejamiento
+// según sus espacios y parejas). La exigencia la clasifica Cato SOLO si el docente lo pide: usa su clave de Gemini.
+const BOTON_EXIGENCIA = `<button type="button" class="btn btn-ghost btn-sm" data-accion="calcularExigencia" data-este>
+  <i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> <span>Calcular con Cato</span></button>
+  <p class="exigencia-nota">Cato mira si cada pregunta pide recordar, aplicar o analizar.</p>`;
+
+function pintarTiempoYExigencia(questions) {
+  const caja = document.getElementById('final-exigencia');
+  if (!caja) return;
+  const minutos = minutosDeEvaluacion(questions, texto => findClozeBrackets(texto).length);
+  caja.hidden = !minutos;
+  document.getElementById('exigencia-tiempo').innerHTML = minutos
+    ? `<strong>${esc_html(textoDeMinutos(minutos))}</strong><p class="exigencia-nota">Un cálculo según el tipo de cada pregunta: ajústalo a tu grupo.</p>` : '';
+  const niveles = document.getElementById('exigencia-niveles');
+  niveles.innerHTML = BOTON_EXIGENCIA;
+  crearIconos(caja);
+}
+
+export async function calcularExigencia(btn) {
+  const exp = estado.exportable;
+  if (!btn || btn.disabled || !exp || !Array.isArray(exp.questions)) return;
+  if (!(await pedirClaveSiFalta('ayuda'))) return;
+  const etiqueta = btn.querySelector('span');
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  etiqueta.textContent = 'Calculando…';
+  btn.querySelector('svg, i')?.classList.add('girando');
+  const caja = document.getElementById('exigencia-niveles');
+  try {
+    const res = await apiFetch('/api/niveles', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      // Sin imágenes: el nivel se clasifica con el texto (el servidor no las usa y pesarían en la petición).
+      body: JSON.stringify({ preguntas: exp.questions.map(q => ({ ...q, data: { ...(q.data || {}), images: [] } })), clave: exp.answer_key || {} }),
+    });
+    const datos = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof datos.detail === 'string' ? datos.detail : 'Cato no pudo responder. Inténtalo de nuevo.');
+    if (estado.exportable !== exp || !caja.isConnected) return;     // ya es otra evaluación
+    const r = repartoDeNiveles(datos.niveles, exp.questions.map(q => q.num));
+    const fila = (n, texto) => `<li><span class="exigencia-n">${n}</span>${texto}</li>`;
+    caja.innerHTML = `<ul class="exigencia-lista">
+        ${fila(r.bajo, 'recordar o comprender')}${fila(r.medio, 'aplicar')}${fila(r.alto, 'analizar, evaluar o crear')}
+        ${r.sin ? fila(r.sin, 'sin clasificar') : ''}
+      </ul>
+      <p class="exigencia-nota">${esc_html([fraseDeExigencia(r), 'Lo clasificó Cato: es una orientación.'].filter(Boolean).join('. '))}</p>`;
+  } catch (e) {
+    if (btn.isConnected) {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      etiqueta.textContent = 'Calcular con Cato';
+      btn.querySelectorAll('.girando').forEach(el => el.classList.remove('girando'));
+    }
+    showToast(e instanceof TypeError ? 'No se pudo conectar con la aplicación.' : e.message, 'error');
   }
 }

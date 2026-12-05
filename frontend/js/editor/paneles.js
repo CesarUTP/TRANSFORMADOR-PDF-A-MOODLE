@@ -8,7 +8,7 @@
  * tarea principal es revisar, estas herramientas son ocasionales.
  */
 
-const COLLAPSIBLE_PANEL_IDS = ['add-question-types', 'filter-chips-bar', 'points-tool-panel'];
+const COLLAPSIBLE_PANEL_IDS = ['add-question-types', 'filter-chips-bar', 'points-tool-panel', 'cato-tool-panel'];
 
 function _setExpanded(id, open) {
   document.querySelectorAll(`[aria-controls="${id}"]`).forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));

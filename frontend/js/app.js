@@ -14,6 +14,7 @@ import { aiPromptText, btnConvert, btnCopyPrompt, btnRemoveFile, copyIcon, copyL
 import { clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti } from './editor/cloze.js';
 import { refreshFilterChips, selectFilter, toggleFilterMenu } from './editor/filtros.js';
 import { sugerirRespuesta } from './editor/sugerencias.js';
+import { abrirCambioTipo, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu } from './editor/cato-editor.js';
 import { alternarTarjeta, alternarTodas, registrarPlegado } from './editor/plegado.js';
 import { buildReviewRail, closeRailGrid, jumpRelative, jumpToNextFlagged, scheduleIssuesRefresh, toggleRailGrid } from './editor/panel.js';
 import { toggleAddQuestionMenu } from './editor/paneles.js';
@@ -33,7 +34,7 @@ import { iniciarAsistente } from './ui/asistente.js';
 import { hayTourActivo, iniciarTour } from './ui/tour.js';
 import { borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, iniciarPerfil, nuevoPerfilEnc, predeterminadoPerfilEnc } from './perfil.js';
 import { confirmDiscardReview, resetAll, showPanel } from './navegacion.js';
-import { generateXml, saveFileToUser } from './resultado.js';
+import { calcularExigencia, generateXml, saveFileToUser } from './resultado.js';
 import { abrirAcerca } from './ui/acerca.js';
 import { abrirExportarPdf, iniciarExportarPdf } from './ui/exportar-pdf.js';
 import { iniciarOriginal, verOriginal } from './ui/original.js';
@@ -63,7 +64,7 @@ suscribir(() => {
 // ACCIONES[nombre] con: data-arg (texto), data-arg-n (número), data-este (el
 // propio elemento) o nada. Solo las funciones de esta lista: un atributo
 // inyectado no puede llamar a otra cosa.
-const ACCIONES = { abrirCatedraIA, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
+const ACCIONES = { abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
 
 function _ejecutarAccion(el, nombre) {
   if (!Object.hasOwn(ACCIONES, nombre)) return;

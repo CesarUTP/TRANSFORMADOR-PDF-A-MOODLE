@@ -565,6 +565,9 @@ casos_significado = [
     ("x == 5", "x = 5", "operadores", "igualdad convertida en asignación"),
     ("3 < 5", "3 > 5", "operadores", "operador de comparación invertido"),
     ("x++", "x--", "operadores", "incremento convertido en decremento"),
+    ("Un café sin azúcar es más sano.", "Un café con azúcar es más sano.", "palabras que cambian el sentido («sin» por «con»)", "«sin» cambiado por «con»"),
+    ("El sistema funciona con conexión a internet.", "El sistema funciona sin conexión a internet.", "palabras que cambian el sentido («con» por «sin»)",
+     "«con» cambiado por «sin»"),
     ("¿Qué imprime?\nif x > 0:\n    print(x)", "¿Qué imprime?\nif x > 0:\nprint(x)", "código", "sangría de Python quitada"),
 ]
 for original, nuevo, motivo, etiqueta in casos_significado:
@@ -572,6 +575,11 @@ for original, nuevo, motivo, etiqueta in casos_significado:
 for original, nuevo, etiqueta in [
     ("cuanto es 1+1", "¿Cuánto es 1+1?", "signos de interrogación agregados"),
     ("el metodo es rapido", "El método es rápido", "tildes agregadas"),
+    # Caso del usuario (5-dic-2026): agregar la preposición «con» no cambia el sentido.
+    ("El equipo quiere diseñar una plataforma analizando la pantalla y a las personas frente a ella. ¿Qué campo de "
+     "estudio sustenta este enfoque?",
+     "El equipo quiere diseñar una plataforma analizando la pantalla y a las personas que interactúan con ella. ¿Qué "
+     "campo de estudio sustenta este enfoque?", "«con» agregado como preposición"),
 ]:
     ok(ayuda_ia.cambios_indebidos(original, nuevo) == [], f"corrección legítima ({etiqueta}) sí se aplica")
 

@@ -44,7 +44,11 @@ export const paginaValida = (v) => Number.isInteger(v) && v > 0;
  */
 export function motivosDeRevision(data, tipo) {
   const d = data && typeof data === 'object' ? data : {};
-  if (d.origen_respuesta === 'docente') return [];
+  // «Revisar la clave» (Cato en el editor, 3.15): vale también si el docente ya había corregido la respuesta, y
+  // desaparece cuando cambia la pregunta (collectEditorData quita la revisión vieja, ver revision-logica.js).
+  const revision = d.revision_ia && Array.isArray(d.revision_ia.frases)
+    ? d.revision_ia.frases.filter(m => typeof m === 'string' && m) : [];
+  if (d.origen_respuesta === 'docente') return revision;
   const conRespuesta = tipo !== 'essay';
   const baja = conRespuesta && d.confianza === 'baja';
   const precisos = [
@@ -62,7 +66,8 @@ export function motivosDeRevision(data, tipo) {
     principal = baja && !precisos.length ? 'La IA dedujo la respuesta con poca seguridad: compárala con tu documento'
       : 'La IA dedujo la respuesta: confírmala con tu documento';
   } else if (baja && !precisos.length) principal = 'La respuesta es dudosa: compárala con tu documento';
-  return principal ? [principal, ...precisos] : precisos;
+  const todos = principal ? [principal, ...precisos] : precisos;
+  return [...todos, ...revision.filter(m => !todos.includes(m))];
 }
 
 /** ¿La pregunta lleva la marca «Revisar» por cómo se leyó? (los avisos de calidad los suma panel.js). */

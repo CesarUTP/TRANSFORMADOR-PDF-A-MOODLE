@@ -255,6 +255,33 @@ def _es_pagina_completa(page, im: dict) -> bool:
     return im["width"] > page.width * 0.85 and im["height"] > page.height * 0.85
 
 
+# Comienzo de una pregunta o de algo que la anuncia: lo que va DESPUÉS ya es contenido del examen.
+_INICIO_DE_CONTENIDO = re.compile(r"(?m)^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*\S|\?|\b(?:imagen|figura|gr[aá]fic[oa]|diagrama)\b",
+                                  re.I)
+
+
+def imagen_de_membrete(page, im: dict, n_pagina: int) -> bool:
+    """El logo de la institución o de la facultad en el encabezado de la PRIMERA página: no es contenido del
+    examen. Antes, un PDF cuya única imagen eran los dos logos de la universidad mostraba el aviso de imágenes y
+    mandaba la hoja a la IA como imagen (caso del usuario, 5-dic-2026). Tiene que estar arriba (en el primer
+    cuarto de la hoja), ser pequeño, y no tener encima ninguna pregunta ni nada que hable de una imagen."""
+    if n_pagina != 0:
+        return False
+    try:
+        alto, ancho = float(page.height), float(page.width)
+        if im["bottom"] > alto * 0.25 or im["height"] > alto * 0.15 or im["width"] > ancho * 0.45:
+            return False
+        encima = page.within_bbox((0, 0, ancho, max(1.0, min(alto, float(im["top"]))))).extract_text() or ""
+    except Exception:  # noqa: BLE001 — sin poder medirla, cuenta como imagen del examen (lo de siempre)
+        return False
+    return not _INICIO_DE_CONTENIDO.search(encima)
+
+
+def imagenes_utiles(page, n_pagina: int) -> list:
+    """Las imágenes de la página que pueden ser contenido: ni viñetas ni el membrete."""
+    return [im for im in page.images if not imagen_diminuta(im) and not imagen_de_membrete(page, im, n_pagina)]
+
+
 def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = False) -> tuple:
     """
     Extrae el texto completo del PDF, y además renderiza como imagen
@@ -278,13 +305,12 @@ def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = Fals
         # páginas que sí traen una imagen (misma regla que imagenes.py:
         # se ignoran las diminutas y las que se repiten idénticas).
         pendientes = []  # (página, [(clave, es_página_completa)], ¿fórmulas?)
-        for page in pdf.pages:
+        for n_pagina, page in enumerate(pdf.pages):
             text = texto_de_pagina(page)
             textos.append(text or "")
             if text:
                 full_text += text + "\n"
-            claves = [(clave_imagen(im), _es_pagina_completa(page, im))
-                      for im in page.images if not imagen_diminuta(im)]
+            claves = [(clave_imagen(im), _es_pagina_completa(page, im)) for im in imagenes_utiles(page, n_pagina)]
             # Páginas con fórmulas: su texto extraído pierde la estructura
             # (fracciones, exponentes), así que también van como imagen para
             # que la IA las transcriba en LaTeX (REGLA 13).
@@ -337,11 +363,15 @@ def pdf_has_embedded_images(file_bytes: bytes) -> bool:
     usuario ANTES de arrancar el procesamiento pesado, no después.
     """
     with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
-        for page in pdf.pages[:MAX_PAGINAS]:
-            if page.images:
-                return True
+        paginas = pdf.pages[:MAX_PAGINAS]
+        claves = []
+        for n_pagina, page in enumerate(paginas):
+            claves += [(clave_imagen(im), _es_pagina_completa(page, im)) for im in imagenes_utiles(page, n_pagina)]
             _liberar(page)
-    return False
+    # Misma regla que extract_text_and_images_from_pdf: un logo idéntico en todas las páginas no cuenta, una hoja
+    # escaneada sí.
+    repetidas = Counter(k for k, _ in claves)
+    return any(completa or repetidas[k] <= 1 or len(paginas) <= 1 for k, completa in claves)
 
 
 def _a_rgb(color):
