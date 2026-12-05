@@ -2,7 +2,8 @@
  * progreso.js — pantalla de carga: barra, tiempo estimado y avance real.
  * Aprende de las conversiones anteriores (localStorage) para afinar la estimación.
  */
-import { formatBytes, formatMMSS } from './util.js';
+import { formatBytes } from './util.js';
+import { crearAvance } from './avance.js';
 
 // Progress Simulation + tiempo transcurrido/estimado
 //
@@ -66,21 +67,21 @@ function _recordDuration(kind, seconds) {
   }
 }
 
-let progressInterval;
-
-let progressStartTime = 0;
+// La barra y el reloj son la pieza común (avance.js): la misma que usa Cato.
+const barra = crearAvance({
+  relleno: 'progress-bar-fill', barra: 'progress-bar',
+  transcurrido: 'progress-elapsed', restante: 'progress-eta', fila: 'progress-timer-row',
+});
 
 // true entre startProgress() y stopProgress(): generateXml también llama a
 // stopProgress() (su pantalla de «Generando el XML…» no lleva cronómetro) y
 // entonces NO hay una conversión que medir. Sin esta marca se guardaba
-// «ahora − progressStartTime» como duración (toda la revisión, o —si se
-// reabrió desde el Historial, con el inicio en 0— unos 1,7 mil millones de
-// segundos) y la estimación de las siguientes conversiones quedaba absurda.
+// «ahora − inicio» como duración (toda la revisión, o —si se reabrió desde el
+// Historial, con el inicio en 0— unos 1,7 mil millones de segundos) y la
+// estimación de las siguientes conversiones quedaba absurda.
 let progressActivo = false;
 
 let progressKind = 'text';
-
-let progressEstimatedTotal = TIMING_DEFAULTS.text;
 
 // Avance REAL que informa el backend (ver lectorDeAvance en carga.js). Mientras
 // no llegue ningún evento se usa la secuencia estimada de siempre; en
@@ -89,6 +90,8 @@ let progressReal = false;
 
 // true mientras se muestra el aviso «En cola» (ver onProgressQueue).
 let progressAvisoCola = false;
+
+let secuencia = null;
 
 let aiStartTime = 0;
 
@@ -130,12 +133,12 @@ function _recordSecondsPerQuestion(value) {
   } catch (_) {}
 }
 
-function _setProgressBar(pct) {
-  document.getElementById('progress-bar-fill').style.transform = `scaleX(${Math.min(pct, 99) / 100})`;
-}
-
 function _setProgressDetail(text) {
   document.getElementById('progress-detail').textContent = text;
+}
+
+function _setSubtitle(text) {
+  document.getElementById('progress-subtitle').textContent = text;
 }
 
 // «En cola»: el backend avisa (etapa key "queue") de que otra conversión
@@ -158,10 +161,10 @@ export function onProgressStage(ev) {
   if (ev && (ev.key === 'queue' || ev.key === 'queued')) { onProgressQueue(ev); return; }
   _quitarAvisoCola();
   progressReal = true;
-  const elapsedSec = (Date.now() - progressStartTime) / 1000;
-  if (ev.message) document.getElementById('progress-subtitle').textContent = ev.message;
+  const elapsedSec = barra.transcurrido;
+  if (ev.message) _setSubtitle(ev.message);
   if (ev.key === 'extract') {
-    _setProgressBar(4);
+    barra.tramo(4, 8, 3);
     _setProgressDetail('');
   } else if (ev.key === 'ai') {
     window._aiMode = ev.mode || 'json';
@@ -169,10 +172,12 @@ export function onProgressStage(ev) {
     aiStartTime = Date.now();
     aiExpected = ev.expected || 0;
     aiDone = 0;
-    _setProgressBar(8);
+    // Sin conteo (páginas como imagen), la barra igual avanza hacia el 94 % frenando: nunca se queda quieta.
+    const falta = aiExpected > 0 ? 3 + aiExpected * _getSecondsPerQuestion() : Math.max(barra.previsto - elapsedSec, 8);
+    barra.previsto = elapsedSec + falta;
+    barra.tramo(8, 94, falta);
     if (aiExpected > 0) {
       _setProgressDetail(`Se detectaron ~${aiExpected} preguntas`);
-      progressEstimatedTotal = elapsedSec + 3 + aiExpected * _getSecondsPerQuestion();
     } else {
       _setProgressDetail(ev.images ? `Leyendo ${ev.images} ${ev.images === 1 ? 'página' : 'páginas'} como imagen` : '');
     }
@@ -184,11 +189,11 @@ export function onProgressStage(ev) {
     aiStartTime = 0;
     aiDone = 0;
     _setProgressDetail('Esperando al servicio de IA…');
-    progressEstimatedTotal = elapsedSec + wait + 3 + (aiExpected || 20) * _getSecondsPerQuestion();
+    barra.previsto = elapsedSec + wait + 3 + (aiExpected || 20) * _getSecondsPerQuestion();
   } else if (ev.key === 'review') {
-    _setProgressBar(96);
+    barra.tramo(Math.max(barra.posicion, 94), 99, 2);
     _setProgressDetail(aiDone ? `${aiDone} preguntas procesadas · verificando…` : 'Verificando…');
-    progressEstimatedTotal = elapsedSec + 1;
+    barra.previsto = elapsedSec + 2;
   }
 }
 
@@ -201,9 +206,9 @@ export function onProgressCount(ev) {
   if (!aiStartTime) {
     // Primer avance tras un reintento: la IA volvió a responder.
     aiStartTime = now;
-    if (aiMessage) document.getElementById('progress-subtitle').textContent = aiMessage;
+    if (aiMessage) _setSubtitle(aiMessage);
   }
-  const elapsedSec = (now - progressStartTime) / 1000;
+  const elapsedSec = barra.transcurrido;
   const aiElapsed = (now - aiStartTime) / 1000;
   // La estimación inicial se corrige con el ritmo REAL de esta
   // conversión en cuanto hay un par de preguntas para medirlo.
@@ -211,8 +216,10 @@ export function onProgressCount(ev) {
   const spq = measured ?? _getSecondsPerQuestion();
   const total = aiExpected > 0 ? Math.max(aiExpected, aiDone) : 0;
   if (total > 0) {
-    progressEstimatedTotal = elapsedSec + Math.max(total - aiDone, 0) * spq + 1.5;
-    _setProgressBar(8 + 86 * Math.min(aiDone / total, 1));
+    const falta = Math.max(total - aiDone, 0) * spq + 1.5;
+    barra.previsto = elapsedSec + falta;
+    barra.fijar(8 + 86 * Math.min(aiDone / total, 1));
+    barra.tramo(barra.posicion, 94, falta);
     // El total es aproximado: en cuanto la IA pasa del estimado, se
     // deja de mostrar un "de ~N" que ya no es cierto ("33 de ~27").
     _setProgressDetail(aiExpected && aiDone <= aiExpected
@@ -230,13 +237,13 @@ export function onProgressCount(ev) {
 // la fase de procesamiento (el subtítulo cambia, así que se entiende).
 // Con archivos chicos todo esto dura un instante y ni se nota.
 let subiendo = false;
-let procesoDesde = 0;
 
 export function onUploadProgress(enviados, total) {
   if (!total) return;
   subiendo = true;
+  barra.congelar(true);
   const f = enviados / total;
-  document.getElementById('progress-subtitle').textContent = 'Subiendo tu archivo…';
+  _setSubtitle('Subiendo tu archivo…');
   document.getElementById('progress-bar-fill').style.transform = `scaleX(${f})`;
   _setProgressDetail(`${formatBytes(enviados)} de ${formatBytes(total)} (${Math.round(f * 100)}%)`);
 }
@@ -244,26 +251,15 @@ export function onUploadProgress(enviados, total) {
 export function onUploadDone() {
   if (!subiendo) return;
   subiendo = false;
-  const fill = document.getElementById('progress-bar-fill');
-  const prev = fill.style.transition;
-  fill.style.transition = 'none';
-  fill.style.transform = 'scaleX(0)';
-  void fill.offsetWidth;
-  fill.style.transition = prev;
-  document.getElementById('progress-subtitle').textContent = 'Leyendo el texto de la evaluación…';
+  barra.congelar(false);
+  barra.reiniciarBarra(0);
+  _setSubtitle('Leyendo el texto de la evaluación…');
   _setProgressDetail('');
-  // La barra simulada de procesamiento cuenta desde ahora, no desde el
-  // inicio de la subida (si no, saltaría hacia adelante). El reloj de
-  // "transcurrido" sí sigue contando desde el principio.
-  procesoDesde = Date.now();
+  if (secuencia) secuencia.desde = Date.now();
 }
 
 export function startProgress(kind = 'text') {
-  const pSubtitle = document.getElementById('progress-subtitle');
-  const pFill = document.getElementById('progress-bar-fill');
-  const elapsedEl = document.getElementById('progress-elapsed');
-  const etaEl = document.getElementById('progress-eta');
-  const sequence = [
+  const pasos = [
     { time: 0,  text: 'Leyendo el texto de la evaluación…' },
     { time: 3,  text: 'Identificando las preguntas…' },
     { time: 7,  text: 'Ordenando preguntas y respuestas con IA…' },
@@ -272,64 +268,59 @@ export function startProgress(kind = 'text') {
 
   progressKind = kind;
   progressActivo = true;
-  progressStartTime = Date.now();
-  progressEstimatedTotal = _getEstimatedDuration(kind);
   progressReal = false;
   progressAvisoCola = false;
   subiendo = false;
-  procesoDesde = 0;
   aiStartTime = 0;
   aiExpected = 0;
   aiDone = 0;
   aiMessage = '';
   _setProgressDetail('');
 
-  document.getElementById('progress-timer-row').style.display = 'flex';
+  document.getElementById('progress-timer-row').style.display = '';
   document.getElementById('btn-cancel-progress').style.display = '';
   document.getElementById('progress-title').textContent = 'Procesando tu evaluación…';
-  pFill.style.transform = 'scaleX(0)';
-  pSubtitle.textContent = sequence[0].text;
-  elapsedEl.textContent = '0:00';
-  etaEl.textContent = formatMMSS(progressEstimatedTotal);
+  _setSubtitle(pasos[0].text);
 
-  progressInterval = setInterval(() => {
-    const elapsedSec = (Date.now() - progressStartTime) / 1000;
+  const previsto = _getEstimatedDuration(kind);
+  barra.iniciar(previsto);
+  // Sin eventos del backend todavía: la barra avanza hacia el 92 % según lo previsto.
+  barra.tramo(0, 92, previsto);
 
-    // Sin eventos del backend todavía: secuencia estimada de siempre.
-    // Con eventos, la barra y el texto los maneja onProgress*.
-    if (!progressReal && !subiendo) {
-      const procesoSec = (Date.now() - (procesoDesde || progressStartTime)) / 1000;
-      let pct = Math.min(procesoSec * 7, 92);
-      pFill.style.transform = `scaleX(${pct / 100})`;
-      const stage = sequence.slice().reverse().find(s => procesoSec >= s.time);
-      if (stage && pSubtitle.textContent !== stage.text) {
-        pSubtitle.textContent = stage.text;
-      }
-    }
-
-    // Si ya vamos por el 90% del tiempo estimado y el servidor sigue
-    // trabajando, el estimado era corto — se extiende para que el
-    // restante no se quede pegado en 0:00 mientras se sigue esperando.
-    if (elapsedSec >= progressEstimatedTotal * 0.9) {
-      progressEstimatedTotal = elapsedSec / 0.9;
-    }
-
-    elapsedEl.textContent = formatMMSS(elapsedSec);
-    etaEl.textContent = formatMMSS(Math.max(progressEstimatedTotal - elapsedSec, 1));
+  // Mientras el servidor no informa etapas, el subtítulo sigue la secuencia estimada de siempre.
+  clearInterval(secuencia?.intervalo);
+  secuencia = { desde: Date.now(), intervalo: null };
+  secuencia.intervalo = setInterval(() => {
+    if (progressReal || subiendo || !progressActivo) return;
+    const procesoSec = (Date.now() - secuencia.desde) / 1000;
+    const paso = pasos.slice().reverse().find(s => procesoSec >= s.time);
+    const sub = document.getElementById('progress-subtitle');
+    if (paso && sub.textContent !== paso.text) sub.textContent = paso.text;
   }, 1000);
 }
 
+/** La pantalla de espera sin reloj (Generar XML: es local y casi instantáneo). */
+export function progresoBreve(titulo, subtitulo) {
+  document.getElementById('progress-title').textContent = titulo;
+  _setSubtitle(subtitulo);
+  _setProgressDetail('');
+  document.getElementById('progress-timer-row').style.display = 'none';
+  document.getElementById('btn-cancel-progress').style.display = 'none';
+  barra.iniciar(2);
+  barra.tramo(10, 95, 1.5);
+}
+
 export function stopProgress(success) {
-  clearInterval(progressInterval);
+  clearInterval(secuencia?.intervalo);
   const midiendo = progressActivo;
   progressActivo = false;
+  if (!midiendo) {
+    barra.terminar(success);
+    if (success) document.getElementById('progress-bar-fill').style.transform = 'scaleX(1)';
+    return;
+  }
+  const finalElapsed = barra.terminar(success);
   if (success) {
-    document.getElementById('progress-bar-fill').style.transform = 'scaleX(1)';
-    // Sin startProgress() no hubo conversión que medir (ver progressActivo).
-    if (!midiendo) return;
-    const finalElapsed = (Date.now() - progressStartTime) / 1000;
-    document.getElementById('progress-elapsed').textContent = formatMMSS(finalElapsed);
-    document.getElementById('progress-eta').textContent = '0:00';
     // Solo se aprende de corridas EXITOSAS — una que falló a medio
     // camino (ej. error de red) no refleja cuánto tarda una conversión
     // real de este tipo, y contaminaría el promedio hacia abajo.

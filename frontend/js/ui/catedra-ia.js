@@ -26,6 +26,8 @@ import { pedirClaveSiFalta } from './clave.js';
 import { abrirModal, cerrarModal } from './modales.js';
 import { showToast } from './toast.js';
 import * as L from './catedra-ia-logica.js';
+import { crearAvance } from '../avance.js';
+import * as AV from '../avance-logica.js';
 
 const $ = id => document.getElementById(id);
 const vista = () => $('vista-ia');
@@ -147,8 +149,8 @@ function formularioHtml() {
         <div id="ia-zona" class="ia-zona">
           <i data-lucide="upload" aria-hidden="true"></i>
           <p><button type="button" id="ia-elegir" class="btn btn-ghost btn-sm" aria-describedby="ia-archivo-ayuda">Elegir archivos</button> o arrástralos aquí</p>
-          <p id="ia-archivo-ayuda" class="ia-ayuda">PDF, Word (.docx) o TXT, hasta ${L.MAX_ARCHIVOS}. Se leen en tu equipo y no se guardan.</p>
-          <input type="file" id="ia-archivo" multiple accept=".pdf,.docx,.txt" hidden>
+          <p id="ia-archivo-ayuda" class="ia-ayuda">PDF, Word (.docx), PowerPoint (.pptx) o TXT, hasta ${L.MAX_ARCHIVOS}. Se leen en tu equipo y no se guardan.</p>
+          <input type="file" id="ia-archivo" multiple accept=".pdf,.docx,.pptx,.txt" hidden>
         </div>
         <ul id="ia-archivos" class="ia-archivos" aria-live="polite"></ul>
       </div>
@@ -227,11 +229,21 @@ function formularioHtml() {
   <section id="ia-resumen" class="ia-resumen" aria-labelledby="ia-resumen-titulo" hidden></section>
 
   <section id="ia-trabajando" class="ia-trabajando" aria-labelledby="ia-trabajando-titulo" hidden>
-    <h3 id="ia-trabajando-titulo" class="ia-q" tabindex="-1"></h3>
-    <label for="ia-progreso" class="sr-only">Avance</label>
-    <progress id="ia-progreso" class="ia-progreso"></progress>
-    <p id="ia-estado" class="ia-estado" role="status"></p>
-    <button type="button" id="ia-cancelar" class="btn btn-ghost">Cancelar</button>
+    <div class="avance">
+      <div class="avance-icono" aria-hidden="true"><i data-lucide="loader-2"></i></div>
+      <h3 id="ia-trabajando-titulo" class="ia-q avance-titulo" tabindex="-1"></h3>
+      <p id="ia-estado" class="avance-estado" role="status"></p>
+      <p id="ia-detalle" class="avance-detalle"></p>
+      <div id="ia-progreso" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="ia-progreso-relleno" class="avance-relleno"></div>
+      </div>
+      <p id="ia-reloj" class="avance-reloj">
+        <span><i data-lucide="clock" aria-hidden="true"></i> <span id="ia-transcurrido">0:00</span> transcurrido</span>
+        <span class="avance-sep" aria-hidden="true">·</span>
+        <span id="ia-restante" class="avance-restante"></span>
+      </p>
+      <button type="button" id="ia-cancelar" class="btn btn-ghost btn-sm avance-cancelar"><i data-lucide="x" class="ico-14" aria-hidden="true"></i> Cancelar</button>
+    </div>
   </section>`;
 }
 
@@ -518,22 +530,82 @@ function pedirConAvance(url, cuerpo, alEvento) {
   }).finally(() => { if (S.abort === abort) S.abort = null; });
 }
 
-function trabajando(titulo, estadoTexto, max = null) {
+// ── La espera: la MISMA pieza que la de convertir (avance.js), con lo que tardó Cato en este equipo ──
+
+const CLAVE_TIEMPOS = 'conversor.tiempos-cato.v1';
+
+function medidas() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_TIEMPOS));
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  } catch (_) { return {}; }
+}
+
+function guardarMedida(que, segundos, n = 0) {
+  try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(AV.registrarMedida(medidas(), que, segundos, n))); } catch (_) { /* sin localStorage: no se aprende */ }
+}
+
+let avanceCato = null;
+const barra = () => (avanceCato ||= crearAvance({
+  relleno: 'ia-progreso-relleno', barra: 'ia-progreso', transcurrido: 'ia-transcurrido', restante: 'ia-restante', fila: 'ia-reloj',
+}));
+// Qué se espera ahora: 'resumen' o 'crear' (con cuántas preguntas).
+let espera = { que: 'resumen', n: 0 };
+
+function trabajando(titulo, estadoTexto, que, n = 0) {
   mostrar('trabajando');
   $('ia-trabajando-titulo').textContent = titulo;
   $('ia-estado').textContent = estadoTexto;
-  const barra = $('ia-progreso');
-  if (max) { barra.max = max; barra.value = 0; } else barra.removeAttribute('value');
+  espera = { que, n };
+  const previsto = que === 'crear' ? AV.previstoCrear(medidas(), n) : AV.previstoResumen(medidas());
+  barra().iniciar(previsto);
+  if (que === 'crear') {
+    const [desde, hasta] = AV.TRAMOS_CREAR.escribir;
+    barra().tramo(desde, hasta, previsto * AV.TRAMOS_CREAR.parteEscribir);
+    $('ia-detalle').textContent = `0 de ${n} ${n === 1 ? 'pregunta escrita' : 'preguntas escritas'}`;
+  } else {
+    barra().tramo(0, 95, previsto);
+    $('ia-detalle').textContent = '';
+  }
+  crearIconos($('ia-trabajando'));
   $('ia-trabajando-titulo').focus({ preventScroll: true });
 }
 
+/** Termina la espera; con éxito guarda lo que tardó para estimar mejor la próxima vez. */
+function finEspera(ok) {
+  const segundos = barra().terminar(ok);
+  if (ok) guardarMedida(espera.que, segundos, espera.n);
+}
+
 function alAvanzar(ev) {
-  if (ev.type === 'stage' && ev.message) $('ia-estado').textContent = ev.message;
-  if (ev.type === 'progress' && Number.isInteger(ev.done)) {
-    const barra = $('ia-progreso');
-    if (ev.expected) barra.max = ev.expected;
-    barra.value = Math.min(ev.done, barra.max || ev.done);
-    $('ia-estado').textContent = `Llevo ${ev.done} de ${ev.expected || barra.max} preguntas…`;
+  const b = barra();
+  if (ev.type === 'stage') {
+    if (ev.message) $('ia-estado').textContent = ev.message;
+    if (ev.key === 'retry') {
+      // Google saturado: el servidor espera y repite; el reloj lo cuenta.
+      const espe = Number((/(\d+)\s*s/.exec(ev.message || '') || [])[1] || 10);
+      b.previsto = Math.max(b.previsto, b.transcurrido + espe + 5);
+    } else if (ev.key === 'review' && espera.que === 'crear') {
+      // Ya están escritas: la revisión (comprobar, equilibrar, tildes…) llena el resto de la barra, sin llegar al final.
+      const [desde, hasta] = AV.TRAMOS_CREAR.revisar;
+      const falta = Math.max(b.previsto - b.transcurrido, 4);
+      b.tramo(Math.max(b.posicion, desde), hasta, falta);
+      const n = espera.escritas || espera.n;
+      $('ia-detalle').textContent = `${n} ${n === 1 ? 'pregunta escrita' : 'preguntas escritas'} · revisándolas`;
+    }
+  }
+  if (ev.type === 'progress' && Number.isInteger(ev.done) && espera.que === 'crear') {
+    const total = ev.expected || espera.n;
+    espera.escritas = ev.done;
+    const [desde, hasta] = AV.TRAMOS_CREAR.escribir;
+    b.fijar(desde + (hasta - desde) * Math.min(ev.done / Math.max(total, 1), 1));
+    // Con un par de preguntas ya se conoce el ritmo REAL de esta corrida: se corrige lo que falta.
+    if (ev.done >= 2) {
+      const escribir = b.transcurrido / ev.done * total;
+      b.previsto = Math.max(escribir / AV.TRAMOS_CREAR.parteEscribir, b.transcurrido + 2);
+    }
+    b.tramo(b.posicion, hasta, Math.max((b.previsto * AV.TRAMOS_CREAR.parteEscribir) - b.transcurrido, 1));
+    $('ia-detalle').textContent = `${ev.done} de ${total} ${total === 1 ? 'pregunta escrita' : 'preguntas escritas'}`;
   }
 }
 
@@ -556,14 +628,15 @@ async function pedirResumen() {
   const materiales = S.archivos.filter(a => a.estado === 'listo').map(a => a.info.id);
   const pedido = L.encargoDe(S.r, { materiales, existentes: existentes() });
   if (S.resumen && L.mismaPeticion(pedido, S.pedido)) { pintarResumen(); return; }
-  trabajando('Preparando el resumen', S.r.origen === 'tema' ? 'Estoy pensando la evaluación…' : 'Estoy leyendo tu material…');
+  trabajando('Preparando el resumen', S.r.origen === 'tema' ? 'Estoy pensando la evaluación…' : 'Estoy leyendo tu material…', 'resumen');
   let final;
   try {
     final = await pedirConAvance('/api/asistente/resumen', { encargo: pedido }, alAvanzar);
   } catch (err) {
-    if (err.name === 'AbortError') { irA(preguntas().length - 1); return; }
+    if (err.name === 'AbortError') { finEspera(false); irA(preguntas().length - 1); return; }
     final = falloInesperado(err);
   }
+  finEspera(final.type === 'result');
   if (final.type === 'error') {
     irA(preguntas().length - 1, { enfocar: false });
     mostrarErrores([{ campo: '', mensaje: detalleDeError(final.detail, friendlyHttpError(final.status)) }], { enfocarCaja: true });
@@ -679,14 +752,15 @@ async function crear() {
   if (!(await pedirClaveSiFalta('ayuda'))) return;
   const total = L.cifrasDelResumen(S.filas).total;
   if (!total) { showToast('El resumen no tiene preguntas: agrega alguna con +.', 'error'); return; }
-  trabajando(L.esAgregar(S.r) ? 'Agregando las preguntas nuevas' : 'Creando tu evaluación', 'Estoy escribiendo las preguntas…', total);
+  trabajando(L.esAgregar(S.r) ? 'Agregando las preguntas nuevas' : 'Creando tu evaluación', 'Estoy escribiendo las preguntas…', 'crear', total);
   let final;
   try {
     final = await pedirConAvance('/api/asistente/crear', { encargo: S.pedido, resumen: { ...S.resumen, filas: S.filas } }, alAvanzar);
   } catch (err) {
-    if (err.name === 'AbortError') { pintarResumen(); return; }
+    if (err.name === 'AbortError') { finEspera(false); pintarResumen(); return; }
     final = falloInesperado(err);
   }
+  finEspera(final.type === 'result');
   if (final.type === 'error') {
     pintarResumen();
     showToast(detalleDeError(final.detail, friendlyHttpError(final.status)), 'error');

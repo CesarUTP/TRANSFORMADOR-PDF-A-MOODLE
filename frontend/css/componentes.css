@@ -1579,16 +1579,16 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-avance-barra { flex: 1; display: flex; align-items: center; gap: 12px; }
 .ia-avance-texto { flex-shrink: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 /* <progress> con estilo propio (Modern Web Guidance «progress»): sin el aspecto del sistema, pista y relleno de la marca. */
-.ia-avance progress, .ia-progreso { appearance: none; -webkit-appearance: none; border: 0 solid; overflow: clip; width: 100%; height: 8px; border-radius: var(--radius-full); background: var(--color-surface-hover); }
-.ia-avance progress::-webkit-progress-bar, .ia-progreso::-webkit-progress-bar { background: transparent; }
-.ia-avance progress::-webkit-progress-value, .ia-progreso::-webkit-progress-value { background: var(--color-cta); border-radius: var(--radius-full); transition: inline-size 0.3s; animation: var(--progress-bar-animation, revert-rule); }
-.ia-avance progress::-moz-progress-bar, .ia-progreso::-moz-progress-bar { background: var(--color-cta); border-radius: var(--radius-full); animation: var(--progress-bar-animation, revert-rule); }
+.ia-avance progress { appearance: none; -webkit-appearance: none; border: 0 solid; overflow: clip; width: 100%; height: 8px; border-radius: var(--radius-full); background: var(--color-surface-hover); }
+.ia-avance progress::-webkit-progress-bar { background: transparent; }
+.ia-avance progress::-webkit-progress-value { background: var(--color-cta); border-radius: var(--radius-full); transition: inline-size 0.3s; animation: var(--progress-bar-animation, revert-rule); }
+.ia-avance progress::-moz-progress-bar { background: var(--color-cta); border-radius: var(--radius-full); animation: var(--progress-bar-animation, revert-rule); }
 /* Indeterminado (mientras Cato prepara el resumen y no se sabe cuánto falta): con estilo propio el navegador no dibuja
    nada, así que el relleno se vuelve un segmento que cruza la pista (Modern Web Guidance «progress»). Con «reducir
    movimiento» va más lento; nunca se apaga (sin animación, Chromium deja el relleno en cero y la barra en blanco). */
-.ia-avance progress, .ia-progreso { container-type: inline-size; --progress-bar-indeterminate-size: 30%; --progress-bar-indeterminate-animation-duration: 1.5s; }
-@media (prefers-reduced-motion: reduce) { .ia-avance progress, .ia-progreso { --progress-bar-indeterminate-animation-duration: 10s; } }
-.ia-avance progress:indeterminate, .ia-progreso:indeterminate { --progress-bar-animation: ia-progreso-indeterminado var(--progress-bar-indeterminate-animation-duration) infinite linear; }
+.ia-avance progress { container-type: inline-size; --progress-bar-indeterminate-size: 30%; --progress-bar-indeterminate-animation-duration: 1.5s; }
+@media (prefers-reduced-motion: reduce) { .ia-avance progress { --progress-bar-indeterminate-animation-duration: 10s; } }
+.ia-avance progress:indeterminate { --progress-bar-animation: ia-progreso-indeterminado var(--progress-bar-indeterminate-animation-duration) infinite linear; }
 @keyframes ia-progreso-indeterminado {
   from, to { inline-size: var(--progress-bar-indeterminate-size); margin-right: auto; }
   from { translate: -100%; }
@@ -1735,8 +1735,8 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-respuestas dt { font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
 .ia-respuestas dd { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
 
-.ia-trabajando { align-items: flex-start; padding: 24px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
-.ia-estado { margin: 0; font-size: var(--text-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ia-trabajando { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.ia-trabajando .avance { padding: 40px 24px 32px; }
 
 @media (max-width: 720px) {
   .ia-cato, .asistente-anclado .asistente-boton { width: 72px; height: 72px; border-radius: 20px; }
@@ -1756,7 +1756,7 @@ strong.txt-fuerte { color: var(--color-text); }
   .ia-segmentos span { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ia-avance progress::-webkit-progress-value, .ia-progreso::-webkit-progress-value { transition: none; }
+  .ia-avance progress::-webkit-progress-value { transition: none; }
 }
 
 /* ── Movimiento de Cato (lente Emil Kowalski; skills improve-animations y choreograph) ──
@@ -1814,3 +1814,28 @@ strong.txt-fuerte { color: var(--color-text); }
 }
 [data-theme="dark"] .asistente-burbuja::after { border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 [data-theme="dark"] .asistente-anclado .asistente-burbuja::after { border-right: 0; border-left: 1px solid var(--color-border); }
+
+/* ── Pantallas de carga (avance.js): la MISMA pieza para convertir, generar y Cato ──
+   Barra que nunca llega al final antes de terminar, reloj con lo transcurrido y lo que falta, y un aviso en ámbar
+   cuando tarda más de lo habitual (pedido del usuario, 4-dic-2026). */
+.avance { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 32px 40px; }
+.avance-icono { width: 72px; height: 72px; display: grid; place-items: center; margin-bottom: 24px; border-radius: var(--radius-full); background: var(--color-accent-glow); color: var(--color-accent); }
+.avance-icono svg { width: 36px; height: 36px; animation: spinSlow 0.8s linear infinite; }
+.avance-titulo { margin: 0 0 8px; }
+.avance-estado { margin: 0 0 6px; font-size: var(--text-md); color: var(--color-text-muted); }
+.avance-detalle { margin: 0 0 22px; min-height: 18px; font-size: var(--text-sm); color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.avance-barra { width: 100%; max-width: 480px; height: 8px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-bg); border: 1px solid var(--color-border-subtle); }
+.avance-relleno { width: 100%; height: 100%; transform: scaleX(0); transform-origin: left; border-radius: var(--radius-full); background: var(--color-accent); transition: transform 0.5s linear; }
+.avance-reloj { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 14px 0 0; font-size: var(--text-sm); color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.avance-reloj svg { width: 13px; height: 13px; vertical-align: -2px; }
+.avance-reloj[style*="display: none"], .avance-reloj[hidden] { display: none; }
+/* Pasado lo previsto: lo dice en ámbar, con un punto que late (sigue vivo, no se colgó). */
+.avance-reloj.tarde .avance-restante { color: var(--color-warning); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.avance-reloj.tarde .avance-restante::before { content: ""; width: 7px; height: 7px; border-radius: var(--radius-full); background: currentColor; animation: avance-latido 1.4s ease-in-out infinite; }
+@keyframes avance-latido { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.avance-cancelar { margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  .avance-relleno { transition: none; }
+  .avance-icono svg { animation-duration: 3s; }
+  .avance-reloj.tarde .avance-restante::before { animation: none; }
+}

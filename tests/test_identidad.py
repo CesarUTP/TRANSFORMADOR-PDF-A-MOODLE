@@ -110,7 +110,38 @@ for modo, variante in (("claro", "claro"), ("oscuro", "principal")):
         ok(re.search(rf'<img src="img/{nombre}" class="{clase}"', HTML) is not None, f"index.html muestra {nombre} solo en modo {modo}")
 ok(re.search(r'html\[data-theme="light"\] \.solo-oscuro,\s*html\[data-theme="dark"\] \.solo-claro \{ display: none; \}', CSS) is not None,
    "base.css esconde el logo del otro modo")
-ok('"logo-claro-grande.svg"' in (ROOT / "launcher.py").read_text(encoding="utf-8"), "la pantalla de arranque (clara) usa el logo claro")
+# Desde el 4-dic-2026 el arranque es una apertura animada sobre azul marino: arma el símbolo PRINCIPAL pieza a pieza.
+sys.path.insert(0, str(ROOT))
+import launcher  # noqa: E402
+_svg = re.search(r'<svg class="simbolo".*?</svg>', launcher.SPLASH_HTML, re.S)
+ok(_svg is not None and '"logo-oscuro-grande.svg"' in (ROOT / "launcher.py").read_text(encoding="utf-8"),
+   "la pantalla de arranque (azul marino) arma el símbolo principal")
+_limpio = lambda t: re.sub(r'\s(?:class|style|pathLength|aria-hidden|focusable)="[^"]*"', "", t)
+_principal = manual.logo_svg("principal")
+ok(_svg is not None and all(_limpio(x) in _limpio(_svg.group(0)) for x in re.findall(r"<(?:rect|circle)[^>]*/>", _principal))
+   and 'stroke="#fbbf24"' in _svg.group(0), "con el cuadro, la C ámbar y las viñetas del manual")
+# Abre en el modo con que se cerró la app (4-dic-2026): en claro, el símbolo «claro» del manual sobre el fondo claro.
+_claro = launcher.splash_html("claro")
+_svg_claro = re.search(r'<svg class="simbolo".*?</svg>', _claro, re.S)
+ok('<html lang="es" class="claro">' in _claro and launcher._SPLASH_FONDO_CLARO.lower() in CSS.lower(),
+   "en modo claro, la apertura usa el fondo claro de la app")
+ok(_svg_claro is not None and all(_limpio(x) in _limpio(_svg_claro.group(0))
+                                  for x in re.findall(r"<(?:rect|circle)[^>]*/>", manual.logo_svg("claro"))),
+   "y arma el símbolo «claro» del manual")
+ok('class="claro"' not in launcher.SPLASH_HTML and "Tu espacio para gestionar tus evaluaciones</p>" in launcher.SPLASH_HTML,
+   "en oscuro, sin la clase; el subtítulo es solo «Tu espacio para gestionar tus evaluaciones»")
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as _dir:
+    _antes = launcher._app_data_dir
+    launcher._app_data_dir = lambda: _dir
+    try:
+        ok(launcher.leer_tema() == "claro", "sin nada guardado, abre en claro")
+        ok(launcher.guardar_tema("oscuro") and launcher.leer_tema() == "oscuro", "guarda y recuerda el modo oscuro")
+        ok(not launcher.guardar_tema("../x") and launcher.leer_tema() == "oscuro", "rechaza cualquier otro valor")
+        Path(_dir, "preferencias.json").write_text("{dañado", encoding="utf-8")
+        ok(launcher.leer_tema() == "claro", "con el archivo dañado, claro")
+    finally:
+        launcher._app_data_dir = _antes
 
 print("4. La página no pide archivos que no existen")
 pedidos = re.findall(r'(?:src|href)="((?:css|js|img|fonts)/[^"#?]+)"', HTML)

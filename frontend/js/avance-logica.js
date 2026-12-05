@@ -1,0 +1,102 @@
+/**
+ * avance-logica.js — la lógica pura de TODAS las pantallas de carga (convertir, generar, Cato).
+ *
+ * Pedido del usuario (4-dic-2026): la barra de Cato llegaba al final y seguía cargando, sin forma de saber si se
+ * había colgado; la de convertir sí tenía cronómetro y tiempo estimado. Ahora todas siguen las mismas reglas:
+ *   - la barra NUNCA llega al final antes de terminar: cada etapa ocupa un tramo y, sin datos reales, se acerca a su
+ *     borde cada vez más despacio (nunca lo toca), así que siempre se mueve un poco;
+ *   - el reloj dice lo transcurrido y lo que falta según lo que tardó ESTE equipo las veces anteriores;
+ *   - si se pasa de lo previsto, lo dice («Tarda más de lo habitual…») en vez de quedarse en «~0:01»;
+ *   - si tarda muchísimo, sugiere cancelar y volver a intentarlo.
+ * Sin DOM: lo prueban pruebas.js (navegador) y tests/test_frontend.mjs (Node).
+ */
+
+/** «1:05» a partir de segundos. */
+export function mmss(segundos) {
+  const s = Math.max(0, Math.round(Number(segundos) || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Posición de la barra (0-100) dentro del tramo [desde, hasta] tras `t` segundos de una etapa que se espera dure
+ * `previsto`. Curva que frena: en `previsto` va por el 80 % del tramo y nunca llega a `hasta`.
+ */
+export function avanceEnTramo(desde, hasta, t, previsto) {
+  const p = Math.max(Number(previsto) || 0, 0.5);
+  const x = Math.max(Number(t) || 0, 0);
+  // Sin pasar del 99 % del tramo: con tiempos enormes la exponencial daría exactamente el borde.
+  return desde + (hasta - desde) * Math.min(1 - Math.exp(-1.6 * x / p), 0.99);
+}
+
+/** La barra nunca retrocede ni pasa del 99 % mientras se trabaja. */
+export function siguientePosicion(actual, propuesta) {
+  return Math.min(Math.max(Number(actual) || 0, Number(propuesta) || 0), 99);
+}
+
+// Pasado este margen sobre lo previsto ya no se muestra un restante: se dice que tarda más de lo habitual.
+const HOLGURA = s => Math.max(2, s * 0.08);
+
+/**
+ * Lo que dice el reloj. Devuelve { transcurrido, restante, tarde, muyTarde, texto }:
+ *   - a tiempo: restante «~0:42» y texto «~0:42 restante estimado»;
+ *   - pasado lo previsto: tarde, texto «Tarda más de lo habitual, pero sigue trabajando»;
+ *   - muy pasado (3 veces lo previsto y más de 2 minutos): muyTarde, sugiere cancelar.
+ */
+export function reloj(transcurrido, previsto) {
+  const t = Math.max(Number(transcurrido) || 0, 0);
+  const p = Math.max(Number(previsto) || 0, 1);
+  const falta = p - t;
+  const muyTarde = t > Math.max(p * 3, 120);
+  const tarde = muyTarde || falta < -HOLGURA(p);
+  let texto;
+  if (muyTarde) texto = 'Está tardando mucho. Si no avanza, cancela y vuelve a intentarlo';
+  else if (tarde) texto = 'Tarda más de lo habitual, pero sigue trabajando';
+  else texto = `~${mmss(Math.max(falta, 1))} restante estimado`;
+  return { transcurrido: mmss(t), restante: tarde ? '' : `~${mmss(Math.max(falta, 1))}`, tarde, muyTarde, texto };
+}
+
+// ── Lo que tarda cada cosa en este equipo (para estimar la próxima vez) ──
+
+export const RECIENTES = 5;
+
+/** Promedio de los números válidos (entre `min` y `max`); `porDefecto` si no hay ninguno. */
+export function promedio(lista, porDefecto, min = 0.02, max = 3600) {
+  const buenos = (Array.isArray(lista) ? lista : []).filter(v => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max);
+  return buenos.length ? buenos.reduce((a, b) => a + b, 0) / buenos.length : porDefecto;
+}
+
+/** La lista con `valor` al final, sin datos dañados y con las `RECIENTES` últimas como mucho. */
+export function conMedida(lista, valor, min = 0.02, max = 3600) {
+  const buenos = (Array.isArray(lista) ? lista : []).filter(v => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max);
+  if (typeof valor === 'number' && Number.isFinite(valor) && valor >= min && valor <= max) buenos.push(valor);
+  return buenos.slice(-RECIENTES);
+}
+
+// Cato, medido con Gemini real (las 11 grabaciones de tests/cato_grabaciones, 3-dic-2026): de 8 a 23 s con el
+// resumen incluido, unos 1,2 a 1,9 s por pregunta. El resumen solo, unos 4 a 8 s.
+export const CATO_PREDETERMINADO = { resumen: 8, base: 5, porPregunta: 1.6 };
+
+/** Segundos previstos para crear `n` preguntas con Cato, según las medidas guardadas. */
+export function previstoCrear(medidas, n) {
+  const porPregunta = promedio(medidas && medidas.porPregunta, CATO_PREDETERMINADO.porPregunta, 0.2, 60);
+  return CATO_PREDETERMINADO.base + porPregunta * Math.max(Number(n) || 0, 1);
+}
+
+/** Segundos previstos para el resumen de Cato. */
+export function previstoResumen(medidas) {
+  return promedio(medidas && medidas.resumen, CATO_PREDETERMINADO.resumen, 1, 600);
+}
+
+/** Las medidas con una corrida nueva: `que` es 'resumen' (segundos) o 'crear' (segundos y preguntas). */
+export function registrarMedida(medidas, que, segundos, n = 0) {
+  const m = medidas && typeof medidas === 'object' && !Array.isArray(medidas) ? { ...medidas } : {};
+  if (que === 'resumen') m.resumen = conMedida(m.resumen, segundos, 1, 600);
+  else if (que === 'crear' && n > 0) m.porPregunta = conMedida(m.porPregunta, (segundos - CATO_PREDETERMINADO.base) / n, 0.2, 60);
+  return m;
+}
+
+/**
+ * Cato al crear: escribir ocupa la barra hasta el 60 % (según las preguntas que llegan) y la revisión (comprobar,
+ * equilibrar, tildes, subir el nivel) el resto, hasta el 97 %. Medido: escribir es algo más de la mitad del tiempo.
+ */
+export const TRAMOS_CREAR = { escribir: [3, 60], revisar: [60, 97], parteEscribir: 0.55 };

@@ -91,12 +91,15 @@ _CLOZE_SLOT_OPEN = re.compile(r"([A-Za-z]):\s*")
 # antes bastaba la palabra y una opción normal dejaba sin mezclar la pregunta (caso real, 3-dic-2026). La MISMA regla
 # está en frontend/js/editor/calidad.js (DEPENDE_DEL_ORDEN), con la misma tabla de pruebas.
 _A_OPCIONES = "opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales"
+# «Los dos son ágiles» habla de otra cosa (dos proyectos); «Las dos son correctas» habla de las opciones (caso real,
+# 4-dic-2026): tras «son/están» tiene que venir un juicio de verdad.
+_VERDAD = r"(?:in)?correct[ao]s|verdader[ao]s|fals[ao]s|v[aá]lid[ao]s|ciert[ao]s|acertad[ao]s|bien|mal"
 OPCION_POSICIONAL = re.compile(
     r"(?<!\w)(?:"
     r"(?:todas|todos|ninguna|ninguno)\s+(?:de\s+)?(?:las|los)\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\s+arriba)"
     r"|(?:las|los)\s+(?:dos\s+|tres\s+)?anteriores"
     r"|(?:la|el)\s+anterior\s*\.?\s*$"
-    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*\.?\s*$|\s+(?:son|est[aá]n|{_A_OPCIONES})\b)"
+    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*\.?\s*$|\s+(?:son|est[aá]n)\s+(?:{_VERDAD})\b|\s+(?:{_A_OPCIONES})\b)"
     rf"|(?:ambas|ambos|las\s+dos|los\s+dos)\s+(?:{_A_OPCIONES})"
     r"|(?:opci[oó]n|incisos?|literal(?:es)?)\s+[A-J]"
     r")(?!\w)|\b[A-J]\s*,\s*[A-J]\b|\b[A-J]\s+(?:y|e|o)\s+[A-J]\b", re.I)

@@ -15,7 +15,7 @@
  * y 1 emparejamiento de 10 parejas = 21 preguntas, 30 ítems).
  */
 
-export const MAX_PREGUNTAS = 60;
+export const MAX_PREGUNTAS = 75; // 3.13 (antes 60)
 export const MAX_ARCHIVOS = 5;
 export const PALABRAS_MIN_TEXTO = 30;
 
@@ -112,7 +112,7 @@ export const PREGUNTAS = [
 ];
 
 export const OPCIONES = {
-  origen: [['material', 'De mi material', 'PDF, Word o TXT. Recomendado: la evaluación va con lo que viste en clase.'],
+  origen: [['material', 'De mi material', 'PDF, Word, PowerPoint o TXT. Recomendado: la evaluación va con lo que viste en clase.'],
     ['texto', 'De un texto que pego', 'Apuntes, una lectura o un resumen.'],
     ['tema', 'Solo del tema', 'Sin material: Cato usa su conocimiento y conviene revisar cada dato.']],
   evaluacion: [['Quiz', 'Quiz'], ['Parcial', 'Parcial'], ['Examen final', 'Examen final'], ['Diagnóstica', 'Diagnóstica'],

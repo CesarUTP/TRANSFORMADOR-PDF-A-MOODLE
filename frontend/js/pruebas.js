@@ -31,6 +31,7 @@ import { ZOOMS, paginaDe, recuadroValido, urlOriginal, vecino, zoomVecino } from
 import { duracionValida, estimarDuracion, onProgressQueue, onProgressStage, stopProgress } from './progreso.js';
 import { MAX_VERSIONES, composicion, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
 import * as ia from './ui/catedra-ia-logica.js';
+import * as av from './avance-logica.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
 
 const casos = [];
@@ -500,6 +501,41 @@ prueba('estimarDuracion sin datos válidos cae al valor por defecto del tipo', (
   igual(estimarDuracion(undefined, 'images'), 40);
   igual(estimarDuracion([1.7e9, 1.7e9], 'normalize'), 90);
   igual(estimarDuracion('basura', 'inventado'), 12);
+});
+
+prueba('avance: la barra frena dentro de su tramo y nunca llega al borde', () => {
+  igual(av.avanceEnTramo(10, 90, 0, 20), 10);
+  const enPrevisto = av.avanceEnTramo(10, 90, 20, 20);
+  if (enPrevisto < 70 || enPrevisto > 80) throw new Error(`en lo previsto va por ${enPrevisto}`);
+  if (!(av.avanceEnTramo(10, 90, 10000, 20) < 90)) throw new Error('llegó al borde del tramo');
+  if (!(av.avanceEnTramo(10, 90, 30, 20) > av.avanceEnTramo(10, 90, 20, 20))) throw new Error('no siguió avanzando');
+  igual(av.siguientePosicion(50, 40), 50, 'no retrocede:');
+  igual(av.siguientePosicion(50, 120), 99, 'no se llena antes de terminar:');
+});
+
+prueba('avance: el reloj dice el restante y, pasado lo previsto, que tarda más (nunca «~0:01» eterno)', () => {
+  const a = av.reloj(10, 40);
+  igual([a.transcurrido, a.restante, a.tarde], ['0:10', '~0:30', false]);
+  igual(av.reloj(40, 40).restante, '~0:01');
+  const b = av.reloj(50, 40);
+  igual([b.tarde, b.muyTarde, b.texto], [true, false, 'Tarda más de lo habitual, pero sigue trabajando']);
+  igual(av.reloj(130, 40).muyTarde, true);
+  igual(av.reloj(100, 40).muyTarde, false, 'menos de 2 minutos no es «mucho»:');
+  igual(av.mmss(65), '1:05');
+});
+
+prueba('avance: Cato estima con lo medido en este equipo y descarta datos dañados', () => {
+  igual(av.previstoResumen({}), 8);
+  igual(av.previstoCrear({}, 10), 5 + 1.6 * 10);
+  let m = av.registrarMedida({}, 'crear', 25, 10);
+  igual(m.porPregunta, [2]);
+  igual(av.previstoCrear(m, 10), 25);
+  m = av.registrarMedida(m, 'resumen', 6);
+  m = av.registrarMedida(m, 'resumen', 1.7e9);
+  igual(m.resumen, [6]);
+  igual(av.previstoResumen({ resumen: ['x', NaN, -3] }), 8);
+  for (let i = 0; i < 9; i++) m = av.registrarMedida(m, 'resumen', 5);
+  igual(m.resumen.length, av.RECIENTES);
 });
 
 prueba('stopProgress(true) sin startProgress no guarda ninguna duración', () => {
@@ -1108,8 +1144,8 @@ prueba('orden: duplicar copia la pregunta, su clave y su enunciado compartido, j
 
 prueba('Opciones que dependen del orden: la misma tabla que tests/test_xml_validador.py', () => {
   // «Ambos» o «anteriores» en una frase no cuentan (caso real: «…casi horizontal en ambos extremos»).
-  for (const t of ["A y B", "B, C", "A e I", "C o D", "A,B", "la opción C", "Todas las anteriores", "Ambas", "Ambas son correctas", "Ambos.", "Ninguna de las anteriores", "Ninguno de los anteriores", "Las dos anteriores", "Solo la anterior", "Ambas opciones son válidas", "Todas las opciones", "Los dos están bien", "inciso b"]) igual(DEPENDE_DEL_ORDEN.test(t), true, `«${t}» depende del orden`);
-  for (const t of ["def", "bed", "bee", "dye", "age", "Python", "H2O", "La pendiente de la curva es casi horizontal en ambos extremos.", "Los dos métodos convergen igual", "Comparado con las etapas anteriores", "Es mayor que el anterior valor", "Ninguna de las fases termina", "Ambos países firmaron el tratado"]) igual(DEPENDE_DEL_ORDEN.test(t), false, `«${t}» no depende del orden`);
+  for (const t of ["A y B", "B, C", "A e I", "C o D", "A,B", "la opción C", "Todas las anteriores", "Ambas", "Ambas son correctas", "Ambos.", "Ninguna de las anteriores", "Ninguno de los anteriores", "Las dos anteriores", "Solo la anterior", "Ambas opciones son válidas", "Todas las opciones", "Los dos están bien", "inciso b", "Las tres son verdaderas", "Ambos son correctos"]) igual(DEPENDE_DEL_ORDEN.test(t), true, `«${t}» depende del orden`);
+  for (const t of ["def", "bed", "bee", "dye", "age", "Python", "H2O", "La pendiente de la curva es casi horizontal en ambos extremos.", "Los dos métodos convergen igual", "Comparado con las etapas anteriores", "Es mayor que el anterior valor", "Ninguna de las fases termina", "Ambos países firmaron el tratado", "Los dos son ágiles, porque ambos aceptan estudiar un pedido a mitad del trabajo", "Ambas son formas de planificar", "Las dos están en la misma fase"]) igual(DEPENDE_DEL_ORDEN.test(t), false, `«${t}» no depende del orden`);
 });
 
 // ── IA asistida: avisos de calidad sin IA (editor/calidad.js) y sugerencias ────
@@ -1832,7 +1868,7 @@ prueba('Cato: la mezcla es la misma del servidor (asistente_ia.reparto_por_tipo)
   igual([5, 10, 20, 25, 40, 60].map(n => ia.minutosDe(ia.repartoMezcla(n))), [5, 15, 40, 50, 80, 115], 'los mismos minutos que el servidor');
 });
 prueba('Cato: la cantidad sugerida cabe en la duración', () => {
-  igual([ia.sugerirCantidad(45), ia.sugerirCantidad(90), ia.sugerirCantidad(135), ia.sugerirCantidad(null)], [20, 45, 60, null]);
+  igual([ia.sugerirCantidad(45), ia.sugerirCantidad(90), ia.sugerirCantidad(135), ia.sugerirCantidad(null)], [20, 45, 70, null]);
   const r = ia.respuestasIniciales();
   igual(ia.totalDe({ ...r, duracion: '45' }), 20, 'sin elegir, se usa la sugerida');
   igual(ia.totalDe({ ...r, duracion: 'sin' }), 20, 'sin tiempo fijo y sin elegir: 20');
@@ -1850,11 +1886,11 @@ prueba('Cato: cada pregunta dice qué falta y dónde', () => {
   igual(ia.erroresDe('evaluacion', { ...r, evaluacion: 'otro' })[0].campo, 'ia-evaluacion-otro');
   igual(ia.erroresDe('nivel', { ...r, nivel: 'otro' })[0].campo, 'ia-nivel-otro');
   igual(ia.erroresDe('duracion', { ...r, duracion: 'otro', duracionOtro: '2' })[0].campo, 'ia-duracion-otro');
-  igual(ia.erroresDe('tipos', { ...r, cantidad: '61' })[0].campo, 'ia-cantidad', 'más de 60 preguntas');
+  igual(ia.erroresDe('tipos', { ...r, cantidad: '76' })[0].campo, 'ia-cantidad', 'más de 75 preguntas');
   const pers = { ...r, cantidad: '10', tipos: 'personalizado', cantidades: { ...r.cantidades, multichoice: 4, essay: 1 } };
   igual(ia.erroresDe('tipos', pers), [], 'con «Elijo cuántas» el total ES la suma: 5, aunque el contador dijera 10');
   igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades } })[0].mensaje, 'Elige cuántas preguntas quieres de al menos un tipo.');
-  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 61 } })[0].campo, 'ia-cant-multichoice');
+  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 76 } })[0].campo, 'ia-cant-multichoice');
   igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 9, cloze: 1 }, forma: { ...r.forma, cloze_espacios: 25 } })[0].campo,
     'ia-forma-cloze_espacios', 'espacios fuera de rango');
   igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 9, essay: 1 }, forma: { ...r.forma, cloze_espacios: 25 } }), [],

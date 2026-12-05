@@ -12,6 +12,7 @@ import sys
 import os
 import base64
 import json
+import re
 import logging
 import secrets
 import socket
@@ -95,6 +96,45 @@ if _FALLO_CARPETA_DATOS:
     _log(f"No se pudo crear la carpeta de datos en {_FALLO_CARPETA_DATOS[0]!r}; "
          f"el registro se escribe en {LOG_PATH!r}.")
 
+# ── Preferencias de la ventana (preferencias.json en la carpeta de datos) ─────
+# Lo poco que la ventana necesita ANTES de cargar la app: el tema con que se cerró y el puerto del servidor local.
+def _ruta_preferencias() -> str:
+    return os.path.join(_app_data_dir(), "preferencias.json")
+
+
+def _leer_preferencias() -> dict:
+    try:
+        with open(_ruta_preferencias(), encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+# pywebview atiende cada llamada del JS en su propio hilo: dos cambios de tema seguidos no deben pisarse.
+_CERROJO_PREFERENCIAS = threading.Lock()
+
+
+def _guardar_preferencia(clave: str, valor) -> bool:
+    """Cambia UNA preferencia y conserva las demás (leer, cambiar y escribir bajo cerrojo; escritura atómica)."""
+    with _CERROJO_PREFERENCIAS:
+        datos = _leer_preferencias()
+        datos[clave] = valor
+        ruta = _ruta_preferencias()
+        temporal = f"{ruta}.{os.getpid()}.tmp"
+        try:
+            with open(temporal, "w", encoding="utf-8") as f:
+                json.dump(datos, f)
+            os.replace(temporal, ruta)
+            return True
+        except (OSError, TypeError, ValueError):
+            try:
+                os.remove(temporal)
+            except OSError:
+                pass
+            return False
+
+
 # ── Rutas del bundle ────────────────────────────────────────────────────────
 if getattr(sys, "frozen", False):
     BUNDLE_DIR = sys._MEIPASS
@@ -113,24 +153,46 @@ import seguridad
 HOST = SERVER_HOST
 
 
-def _abrir_socket() -> socket.socket:
+def _abrir_socket(preferido: int = 0) -> socket.socket:
     """
     El launcher reserva el puerto ANTES de arrancar el servidor y se lo
     entrega a uvicorn. Antes se usaba siempre el 8000: si otro programa lo
     ocupaba primero, la ventana cargaba SU página (con el puente nativo
-    disponible) sin avisar. Con el puerto 0 el sistema da uno libre, y como
-    el socket ya es nuestro nadie más puede escuchar en él.
+    disponible) sin avisar. Como el socket ya es nuestro, nadie más puede
+    escuchar en él.
+
+    `preferido` (3.13): el puerto de las aperturas anteriores. El navegador
+    guarda los datos de la página (borrador, ajustes de Exportar, recorridos
+    vistos…) por dirección CON puerto: con uno distinto en cada arranque, la
+    app de escritorio lo olvidaba todo al cerrarse. Si está ocupado, uno libre
+    cualquiera (esa vez no se ve lo guardado, pero nada se rompe).
     """
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    if sys.platform == "win32":
-        # En Windows otro proceso podría enlazar el mismo puerto con
-        # SO_REUSEADDR si no se pide exclusividad.
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-    sock.bind((HOST, 0))
-    return sock
+    for puerto in ((preferido, 0) if preferido else (0,)):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if sys.platform == "win32":
+            # En Windows otro proceso podría enlazar el mismo puerto con
+            # SO_REUSEADDR si no se pide exclusividad.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            sock.bind((HOST, puerto))
+            return sock
+        except OSError:
+            sock.close()
+            if puerto == 0:
+                raise
+    raise OSError("sin puerto")  # no se llega: el puerto 0 siempre se intenta
 
 
-_SOCK = _abrir_socket()
+def _puerto_guardado() -> int:
+    """El puerto de las aperturas anteriores (solo el de los puertos dinámicos, 49152-65535), o 0."""
+    puerto = _leer_preferencias().get("puerto")
+    return puerto if isinstance(puerto, int) and not isinstance(puerto, bool) and 49152 <= puerto <= 65535 else 0
+
+
+# Solo la app instalada recuerda el puerto: en desarrollo (y al importar el launcher en las pruebas) no se lee ni
+# se escribe nada en la carpeta de datos por esto.
+_PUERTO_GUARDADO = _puerto_guardado() if getattr(sys, "frozen", False) else 0
+_SOCK = _abrir_socket(_PUERTO_GUARDADO)
 PORT = _SOCK.getsockname()[1]
 URL  = f"http://{HOST}:{PORT}"
 seguridad.EN_LAUNCHER = True
@@ -141,7 +203,7 @@ seguridad.EN_LAUNCHER = True
 # a la app principal en una fracción de segundo — la persona ni alcanzaba a
 # ver el logo o el crédito de los desarrolladores. Con esto la cinemática de
 # inicio siempre se ve completa, de forma consistente en cada arranque.
-MIN_SPLASH_SECONDS = 2.5
+MIN_SPLASH_SECONDS = 3.2
 
 
 # ── API expuesta a JavaScript ───────────────────────────────────────────────
@@ -150,7 +212,8 @@ MIN_SPLASH_SECONDS = 2.5
 # getattr, sin filtrar los que empiezan con "_". Con un objeto que guardaba
 # la ventana, un JS en la página podía llegar a Api._window.gui… y de ahí
 # a os.system. Ahora la ventana vive en una variable del módulo, fuera del
-# alcance del puente, y lo único que el JS puede llamar son estas dos.
+# alcance del puente, y lo único que el JS puede llamar son estas tres (guardar_tema solo escribe
+# «claro» u «oscuro» en preferencias.json).
 _VENTANA = None
 
 # Enlaces que la app puede abrir en el navegador del sistema (la
@@ -210,6 +273,22 @@ def save_xml_file(filename: str, b64_content: str) -> dict:
         return {"saved": False, "error": "Python error: " + str(exc)}
 
 
+# El tema con que se cerró la app (pedido del usuario, 4-dic-2026): el arranque y la app abren en ese modo. La
+# ventana de escritorio no conserva el localStorage entre aperturas, así que se guarda en la carpeta de datos.
+_TEMAS = ("claro", "oscuro")
+
+
+def leer_tema() -> str:
+    """«claro» u «oscuro»; claro si no hay nada guardado o el archivo está dañado."""
+    tema = _leer_preferencias().get("tema")
+    return tema if tema in _TEMAS else "claro"
+
+
+def guardar_tema(tema: str) -> bool:
+    """Lo llama la app cada vez que cambia el tema. Solo acepta «claro» u «oscuro»."""
+    return tema in _TEMAS and _guardar_preferencia("tema", tema)
+
+
 def open_url(url: str) -> bool:
     if not isinstance(url, str) or not url.startswith(_URLS_PERMITIDAS):
         return False
@@ -235,25 +314,47 @@ webbrowser.open = _abrir_solo_permitidas
 
 
 # ── Splash Screen HTML ──────────────────────────────────────────────────────
-# Pantalla sobria de arranque: el ícono oficial, nombre, una barra fina que avanza con
-# las etapas REALES del arranque (el launcher las informa con setStage) y un
-# pie con créditos y versión. Sin tarjeta de vidrio, sin halos, sin texto en
-# degradado y sin mensajes inventados que rotan (ver DESIGN.md). Siempre en
-# modo claro, igual que la app al abrirse.
+# Apertura animada (pedido del usuario el 4-dic-2026: «estilo motion graphics, como Netflix»), hecha SOLO con las
+# piezas del símbolo del manual de identidad 1.4, sobre el azul marino de la marca:
+#   0,0 s  las tres líneas del símbolo cruzan la pantalla (celeste, celeste, blanco);
+#   0,4 s  aparece el cuadro azul marino y la C ámbar se dibuja de un trazo;
+#   0,9 s  las viñetas saltan una tras otra y los renglones se escriben;
+#   1,3 s  el símbolo se hace a un lado y «Cátedra» sube letra por letra;
+#   1,9 s  la frase y la barra de arranque (ámbar), que avanza con las etapas REALES (setStage del launcher).
+# Sin degradados ni halos (colores planos de la marca); con «reducir movimiento», todo aparece ya quieto.
+# El símbolo se lee de frontend/img/logo-oscuro-grande.svg (la versión principal del manual) y se le ponen clases
+# para animar cada pieza: el dibujo es exactamente el del manual.
+# Tema (pedido del usuario, 4-dic-2026): abre en el modo con que se cerró la app. La app lo guarda al cambiarlo
+# (guardar_tema → preferencias.json en la carpeta de datos); en claro, fondo de la app y símbolo «claro» del manual.
+
+_SPLASH_FONDO = "#172e4c"      # azul marino hondo (portada de la landing y del manual)
+_SPLASH_FONDO_CLARO = "#f1f5f9"  # el fondo claro de la app (base.css)
 
 _SPLASH_STYLE = """
     :root {
-      --bg: #f1f5f9; --surface: #ffffff; --border: #d5dde8;
-      --text: #0f172a; --muted: #475569; --subtle: #606f85;
-      --mark: #0369a1; --accent: #0273ae; --error: #d31b44;
+      --marino: #1e3a5f; --fondo: """ + _SPLASH_FONDO + """; --blanco: #ffffff;
+      --tinta: #ffffff; --celeste: #7dd3fc; --celeste-tenue: #bfe6fb; --ambar: #fbbf24;
+      --estela-fuerte: #ffffff; --pista: rgba(255, 255, 255, 0.14); --rotulo: #bfe6fb;
+      --texto-suave: rgba(255, 255, 255, 0.72); --filete: rgba(191, 230, 251, 0.22);
+      --error: #fb7185;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
+      color-scheme: dark;
+    }
+    /* Modo claro: el fondo y la tinta de la app en claro; la barra y la C, en el ámbar y el azul del manual. */
+    html.claro {
+      --fondo: """ + _SPLASH_FONDO_CLARO + """; --tinta: #1e3a5f; --estela-fuerte: #1e3a5f;
+      --celeste: #38bdf8; --celeste-tenue: #bae6fd; --ambar: #f59e0b;
+      --pista: rgba(30, 58, 95, 0.12); --rotulo: #475569;
+      --texto-suave: #475569; --filete: rgba(30, 58, 95, 0.14); --error: #e11d48;
       color-scheme: light;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: var(--fondo);
+      color: var(--tinta);
       font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
       display: grid;
       grid-template-rows: 1fr auto;
@@ -262,80 +363,103 @@ _SPLASH_STYLE = """
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
-    main {
-      align-self: center;
-      justify-self: center;
-      width: min(440px, calc(100% - 64px));
-      animation: enter 320ms var(--ease-out) both;
+
+    /* ── Pantalla de error (misma marca, sin animación de apertura) ── */
+    main.aviso {
+      align-self: center; justify-self: center;
+      width: min(520px, calc(100% - 64px));
+      padding-left: 28px; border-left: 2px solid var(--filete);
+      animation: subir 420ms var(--ease-out) both;
     }
-    @keyframes enter {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: none; }
+    .mark { width: 56px; height: 56px; border-radius: 14px; background: var(--marino); display: grid; place-items: center; margin-bottom: 28px; }
+    main.aviso h1 { font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
+    .lead { margin-top: 14px; font-size: 16px; line-height: 1.55; color: var(--texto-suave); max-width: 44ch; }
+    .ruta { color: var(--tinta); font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+
+    /* ── La apertura ── */
+    .escena { position: relative; display: grid; place-items: center; overflow: hidden; }
+    .estelas { position: absolute; inset: 0; pointer-events: none; }
+    .estela {
+      position: absolute; left: 0; height: 6px; width: 62vw; border-radius: 9999px;
+      transform: translateX(-70vw); opacity: 0;
+      animation: cruzar 1.05s var(--ease-in-out) both;
     }
-    .mark {
-      width: 52px; height: 52px;
-      border-radius: 14px;
-      background: var(--mark);
-      display: grid; place-items: center;
-      margin-bottom: 28px;
+    .estela:nth-child(1) { top: calc(50% - 34px); background: var(--celeste); width: 44vw; animation-delay: 0s; }
+    .estela:nth-child(2) { top: 50%;              background: var(--celeste); width: 58vw; animation-delay: 0.09s; }
+    .estela:nth-child(3) { top: calc(50% + 34px); background: var(--estela-fuerte); width: 36vw; animation-delay: 0.18s; }
+    .estela:nth-child(4) { top: calc(50% - 92px); background: var(--ambar);   width: 22vw; height: 3px; animation-delay: 0.05s; }
+    .estela:nth-child(5) { top: calc(50% + 96px); background: var(--celeste-tenue); width: 28vw; height: 3px; animation-delay: 0.14s; }
+    @keyframes cruzar {
+      0%   { transform: translateX(-70vw); opacity: 0; }
+      12%  { opacity: 0.9; }
+      80%  { opacity: 0.9; }
+      100% { transform: translateX(120vw); opacity: 0; }
     }
-    .logo { display: block; width: 64px; height: 64px; margin: 0 0 24px; }
-    h1 {
-      color: #1e3a5f;
-      font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif;
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.6px;
-      line-height: 1.15;
+
+    .bloque { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .firma { display: flex; align-items: center; }
+    .simbolo { width: 112px; height: 112px; flex: none; overflow: visible; }
+    .simbolo .s-cuadro { transform-origin: 50% 50%; animation: cuadro 0.6s var(--rebote) 0.4s both; }
+    .simbolo .s-c { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazo 0.75s var(--ease-out) 0.55s both; }
+    /* El retraso de cada viñeta y renglón va en su atributo style (lo pone _simbolo_animado, en orden). */
+    .simbolo .s-punto { transform-box: fill-box; transform-origin: center; animation: punto 0.42s var(--rebote) both; }
+    .simbolo .s-renglon { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazo 0.38s var(--ease-out) both; }
+    @keyframes cuadro { from { transform: scale(0.55) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    /* Con la punta redondeada, un trazo «vacío» deja ver un punto: se enciende al empezar a dibujarse. */
+    @keyframes trazo { from { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+    @keyframes punto { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* El nombre se abre junto al símbolo: el ancho crece (el símbolo se hace a un lado) y las letras suben. */
+    .nombre {
+      font-size: 76px; overflow: hidden; max-width: 0; padding-left: 0;
+      animation: abrir 0.75s var(--ease-in-out) 1.3s both;
     }
-    .lead {
-      margin-top: 10px;
-      font-size: 15px;
-      line-height: 1.55;
-      color: var(--muted);
-      max-width: 46ch;
+    @keyframes abrir { to { max-width: 4.6em; padding-left: 0.32em; } }
+    .nombre h1 {
+      display: flex; font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif;
+      font-size: 1em; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; white-space: nowrap;
     }
-    .status { margin-top: 40px; }
-    .track {
-      height: 3px;
-      background: var(--border);
-      border-radius: 9999px;
-      overflow: hidden;
+    .letra { display: inline-block; transform: translateY(110%); animation: letra 0.55s var(--ease-out) both; }
+    @keyframes letra { to { transform: none; } }
+
+    .frase {
+      margin-top: 22px; font-size: 17px; line-height: 1.5; color: var(--texto-suave); text-align: center;
+      animation: subir 0.6s var(--ease-out) 1.95s both;
     }
+    .status { width: min(360px, 72vw); margin-top: 40px; animation: subir 0.6s var(--ease-out) 2.1s both; }
+    .track { height: 3px; background: var(--pista); border-radius: 9999px; overflow: hidden; }
     .fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 9999px;
-      transform: scaleX(0.04);
-      transform-origin: left;
-      /* Avanza con cada etapa real; entre etapas, un tramo lento hace que
-         no parezca congelada mientras el servidor termina de arrancar. */
+      height: 100%; background: var(--ambar); border-radius: 9999px;
+      transform: scaleX(0.04); transform-origin: left;
+      /* Avanza con cada etapa real; entre etapas, un tramo lento hace que no parezca congelada. */
       transition: transform 1.4s var(--ease-out);
     }
-    .status-row {
-      display: flex; justify-content: space-between; gap: 16px;
-      margin-top: 12px;
-      font-size: 13px;
-      color: var(--subtle);
-      font-variant-numeric: tabular-nums;
-    }
-    #status { color: var(--muted); }
+    .status-row { margin-top: 12px; text-align: center; font-size: 13px; color: var(--rotulo); font-variant-numeric: tabular-nums; }
+    @keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
     footer {
       display: flex; justify-content: space-between; align-items: center; gap: 16px;
       padding: 18px 32px 22px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--subtle);
+      border-top: 1px solid var(--filete);
+      font-size: 12.5px;
+      color: var(--rotulo);
+      animation: aparecer 0.8s ease 2.2s both;
     }
-    @media (max-width: 560px) {
+    footer strong { color: var(--tinta); font-weight: 600; }
+    @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+    @media (max-width: 640px) {
+      .simbolo { width: 76px; height: 76px; }
+      .nombre { font-size: 50px; }
       footer { flex-direction: column; gap: 4px; text-align: center; }
     }
+    /* Reducir movimiento: la apertura ya terminada, sin nada que se mueva (solo la barra, sin transición larga). */
     @media (prefers-reduced-motion: reduce) {
-      main { animation-name: fade; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+      .estelas { display: none; }
       .fill { transition-duration: 0.01ms; }
     }
-    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 """
+
 
 def _fuente_css(familia: str, archivo: str) -> str:
     """@font-face con la fuente incrustada: la splash se carga sin servidor
@@ -369,37 +493,55 @@ _MARK_SVG = """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" strok
         <line x1="16" y1="17" x2="8" y2="17"/>
       </svg>"""
 
-def _icono_data_uri() -> str:
-    """El logo en su versión clara (la splash, como la app al abrirse, es clara;
-    manual de identidad) incrustado en el HTML: la splash se carga sin servidor,
-    así que no puede pedirlo por URL. Si falta, se usa el ícono de documento."""
+
+def _simbolo_animado(archivo: str = "logo-oscuro-grande.svg") -> str:
+    """El símbolo principal del manual (frontend/img/logo-oscuro-grande.svg; en claro, logo-claro-grande.svg), con una
+    clase en cada pieza para animarla:
+    el cuadro, la C (que se dibuja), las tres viñetas y los tres renglones (separados para escribirse uno tras otro).
+    Si el archivo falta o cambió de forma, el ícono de documento de siempre (sin animación de piezas)."""
     try:
-        with open(os.path.join(BUNDLE_DIR, "frontend", "img", "logo-claro-grande.svg"), "rb") as f:
-            return "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode("ascii")
-    except OSError:
-        return ""
+        with open(os.path.join(BUNDLE_DIR, "frontend", "img", archivo), encoding="utf-8") as f:
+            svg = f.read()
+        svg = re.sub(r"<title>.*?</title>", "", svg)
+        svg = re.sub(r'\s(?:width|height)="\d+"', "", svg, count=2)
+        svg = svg.replace("<svg ", '<svg class="simbolo" aria-hidden="true" focusable="false" ', 1)
+        svg = svg.replace("<rect ", '<rect class="s-cuadro" ', 1)
+        svg = re.sub(r'<path d="(M[\d.]+ [\d.]+ A[^"]+)"', r'<path class="s-c" pathLength="1" d="\1"', svg, count=1)
+        orden = iter(range(99))
+        svg = re.sub(r"<circle ", lambda _m: f'<circle class="s-punto" style="animation-delay:{0.9 + next(orden) * 0.1:.2f}s" ', svg)
+        m = re.search(r'<path d="(M48[^"]+)"([^>]*)/>', svg)
+        if not m or svg.count('class="s-punto"') != 3 or 'class="s-c"' not in svg or 'class="s-cuadro"' not in svg:
+            raise ValueError("el símbolo no tiene la forma esperada")
+        renglones = "".join(f'<path class="s-renglon" style="animation-delay:{0.98 + i * 0.1:.2f}s" pathLength="1" '
+                            f'd="{trozo.strip()}"{m.group(2)}/>'
+                            for i, trozo in enumerate(re.findall(r"M[^M]+", m.group(1))))
+        return svg.replace(m.group(0), renglones)
+    except (OSError, ValueError):
+        return f'<div class="mark">{_MARK_SVG}</div>'
 
 
-_ICONO = _icono_data_uri()
-_MARCA = (f'<img class="logo" src="{_ICONO}" alt="" width="64" height="64">' if _ICONO
-          else f'<div class="mark">{_MARK_SVG}</div>')
+_SIMBOLO = {"oscuro": _simbolo_animado(), "claro": _simbolo_animado("logo-claro-grande.svg")}
+_NOMBRE = "".join(f'<span class="letra" style="animation-delay:{1.42 + i * 0.045:.3f}s">{c}</span>'
+                  for i, c in enumerate("Cátedra"))
 
 _FOOTER = f"""<footer>
-    <span>Desarrollado por los ingenieros C&eacute;sar Gonz&aacute;lez y Vicente Urriola</span>
-    <span>Versi&oacute;n {APP_VERSION}</span>
+    <span>Desarrollado por los ingenieros <strong>C&eacute;sar Gonz&aacute;lez</strong> y <strong>Vicente Urriola</strong></span>
+    <span>Versi&oacute;n <strong>{APP_VERSION}</strong></span>
   </footer>"""
 
-SPLASH_HTML = _SPLASH_HEAD + f"""
+_SPLASH_CUERPO = f"""
 <body>
-  <main>
-    {_MARCA}
-    <h1>C&aacute;tedra</h1>
-    <p class="lead">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p>
-    <div class="status" role="status" aria-live="polite">
-      <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
-      <div class="status-row">
-        <span id="status">Iniciando&hellip;</span>
-        <span id="pct" aria-hidden="true"></span>
+  <main class="escena">
+    <div class="estelas" aria-hidden="true"><i class="estela"></i><i class="estela"></i><i class="estela"></i><i class="estela"></i><i class="estela"></i></div>
+    <div class="bloque">
+      <div class="firma">
+        @@SIMBOLO@@
+        <div class="nombre"><h1 aria-label="C&aacute;tedra"><span aria-hidden="true" style="display:flex">{_NOMBRE}</span></h1></div>
+      </div>
+      <p class="frase">Tu espacio para gestionar tus evaluaciones</p>
+      <div class="status" role="status" aria-live="polite">
+        <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+        <p class="status-row" id="status">Iniciando&hellip;</p>
       </div>
     </div>
   </main>
@@ -415,15 +557,28 @@ SPLASH_HTML = _SPLASH_HEAD + f"""
 </html>"""
 
 
-def _error_html(log_path: str, causa: str = "") -> str:
+def _con_tema(html: str, tema: str) -> str:
+    """La página del arranque en el modo pedido («claro» u «oscuro»)."""
+    return html.replace('<html lang="es">', '<html lang="es" class="claro">', 1) if tema == "claro" else html
+
+
+def splash_html(tema: str = "oscuro") -> str:
+    tema = "claro" if tema == "claro" else "oscuro"
+    return _con_tema(_SPLASH_HEAD + _SPLASH_CUERPO.replace("@@SIMBOLO@@", _SIMBOLO[tema], 1), tema)
+
+
+SPLASH_HTML = splash_html("oscuro")
+
+
+def _error_html(log_path: str, causa: str = "", tema: str = "") -> str:
     """Pantalla cuando el servidor local no arranca: mismo lenguaje visual
     que la splash, con qué pasó, qué hacer y dónde está el registro."""
     import html as _html
     detalle = (f'<p class="lead" style="margin-top:12px;font-size:13px;">Detalle t&eacute;cnico: '
                f'{_html.escape(causa)}</p>') if causa else ""
-    return _SPLASH_HEAD + f"""
+    return _con_tema(_SPLASH_HEAD, tema or leer_tema()) + f"""
 <body style="user-select:text;">
-  <main>
+  <main class="aviso">
     <div class="mark" style="background:var(--error);">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -435,7 +590,7 @@ def _error_html(log_path: str, causa: str = "") -> str:
     <p class="lead">El servidor interno de la aplicaci&oacute;n no respondi&oacute; a tiempo. Cierra esta ventana y vuelve a abrir la aplicaci&oacute;n; si sigue igual, reinicia el equipo.</p>
     {detalle}
     <p class="lead" style="margin-top:24px;font-size:13px;">Si el problema contin&uacute;a, env&iacute;a este registro al desarrollador:<br>
-      <span style="color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;">{_html.escape(log_path)}</span></p>
+      <span class="ruta">{_html.escape(log_path)}</span></p>
   </main>
   {_FOOTER}
 </body>
@@ -553,9 +708,14 @@ def main():
 
     global _VENTANA
 
+    tema = leer_tema()
+    # El primer puerto que se usa queda para siempre (ver _abrir_socket). No se cambia si esta vez estaba ocupado:
+    # se perdería lo guardado con el de siempre.
+    if getattr(sys, "frozen", False) and not _PUERTO_GUARDADO and 49152 <= PORT <= 65535:
+        _guardar_preferencia("puerto", PORT)
     window = webview.create_window(
         title="Cátedra",
-        html=SPLASH_HTML,
+        html=splash_html(tema),
         width=800,
         height=750,
         resizable=True,
@@ -566,11 +726,13 @@ def main():
         # la barra de título (cerrar, minimizar) siga visible: en Windows,
         # fullscreen no deja botón para cerrar.
         maximized=True,
+        # Del color de la splash: sin destello blanco antes de que se dibuje.
+        background_color=_SPLASH_FONDO_CLARO if tema == "claro" else _SPLASH_FONDO,
     )
 
     # Lo único que el JS de la ventana puede llamar en Python (ver arriba).
     _VENTANA = window
-    window.expose(save_xml_file, open_url)
+    window.expose(save_xml_file, open_url, guardar_tema)
 
     def _stage(fraccion: float, texto: str) -> None:
         # Informa una etapa REAL del arranque a la splash (barra + texto).
@@ -605,14 +767,19 @@ def main():
                 # El token va en el fragmento (#): el navegador no lo envía al
                 # servidor ni queda en registros; la página lo lee y lo manda
                 # en cada petición a /api/ (ver frontend/js/api.js).
-                window.load_url(f"{URL}/#t={seguridad.TOKEN}")
+                # El tema va en la dirección (?tema=): la app abre en el mismo modo que el arranque.
+                window.load_url(f"{URL}/?tema={tema}#t={seguridad.TOKEN}")
             else:
                 _log("El backend no respondio dentro del timeout.")
-                window.load_html(_error_html(LOG_PATH, _SERVIDOR_CAUSA))
+                window.load_html(_error_html(LOG_PATH, _SERVIDOR_CAUSA, tema))
         except Exception:
             _log("EXCEPCION en _start_backend:\n" + traceback.format_exc())
 
-    webview.start(func=_start_backend)
+    # Sin modo privado (3.13): con él, la ventana borraba al cerrarse lo que la página guarda (el borrador de una
+    # evaluación sin terminar, los ajustes de Exportar, los recorridos vistos, el tema…). Los datos de la ventana van
+    # en la carpeta de datos de la app (Windows; macOS usa el almacén propio de la app en ~/Library/WebKit).
+    webview.start(func=_start_backend, private_mode=False,
+                  storage_path=os.path.join(_app_data_dir(), "ventana"))
     sys.exit(0)
 
 

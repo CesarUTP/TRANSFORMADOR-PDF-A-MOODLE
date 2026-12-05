@@ -1,5 +1,5 @@
 {
-  "version": "3.12",
+  "version": "3.13",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.12: más estable. Cato ya no pierde la evaluación cuando una fórmula ocupa dos líneas, las opciones con «ambos» o «anterior» ya no se marcan por error y se mezclan, y Cato deja de pedir «hazla más exigente»: eso lo decides tú."
+  "notas": "Versión 3.13: Cato lee PowerPoint y crea hasta 75 preguntas; la app recuerda tus ajustes y el borrador al cerrarse y abre en el último tema; un TXT en el formato de Cátedra se convierte al instante; nuevas pantallas de carga con tiempo estimado y una apertura animada."
 }

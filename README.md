@@ -122,9 +122,9 @@ También puedes soltar un archivo sobre la primera pantalla, y si dejaste una ev
 
 Cato te pregunta unas cosas, **una a la vez**, y la IA escribe la evaluación ([`backend/asistente_ia.py`](backend/asistente_ia.py), [`frontend/js/ui/catedra-ia.js`](frontend/js/ui/catedra-ia.js)):
 
-1. **Tu material:** hasta 5 archivos (PDF, Word o TXT), un texto pegado o solo el tema. Se lee en tu equipo, vive solo en memoria y no se guarda.
+1. **Tu material:** hasta 5 archivos (PDF, Word, PowerPoint o TXT), un texto pegado o solo el tema. Se lee en tu equipo, vive solo en memoria y no se guarda.
 2. **La evaluación:** qué evaluación es, el tema y la asignatura, para quién y **cuánto dura** (45, 90 o 135 minutos, sin tiempo fijo u otro).
-3. **Cuántas preguntas y de qué tipos**, en un solo paso: una mezcla, solo selección múltiple o cuántas de cada tipo. Cato sugiere las que caben en la duración y cuenta los **ítems** (cada pareja y cada espacio es uno). Hasta 60 preguntas.
+3. **Cuántas preguntas y de qué tipos**, en un solo paso: una mezcla, solo selección múltiple o cuántas de cada tipo. Cato sugiere las que caben en la duración y cuenta los **ítems** (cada pareja y cada espacio es uno). Hasta 75 preguntas.
 4. **Cómo es cada pregunta:** opciones de la selección múltiple y si lleva una correcta, varias, mezcladas o cuántas con varias; parejas y opciones de más del emparejamiento; espacios de cada completar.
 5. **Casos compartidos, exigencia** (más sencilla, equilibrada o más exigente) y **¿Algo más?**: casos prácticos, cálculos, código, fórmulas o retroalimentación para el estudiante. Cada opción dice qué cambia y, al marcarla, puedes dar un detalle (el contexto de los casos, el lenguaje del código…). «Otro» abre su campo solo al elegirlo.
 
@@ -404,7 +404,7 @@ Sin framework y sin `npm`: **módulos ES** que el navegador carga directamente. 
 
 ## 📄 Formato de un TXT
 
-Cátedra entiende documentos en cualquier formato razonable (numeración con `1.` o `1)`, respuestas con ✓, claves compactas…). Si escribes un TXT a mano, o le pides a otra IA que prepare uno (la Guía trae las instrucciones), este es el formato:
+Cátedra entiende documentos en cualquier formato razonable (numeración con `1.` o `1)`, respuestas con ✓, claves compactas…). Si escribes un TXT a mano, o le pides a otra IA que prepare uno (la Guía trae las instrucciones), este es el formato. Un TXT que lo sigue al pie de la letra (preguntas numeradas 1, 2, 3… y una fila de RESPUESTAS por pregunta) se convierte al instante, sin usar la IA; ante la menor duda se usa la IA como siempre:
 
 ```text
 Pregunta 1:
@@ -476,7 +476,7 @@ El servidor escucha solo en `127.0.0.1`, pero cualquier página web o programa d
 - **Sin CORS, con Host y Origin fijos** (corta el *DNS rebinding*), **puerto aleatorio** reservado antes de arrancar y comprobación con `/api/salud`.
 - **Puente nativo mínimo:** el JavaScript solo puede guardar un archivo y abrir páginas de una lista permitida.
 - **CSP:** sin scripts en línea ni de otros servidores; todo (Lucide, three.js, driver.js, KaTeX y las fuentes) va dentro de Cátedra. Sin `/docs` ni `/openapi.json`.
-- **Límites:** 40 MB por petición, 150 páginas por PDF, 12 MP por página dibujada, 60 preguntas por evaluación de Cato y 2 conversiones a la vez.
+- **Límites:** 40 MB por petición, 150 páginas por PDF, 12 MP por página dibujada, 75 preguntas por evaluación de Cato y 2 conversiones a la vez.
 - **Dependencias con versión exacta y huella SHA-256** (`requirements-build.lock`, instaladas con `--require-hashes`) y `pip-audit` cada semana.
 - **El instalador no lleva datos:** [`packaging/comun/preparar.py`](packaging/comun/preparar.py) se niega a incluir un `.env`, `clave.dat`, una base de datos o un registro.
 - **Registros con tope:** `errores.log` y `launcher_error.log` rotan al pasar 1 MB.

@@ -440,13 +440,116 @@ def _poner_contexto(p: Pregunta, contexto: str, solo: bool, de_xml: bool = False
         p.stem = texto
 
 
+# ── La respuesta de la IA, con la forma que el adaptador espera ─────────────
+# La IA responde con un esquema JSON, pero un JSON reparado, un modelo de respaldo o un XML raro pueden traer otra
+# forma: «preguntas» nula o un número, una opción que es un texto suelto, «orden» = "Z", NaN… Antes eso era un error
+# interno (500) y se perdía la conversión entera (ataque al motor, 4-dic-2026). Lo que ya tiene la forma correcta NO
+# se toca (el XML de siempre no cambia); lo que no, se lleva a la forma más prudente: texto vacío, lista vacía,
+# «no es la correcta». Nunca inventa una respuesta.
+
+_CAMPOS_TEXTO = ("tipo", "enunciado", "clave_texto", "respuesta_texto", "enunciado_compartido", "retroalimentacion",
+                 "info_calificador", "confianza", "letra_original", "texto", "marcador")
+_CAMPOS_SI_NO = ("respuesta_marcada", "origen_tabla", "sigue_enunciado_compartido", "comparte_imagen_anterior", "correcta")
+
+
+def _texto_seguro(v: Any) -> str:
+    if isinstance(v, str):
+        return v
+    if isinstance(v, bool) or v is None:
+        return ""
+    if isinstance(v, (int, float)):
+        return str(v) if v == v and v not in (float("inf"), float("-inf")) else ""
+    if isinstance(v, list):
+        return " ".join(_texto_seguro(x) for x in v if isinstance(x, (str, int, float)) and not isinstance(x, bool)).strip()
+    return ""
+
+
+def _entero_seguro(v: Any):
+    """Un entero, o None si no lo es (NaN, infinito, texto que no es número, verdadero/falso)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        return int(v) if v == v and abs(v) < 1e15 else None
+    if isinstance(v, str) and re.fullmatch(r"\s*-?\d{1,15}\s*", v):
+        return int(v)
+    return None
+
+
+def _limpiar_campos(d: dict) -> dict:
+    for k in _CAMPOS_TEXTO:
+        if k in d and not isinstance(d[k], str):
+            d[k] = _texto_seguro(d[k])
+    for k in _CAMPOS_SI_NO:
+        if k in d and not isinstance(d[k], bool):
+            # Un «sí» que no es verdadero/falso no cuenta: nunca se marca una correcta por un valor raro.
+            d[k] = False
+    return d
+
+
+def _opciones_seguras(v: Any) -> list:
+    out = []
+    for o in v if isinstance(v, list) else []:
+        if isinstance(o, dict):
+            out.append(_limpiar_campos(o))
+        elif isinstance(o, str):
+            out.append({"letra_original": "", "texto": o, "correcta": False})
+    return out
+
+
+def sanear_payload(payload: Any) -> dict:
+    """La respuesta de la IA con la forma que esperan adapt() y el resto (in situ cuando ya es un dict)."""
+    if not isinstance(payload, dict):
+        return {"preguntas": []}
+    crudas = payload.get("preguntas")
+    preguntas = []
+    for q in crudas if isinstance(crudas, list) else []:
+        if not isinstance(q, dict):
+            continue
+        _limpiar_campos(q)
+        if "orden" in q and not (isinstance(q["orden"], int) and not isinstance(q["orden"], bool)):
+            q["orden"] = _entero_seguro(q["orden"])
+        if "pagina" in q and not (isinstance(q["pagina"], int) and not isinstance(q["pagina"], bool)):
+            q["pagina"] = _entero_seguro(q["pagina"])
+        if "opciones" in q and not (isinstance(q["opciones"], list) and all(isinstance(o, dict) for o in q["opciones"])):
+            q["opciones"] = _opciones_seguras(q["opciones"])
+        elif isinstance(q.get("opciones"), list):
+            for o in q["opciones"]:
+                _limpiar_campos(o)
+        for k in ("items_izquierda", "items_derecha"):
+            if k in q and not (isinstance(q[k], list) and all(isinstance(x, str) for x in q[k])):
+                q[k] = [_texto_seguro(x) for x in q[k]] if isinstance(q[k], list) else []
+        if "parejas" in q:
+            q["parejas"] = [p for p in (q["parejas"] if isinstance(q["parejas"], list) else [])
+                            if isinstance(p, dict) and _entero_seguro(p.get("izquierda")) is not None
+                            and _entero_seguro(p.get("derecha")) is not None]
+            for p in q["parejas"]:
+                p["izquierda"], p["derecha"] = _entero_seguro(p["izquierda"]), _entero_seguro(p["derecha"])
+        if "huecos" in q:
+            huecos = []
+            for h in q["huecos"] if isinstance(q["huecos"], list) else []:
+                if isinstance(h, dict):
+                    _limpiar_campos(h)
+                    if "opciones" in h:
+                        if not (isinstance(h["opciones"], list) and all(isinstance(o, dict) for o in h["opciones"])):
+                            h["opciones"] = _opciones_seguras(h["opciones"])
+                        for o in h["opciones"]:
+                            _limpiar_campos(o)
+                    huecos.append(h)
+            q["huecos"] = huecos
+        preguntas.append(q)
+    payload["preguntas"] = preguntas
+    return payload
+
+
 def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]]]:
     """
     Convierte la respuesta del modelo en (questions, answer_key).
     El número de cada pregunta es su posición final (1..N) según "orden",
     igual que la renumeración limpia del formato de texto.
     """
-    raw_qs = sorted(payload.get("preguntas") or [], key=lambda q: (q.get("orden") or 0))
+    raw_qs = sorted(sanear_payload(payload)["preguntas"], key=lambda q: (q.get("orden") or 0))
     preguntas: List[Pregunta] = []
     compartidos = _compartidos(raw_qs)
 

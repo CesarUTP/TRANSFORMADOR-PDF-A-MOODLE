@@ -181,6 +181,20 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         # Cato (3.6): la app instalada lee el material del docente (sin IA ni clave) y lo guarda en memoria.
         datos = json.loads(cliente.pedir("/api/asistente/material", archivo=("autoprueba.docx", compartido["docx"])))
         _exigir(len(datos.get("id", "")) == 32 and datos.get("palabras", 0) > 3, f"no se leyó el material: {datos}")
+        # 3.13: también una presentación de PowerPoint (extractor_pptx tiene que ir dentro del instalador).
+        p = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
+        a = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+        r = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("ppt/presentation.xml", f'<p:presentation {p} {r}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>')
+            z.writestr("ppt/_rels/presentation.xml.rels",
+                       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" '
+                       'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>')
+            z.writestr("ppt/slides/slide1.xml", f'<p:sld {p} {a}><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r>'
+                       '<a:t>El ciclo del agua: evaporación, condensación y precipitación.</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>')
+        datos = json.loads(cliente.pedir("/api/asistente/material", archivo=("autoprueba.pptx", buf.getvalue())))
+        _exigir(len(datos.get("id", "")) == 32 and datos.get("palabras", 0) > 5, f"no se leyó la presentación: {datos}")
 
     def en_zip_de_versiones() -> None:
         ex = compartido["examen"]

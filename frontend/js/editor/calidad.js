@@ -61,11 +61,12 @@ const _I = '(?<![\\p{L}\\p{N}_])', _F = '(?![\\p{L}\\p{N}_])';
 // «Ambos» o «anteriores» solo cuentan si se refieren a las opciones («Ambas son correctas»), no en una frase («en ambos
 // extremos»): antes bastaba la palabra (caso real, 3-dic-2026).
 const _A_OPCIONES = 'opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales';
+const _VERDAD = '(?:in)?correct[ao]s|verdader[ao]s|fals[ao]s|v[aá]lid[ao]s|ciert[ao]s|acertad[ao]s|bien|mal';
 export const DEPENDE_DEL_ORDEN = new RegExp(
   `${_I}(?:(?:todas|todos|ninguna|ninguno)\\s+(?:de\\s+)?(?:las|los)\\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\\s+arriba)`
   + `|(?:las|los)\\s+(?:dos\\s+|tres\\s+)?anteriores`
   + `|(?:la|el)\\s+anterior\\s*\\.?\\s*$`
-  + `|^\\s*(?:ambas|ambos|las\\s+dos|los\\s+dos|las\\s+tres|los\\s+tres)(?=\\s*\\.?\\s*$|\\s+(?:son|est[aá]n|${_A_OPCIONES})${_F})`
+  + `|^\\s*(?:ambas|ambos|las\\s+dos|los\\s+dos|las\\s+tres|los\\s+tres)(?=\\s*\\.?\\s*$|\\s+(?:son|est[aá]n)\\s+(?:${_VERDAD})${_F}|\\s+(?:${_A_OPCIONES})${_F})`
   + `|(?:ambas|ambos|las\\s+dos|los\\s+dos)\\s+(?:${_A_OPCIONES})`
   + `|(?:opci[oó]n|incisos?|literal(?:es)?)\\s+[A-J])${_F}`
   + `|${_I}[A-J]\\s*,\\s*[A-J]${_F}|${_I}[A-J]\\s+(?:y|e|o)\\s+[A-J]${_F}`, 'iu');

@@ -1,7 +1,7 @@
 """
 rutas_asistente.py — Cato (3.6): crear una evaluación con IA (ver asistente_ia.py).
 
-  POST /api/asistente/material   Lee un PDF, Word o TXT y lo guarda en memoria (sin IA). → {id, nombre, palabras…}
+  POST /api/asistente/material   Lee un PDF, Word, PowerPoint o TXT y lo guarda en memoria (sin IA). → {id, nombre, palabras…}
   POST /api/asistente/resumen    1.ª llamada: qué va a tener la evaluación, para que el docente lo apruebe.
   POST /api/asistente/crear      2.ª y 3.ª llamadas: la evaluación, con la forma de una conversión (/api/parse).
 

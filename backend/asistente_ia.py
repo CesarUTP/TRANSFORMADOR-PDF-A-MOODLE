@@ -40,6 +40,7 @@ from config import GEMINI_MAX_OUTPUT_TOKENS, GEMINI_REQUEST_TIMEOUT_SECONDS_JSON
 from extractor import (DocumentoDemasiadoGrande, MAX_IMAGE_PAGES, comprobar_paginas, extract_pages_text,
                        extract_text_from_txt, join_pages_with_markers, render_all_pages_as_images)
 from extractor_docx import DocxInvalido, leer_docx
+from extractor_pptx import PptxInvalido, leer_pptx
 from formulas_sueltas import envolver
 from ia_cancelacion import ConversionCancelada, comprobar_cancelacion
 from ia_prompts import (PREAMBULO_CATO, COMPROBAR_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CREAR_EVALUACION,
@@ -56,7 +57,7 @@ logger = logging.getLogger(__name__)
 ProgressFn = Optional[Callable[[Dict[str, Any]], None]]
 
 # ── Límites ─────────────────────────────────────────────────────────────────
-MIN_PREGUNTAS, MAX_PREGUNTAS = 1, 60
+MIN_PREGUNTAS, MAX_PREGUNTAS = 1, 75   # 75 desde la 3.13 (pedido del usuario; antes 60)
 MAX_MATERIALES = 5                    # archivos por evaluación
 MAX_PALABRAS = 150_000                # entre todos (unas 300 páginas)
 MAX_EN_MEMORIA = 12                   # materiales guardados a la vez (los más viejos se olvidan)
@@ -212,12 +213,12 @@ def olvidar_materiales() -> None:
 
 
 def leer_material(raw: bytes, nombre: str) -> Dict[str, Any]:
-    """Lee un PDF, Word o TXT y lo guarda en memoria. Devuelve lo que la pantalla muestra del archivo.
+    """Lee un PDF, Word, PowerPoint (3.13) o TXT y lo guarda en memoria. Devuelve lo que la pantalla muestra del archivo.
     No usa la IA ni la clave."""
     nombre = (nombre or "material").strip()[:200] or "material"
     sufijo = Path(nombre).suffix.lower()
-    if sufijo not in (".pdf", ".docx", ".txt"):
-        raise HTTPException(status_code=400, detail="Adjunta un PDF, un Word (.docx) o un TXT.")
+    if sufijo not in (".pdf", ".docx", ".pptx", ".txt"):
+        raise HTTPException(status_code=400, detail="Adjunta un PDF, un Word (.docx), un PowerPoint (.pptx) o un TXT.")
     if not raw:
         raise HTTPException(status_code=422, detail="El archivo está vacío.")
     aviso = None
@@ -237,11 +238,13 @@ def leer_material(raw: bytes, nombre: str) -> Dict[str, Any]:
                     aviso = f"Es un PDF escaneado: solo se leerán sus primeras {MAX_IMAGE_PAGES} páginas."
         elif sufijo == ".docx":
             texto = leer_docx(raw).texto_plano
+        elif sufijo == ".pptx":
+            texto = leer_pptx(raw)
         else:
             texto = extract_text_from_txt(raw)
     except DocumentoDemasiadoGrande as exc:
         raise HTTPException(status_code=413, detail=str(exc))
-    except DocxInvalido as exc:
+    except (DocxInvalido, PptxInvalido) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except HTTPException:
         raise
@@ -549,7 +552,7 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
         else:
             lineas.append(f"- Duración: {enc['duracion']} minutos para contestar todo: que el largo de los enunciados y casos quepa en ese tiempo.")
     if enc["casos"]:
-        lineas.append("- Casos para varias preguntas: SÍ. Al menos un caso (situación, texto, tabla o código) del que salgan de 2 a 4 preguntas seguidas.")
+        lineas.append("- Casos para varias preguntas: SÍ. Al menos un caso (situación, texto, datos o código) del que salgan de 2 a 4 preguntas seguidas.")
     else:
         lineas.append("- Casos para varias preguntas: NO. Ningún enunciado compartido; cada pregunta lleva su contexto.")
     lineas.append(f"- Exigencia: {exigencia}. Unas {tramos['bajo']} de recordar o comprender, {tramos['medio']} de aplicar y {tramos['alto']} de analizar, evaluar o crear.")

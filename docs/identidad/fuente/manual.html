@@ -80,9 +80,9 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <!-- 1. PORTADA -->
 <section class="p marino" style="display:flex;flex-direction:column;justify-content:space-between;">
   <div style="display:flex;align-items:center;gap:7mm;"><div style="width:30mm;height:30mm;"><svg class="lg"><use href="#logo-principal"/></svg></div>
-    <div><div class="t" style="font-size:38pt;">Cátedra</div><div style="font-size:12pt;color:#cbd5e1;max-width:120mm;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</div></div></div>
+    <div><div class="t" style="font-size:38pt;">Cátedra</div><div style="font-size:12pt;color:#cbd5e1;max-width:120mm;">Tu espacio para gestionar tus evaluaciones.</div></div></div>
   <div><div class="ey">Manual de identidad visual</div><h1 style="font-size:50pt;max-width:200mm;">Una marca sobria, cercana y hecha para enseñar.</h1></div>
-  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Versión 1.4 · diciembre de 2026 · para Cátedra 3.12</span><span>Desarrollada por los ingenieros César González y Vicente Urriola</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Versión 1.5 · diciembre de 2026 · para Cátedra 3.13</span><span>Desarrollada por los ingenieros César González y Vicente Urriola</span></div>
 </section>
 
 <!-- 2. CONTENIDO -->
@@ -97,9 +97,9 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     </div>
     <div>
       <table><tr><td class="num">05</td><td><b>Tipografía</b> · familias y jerarquía</td><td class="num">15</td></tr>
-      <tr><td class="num">06</td><td><b>La interfaz</b> · componentes, íconos, marcas y el robot</td><td class="num">17</td></tr>
-      <tr><td class="num">07</td><td><b>Voz y tono</b> · cómo habla Cátedra y su vocabulario</td><td class="num">21</td></tr>
-      <tr><td class="num">08</td><td><b>Aplicaciones y uso legal</b> · pantalla, web, papel y archivos</td><td class="num">23</td></tr></table>
+      <tr><td class="num">06</td><td><b>La interfaz</b> · componentes, íconos, marcas, el robot, la apertura y las esperas</td><td class="num">17</td></tr>
+      <tr><td class="num">07</td><td><b>Voz y tono</b> · cómo habla Cátedra y su vocabulario</td><td class="num">22</td></tr>
+      <tr><td class="num">08</td><td><b>Aplicaciones y uso legal</b> · pantalla, web, papel y archivos</td><td class="num">24</td></tr></table>
     </div>
   </div>
   <div class="card" style="margin-top:14mm;max-width:190mm;"><h3>Cómo usar este manual</h3><p>Es la referencia de quien diseña, escribe o publica algo de Cátedra: la aplicación, su sitio en GitHub, un documento o una presentación. Los archivos del logo están en la carpeta <span class="mono">assets/marca/</span> del repositorio y este documento se regenera con <span class="mono">scripts/generar_manual_identidad.py</span>, de modo que los colores y las medidas de aquí son las que usa el código.</p></div>
@@ -117,7 +117,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     </div>
     <div>
       <div class="card" style="margin-bottom:5mm;"><h3>El nombre</h3><p><i>Cátedra</i> viene del griego <i>kathedra</i>, «asiento»: el lugar desde donde se enseña. Es una palabra académica, cercana y fácil de decir en cualquier país de habla hispana. Hasta la versión 2.3 la aplicación se llamaba <i>Conversor a Moodle XML</i>; el cambio refleja que hoy hace mucho más que convertir.</p></div>
-      <div class="card"><h3>La promesa</h3><p style="font-family:'Outfit';font-weight:800;font-size:15pt;color:var(--tinta);line-height:1.3;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p><p style="margin-top:2mm;">Esta es la descripción oficial de la marca. Se usa completa en la cabecera de la aplicación, en la presentación del repositorio y en los textos de bienvenida.</p></div>
+      <div class="card"><h3>La promesa</h3><p style="font-family:'Outfit';font-weight:800;font-size:15pt;color:var(--tinta);line-height:1.3;">Tu espacio para gestionar tus evaluaciones.</p><p style="margin-top:2mm;">Esta es la descripción oficial de la marca, en su forma corta: la llevan la cabecera de la aplicación y la apertura. La forma larga, «… del documento a Moodle y al papel», queda para la Guía, la presentación del repositorio y los textos de bienvenida.</p></div>
     </div>
   </div>
   <h3 style="margin-top:3mm;">Lo que hace</h3>
@@ -425,17 +425,61 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <!-- 20. EL ROBOT AYUDANTE -->
 <section class="p">
   <div class="ey">06 · La interfaz</div><h2>Cato, el robot ayudante</h2>
-  <div style="display:grid;grid-template-columns:80mm 1fr;gap:14mm;align-items:center;">
-    <div style="width:80mm;height:80mm;"><svg class="lg"><use href="#robot"/></svg></div>
+  <div style="display:grid;grid-template-columns:70mm 1fr;gap:12mm;align-items:center;">
+    <div style="width:70mm;height:70mm;"><svg class="lg"><use href="#robot"/></svg></div>
     <div>
-      <p class="lead" style="margin-bottom:5mm;">Se llama <b>Cato</b>: el ícono de Cátedra hecho robot. Vive en la esquina inferior izquierda, ofrece un recorrido guiado de la pantalla en la que estás y da nombre a la función que crea evaluaciones: <b>Crear con Cato</b> (o <b>Agregar con Cato</b>). En esa pantalla, el mismo robot se sienta junto al título.</p>
+      <p class="lead" style="margin-bottom:3mm;">Se llama <b>Cato</b>: el ícono de Cátedra hecho robot. Vive en la esquina inferior izquierda, ofrece un recorrido guiado de la pantalla en la que estás y da nombre a la función que crea evaluaciones: <b>Crear con Cato</b> (o <b>Agregar con Cato</b>). En esa pantalla, el mismo robot se sienta junto al título.</p>
       <div class="dos" style="gap:8mm;">
-        <div><h3>Cómo es</h3><ul class="l" style="font-size:9.5pt;"><li>Cabeza blanca de cantos redondos con una pantalla azul marino.</li><li>Ojos felices y sonrisa en celeste; una oreja y la bolita de la antena en ámbar.</li><li>Cuerpo azul marino con la «C» ámbar del símbolo.</li><li>Dos manos sueltas: la derecha saluda.</li><li>Su ficha es celeste en modo claro y azul medio (#335C8C) en oscuro.</li><li>Se arma en 3D con código: no usa ninguna imagen ni modelo.</li></ul></div>
-        <div><h3>Cómo se comporta</h3><ul class="l" style="font-size:9.5pt;"><li>Se mueve unos segundos al aparecer o saludar y después se queda quieto.</li><li>Mientras lo señalas con el cursor o el teclado, respira, parpadea y sigue el cursor.</li><li>Saluda con la mano.</li><li>Se presenta: «¡Hola, soy Cato!». Habla en primera persona y tutea («Te hago unas preguntas»).</li><li>Con «reducir movimiento», se queda quieto.</li></ul></div>
+        <div><h3>Cómo es</h3><ul class="l" style="font-size:9pt;"><li>Cabeza blanca de cantos redondos con una pantalla azul marino.</li><li>Ojos felices y sonrisa en celeste; una oreja y la bolita de la antena en ámbar.</li><li>Cuerpo azul marino con la «C» ámbar del símbolo.</li><li>Dos manos sueltas: la derecha saluda.</li><li>Su ficha es celeste en modo claro y azul medio (#335C8C) en oscuro.</li><li>Se arma en 3D con código: no usa ninguna imagen ni modelo.</li></ul></div>
+        <div><h3>Cómo se comporta</h3><ul class="l" style="font-size:9pt;"><li>Se mueve unos segundos al aparecer o saludar y después se queda quieto.</li><li>Mientras lo señalas con el cursor o el teclado, respira, parpadea y sigue el cursor.</li><li>Saluda con la mano.</li><li>Se presenta: «¡Hola, soy Cato!». Habla en primera persona y tutea («Te hago unas preguntas»).</li><li>Con «reducir movimiento», se queda quieto.</li></ul></div>
       </div>
     </div>
   </div>
-  <div class="card" style="margin-top:8mm;"><h3>Reglas</h3><p>Es un ayudante de la interfaz, <b>no es el logo</b>: no sustituye al símbolo ni aparece en documentos o instaladores. Se mantiene simple (un color por pieza, la paleta de la marca) y <b>no se le añaden detalles</b> sin una decisión expresa. Su nombre es <b>Cato</b>, siempre así (no «Cátedra IA» ni «el asistente»); en una explicación puede decirse «Cato, el robot ayudante».</p></div>
+  <div class="dos" style="gap:5mm;margin-top:5mm;align-items:stretch;">
+  <div class="card"><h3>Reglas</h3><p>Es un ayudante de la interfaz, <b>no es el logo</b>: no sustituye al símbolo ni aparece en documentos o instaladores. Se mantiene simple (un color por pieza, la paleta de la marca) y <b>no se le añaden detalles</b> sin una decisión expresa. Su nombre es <b>Cato</b>, siempre así (no «Cátedra IA» ni «el asistente»); en una explicación puede decirse «Cato, el robot ayudante».</p></div>
+  <div class="card"><h3>Por qué se llama Cato</h3><p>Son las primeras letras de <b>Cát</b>edra; en latín, <i>catus</i> era el sabio y prudente (de ahí el sobrenombre de Catón, Cato en latín, según Plutarco); y en español un <i>catón</i> es el libro con que se aprendía a leer. Es el <b>ayudante de cátedra</b>: prepara, propone y explica; el docente decide.</p></div>
+  </div>
+  <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
+</section>
+
+<section class="p gris">
+  <div class="ey">06 · La interfaz</div><h2>La apertura y las esperas</h2>
+  <div class="dos" style="gap:10mm;align-items:start;">
+    <div>
+      <h3>La apertura</h3>
+      <div class="dos" style="gap:4mm;margin:2mm 0 4mm;">
+        <div style="background:#172e4c;border-radius:8px;padding:9mm 6mm 6mm;text-align:center;position:relative;overflow:hidden;">
+          <div style="position:absolute;left:0;top:14%;width:42%;height:1.2px;background:#ffffff;opacity:.5;"></div><div style="position:absolute;right:0;top:7%;width:30%;height:1.2px;background:#ffffff;opacity:.35;"></div>
+          <div style="width:17mm;height:17mm;margin:0 auto;"><svg class="lg"><use href="#logo-principal"/></svg></div>
+          <div class="t" style="font-size:17pt;color:#ffffff;margin-top:2.5mm;">Cátedra</div>
+          <div style="font-size:8pt;color:#bfe6fb;margin-top:1mm;">Tu espacio para gestionar tus evaluaciones</div>
+          <div style="height:2px;background:rgba(255,255,255,.14);border-radius:9999px;margin:6mm 10mm 0;overflow:hidden;"><div style="width:58%;height:100%;background:#ffffff;"></div></div>
+          <div style="font-size:7.5pt;color:#bfe6fb;margin-top:2mm;">Preparando el editor…</div>
+        </div>
+        <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:9mm 6mm 6mm;text-align:center;position:relative;overflow:hidden;">
+          <div style="position:absolute;left:0;top:14%;width:42%;height:1.2px;background:#1e3a5f;opacity:.5;"></div><div style="position:absolute;right:0;top:7%;width:30%;height:1.2px;background:#1e3a5f;opacity:.35;"></div>
+          <div style="width:17mm;height:17mm;margin:0 auto;"><svg class="lg"><use href="#logo-claro"/></svg></div>
+          <div class="t" style="font-size:17pt;color:#1e3a5f;margin-top:2.5mm;">Cátedra</div>
+          <div style="font-size:8pt;color:#475569;margin-top:1mm;">Tu espacio para gestionar tus evaluaciones</div>
+          <div style="height:2px;background:rgba(30,58,95,.12);border-radius:9999px;margin:6mm 10mm 0;overflow:hidden;"><div style="width:58%;height:100%;background:#1e3a5f;"></div></div>
+          <div style="font-size:7.5pt;color:#475569;margin-top:2mm;">Preparando el editor…</div>
+        </div>
+      </div>
+      <ul class="l" style="font-size:9.3pt;"><li>Unas estelas cruzan la pantalla, el símbolo se arma pieza a pieza y «Cátedra» aparece letra por letra, con la promesa corta debajo.</li><li>La barra avanza con las etapas <b>reales</b> del arranque, nunca con un tiempo inventado.</li><li>Abre en el <b>tema con que se cerró</b> la aplicación: azul marino hondo (#172E4C) en oscuro, gris claro (#F1F5F9) y el símbolo claro en claro. La aplicación abre después en ese mismo tema.</li><li>Con «reducir movimiento» no hay estelas: todo aparece con un fundido.</li></ul>
+    </div>
+    <div>
+      <h3>Las esperas</h3>
+      <div class="card" style="text-align:center;padding:6mm 6mm 5mm;margin:2mm 0 4mm;">
+        <div style="width:15mm;height:15mm;border-radius:50%;background:#e0f2fe;color:#0369a1;display:grid;place-items:center;margin:0 auto 3mm;"><i data-lucide="loader-circle"></i></div>
+        <div class="t" style="font-size:13pt;color:var(--tinta);">Convirtiendo tu evaluación</div>
+        <div style="font-size:9pt;color:var(--pizarra);margin-top:1mm;">Ordenando las preguntas…</div>
+        <div style="height:7px;border-radius:9999px;background:#f1f5f9;border:1px solid var(--borde);margin:4mm 6mm 0;overflow:hidden;"><div style="width:62%;height:100%;background:#0369a1;border-radius:9999px;"></div></div>
+        <div style="font-size:8pt;color:#64748b;margin-top:2.5mm;font-variant-numeric:tabular-nums;">0:41 · ~0:25 restante estimado</div>
+        <div style="display:inline-block;margin-top:4mm;padding:1.6mm 5mm;border:1px solid #cbd5e1;border-radius:8px;font-size:8.5pt;font-weight:700;color:#475569;">Cancelar</div>
+      </div>
+      <ul class="l" style="font-size:9.3pt;"><li><b>Un solo estándar</b> para todo lo que tarda (convertir, generar el Moodle XML, crear con Cato): ícono que gira, qué se hace, la etapa escrita y una barra.</li><li>La barra avanza por tramos que frenan antes del borde: <b>nunca se llena antes de terminar</b>.</li><li>El reloj dice el tiempo que pasó y, cuando se sabe, «~m:ss restante estimado».</li><li>Si tarda más de lo habitual lo dice en ámbar, con calma; mucho después sugiere cancelar. <b>Cancelar</b> es neutro: no borra nada.</li></ul>
+    </div>
+  </div>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>
 </section>
 
@@ -477,8 +521,8 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <section class="p">
   <div class="ey">08 · Aplicaciones</div><h2>Dónde vive la marca</h2>
   <div class="card" style="margin-bottom:6mm;padding:0;overflow:hidden;">
-    <div style="background:#ffffff;padding:3.4mm 7mm;display:flex;align-items:center;gap:4mm;border-bottom:1px solid var(--borde);"><div style="width:11mm;height:11mm;"><svg class="lg"><use href="#logo-claro"/></svg></div><div><div class="t" style="font-size:15pt;line-height:1.1;color:#1e3a5f;">Cátedra</div><div style="font-size:8.5pt;color:#475569;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:2.5mm;font-size:9pt;font-weight:700;"><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="library"></i>Mis materias</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="book-open"></i>Guía</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="info"></i>Acerca de</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="moon"></i></span><span style="display:inline-flex;align-items:center;justify-content:center;width:9mm;height:9mm;border-radius:50%;background:#e0f2fe;color:#0369a1;font-size:8pt;font-weight:800;">AP</span></div></div>
-    <div style="background:#131c31;padding:3.4mm 7mm;display:flex;align-items:center;gap:4mm;border-bottom:1px solid #2a3550;"><div style="width:11mm;height:11mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div><div class="t" style="font-size:15pt;line-height:1.1;color:#f8fafc;">Cátedra</div><div style="font-size:8.5pt;color:#94a3b8;">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:2.5mm;font-size:9pt;font-weight:700;"><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="library"></i>Mis materias</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="book-open"></i>Guía</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="info"></i>Acerca de</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="sun"></i></span><span style="display:inline-flex;align-items:center;justify-content:center;width:9mm;height:9mm;border-radius:50%;background:#1b2742;color:#38bdf8;font-size:8pt;font-weight:800;">AP</span></div></div>
+    <div style="background:#ffffff;padding:3.4mm 7mm;display:flex;align-items:center;gap:4mm;border-bottom:1px solid var(--borde);"><div style="width:11mm;height:11mm;"><svg class="lg"><use href="#logo-claro"/></svg></div><div><div class="t" style="font-size:15pt;line-height:1.1;color:#1e3a5f;">Cátedra</div><div style="font-size:8.5pt;color:#475569;">Tu espacio para gestionar tus evaluaciones</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:2.5mm;font-size:9pt;font-weight:700;"><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="library"></i>Mis materias</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="book-open"></i>Guía</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="info"></i>Acerca de</span><span class="m-pag" style="background:#ffffff;border-color:#cbd5e1;color:#475569;"><i data-lucide="moon"></i></span><span style="display:inline-flex;align-items:center;justify-content:center;width:9mm;height:9mm;border-radius:50%;background:#e0f2fe;color:#0369a1;font-size:8pt;font-weight:800;">AP</span></div></div>
+    <div style="background:#131c31;padding:3.4mm 7mm;display:flex;align-items:center;gap:4mm;border-bottom:1px solid #2a3550;"><div style="width:11mm;height:11mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div><div class="t" style="font-size:15pt;line-height:1.1;color:#f8fafc;">Cátedra</div><div style="font-size:8.5pt;color:#94a3b8;">Tu espacio para gestionar tus evaluaciones</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:2.5mm;font-size:9pt;font-weight:700;"><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="library"></i>Mis materias</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="book-open"></i>Guía</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="info"></i>Acerca de</span><span class="m-pag" style="background:#131c31;border-color:#2a3550;color:#94a3b8;"><i data-lucide="sun"></i></span><span style="display:inline-flex;align-items:center;justify-content:center;width:9mm;height:9mm;border-radius:50%;background:#1b2742;color:#38bdf8;font-size:8pt;font-weight:800;">AP</span></div></div>
   </div>
   <div class="dos" style="grid-template-columns:1fr 1.15fr;">
     <div>
@@ -530,7 +574,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     <div><h3>Material de terceros</h3><p style="color:#cbd5e1;">Las tipografías Outfit, Hanken Grotesk y JetBrains Mono están bajo la licencia SIL OFL 1.1. El robot ayudante usa three.js y los recorridos driver.js (MIT); los íconos son de Lucide (ISC). En el papel intervienen ReportLab, python-docx y ziamath, y las fuentes DejaVu, Liberation y STIX Two Math. La lista completa está en «Acerca de».</p>
       <h3 style="margin-top:6mm;">Créditos</h3><p style="color:#cbd5e1;">Cátedra es obra de los ingenieros César González y Vicente Urriola. Este manual se regenera con <span class="mono">scripts/generar_manual_identidad.py</span>.</p></div>
   </div>
-  <div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:5mm;"><div style="width:16mm;height:16mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div class="t" style="font-size:20pt;">Cátedra</div></div><div style="font-size:9pt;color:#94a3b8;">Manual de identidad visual · versión 1.4 · diciembre de 2026</div></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:5mm;"><div style="width:16mm;height:16mm;"><svg class="lg"><use href="#logo-principal"/></svg></div><div class="t" style="font-size:20pt;">Cátedra</div></div><div style="font-size:9pt;color:#94a3b8;">Manual de identidad visual · versión 1.5 · diciembre de 2026</div></div>
   <div class="pie"><span></span><span class="n"></span></div>
 </section>
 

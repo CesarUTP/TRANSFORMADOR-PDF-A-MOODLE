@@ -147,7 +147,6 @@ def _collect_question_errors(p: Pregunta, key_info: Optional[Clave]) -> List[str
     errors: List[str] = []
     num, qtype = p.num, p.tipo
     p.respuesta = key_info
-    correct_answer = p.respuesta_texto
 
     # Marca explícita de REGLA 11: la IA vio una imagen que necesitaba para
     # esta pregunta pero no pudo leerla con confianza (borrosa, cortada,

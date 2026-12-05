@@ -13,6 +13,7 @@ bloquean); main.py las corre en threadpool.
 
 import copy
 import logging
+import re
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -42,7 +43,7 @@ from extractor import (
 from extractor_docx import DocxInvalido, leer_docx
 from formatter import verify_and_format, extract_structured, extract_missing, comprobar_cancelacion
 from imagenes import asignar_imagenes, candidatas_omitidas_numeradas, extraer_imagenes_pdf
-from schema_adapter import adapt
+from schema_adapter import adapt, sanear_payload
 import mark_resolver
 from mark_resolver import resolve_answer_marks, resolve_table_marks, resolve_tf_marks
 from parser import parse_answer_key, build_questions
@@ -351,6 +352,15 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     # menos de las esperadas.
     estimated_question_count = estimate_notice_count(full_text)
 
+    # ── Un TXT que YA está en el formato de Cátedra no necesita la IA ────────
+    # Caso del usuario (4-dic-2026): un TXT con «Pregunta N:» y la tabla RESPUESTAS tardaba un minuto «ordenando las
+    # preguntas»; el lector local lo arma entero en centésimas. Solo si lo arma completo y sin dudas; si no, la IA.
+    if suffix == ".txt" and not (ia_cache and ("payload" in ia_cache or "texto" in ia_cache)):
+        rapido = _sin_ia_si_formato_estandar(filename, full_text, estimated_question_count)
+        if rapido is not None:
+            _emit(progress, type="stage", key="review", message="El archivo ya viene ordenado: revisando las respuestas…")
+            return rapido
+
     # ── Gemini prefiltro: normalizar estructura ──────────────────────────
     if suffix == ".pdf":
         marks = _deterministic_marks(raw_bytes)
@@ -419,6 +429,55 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
         estimated_question_count, colored_pages_text, color_marks_notice, marks,
         pdf_bytes=raw_bytes if suffix == ".pdf" else None,
     )
+
+
+_ENCABEZADO_PREGUNTA = re.compile(r"^\s*Pregunta\s+(\d+)\s*:", re.M | re.I)
+
+
+_OPCION_MAYUSCULA = re.compile(r"^\s*[A-Z][.)]\s+\S", re.M)
+
+
+def _formas_coinciden(full_text: str, clave: Dict[int, dict]) -> bool:
+    """Que la forma de cada pregunta cuadre con el tipo de su fila en RESPUESTAS: la selección múltiple trae opciones
+    «A.», el emparejamiento sus columnas y «Completar» sus espacios [A: …]; ninguna otra trae opciones «A.»."""
+    cuerpo = full_text.split("RESPUESTAS")[0]
+    partes = _ENCABEZADO_PREGUNTA.split(cuerpo)
+    bloques = {int(partes[i]): partes[i + 1] for i in range(1, len(partes) - 1, 2)}
+    for num, fila in clave.items():
+        texto, tipo = bloques.get(num, ""), fila.get("type")
+        opciones = len(_OPCION_MAYUSCULA.findall(texto)) >= 2
+        if (tipo == "multichoice") != opciones:
+            return False
+        if tipo == "matching" and "columna" not in texto.lower():
+            return False
+        if tipo == "cloze" and not re.search(r"\[[A-Z]\s*:", texto):
+            return False
+    return True
+
+
+def _sin_ia_si_formato_estandar(filename: str, full_text: str, estimated_question_count: int) -> Optional[Dict[str, Any]]:
+    """El resultado sin llamar a la IA si el texto ya está en el formato de Cátedra (el de la Guía → Formato):
+    «Pregunta 1:», «Pregunta 2:»… en orden, una sección RESPUESTAS con una fila por pregunta, y el lector local arma
+    TODAS con su clave y su tipo, sin omitidas ni avisos de faltantes. Ante cualquier duda, None (se usa la IA)."""
+    try:
+        numeros = [int(n) for n in _ENCABEZADO_PREGUNTA.findall(full_text)]
+        if not numeros or numeros != list(range(1, len(numeros) + 1)) or "RESPUESTAS" not in full_text:
+            return None
+        clave = parse_answer_key(full_text)
+        if sorted(clave) != numeros:
+            return None
+        resultado = finalize_parse_response(filename, full_text, full_text, False, estimated_question_count, [], None)
+        preguntas = resultado.get("questions") or []
+        if (len(preguntas) != len(numeros) or resultado.get("skipped_questions") or resultado.get("completeness_notice")
+                or any(clave.get(q.get("num"), {}).get("type") != q.get("type") for q in preguntas)):
+            return None
+        if not _formas_coinciden(full_text, clave):
+            return None
+        logger.info("'%s' ya venía en el formato de Cátedra: %d preguntas sin usar la IA.", filename, len(preguntas))
+        return resultado
+    except Exception as exc:  # noqa: BLE001 — cualquier sorpresa: el camino de siempre, con la IA
+        logger.info("El TXT no se pudo leer sin la IA (%s): se usa la IA.", exc)
+        return None
 
 
 def normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: ProgressCallback = None,
@@ -758,6 +817,7 @@ def _finalize_structured(
 
     `texto_documento`: el texto extraído; si trae una tabla «RESPUESTAS» y el modelo dejó vacía la clave de
     alguna pregunta, se copia de la tabla (ver schema_adapter.rellenar_claves_desde_tabla)."""
+    payload = sanear_payload(payload)
     if texto_documento:
         try:
             n = rellenar_claves_desde_tabla(payload, parse_answer_key(texto_documento))

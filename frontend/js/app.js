@@ -41,7 +41,7 @@ import { avisarSiHayVersionNueva } from './ui/actualizacion.js';
 import { pedirClaveSiFalta, revisarClaveAlIniciar } from './ui/clave.js';
 import { confirmar, cerrarConfirmacion } from './ui/confirmar.js';
 import { cerrarModal, closeDisclaimer, closeHelp, fileFingerprint, modalActivo, onTabKeydown, openDisclaimer, openHelp, switchTab } from './ui/modales.js';
-import { applyTheme } from './ui/tema.js';
+import { applyTheme, temaInicial } from './ui/tema.js';
 import { barraDeSubida, subir } from './subida.js';
 import { showToast } from './ui/toast.js';
 import { crearIconos } from './util.js';
@@ -87,10 +87,9 @@ document.addEventListener('change', e => {
 // Init Lucide Icons
 lucide.createIcons();
 
-// La app abre SIEMPRE en modo claro, sin importar el tema del sistema ni
-// lo que se eligió la vez anterior. El botón de tema sigue cambiándolo
-// durante la sesión.
-applyTheme(false);
+// La app abre en el modo con que se cerró (claro la primera vez), el mismo de la pantalla de arranque. No sigue el
+// tema del sistema. El botón lo cambia y lo recuerda.
+applyTheme(temaInicial() === 'oscuro', { guardar: false });
 
 // ¿Quedó una revisión a medias la última vez? Se ofrece retomarla.
 mostrarAvisoBorrador();

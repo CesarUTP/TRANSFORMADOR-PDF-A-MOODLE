@@ -11,7 +11,7 @@ import { QUESTION_TYPE_DEFS, collectEditorData, iconoDeTipo, propuestasPendiente
 import { estado } from './estado.js';
 import { mostrarExito } from './materias.js';
 import { showPanel } from './navegacion.js';
-import { stopProgress } from './progreso.js';
+import { progresoBreve, stopProgress } from './progreso.js';
 import { showToast } from './ui/toast.js';
 import { animarCifras } from './ui/cuenta.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, friendlyHttpError, humanizeSkipReason, scrollBehavior } from './util.js';
@@ -165,14 +165,9 @@ export async function generateXml() {
   // el trabajo sigue a salvo.
   guardarBorradorAhora();
   showPanel('progress');
-  document.getElementById('progress-title').textContent = 'Generando el archivo XML…';
-  document.getElementById('progress-subtitle').textContent = 'Verificando cada pregunta y armando el archivo…';
-  document.getElementById('progress-detail').textContent = '';
-  document.getElementById('progress-bar-fill').style.transform = 'scaleX(0.6)';
-  // Este paso es local (sin llamada a IA) y casi instantáneo: sin
+  // Este paso es local (sin llamada a IA) y casi instantáneo: la misma pantalla, sin
   // cronómetro ni botón de cancelar.
-  document.getElementById('progress-timer-row').style.display = 'none';
-  document.getElementById('btn-cancel-progress').style.display = 'none';
+  progresoBreve('Generando el archivo XML…', 'Verificando cada pregunta y armando el archivo…');
 
   // Dos pasos con errores distintos: pedir el XML (red) y mostrar el resultado
   // (dibujo). Si fallara lo segundo no es un problema de conexión, y el XML

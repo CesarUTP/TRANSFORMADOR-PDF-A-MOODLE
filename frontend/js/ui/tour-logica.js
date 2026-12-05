@@ -73,7 +73,7 @@ export const TOURS = {
     pasos: [
       { el: '#ia-cato', titulo: 'Así trabajamos', texto: 'Armo la evaluación a partir de <b>tu material</b>: te pregunto unas cosas, una a la vez, y antes de crear nada te muestro un resumen. Si tu evaluación ya tiene preguntas, le agrego las que le falten. Haz clic en mí para ver de nuevo este recorrido.', lado: 'right' },
       { el: '#ia-avance', titulo: 'Cuánto falta', texto: 'La barra dice cuántas te faltan. Con <b>Atrás</b> vuelves a la anterior sin perder lo que elegiste.', lado: 'bottom' },
-      { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word o TXT). Se leen en tu equipo y no se guardan. Con tu material, compruebo cada dato.', lado: 'top' },
+      { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word, PowerPoint o TXT). Se leen en tu equipo y no se guardan. Con tu material, compruebo cada dato.', lado: 'top' },
       { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En las opciones con <b>Otro</b>, el campo para escribir aparece al elegirlo.', lado: 'top' },
       { el: '#ia-resumen-titulo', titulo: 'El resumen', texto: 'Lo que voy a crear: cuántas de cada tipo, qué piden, cuánto toma contestarla y los temas.', lado: 'bottom' },
       { el: '.ia-res-tipos', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },

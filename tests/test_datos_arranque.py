@@ -267,6 +267,46 @@ finally:
 ruta_ok = launcher._app_data_dir()
 ok(os.path.isdir(ruta_ok) and str(TMP) in ruta_ok, "con HOME con acentos y espacios crea la carpeta normal")
 
+# 3.13: la app instalada usa siempre el mismo puerto (el navegador guarda los datos de la página por puerto)
+ok(launcher._PUERTO_GUARDADO == 0, "en desarrollo (sin congelar) no se lee un puerto guardado")
+ok(launcher._puerto_guardado() == 0, "sin preferencias, ningún puerto guardado")
+ok(launcher._guardar_preferencia("puerto", 50123) and launcher.guardar_tema("oscuro")
+   and launcher._puerto_guardado() == 50123 and launcher.leer_tema() == "oscuro",
+   "guardar el tema conserva el puerto (y al revés)")
+for raro in (80, 70000, "50123", True, None, 50123.0):
+    launcher._guardar_preferencia("puerto", raro)
+    ok(launcher._puerto_guardado() == 0, f"un puerto guardado no válido ({raro!r}) se ignora")
+_libre = launcher._abrir_socket()
+_p = _libre.getsockname()[1]
+_libre.close()
+_s = launcher._abrir_socket(_p)
+ok(_s.getsockname()[1] == _p, "si el puerto de siempre está libre, se usa")
+_otro = launcher._abrir_socket(_p)
+ok(_otro.getsockname()[1] not in (0, _p), "si está ocupado, se usa otro libre sin fallar")
+_s.close()
+_otro.close()
+# pywebview llama a guardar_tema desde varios hilos: escrituras simultáneas sin pisarse ni dejar temporales
+_errores = []
+
+
+def _golpe(i):
+    try:
+        for j in range(30):
+            launcher.guardar_tema("oscuro" if (i + j) % 2 else "claro")
+            launcher._guardar_preferencia("puerto", 50000 + i)
+    except Exception as exc:  # noqa: BLE001
+        _errores.append(exc)
+
+
+_hilos = [threading.Thread(target=_golpe, args=(i,)) for i in range(8)]
+for _h in _hilos:
+    _h.start()
+for _h in _hilos:
+    _h.join()
+ok(not _errores and launcher.leer_tema() in ("claro", "oscuro") and 50000 <= launcher._puerto_guardado() < 50008
+   and not [f for f in os.listdir(launcher._app_data_dir()) if f.endswith(".tmp")],
+   "8 hilos guardando a la vez: sin errores, el archivo legible y sin temporales")
+
 # el opener de salud ignora el proxy
 proxies = [h for h in launcher._SIN_PROXY.handlers if isinstance(h, launcher.urllib.request.ProxyHandler)]
 ok(not any(hasattr(h, "http_open") for h in proxies), "la comprobación de salud usa un opener sin proxy")

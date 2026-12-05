@@ -909,9 +909,12 @@ def build_xml(
 
     if desiguales:
         # Un solo aviso para todas: con el reparto automático son la mayoría de las de «Completar».
-        ejemplos = "; ".join(f"la {n}: {', '.join(map(str, w))}" for n, w in desiguales[:3])
-        aviso = (f"Espacios de «Completar» con distinto valor ({ejemplos}{'…' if len(desiguales) > 3 else ''}): Moodle "
-                 f"solo admite enteros. El total de la pregunta no cambia.")
+        # Informativo y sin la lista de pesos (pedido del usuario, 4-dic-2026: «1, 1, 2, 2» confundía).
+        nums = [n for n, _ in desiguales]
+        cuales = (f"la pregunta {nums[0]}" if len(nums) == 1
+                  else f"las preguntas {', '.join(map(str, nums[:8]))}{'…' if len(nums) > 8 else ''}")
+        aviso = (f"En {cuales}, de «Completar», no todos los espacios valen lo mismo: Moodle solo admite puntos "
+                 f"enteros en cada espacio. El total de la pregunta no cambia.")
         stats.avisos.append(aviso)
         logger.warning(aviso)
 

@@ -87,8 +87,8 @@ print("1. El encargo: validación y límites")
 # ══════════════════════════════════════════════════════════════════════════
 e = falla_con(A.normalizar_encargo, {})
 ok(e is not None and e.status_code == 422 and len(e.detail["errors"]) >= 2, "vacío: 422 con todo lo que falta")
-e = falla_con(A.normalizar_encargo, {**ENCARGO, "total": 61})
-ok(e is not None and "entre 1 y 60" in e.detail["errors"][0], "más de 60 preguntas: se rechaza")
+e = falla_con(A.normalizar_encargo, {**ENCARGO, "total": 76})
+ok(e is not None and "entre 1 y 75" in e.detail["errors"][0], "más de 75 preguntas: se rechaza")
 e = falla_con(A.normalizar_encargo, {**ENCARGO, "total": "diez"})
 ok(e is not None, "un total que no es número: se rechaza")
 e = falla_con(A.normalizar_encargo, {**ENCARGO, "origen": "material", "materiales": []})
@@ -115,11 +115,11 @@ print("2. Cuántas de cada tipo y de cada nivel")
 bien = True
 for modo in ("mezcla", "solo_mc"):
     for calc in ([], ["calculos"]):
-        for n in range(1, 61):
+        for n in range(1, 76):
             r = A.reparto_por_tipo(A.normalizar_encargo({**ENCARGO, "total": n, "tipos": {"modo": modo}, "extras": calc}))
             _, tramos = A.niveles_objetivo(A.normalizar_encargo({**ENCARGO, "total": n}))
             bien &= sum(r.values()) == n and all(v > 0 for v in r.values()) and sum(tramos.values()) == n
-ok(bien, "de 1 a 60 preguntas, en todos los modos: el reparto y los niveles suman exactamente el total")
+ok(bien, "de 1 a 75 preguntas, en todos los modos: el reparto y los niveles suman exactamente el total")
 r20 = A.reparto_por_tipo(A.normalizar_encargo({**ENCARGO, "total": 20}))
 ok(r20.get("essay") == 1 and r20.get("multichoice", 0) >= 7 and "numerical" not in r20,
    f"mezcla de 20: un desarrollo, sobre todo selección múltiple y sin numérica si no se piden cálculos ({r20})")
@@ -305,7 +305,8 @@ buf = io.BytesIO()
 Image.new("RGB", (300, 400), (255, 255, 255)).save(buf, format="PDF")
 info_e = A.leer_material(buf.getvalue(), "escaneado.pdf")
 ok(info_e["escaneado"] and A.obtener_material(info_e["id"]).imagenes, "PDF escaneado: va como imágenes de sus páginas")
-ok(falla_con(A.leer_material, b"x", "clase.pptx").status_code == 400, "otro formato: 400")
+ok(falla_con(A.leer_material, b"x", "clase.ppt").status_code == 400, "otro formato (.ppt antiguo): 400")
+ok(falla_con(A.leer_material, b"x", "clase.pptx").status_code == 422, "un .pptx dañado: 422 con un mensaje claro")
 ok(falla_con(A.leer_material, b"", "clase.txt").status_code == 422, "vacío: 422")
 ok(falla_con(A.leer_material, b"%PDF-roto", "x.pdf").status_code == 422, "PDF dañado: 422 con un mensaje claro")
 ok(falla_con(A.leer_material, ("palabra " * (A.MAX_PALABRAS + 1)).encode(), "largo.txt").status_code == 413, "más palabras que el tope: 413")

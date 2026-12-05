@@ -43,7 +43,7 @@
         <img src="img/logo-oscuro.svg" class="logo-img solo-oscuro" alt="" width="44" height="44">
         <div style="min-width:0;">
           <h1 class="brand-title">Cátedra</h1>
-          <p class="brand-sub">Tu espacio para gestionar tus evaluaciones: del documento a Moodle y al papel.</p>
+          <p class="brand-sub">Tu espacio para gestionar tus evaluaciones</p>
         </div>
       </div>
 
@@ -275,29 +275,27 @@
 
     <!-- ── PANEL 2: PROGRESS ── -->
     <section id="panel-progress"  class="glass-card animate-fadeIn" aria-labelledby="progress-title" style="display:none;">
-      <div style="padding:56px 32px 40px;text-align:center;">
-        <div style="width:72px;height:72px;background:var(--color-accent-glow);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;">
-          <i data-lucide="loader-2" id="spinner-icon" style="width:36px;height:36px;color:var(--color-accent);animation:spinSlow 0.8s linear infinite;"></i>
-        </div>
-        <h2 id="progress-title" class="screen-title" tabindex="-1" style="margin-bottom:8px;">Procesando tu evaluación…</h2>
+      <div class="avance">
+        <div class="avance-icono" aria-hidden="true"><i data-lucide="loader-2"></i></div>
+        <h2 id="progress-title" class="screen-title avance-titulo" tabindex="-1">Procesando tu evaluación…</h2>
         <!-- Solo la etapa se anuncia al lector de pantalla. El cronómetro y
              el conteo cambian varias veces por segundo y NO están dentro
              de ninguna región viva (antes se anunciaban cada segundo). -->
-        <p id="progress-subtitle" role="status" style="font-size:var(--text-md);color:var(--color-text-muted);margin-bottom:6px;">Leyendo el texto de la evaluación…</p>
-        <p id="progress-detail" style="font-size:var(--text-sm);color:var(--color-text-subtle);min-height:18px;margin-bottom:22px;font-variant-numeric:tabular-nums;"></p>
-
-        <div style="height:8px;background:var(--color-bg);border-radius:var(--radius-full);overflow:hidden;max-width:480px;margin:0 auto;border:1px solid var(--color-border-subtle);">
-          <div id="progress-bar-fill" style="height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:var(--color-accent);border-radius:var(--radius-full);transition:transform 0.4s linear;"></div>
+        <p id="progress-subtitle" class="avance-estado" role="status">Leyendo el texto de la evaluación…</p>
+        <p id="progress-detail" class="avance-detalle"></p>
+        <!-- La barra y el reloj son la pieza común de avance.js: la misma de Cato. -->
+        <div id="progress-bar" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-bar-fill" class="avance-relleno"></div>
         </div>
-
-        <div id="progress-timer-row" style="display:flex;justify-content:center;gap:18px;margin-top:14px;font-size:var(--text-sm);color:var(--color-text-subtle);font-variant-numeric:tabular-nums;">
-          <span><i data-lucide="clock" style="width:13px;height:13px;vertical-align:-2px;"></i> <span id="progress-elapsed">0:00</span> transcurrido</span>
-          <span id="progress-eta-wrap">· ~<span id="progress-eta">--:--</span> restante estimado</span>
-        </div>
+        <p id="progress-timer-row" class="avance-reloj">
+          <span><i data-lucide="clock" aria-hidden="true"></i> <span id="progress-elapsed">0:00</span> transcurrido</span>
+          <span class="avance-sep" aria-hidden="true">·</span>
+          <span id="progress-eta" class="avance-restante"></span>
+        </p>
 
         <!-- Cancelar una espera que puede durar hasta 90 s (antes no se
              podía salir de esta pantalla). Conserva el archivo elegido. -->
-        <button type="button" id="btn-cancel-progress" class="btn btn-ghost btn-sm" style="margin-top:22px;">
+        <button type="button" id="btn-cancel-progress" class="btn btn-ghost btn-sm avance-cancelar">
           <i data-lucide="x" class="ico-14"></i>
           Cancelar y volver
         </button>
@@ -602,7 +600,7 @@
               <h3>Cato: crea una evaluación desde tu material</h3>
               <p>En el editor, sea cual sea el camino, la tarjeta <strong>Crear con Cato</strong> (junto a los tipos de pregunta; si tu evaluación ya tiene preguntas, <strong>Agregar con Cato</strong>, en <em>Agregar pregunta</em>): Cato, el robot ayudante, te pregunta unas cosas, una a la vez, y la IA escribe las preguntas por ti.</p>
               <ul class="guia-lista">
-                <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cato comprueba cada dato; sin él usa su conocimiento. Tu material se lee en el equipo y no se guarda.</li>
+                <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word, PowerPoint o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cato comprueba cada dato; sin él usa su conocimiento. Tu material se lee en el equipo y no se guarda.</li>
                 <li><strong>Las preguntas, una a la vez:</strong> qué evaluación es, el tema y la asignatura (sale de la materia de la evaluación), para quién, cuánto dura, cuántas preguntas y de qué tipos en un solo paso (Cato sugiere las que caben en ese tiempo y cuenta los ítems: cada pareja y cada espacio es uno) y cómo es cada una (cuántas opciones y si la selección múltiple lleva una correcta, varias, mezcladas o cuántas con varias; cuántas parejas y opciones de más en un emparejamiento; cuántos espacios en un completar), si algunas preguntas comparten un caso, qué tan exigente y qué más incluir (casos prácticos, cálculos, código, fórmulas o retroalimentación para el estudiante: cada opción dice qué cambia y, al marcarla, puedes dar un detalle, como el contexto de los casos o el lenguaje del código). Al elegir <em>Otro</em> aparece el campo para escribir lo tuyo.</li>
                 <li><strong>El resumen:</strong> antes de crear nada ves el <em>Resumen de tus decisiones</em>: cuántas preguntas e ítems de cada tipo, lo que piden, los minutos para contestar (avisa si no caben en la duración) y los temas. Con <em>−</em> y <em>+</em> cambias cuántas de cada tipo, y en <em>Tus respuestas</em> cambias cualquier respuesta. Si te gusta, <em>Crear la evaluación</em> (o <em>Agregar las preguntas</em>); si la evaluación no tiene nombre, toma el que propone Cato.</li>
                 <li><strong>Lo que llega al editor:</strong> las preguntas se suman al final, con su clave. Antes de entregarlas, Cato reescribe las opciones incorrectas que delatarían la respuesta (la correcta mucho más larga o más corta, un «solo» o un «nunca» que solo tienen las incorrectas) y pone las tildes que falten. Si una pregunta quedó más fácil de lo que pedía el plan, intenta hacerla más exigente; si no lo logra, queda como estaba y tú decides. Lo que no pudo comprobar (un dato que no está en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, un cálculo, una pregunta mal armada: sin correcta, con dos, un espacio sin sus opciones) sale como <em>Revisar</em> con el motivo. Las de desarrollo traen una <em>rúbrica para quien califica</em>.</li>
@@ -817,7 +815,7 @@
         <!-- Tab 1: Format -->
         <div class="tab-panel" id="modal-panel-format" role="tabpanel" aria-labelledby="tab-format" tabindex="0">
           <p style="font-size:var(--text-md);color:var(--color-text-muted);margin-bottom:16px;">
-            <strong class="txt-fuerte">No es obligatorio:</strong> Cátedra entiende evaluaciones con el formato habitual. Úsalo si escribes la evaluación directamente en un <code class="inline">.txt</code>: preguntas con <code class="inline">Pregunta N:</code> y la sección <code class="inline">RESPUESTAS</code> al final, sin lugar a dudas.
+            <strong class="txt-fuerte">No es obligatorio:</strong> Cátedra entiende evaluaciones con el formato habitual. Úsalo si escribes la evaluación directamente en un <code class="inline">.txt</code>: preguntas con <code class="inline">Pregunta N:</code> y la sección <code class="inline">RESPUESTAS</code> al final, sin lugar a dudas. Un TXT que sigue este formato al pie de la letra se convierte al instante, sin usar la IA.
           </p>
 
           <div class="pila-14">
