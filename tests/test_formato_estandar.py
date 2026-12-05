@@ -41,6 +41,20 @@ def ia_simulada(*a, **k):
 pipeline.extract_structured = ia_simulada
 pipeline.verify_and_format = ia_simulada
 
+
+class ProveedorSimulado:
+    """Sin red ni la clave del equipo: el resultado no depende de si este equipo tiene una clave guardada (en el CI
+    no hay; aquí sí)."""
+    con_clave = True
+
+    def comprobar_listo(self):
+        if not self.con_clave:
+            raise pipeline.ia_proveedor.IASinClaveError("Falta tu clave de Gemini.")
+
+
+PROVEEDOR = ProveedorSimulado()
+pipeline.ia_proveedor.proveedor_actual = lambda: PROVEEDOR
+
 ESTANDAR = """Pregunta 1:
 ¿Cuál es la capital de Panamá?
 A. Colón
@@ -103,6 +117,22 @@ _, uso_ia = convertir(ESTANDAR.replace("1   múltiple ", "1   ensayo   "))
 ok(uso_ia, "el tipo de la tabla no coincide con la pregunta")
 _, uso_ia = convertir("1. ¿Cuál es la capital de Panamá?\na) Colón\nb) Ciudad de Panamá\nRespuesta: b\n" * 3)
 ok(uso_ia, "un examen en otro formato")
+
+print("3. Sin clave de Gemini")
+PROVEEDOR.con_clave = False
+r, uso_ia = convertir(ESTANDAR)
+ok(not uso_ia and r is not None and len(r["questions"]) == 4, "el TXT en el formato de Cátedra se convierte igual")
+try:
+    convertir("1. ¿Cuál es la capital de Panamá?\na) Colón\nb) Ciudad de Panamá\nRespuesta: b\n" * 3)
+    ok(False, "un TXT en otro formato pide la clave (503)")
+except pipeline.HTTPException as exc:
+    ok(exc.status_code == 503 and "clave" in str(exc.detail), "un TXT en otro formato pide la clave (503)")
+try:
+    pipeline.parse_document(b"%PDF-1.4", "evaluacion.pdf")
+    ok(False, "un PDF pide la clave antes de leerse")
+except pipeline.HTTPException as exc:
+    ok(exc.status_code == 503, "un PDF pide la clave antes de leerse")
+PROVEEDOR.con_clave = True
 
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")

@@ -193,17 +193,23 @@ def _detalle_lectura(exc: Exception, prefijo: str) -> str:
     return _mensaje_error_pdf(exc) or f"{prefijo}: {str(exc).strip() or type(exc).__name__}"
 
 
-def _comprobar_entrada(raw_bytes: bytes, suffix: str) -> None:
-    """Antes de leer el documento (lo más caro después de la IA): sin la
-    credencial del proveedor de IA no hay conversión posible (cada proveedor
-    sabe qué le falta: ver ia_proveedor.comprobar_listo), y un PDF con
-    demasiadas páginas se rechaza sin procesarlo."""
+def _comprobar_clave() -> None:
+    """Sin la credencial del proveedor de IA no hay conversión con IA posible (cada proveedor sabe qué le falta:
+    ver ia_proveedor.comprobar_listo)."""
     try:
         ia_proveedor.proveedor_actual().comprobar_listo()
     except ia_proveedor.IASinClaveError as exc:
         raise HTTPException(status_code=503, detail=exc.mensaje)
     except ia_proveedor.ErrorConfiguracionIA as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+
+
+def _comprobar_entrada(raw_bytes: bytes, suffix: str, exigir_clave: bool = True) -> None:
+    """Antes de leer el documento (lo más caro después de la IA): sin la credencial del proveedor no hay conversión
+    posible, y un PDF con demasiadas páginas se rechaza sin procesarlo. `exigir_clave=False` deja la credencial para
+    después: un TXT en el formato de Cátedra se convierte sin IA (ver _sin_ia_si_formato_estandar)."""
+    if exigir_clave:
+        _comprobar_clave()
     if suffix == ".pdf":
         try:
             comprobar_paginas(raw_bytes)
@@ -280,7 +286,7 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
             status_code=400,
             detail=f"Formato no soportado '{suffix}'. Se aceptan archivos .pdf, .docx (Word) o .txt.",
         )
-    _comprobar_entrada(raw_bytes, suffix)
+    _comprobar_entrada(raw_bytes, suffix, exigir_clave=suffix != ".txt")
 
     # ── Extraer texto (+ imágenes de páginas con contenido visual) ─────
     # Las imágenes son solo de páginas que de verdad tienen una incrustada
@@ -360,6 +366,8 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
         if rapido is not None:
             _emit(progress, type="stage", key="review", message="El archivo ya viene ordenado: revisando las respuestas…")
             return rapido
+    if suffix == ".txt":
+        _comprobar_clave()       # este TXT sí necesita la IA
 
     # ── Gemini prefiltro: normalizar estructura ──────────────────────────
     if suffix == ".pdf":

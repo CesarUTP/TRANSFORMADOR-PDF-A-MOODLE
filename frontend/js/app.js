@@ -9,7 +9,7 @@
 // Primero: lee el token de la URL antes de que nada la toque (ver api.js).
 import './api.js';
 import { borrarBorrador, confirmarReemplazo, guardarBorrador, guardarBorradorAhora, mostrarAvisoBorrador, retomarBorrador } from './borrador.js';
-import { cancelConversion, clearFile, handleFileSelected, runConversion, runImportXml, runNormalizeWithAI } from './carga.js';
+import { cancelConversion, clearFile, convierteSinClavePrevia, handleFileSelected, runConversion, runImportXml, runNormalizeWithAI } from './carga.js';
 import { aiPromptText, btnConvert, btnCopyPrompt, btnRemoveFile, copyIcon, copyLabel, dropZone, fileInput, modalDisclaimer, modalHelp, modalTabs, pointsError, pointsInput } from './dom.js';
 import { clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti } from './editor/cloze.js';
 import { refreshFilterChips, selectFilter, toggleFilterMenu } from './editor/filtros.js';
@@ -269,8 +269,10 @@ btnConvert.addEventListener('click', async () => {
   }
   pointsError.style.display = 'none';
   pointsInput.removeAttribute('aria-invalid');
-  // Sin clave de Gemini se pide ahora, antes de subir nada; al guardarla la conversión sigue sola.
-  if (!(await pedirClaveSiFalta('convertir')) || estado.selectedFile !== elegido) return;
+  // Sin clave de Gemini se pide ahora, antes de subir nada; al guardarla la conversión sigue sola. Un TXT puede no
+  // necesitarla (formato de Cátedra): se pide después, si hace falta (carga.js).
+  if (!convierteSinClavePrevia(estado.selectedFile)
+      && (!(await pedirClaveSiFalta('convertir')) || estado.selectedFile !== elegido)) return;
 
   // Aviso previo de "caso especial" (imágenes incrustadas: código en
   // captura, marcas de respuesta solo por color) — solo para PDF, y

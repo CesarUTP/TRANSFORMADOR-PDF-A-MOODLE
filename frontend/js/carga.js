@@ -166,9 +166,15 @@ function lectorDeAvance() {
   };
 }
 
-async function runStreamingConversion(endpoint, kind, ptsVal) {
-  // Toda conversión usa IA: por cualquier camino que se llegue, primero la clave.
-  if (!(await pedirClaveSiFalta('convertir'))) return;
+// Un TXT en el formato de Cátedra se convierte sin IA: su clave se pide solo si el servidor dice que hace falta.
+export function convierteSinClavePrevia(archivo) {
+  return /\.txt$/i.test((archivo && archivo.name) || '');
+}
+
+async function runStreamingConversion(endpoint, kind, ptsVal, reintento = false) {
+  // Toda conversión con IA pide antes la clave, por cualquier camino que se llegue (un TXT, después: ver arriba).
+  const esTxt = convierteSinClavePrevia(estado.selectedFile);
+  if (!esTxt && !(await pedirClaveSiFalta('convertir'))) return;
   showPanel('progress');
   startProgress(kind);
 
@@ -199,6 +205,16 @@ async function runStreamingConversion(endpoint, kind, ptsVal) {
     const final = lector.terminar();
     if (final.type === 'error') {
       stopProgress(false);
+      // El TXT no venía en el formato de Cátedra y no hay clave: se pide ahora y, guardada, sigue sola (una vez).
+      if (esTxt && !reintento && final.status === 503) {
+        const elegido = estado.selectedFile;
+        if (await pedirClaveSiFalta('convertir')) {
+          if (estado.selectedFile === elegido) await runStreamingConversion(endpoint, kind, ptsVal, true);
+        } else {
+          showPanel('upload');
+        }
+        return;
+      }
       showError(detalleDeError(final.detail, friendlyHttpError(final.status)));
       return;
     }
