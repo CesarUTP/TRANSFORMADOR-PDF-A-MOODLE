@@ -315,6 +315,22 @@
 /* En un XML la categoría y los puntos no se piden: la materia queda sola arriba. */
 .carga-datos #carga-moodle[hidden] ~ .config-materia { margin-top: 0; }
 .carga-pista { text-align: center; margin-top: 8px; }
+.carga-datos #btn-convert { margin-top: 16px; }
+/* En dos columnas, un mismo reticulado para las dos: la zona del archivo y los datos en la primera fila; el archivo
+   elegido y el botón que lo convierte en la segunda, alineados arriba y abajo (3.16, pedido del docente: el botón
+   quedaba más arriba que el archivo y rompía la jerarquía). Sin archivo, la zona ocupa las dos filas. */
+@media (min-width: 761px) {
+  .carga-cuerpo { column-gap: 20px; row-gap: 0; }
+  .carga-archivo, .carga-datos { display: contents; }
+  .carga-cuerpo #drop-zone { grid-column: 1; grid-row: 1 / span 2; }
+  .carga-cuerpo #drop-zone.has-file { grid-row: 1; }
+  .carga-cuerpo #file-preview { grid-column: 1; grid-row: 2; margin-top: 16px; }
+  .carga-cuerpo #drop-error { grid-column: 1; grid-row: 3; }
+  .carga-cuerpo .carga-tarjeta { grid-column: 2; grid-row: 1; }
+  .carga-cuerpo #btn-convert { grid-column: 2; grid-row: 2; align-self: stretch; }
+  .carga-cuerpo #xml-nota { grid-column: 2; grid-row: 3; }
+  .carga-cuerpo #convert-hint { grid-column: 2; grid-row: 4; }
+}
 .carga-privacidad { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin-top: 20px; font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-subtle); }
 .carga-privacidad svg { width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; color: var(--color-success); }
 #panel-upload [data-modo-de][hidden] { display: none; }

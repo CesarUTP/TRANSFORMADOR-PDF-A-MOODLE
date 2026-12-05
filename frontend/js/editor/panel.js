@@ -164,7 +164,7 @@ export function buildReviewRail() {
   if (!!chipRevisar !== nRevisar > 0) refreshFilterChips();
   else if (chipRevisar) {
     const num = chipRevisar.querySelector('.count');
-    if (num && num.textContent !== `(${nRevisar})`) num.textContent = `(${nRevisar})`;
+    if (num && num.textContent !== String(nRevisar)) num.textContent = String(nRevisar);
   }
   const cards = _visibleEditorCards();
   // Si la grilla quedó igual, ni se toca (se conserva también el cuadrito

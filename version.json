@@ -1,5 +1,5 @@
 {
-  "version": "3.15",
+  "version": "3.16",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.15: Cátedra lee mejor las claves y marcas de tus evaluaciones, también sin resolver, y Cato te ayuda en el editor: sugiere respuestas, revisa tu clave sin verla, mejora las opciones incorrectas, escribe la retroalimentación y reescribe una pregunta en otro tipo."
+  "notas": "Versión 3.16: en la pantalla de carga, el botón de convertir queda alineado con el archivo adjunto, y los filtros «Mostrar» del editor tienen el mismo diseño que las tarjetas de tipo de pregunta."
 }

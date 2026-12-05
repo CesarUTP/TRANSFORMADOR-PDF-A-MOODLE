@@ -714,57 +714,42 @@ body.editor-active .review-rail { display: flex; }
   .editor-card .mc-option-row .q-opt-quitar:hover { color: var(--color-error); }
 }
 
-/* ── FILTER CHIPS (Revisar Preguntas) ────────────────────────────────── */
-.filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* ── FILTROS «Mostrar» (3.16) ───────────────────────────────────────────
+   Mismo lenguaje que las tarjetas de tipo (.tipo-nuevo): superficie, borde fino, el color del tipo SOLO en
+   el cuadro del ícono y el nombre en el color del texto. Rejilla de anchos iguales: ningún filtro se estira
+   solo a lo ancho. El elegido lleva el borde y el fondo de acento. */
+.filter-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .filter-chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: 1 1 0;
-  min-width: fit-content;
-  padding: 7px 13px;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px 8px 8px;
+  font: inherit;
   font-size: var(--text-sm);
   font-weight: 700;
-  border-radius: var(--radius-full);
-  border: 1.5px solid var(--color-border);
+  text-align: left;
+  color: var(--color-text);
   background: var(--color-surface);
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
-.filter-chip:active { transform: scale(0.97); }
+.filter-chip:active { transform: scale(0.985); }
+.filter-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .filter-chip:hover { border-color: currentColor; }
+  .filter-chip:hover { border-color: var(--color-accent); }
 }
-
-/* Estado inactivo: cada chip lleva el color de su tipo (mismo tono que
-   el type-badge de las tarjetas). */
-.filter-chip[data-filter="all"]         { background: var(--color-accent-glow); border-color: var(--color-border); color: var(--color-accent); }
-.filter-chip[data-filter="multichoice"] { background: var(--color-mc-bg); border-color: var(--color-mc-border); color: var(--color-mc); }
-.filter-chip[data-filter="truefalse"]   { background: var(--color-tf-bg); border-color: var(--color-tf-border); color: var(--color-tf); }
-.filter-chip[data-filter="matching"]    { background: var(--color-mt-bg); border-color: var(--color-mt-border); color: var(--color-mt); }
-.filter-chip[data-filter="cloze"]       { background: var(--color-cl-bg); border-color: var(--color-cl-border); color: var(--color-cl); }
-.filter-chip[data-filter="essay"]       { background: var(--color-es-bg); border-color: var(--color-es-border); color: var(--color-es); }
-.filter-chip[data-filter="shortanswer"] { background: var(--color-sa-bg); border-color: var(--color-sa-border); color: var(--color-sa); }
-.filter-chip[data-filter="numerical"]   { background: var(--color-nu-bg); border-color: var(--color-nu-border); color: var(--color-nu); }
-.filter-chip[data-filter="revisar"]     { background: var(--color-warning-bg); border: 1.5px dashed var(--color-warning); color: var(--color-warning); }
-.filter-chip svg { width: 14px; height: 14px; flex-shrink: 0; }
-
-/* Estado activo: mismo color pero sólido. El texto usa --color-on-accent
-   (casi negro en oscuro, blanco en claro): el blanco sobre los rellenos
-   claros del tema oscuro quedaba entre 1,7:1 y 2,7:1. */
-.filter-chip[aria-pressed="true"] { color: var(--color-on-accent); border-color: transparent; }
-.filter-chip[aria-pressed="true"][data-filter="all"]        { background: var(--color-accent); }
-.filter-chip[aria-pressed="true"][data-filter="multichoice"] { background: var(--color-mc); }
-.filter-chip[aria-pressed="true"][data-filter="truefalse"]   { background: var(--color-tf); }
-.filter-chip[aria-pressed="true"][data-filter="matching"]    { background: var(--color-mt); }
-.filter-chip[aria-pressed="true"][data-filter="cloze"]       { background: var(--color-cl); }
-.filter-chip[aria-pressed="true"][data-filter="essay"]       { background: var(--color-es); }
-.filter-chip[aria-pressed="true"][data-filter="shortanswer"] { background: var(--color-sa); }
-.filter-chip[aria-pressed="true"][data-filter="numerical"]   { background: var(--color-nu); }
-.filter-chip[aria-pressed="true"][data-filter="revisar"]     { background: var(--color-warning); border-style: solid; }
-.filter-chip .count { opacity: 0.8; font-weight: 600; font-variant-numeric: tabular-nums; }
+.filter-chip-icono { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px;
+  border: 1px solid; border-radius: var(--radius-sm); }
+.filter-chip-icono svg { width: 15px; height: 15px; flex-shrink: 0; }
+.filter-chip-icono-todas { color: var(--color-accent); background: var(--color-accent-glow); border-color: var(--color-border); }
+.filter-chip-icono-revisar { color: var(--color-warning); background: var(--color-warning-bg); border-color: var(--color-warning); }
+.filter-chip-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-chip .count { flex-shrink: 0; font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.filter-chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-glow); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.filter-chip[aria-pressed="true"] .count { color: var(--color-accent); }
 
 /* ── TARJETAS PLEGABLES ───────────────────────────────────────────────────
    Plegada, una pregunta es una fila: número, tipo, enunciado recortado, la

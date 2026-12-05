@@ -5,7 +5,7 @@ import { buildReviewRail, refreshQuestionIssues } from './panel.js';
 import { actualizarVisibilidadCompartidos } from './compartido.js';
 import { _closeCollapsiblePanel, togglePanel } from './paneles.js';
 import { FILTRO_REVISAR, coincideConFiltro } from './procedencia.js';
-import { QUESTION_TYPE_DEFS, QUESTION_TYPE_LABEL_MAP, autoGrowTextarea } from './tarjetas.js';
+import { QUESTION_TYPE_DEFS, QUESTION_TYPE_LABEL_MAP, autoGrowTextarea, iconoDeTipo } from './tarjetas.js';
 import { crearIconos } from '../util.js';
 
 // Completa y con la marca «Revisar» (las incompletas tienen su propio contador).
@@ -38,13 +38,15 @@ export function refreshFilterChips() {
     : (activeFilter !== 'all' && typeCounts[activeFilter] === 0);
   if (sinCoincidencias) activeFilter = 'all';
 
-  const chip = (type, label, count, icono = '') =>
-    `<button type="button" class="filter-chip" data-filter="${type}" aria-pressed="${activeFilter === type}" data-accion="selectFilter" data-arg="${type}">${icono}${label} <span class="count">(${count})</span></button>`;
-  let html = chip('all', 'Todas', cards.length);
+  // Mismo lenguaje que las tarjetas de tipo: cuadro de color con el ícono, el nombre y cuántas hay.
+  const chip = (type, label, count, icono) =>
+    `<button type="button" class="filter-chip" data-filter="${type}" aria-pressed="${activeFilter === type}" data-accion="selectFilter" data-arg="${type}">${icono}<span class="filter-chip-nombre">${label}</span> <span class="count">${count}</span></button>`;
+  const cuadro = (clase, icono) => `<span class="filter-chip-icono ${clase}" aria-hidden="true"><i data-lucide="${icono}"></i></span>`;
+  let html = chip('all', 'Todas', cards.length, cuadro('filter-chip-icono-todas', 'list'));
   // «Para revisar»: las que llevan la marca «Revisar» (ver procedencia.js y calidad.js). Solo si hay alguna.
-  if (porRevisar > 0) html += chip(FILTRO_REVISAR, 'Para revisar', porRevisar, '<i data-lucide="eye" aria-hidden="true"></i>');
+  if (porRevisar > 0) html += chip(FILTRO_REVISAR, 'Para revisar', porRevisar, cuadro('filter-chip-icono-revisar', 'eye'));
   Object.entries(typeCounts).forEach(([type, count]) => {
-    if (count > 0) html += chip(type, QUESTION_TYPE_LABEL_MAP[type], count);
+    if (count > 0) html += chip(type, QUESTION_TYPE_LABEL_MAP[type], count, iconoDeTipo(type, 'filter-chip-icono'));
   });
   bar.innerHTML = `<div class="filter-chips" role="group" aria-label="Mostrar solo un tipo de pregunta o las que están para revisar">${html}</div>`;
   crearIconos(bar);
@@ -76,7 +78,7 @@ function filterQuestionsByType(type) {
     chipsBar.querySelectorAll('.filter-chip').forEach(chip => {
       const on = chip.dataset.filter === type;
       chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (on) label = chip.textContent.trim();
+      if (on) label = `${chip.querySelector('.filter-chip-nombre')?.textContent || ''} (${chip.querySelector('.count')?.textContent || 0})`;
     });
   }
   document.querySelectorAll('.editor-card').forEach(card => {
