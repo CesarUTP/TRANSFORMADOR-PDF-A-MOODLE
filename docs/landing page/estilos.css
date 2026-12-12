@@ -173,6 +173,9 @@ figcaption { margin-top: 12px; font-size: 0.8125rem; color: var(--pizarra); }
 .funcion__texto h3 { margin-top: 0; }
 .funcion__texto p { color: var(--tinta); }
 .funcion__figura { margin: 0; }
+/* La hoja impresa junto a su lectura en el teléfono. */
+.pareja { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.funcion__texto p.nota { color: var(--pizarra); margin-bottom: 0; }
 .lista { margin: 16px 0 0; padding: 0; list-style: none; }
 .lista li { position: relative; padding-left: 20px; margin-top: 8px; color: var(--pizarra); font-size: 0.98rem; line-height: 1.55; }
 .lista li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 8px; height: 1px; background: var(--azul); }
