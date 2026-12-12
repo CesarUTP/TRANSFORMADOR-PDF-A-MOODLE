@@ -1,5 +1,5 @@
 {
-  "version": "3.18",
+  "version": "3.19",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.18: hoja de respuestas con los emparejamientos lado a lado y las filas alineadas; «Completar» con las opciones parejas; el código QR sale centrado y la cámara del corrector abre sin saltos."
+  "notas": "Versión 3.19: en «Acerca de → Clave de Gemini» ves cuánto consume la IA, con una gráfica por día y el detalle de fecha, evaluación, tokens y costo aproximado. Si se agota el saldo de tu clave de pago, ahora se dice claramente."
 }

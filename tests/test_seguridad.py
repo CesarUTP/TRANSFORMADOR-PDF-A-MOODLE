@@ -262,6 +262,7 @@ RUTAS_ESPERADAS = {
     ("POST", "/api/asistente/material"), ("POST", "/api/asistente/resumen"), ("POST", "/api/asistente/crear"),
     ("GET", "/api/original/{original_id}/pagina/{pagina}"),
     ("GET", "/api/api-key"), ("POST", "/api/api-key"), ("DELETE", "/api/api-key"),
+    ("GET", "/api/consumo"), ("DELETE", "/api/consumo"),
 }
 MONTAJES_ESPERADOS = {"/static", "/css", "/js", "/img", "/fonts", "/legal"}
 

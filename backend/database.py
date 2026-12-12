@@ -134,6 +134,24 @@ _ESQUEMA_AJUSTES = '''
         valor TEXT NOT NULL
     )
 '''
+# Consumo de la IA (3.19, consumo.py): una fila por petición a Gemini, sin la clave ni nada de lo enviado.
+_ESQUEMA_CONSUMO = '''
+    CREATE TABLE IF NOT EXISTS consumo_ia (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        momento REAL NOT NULL,
+        uso TEXT NOT NULL,
+        accion TEXT NOT NULL,
+        evaluacion TEXT NOT NULL DEFAULT '',
+        modelo TEXT NOT NULL DEFAULT '',
+        entrada INTEGER NOT NULL DEFAULT 0,
+        salida INTEGER NOT NULL DEFAULT 0,
+        cache INTEGER NOT NULL DEFAULT 0,
+        costo REAL,
+        clave_fin TEXT NOT NULL DEFAULT ''
+    )
+'''
+MAX_FILAS_CONSUMO = 5000           # al pasarlo se van las más viejas
+
 AJUSTES_PREDETERMINADOS: Dict[str, Any] = {"nombre": "", "rotulo_docente": "facilitador", "perfil_predeterminado": None}
 
 # Cuántos perfiles de encabezado se pueden guardar (cada uno puede llevar dos logos pequeños).
@@ -195,6 +213,7 @@ def _crear_o_migrar() -> None:
         conn.execute(_ESQUEMA_PERFILES)
         conn.execute(_ESQUEMA_ESTILOS)
         conn.execute(_ESQUEMA_AJUSTES)
+        conn.execute(_ESQUEMA_CONSUMO)
         conn.commit()
 
 
@@ -711,3 +730,53 @@ def set_ajustes(cambios: Dict[str, Any]) -> None:
                     conn.execute('INSERT INTO ajustes (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor', (clave, str(valor)))
             conn.commit()
     _con_reintento_tabla(_guardar)
+
+
+# ── Consumo de la IA ─────────────────────────────────────────────────────────
+_COLUMNAS_CONSUMO = ("momento", "uso", "accion", "evaluacion", "modelo", "entrada", "salida", "cache", "costo", "clave_fin")
+
+
+def guardar_consumo(fila: Dict[str, Any]) -> None:
+    def operacion() -> None:
+        with _connection() as conn:
+            conn.execute(f"INSERT INTO consumo_ia ({', '.join(_COLUMNAS_CONSUMO)}) "
+                         f"VALUES ({', '.join('?' * len(_COLUMNAS_CONSUMO))})",
+                         [fila[c] for c in _COLUMNAS_CONSUMO])
+            conn.execute("DELETE FROM consumo_ia WHERE id <= (SELECT max(id) FROM consumo_ia) - ?", (MAX_FILAS_CONSUMO,))
+            conn.commit()
+    _con_reintento_tabla(operacion)
+
+
+def leer_consumo(desde: float, clave_fin: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Las filas desde ese momento (segundos), de la más vieja a la más nueva; con `clave_fin`, solo las de esa clave."""
+    def operacion() -> List[Dict[str, Any]]:
+        sql = f"SELECT {', '.join(_COLUMNAS_CONSUMO)} FROM consumo_ia WHERE momento >= ?"
+        datos: list = [desde]
+        if clave_fin:
+            sql += " AND clave_fin = ?"
+            datos.append(clave_fin)
+        with _connection() as conn:
+            return [dict(zip(_COLUMNAS_CONSUMO, f)) for f in conn.execute(sql + " ORDER BY momento, id", datos)]
+    return _con_reintento_tabla(operacion)
+
+
+def hay_consumo_de_otras_claves(clave_fin: str) -> bool:
+    def operacion() -> bool:
+        with _connection() as conn:
+            return conn.execute("SELECT 1 FROM consumo_ia WHERE clave_fin <> ? LIMIT 1", (clave_fin,)).fetchone() is not None
+    return _con_reintento_tabla(operacion)
+
+
+def hay_consumo() -> bool:
+    def operacion() -> bool:
+        with _connection() as conn:
+            return conn.execute("SELECT 1 FROM consumo_ia LIMIT 1").fetchone() is not None
+    return _con_reintento_tabla(operacion)
+
+
+def borrar_consumo() -> None:
+    def operacion() -> None:
+        with _connection() as conn:
+            conn.execute("DELETE FROM consumo_ia")
+            conn.commit()
+    _con_reintento_tabla(operacion)

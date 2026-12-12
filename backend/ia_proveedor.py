@@ -137,6 +137,10 @@ MENSAJES_ES: Dict[str, str] = {
         "Se restablece automáticamente cada día (medianoche, hora del Pacífico). "
         "Si esto ocurre seguido, conviene usar una clave con facturación activada."
     ),
+    "sin_saldo": (
+        "Google rechazó la petición porque el saldo de tu clave de Gemini se agotó. Recárgalo en "
+        "Google AI Studio (aistudio.google.com/billing) y vuelve a intentarlo."
+    ),
     "cuota_persistente": "Se alcanzó el límite de uso del servicio de IA. Espera un minuto e intenta de nuevo.",
     "saturada": (
         "El servicio de IA de Google está saturado en este momento (no es un "

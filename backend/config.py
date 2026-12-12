@@ -83,6 +83,11 @@ GEMINI_MODEL_NAME: str = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3
 GEMINI_MODELO_RESPALDO: str = os.environ.get("GEMINI_MODEL_RESPALDO", "").strip() or "gemini-3.5-flash-lite"
 # Modelos que ya no aceptan `temperature` (Google la declaró obsoleta en 3.5 y anunció que más adelante dará error 400).
 MODELOS_SIN_TEMPERATURA: tuple = ("gemini-3.5",)
+
+# Precios del plan de pago, en dólares por millón de tokens: (entrada, salida, entrada leída del caché). Solo para
+# el consumo que se muestra en «Acerca de» (consumo.py); comprobados el 12-dic-2026 en ai.google.dev/pricing.
+PRECIOS_IA: dict = {"gemini-3.1-flash-lite": (0.25, 1.50, 0.025), "gemini-3.5-flash-lite": (0.30, 2.50, 0.03)}
+PRECIO_CACHE_HORA: float = 1.00  # guardar un millón de tokens en caché durante una hora
 GEMINI_MAX_RETRIES: int = 3
 # Tiempo máximo de UNA llamada a Gemini. Sin esto, una petición que se
 # queda colgada del lado de Google esperaba el timeout por defecto del SDK
@@ -133,7 +138,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.18"
+APP_VERSION: str = "3.19"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.

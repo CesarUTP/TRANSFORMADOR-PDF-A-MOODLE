@@ -22,6 +22,7 @@ from typing import List, Optional
 
 import requests
 
+import consumo
 from credenciales import get_api_key
 from config import GEMINI_MODEL_NAME, GEMINI_MODELO_RESPALDO, MISSING_API_KEY_MESSAGE, MODELOS_SIN_TEMPERATURA
 from ia_cancelacion import ConversionCancelada, cancelacion_actual
@@ -69,7 +70,7 @@ def _http_error(code: int, body: str) -> IAErrorHTTP:
         return GeminiQuotaError(code, body)
     if code in (500, 502, 503, 504):
         return IASaturadaError(code, body)
-    if code in (400, 401, 403, 404):
+    if code in (400, 401, 402, 403, 404):   # 402: se agotó el saldo de una clave de pago
         return IARechazadaError(code, body)
     return IAErrorHTTP(code, body)
 
@@ -196,7 +197,9 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
     url = f"{_API_BASE}/models/{modelo_actual()}:streamGenerateContent?alt=sse"
     deadline = time.monotonic() + timeout
     canc = cancelacion_actual()
-    resp = _post(url, {"x-goog-api-key": get_api_key(), "Content-Type": "application/json"}, body, timeout)
+    modelo_pedido = modelo_actual()
+    clave = get_api_key()
+    resp = _post(url, {"x-goog-api-key": clave, "Content-Type": "application/json"}, body, timeout)
     if resp.status_code != 200:
         try:
             body = resp.text
@@ -212,6 +215,7 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
         canc.registrar(resp.close)  # cancelar cierra la conexión y desbloquea la lectura
 
     text, finish, prompt_tokens, output_tokens, cached_tokens, block = "", "", 0, 0, 0, ""
+    pensamiento, modelo_usado = 0, ""
     try:
         # Se parte solo por "\n" (bytes) y se decodifica a mano: con
         # decode_unicode=True, requests usa str.splitlines(), que también
@@ -241,6 +245,8 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
             prompt_tokens = usage.get("promptTokenCount", prompt_tokens) or prompt_tokens
             output_tokens = usage.get("candidatesTokenCount", output_tokens) or output_tokens
             cached_tokens = usage.get("cachedContentTokenCount", cached_tokens) or cached_tokens
+            pensamiento = usage.get("thoughtsTokenCount", pensamiento) or pensamiento
+            modelo_usado = event.get("modelVersion") or modelo_usado
             if on_text:
                 on_text(text)
     except ConversionCancelada:
@@ -255,6 +261,13 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
         if canc is not None:
             canc.quitar(resp.close)
         resp.close()
+        # Lo que Google ya generó se cobra aunque la respuesta falle o se cancele. El precio es el del modelo que
+        # Google dice haber usado; sin ese dato se anotan solo los tokens.
+        if prompt_tokens or output_tokens or pensamiento:
+            if modelo_usado and modelo_usado.split("/")[-1] != modelo_pedido:
+                logger.info("Gemini: se pidió %s y contestó %s.", modelo_pedido, modelo_usado)
+            consumo.registrar(modelo=modelo_usado.split("/")[-1], entrada=prompt_tokens, salida=output_tokens,
+                              pensamiento=pensamiento, cache=cached_tokens, clave=clave or "")
 
     if not text:
         # Bloqueo de seguridad, respuesta vacía, etc.: cuenta como un intento
@@ -267,6 +280,10 @@ def _stream_generate(body: dict, timeout: int, on_text: OnTexto) -> RespuestaIA:
         raise RespuestaCortada(f"La respuesta de la IA llegó cortada ({len(text)} caracteres)")
     return RespuestaIA(text=text, finish_reason=normalizar_finish(finish),
                        prompt_tokens=prompt_tokens, output_tokens=output_tokens, cached_tokens=cached_tokens)
+
+
+# Cachés abiertos: nombre → (cuándo, tokens, modelo, segundos que dura), para anotar lo que costó guardarlos.
+_caches_abiertos: dict = {}
 
 
 class GeminiProveedor(ProveedorIA):
@@ -330,10 +347,15 @@ class GeminiProveedor(ProveedorIA):
                 if r.status_code != 200:
                     logger.info("Gemini: no se creó el caché del material (%s).", r.status_code)
                     return None
-                nombre = (r.json() or {}).get("name")
+                datos = r.json() or {}
+                nombre = datos.get("name")
+                tokens = (datos.get("usageMetadata") or {}).get("totalTokenCount") or 0
             finally:
                 r.close()
-            return nombre if isinstance(nombre, str) and nombre.startswith("cachedContents/") else None
+            if not (isinstance(nombre, str) and nombre.startswith("cachedContents/")):
+                return None
+            _caches_abiertos[nombre] = (time.monotonic(), tokens, modelo_actual(), segundos)
+            return nombre
         except ConversionCancelada:
             raise
         except Exception as exc:  # noqa: BLE001 — es solo un ahorro
@@ -343,6 +365,11 @@ class GeminiProveedor(ProveedorIA):
     def borrar_cache(self, nombre: str) -> None:
         if not (isinstance(nombre, str) and re.fullmatch(r"cachedContents/[A-Za-z0-9_-]+", nombre)):
             return
+        abierto = _caches_abiertos.pop(nombre, None)
+        if abierto:
+            desde, tokens, modelo, dura = abierto
+            consumo.registrar_almacen(modelo=modelo, tokens=tokens, segundos=min(time.monotonic() - desde, dura),
+                                      clave=get_api_key() or "")
         try:
             requests.delete(f"{_API_BASE}/{nombre}", headers={"x-goog-api-key": get_api_key()}, timeout=15).close()
         except Exception as exc:  # noqa: BLE001 — si no se borra, Google lo borra al vencer

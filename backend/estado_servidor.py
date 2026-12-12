@@ -12,6 +12,7 @@ backend/*.py de primer nivel.
 """
 
 import asyncio
+import contextvars
 import inspect
 import json
 import logging
@@ -249,7 +250,8 @@ def _ndjson_progress_stream(fn, raw_bytes: bytes, filename: str) -> StreamingRes
                 _CUPOS_CONVERSION.release()
             events.put(None)
 
-    threading.Thread(target=worker, daemon=True).start()
+    # Con el contexto de la petición: así consumo.py sabe qué pidió el docente.
+    threading.Thread(target=contextvars.copy_context().run, args=(worker,), daemon=True).start()
 
     async def lines():
         # Generador asíncrono (no síncrono): al desconectarse el navegador,

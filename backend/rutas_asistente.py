@@ -17,6 +17,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 import asistente_ia
+import consumo
 from estado_servidor import _ndjson_progress_stream, _nombre_nfc
 
 router = APIRouter()
@@ -32,12 +33,22 @@ def _cuerpo(raw: bytes) -> Dict[str, Any]:
     return datos
 
 
+def _nombrar(cuerpo) -> None:
+    """Para el consumo: si la evaluación aún no tiene nombre, lo que arma Cato se nombra por su tema."""
+    encargo = (cuerpo or {}).get("encargo")
+    consumo.nombrar(encargo.get("tema") if isinstance(encargo, dict) else "", solo_si_falta=True)
+
+
 def _resumen(raw: bytes, _nombre: str, progress=None, ia_cache=None):
-    return asistente_ia.proponer_resumen(_cuerpo(raw), progress, ia_cache)
+    cuerpo = _cuerpo(raw)
+    _nombrar(cuerpo)
+    return asistente_ia.proponer_resumen(cuerpo, progress, ia_cache)
 
 
 def _crear(raw: bytes, _nombre: str, progress=None, ia_cache=None):
-    return asistente_ia.crear_evaluacion(_cuerpo(raw), progress, ia_cache)
+    cuerpo = _cuerpo(raw)
+    _nombrar(cuerpo)
+    return asistente_ia.crear_evaluacion(cuerpo, progress, ia_cache)
 
 
 @router.post("/api/asistente/material")

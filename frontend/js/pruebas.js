@@ -23,6 +23,7 @@ import { faltaRespuesta } from './validacion.js';
 import { casoDePropuesta, describirSugerencia, mismaRespuesta, respuestaVacia } from './editor/sugerencias-logica.js';
 import { aSvg, capacidad, codificar, versionPara } from './ui/qr-logica.js';
 import { resumenDeEnlace } from './ui/corregir-logica.js';
+import { alturas, costoDeUso, dinero, etiquetaDePunto, fechaDeUso, lecturaDePunto } from './ui/consumo-logica.js';
 import { DIAS, MESES, hoyIso, isoDe, moverConTecla, nombreLargo, partesDe, semanasDe, sumarDias, sumarMeses, tituloDe } from './ui/calendario-logica.js';
 import { ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
 import { COLORES, activas, archivadas, avisoDeLimite, examenesDe, existeNombre, fechaCorta, filtrarExamenes, formatoBytes, nombreSugerido, normalizar as normalizarMateria, ordenarMaterias, planDelAsistente, sugerirMaterias, textoUso, variableDeColor } from './materias-logica.js';
@@ -57,6 +58,22 @@ const preguntas = (tipos) => tipos.map((t, i) => ({ num: i + 1, type: t }));
 const suma = (qs) => Math.round(qs.reduce((a, q) => a + q.points, 0) * 100) / 100;
 
 // ── Separadores de respuestas y opciones ────────────────────────────
+prueba('consumo de la IA: montos pequeños, fechas sin husos y barras que se ven', () => {
+  igual(dinero(0), '$0');
+  igual(dinero(0.00001), 'menos de $0,0001');
+  igual(dinero(0.0205), '$0,0205');
+  igual(dinero(12.5), '$12,50');
+  igual(costoDeUso({ costo: 0, sin_precio: true }), 'sin precio');
+  igual(costoDeUso({ costo: 0.01, sin_precio: true }), '$0,0100 o más');
+  igual(etiquetaDePunto('2026-12-01'), '1 dic');
+  igual(etiquetaDePunto('2026-11'), 'nov 2026');
+  igual(fechaDeUso('2026-12-12T17:56'), '12 dic, 17:56');
+  igual(lecturaDePunto({ fecha: '2026-12-12', usos: 0, costo: 0 }), '12 dic: sin uso');
+  igual(lecturaDePunto({ fecha: '2026-12-12', usos: 1, costo: 0.002 }), '12 dic: $0,0020 en 1 uso');
+  igual(JSON.stringify(alturas([{ usos: 0, costo: 0 }, { usos: 1, costo: 0.00001 }, { usos: 2, costo: 1 }, { usos: 1, costo: 0.5 }])), '[0,2,100,50]');
+  igual(JSON.stringify(alturas([{ usos: 1, costo: 0 }])), '[2]', 'un uso sin precio también se ve');
+});
+
 prueba('varias respuestas se separan por " | "', () => {
   igual(splitAnswers('Opción B | Opción D'), ['Opción B', 'Opción D']);
 });

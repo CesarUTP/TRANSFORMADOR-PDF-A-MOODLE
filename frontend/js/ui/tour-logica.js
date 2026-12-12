@@ -25,7 +25,7 @@ export const TOURS = {
       { el: '.inicio-pie', titulo: 'Dos atajos', texto: 'Puedes <b>arrastrar un archivo</b> a esta pantalla, o reabrir una evaluación que ya guardaste.', lado: 'bottom' },
       { el: '#btn-materias', titulo: 'Mis materias', texto: 'Tu biblioteca: todas tus evaluaciones ordenadas por materia, para reabrirlas, descargarlas o exportarlas en PDF o Word.', lado: 'bottom' },
       { el: '#btn-help', titulo: 'Guía', texto: 'La explicación completa: qué hace Cátedra, los formatos que lee y cómo llevar el XML a Moodle.', lado: 'bottom' },
-      { el: '#btn-acerca', titulo: 'Acerca de', texto: 'La versión, tu <b>clave de Gemini</b>, qué pasa con tus datos y los avisos legales.', lado: 'bottom' },
+      { el: '#btn-acerca', titulo: 'Acerca de', texto: 'La versión, tu <b>clave de Gemini</b> y lo que ha consumido la IA, qué pasa con tus datos y los avisos legales.', lado: 'bottom' },
       { el: '#btn-perfil', titulo: 'Mi perfil', texto: 'Guarda tu nombre y los encabezados de tu institución (con logos) una sola vez: saldrán solos en cada PDF o Word.', lado: 'bottom' },
       { el: '#asistente-boton', titulo: 'Soy Cato', texto: 'Tu ayudante. Haz clic en mí en cualquier pantalla para ver su recorrido, las veces que quieras. En el editor también puedo <b>escribir preguntas</b> desde tu material.', lado: 'right' },
     ],

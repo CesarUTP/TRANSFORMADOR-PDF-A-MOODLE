@@ -10,6 +10,7 @@
 import { apiFetch } from '../api.js';
 import { abrirEnlaceExterno } from '../util.js';
 import { abrirAjustesClave } from './clave.js';
+import { cargarConsumo } from './consumo.js';
 import { crearPestanas } from './pestanas.js';
 import { abrirModal, cerrarModal } from './modales.js';
 
@@ -94,7 +95,10 @@ async function _datosDelEquipo() {
   } catch (_) { /* quedan los guiones */ }
 }
 
-const pestanas = crearPestanas($('acerca-pestanas'), () => { modal.querySelector('.acerca-body').scrollTop = 0; });
+const pestanas = crearPestanas($('acerca-pestanas'), id => {
+  modal.querySelector('.acerca-body').scrollTop = 0;
+  if (id === 'acerca-t-clave') cargarConsumo();
+});
 
 export function abrirAcerca() {
   pestanas.mostrar('acerca-t-ofrece');

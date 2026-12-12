@@ -24,6 +24,8 @@ import { actualizarFormulas, addMatchingPairRow, addMatchingDistractorRow, agreg
 import { iniciarDatosExamen } from './editor/datos-examen.js';
 import { empezarConDocumento, empezarConXml, empezarDesdeCero, iniciarInicio, volverAlInicio } from './inicio.js';
 import { estado, suscribir } from './estado.js';
+import { registrarActividad } from './api.js';
+import { NOMBRE_SIN_TITULO } from './editor/nuevo-logica.js';
 import { abrirCatedraIA } from './ui/catedra-ia.js';
 import { activarCompartido, agregarEnCompartido, cambiarRangoCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, registrarCompartidos, terminarCompartido, usarCompartidoEn } from './editor/compartido.js';
 import { bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta } from './editor/orden.js';
@@ -100,6 +102,11 @@ revisarClaveAlIniciar();
 // Unos segundos después, sin estorbar el arranque: ¿hay versión nueva?
 setTimeout(avisarSiHayVersionNueva, 4000);
 document.getElementById('btn-acerca').addEventListener('click', abrirAcerca);
+// Para el consumo de la IA: el mismo nombre con que se convirtió y se guarda; sin nombre todavía, su tipo de actividad.
+registrarActividad(() => {
+  const m = estado.currentUploadMetadata;
+  return (m?.filename === NOMBRE_SIN_TITULO ? m.actividad : m?.filename) || '';
+});
 document.getElementById('btn-draft-resume').addEventListener('click', retomarBorrador);
 document.getElementById('btn-draft-discard').addEventListener('click', () => {
   borrarBorrador();

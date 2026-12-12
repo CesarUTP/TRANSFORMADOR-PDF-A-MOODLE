@@ -189,7 +189,7 @@ Una evaluación grande hace de **banco** para el papel (en Moodle el sorteo lo h
 
 - **Cato**, el robot 3D de la esquina, ofrece el **recorrido guiado** de la pantalla en que estás y resalta sus partes paso a paso ([three.js](https://threejs.org) y [driver.js](https://driverjs.com), MIT, incluidos en Cátedra; sin WebGL queda un ícono).
 - **Guía** con todo lo que hace Cátedra, el formato de un TXT y cómo usar otra IA para preparar el documento.
-- **Acerca de:** versión con «Buscar actualizaciones», **Clave de Gemini**, **Privacidad y datos**, y **Legal y ayuda** (avisos de terceros con sus licencias).
+- **Acerca de:** versión con «Buscar actualizaciones», **Clave de Gemini** (con el **consumo de la IA**: gráfica y detalle de cada uso), **Privacidad y datos**, y **Legal y ayuda** (avisos de terceros con sus licencias).
 - **Accesible:** foco atrapado en las ventanas, contraste AA, anuncios para lector de pantalla, «reducir movimiento», modo claro y oscuro.
 
 ---
@@ -199,7 +199,7 @@ Una evaluación grande hace de **banco** para el papel (en Moodle el sorteo lo h
 - **Tu documento se procesa en tu equipo.** A Google solo va lo necesario para que la IA trabaje: el texto extraído y, cuando hace falta, la imagen de algunas páginas (código en una captura, marcas dentro de una imagen, un PDF escaneado), o el material que le das a Cato. Ningún otro dato sale de tu equipo.
 - **La clave de Gemini es tuya.** Cátedra no trae ninguna clave dentro. La primera vez que algo usa la IA, una ventana explica cómo obtenerla gratis en [Google AI Studio](https://aistudio.google.com/apikey), la comprueba con Google y la guarda **cifrada** en tu equipo; la acción sigue sola. Crear desde cero y editar un Moodle XML no la necesitan.
 - **Clave gratuita:** según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no. Si tus evaluaciones o tu material son confidenciales, activa la facturación. Cátedra lo avisa al pedir la clave, en la Guía y en «Acerca de».
-- **Costo aproximado con el plan de pago:** cerca de 1 centavo de dólar por evaluación convertida y de 1 a 5 centavos por evaluación creada con Cato.
+- **Costo aproximado con el plan de pago:** cerca de 1 centavo de dólar por evaluación convertida y de 1 a 5 centavos por evaluación creada con Cato. En *Acerca de → Clave de Gemini* se ve lo consumido en cada uso, con sus tokens y su costo aproximado a los precios publicados (no es la factura de Google ni muestra el saldo).
 
 ---
 

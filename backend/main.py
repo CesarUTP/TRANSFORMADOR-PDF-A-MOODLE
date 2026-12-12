@@ -36,6 +36,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from config import APP_VERSION, SERVER_PORT
+import consumo
 import seguridad
 from database import get_db_path, init_db
 
@@ -75,6 +76,7 @@ app = FastAPI(title="PDF → Moodle XML", version=APP_VERSION,
 # Sin CORS: la interfaz se sirve desde este mismo servidor, así que ninguna
 # otra página necesita (ni debe poder) leer sus respuestas. Host, Origin,
 # token por arranque, tamaño máximo y CSP: ver seguridad.py.
+app.add_middleware(consumo.MarcarUso)   # qué acción del docente pide la IA (para el consumo)
 app.add_middleware(seguridad.SoloLaApp)
 
 

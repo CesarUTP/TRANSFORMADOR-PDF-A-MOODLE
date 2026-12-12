@@ -249,6 +249,8 @@ def generar_con_reintentos(solicitud: SolicitudIA, input_chars: int, parse, time
             # docente ES quien administra su propia clave — antes se le
             # decía "contacta al administrador del sistema", un rol que aquí
             # no existe y no le decía qué hacer.
+            if exc.code == 402:   # clave de pago sin saldo
+                raise HTTPException(status_code=502, detail=proveedor.mensaje("sin_saldo"))
             if exc.code in (401, 403):
                 raise HTTPException(status_code=502, detail=proveedor.mensaje("clave_rechazada"))
             # El modelo ya no existe (y tampoco el de respaldo, si el proveedor tiene uno): solo lo arregla actualizar.

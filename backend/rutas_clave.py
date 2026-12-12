@@ -7,6 +7,8 @@ rutas_clave.py — la clave de Gemini, «Acerca de» y las actualizaciones.
   GET    /api/api-key        estado de la clave (nunca se devuelve completa)
   POST   /api/api-key        valida y guarda la clave (cifrada, ver credenciales.py)
   DELETE /api/api-key
+  GET    /api/consumo        cuánto ha consumido la IA (totales, por día y detalle)
+  DELETE /api/consumo        borra ese registro
 """
 
 import logging
@@ -16,6 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 import actualizaciones
+import consumo
 import credenciales
 import seguridad
 from config import APP_VERSION
@@ -105,3 +108,23 @@ def api_key_delete():
             "No se pudo borrar la clave guardada (falta permiso en la carpeta de datos de la aplicación: "
             f"{type(exc).__name__}). Revisa el permiso de esa carpeta e inténtalo de nuevo."))
     return credenciales.estado()
+
+
+# Cuánto ha consumido la IA con la clave actual (ver consumo.py).
+@router.get("/api/consumo")
+def api_consumo(periodo: str = "mes"):
+    try:
+        return consumo.resumen(periodo, credenciales.get_api_key() or "")
+    except Exception as exc:  # noqa: BLE001 — la base del equipo puede no estar disponible
+        logger.warning("No se pudo leer el consumo: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="No se pudo leer el registro del consumo.")
+
+
+@router.delete("/api/consumo")
+def api_borrar_consumo():
+    try:
+        consumo.borrar()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("No se pudo borrar el consumo: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="No se pudo borrar el registro del consumo.")
+    return {"ok": True}

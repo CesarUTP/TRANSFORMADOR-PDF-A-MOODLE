@@ -641,6 +641,7 @@
                 <li><strong>Sacar varias versiones de una evaluación.</strong> Una evaluación grande hace de banco: sorteas, por ejemplo, 4 parciales de 25 preguntas (al azar o con tantas de cada tipo), sin repetir preguntas entre versiones, y descargas un ZIP con el PDF y la clave de cada una.</li>
                 <li><strong>Ordenar todo por materia</strong> en <em>Mis materias</em>: cada materia es un espacio con todas sus evaluaciones, que puedes reabrir, descargar en XML, exportar en PDF o Word o duplicar como punto de partida de una nueva.</li>
                 <li><strong>Escribir tus datos una sola vez</strong> en <em>Mi perfil</em>: tu nombre y tus perfiles de encabezado (institución, logos, formato) se aplican solos en cada PDF o Word.</li>
+                <li><strong>Ver cuánto consume la IA</strong> en <em>Acerca de → Clave de Gemini</em>: una gráfica y el detalle de cada uso, con sus tokens y su costo aproximado. Sale de lo que Cátedra hizo en este equipo, a los precios publicados por Google: no es tu factura, no cuenta lo que uses con la misma clave en otro sitio y no dice tu saldo (eso se ve en Google AI Studio).</li>
                 <li><strong>Trabajar en privado.</strong> Todo vive en tu equipo: sin cuenta, sin cookies y sin enviar tus archivos a ningún servidor propio. A la IA solo va el texto necesario para ordenar las preguntas.</li>
               </ul>
             </section>
@@ -2101,6 +2102,47 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </button>
           </div>
             </section>
+            <!-- Consumo de la IA (ui/consumo.js): lo que se ha usado y lo que vale a precio de Google. -->
+            <section class="guia-sec consumo" id="consumo" aria-labelledby="consumo-titulo">
+              <div class="consumo-cab">
+                <h3 id="consumo-titulo">Consumo de la IA</h3>
+                <div class="vpdf-segmentos consumo-periodo" role="radiogroup" aria-label="Periodo">
+                  <label><input type="radio" name="consumo_periodo" value="mes" checked><span>Este mes</span></label>
+                  <label><input type="radio" name="consumo_periodo" value="30"><span>30 días</span></label>
+                  <label><input type="radio" name="consumo_periodo" value="todo"><span>Todo</span></label>
+                </div>
+              </div>
+              <p class="acerca-texto" id="consumo-clave"></p>
+              <p class="acerca-texto" id="consumo-otras" hidden>Lo que usaste con otra clave no se suma aquí.</p>
+              <p class="consumo-fallo" id="consumo-fallo" role="alert" hidden>No se pudo leer el registro del consumo.</p>
+              <p class="consumo-vacio" id="consumo-vacio" hidden>Sin consumo en este periodo. Aparece aquí cada vez que Cátedra usa la IA.</p>
+              <div id="consumo-contenido" hidden>
+                <dl class="consumo-cifras">
+                  <div><dt>Costo aproximado</dt><dd id="consumo-costo"></dd></div>
+                  <div><dt>Usos</dt><dd id="consumo-usos"></dd></div>
+                  <div><dt>Tokens</dt><dd id="consumo-tokens"></dd><dd class="consumo-sub" id="consumo-reparto"></dd></div>
+                </dl>
+                <p class="acerca-texto" id="consumo-sin-precio" hidden>De algunos usos no se conoce el precio: muestran solo los tokens.</p>
+                <figure class="consumo-grafica">
+                  <figcaption><span id="consumo-pie"></span><span id="consumo-mayor"></span></figcaption>
+                  <div class="consumo-barras" id="consumo-barras" role="group" aria-labelledby="consumo-pie"></div>
+                  <div class="consumo-eje" aria-hidden="true"><span id="consumo-desde"></span><span id="consumo-hasta"></span></div>
+                  <p class="consumo-lectura" id="consumo-lectura"></p>
+                </figure>
+                <div class="consumo-tabla" role="region" aria-label="Detalle del consumo" tabindex="0">
+                  <table>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Evaluación</th><th scope="col" class="num">Tokens</th><th scope="col" class="num">Costo</th></tr></thead>
+                    <tbody id="consumo-filas"></tbody>
+                  </table>
+                </div>
+                <p class="consumo-nota" id="consumo-recorte" hidden>Se muestran los 200 usos más recientes.</p>
+              </div>
+              <div class="consumo-pie-acciones">
+                <button type="button" class="btn btn-ghost btn-sm" id="consumo-mas" hidden></button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="consumo-borrar" hidden><i data-lucide="trash-2" class="ico-14"></i> Borrar el registro</button>
+              </div>
+              <p class="consumo-nota">Costo aproximado según los precios publicados por Google. Con la clave gratuita no se te cobra: es lo que valdría en el plan de pago.</p>
+            </section>
           </div>
           <div class="guia" id="acerca-p-privacidad" role="tabpanel" aria-labelledby="acerca-t-privacidad" tabindex="0" hidden>
               <section class="guia-sec">
@@ -2108,6 +2150,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
           <ul class="acerca-lista">
             <li><strong>Mis materias, tus datos y tus evaluaciones</strong> (tus materias, tu nombre, tus perfiles de encabezado con sus logos y las evaluaciones convertidas con sus respuestas), para descargarlas, reabrirlas o exportarlas: <code id="acerca-ruta-historial">—</code></li>
             <li><strong>Tu clave de Gemini</strong>, cifrada; solo se puede descifrar en este equipo y con tu usuario: <code id="acerca-ruta-clave">—</code></li>
+            <li><strong>El consumo de la IA:</strong> fecha, qué se hizo, el nombre de la evaluación, los tokens y el costo aproximado, con los 4 últimos caracteres de la clave. Sin el contenido ni la clave; se borra desde «Clave de Gemini».</li>
             <li><strong>Registro de errores</strong>, sin el contenido de tus evaluaciones: <code id="acerca-ruta-registro">—</code></li>
             <li><strong>La evaluación que tengas a medias</strong>, para retomarla si cierras Cátedra, en el almacenamiento de la propia ventana.</li>
             <li><strong>El PDF que subes, solo en la memoria</strong> de la aplicación mientras está abierta (para mostrártelo junto a cada pregunta). No se escribe en el disco ni en Mis materias, y se olvida al cerrar Cátedra.</li>

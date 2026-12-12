@@ -183,6 +183,26 @@ database.save_conversion("quiz4_lectura.pdf", "Quiz-4-Geografia", 8.0, "<quiz/>"
 GRABACION_CATO = RAIZ / "tests" / "cato_grabaciones" / "agua-mezcla-10.json"
 import time  # noqa: E402
 
+# Consumo inventado de las últimas semanas, para que «Acerca de → Clave de Gemini» tenga qué mostrar.
+import consumo  # noqa: E402
+
+_USOS = [  # (hace cuántos días, acción, evaluación, llamadas, tokens enviados, tokens recibidos)
+    (0, "Sugerir respuesta", "Parcial 1", 1, 620, 90), (0, "Cato: crear las preguntas", "Regiones de Panamá", 3, 27400, 9100),
+    (0, "Cato: preparar el resumen", "Regiones de Panamá", 1, 8200, 640), (1, "Convertir un documento", "parcial1_geografia.pdf", 2, 14800, 4900),
+    (3, "Mejorar redacción", "Quiz 2", 1, 410, 70), (3, "Revisar la clave", "Examen final", 2, 7300, 1100),
+    (6, "Convertir un documento", "quiz2_integrales.pdf", 1, 9600, 2700), (9, "Retroalimentación de la evaluación", "Parcial 1", 1, 5100, 2300),
+    (14, "Convertir un documento", "banco_geografia.docx", 4, 41000, 17800), (22, "Tiempo y exigencia", "Banco de preguntas", 1, 6900, 500),
+    (33, "Convertir un documento", "final_calculo.docx", 2, 19500, 6400), (41, "Cato: crear las preguntas", "Integrales", 3, 24100, 8300),
+]
+for _i, (_dias, _accion, _nombre, _llamadas, _entrada, _salida) in enumerate(_USOS):
+    for _n in range(_llamadas):
+        database.guardar_consumo({
+            "momento": time.time() - _dias * 86400 - _i * 420, "uso": f"demo{_i}", "accion": _accion,
+            "evaluacion": _nombre, "modelo": "gemini-3.1-flash-lite", "entrada": _entrada // _llamadas,
+            "salida": _salida // _llamadas, "cache": 0, "clave_fin": "0000",
+            "costo": consumo.costo("gemini-3.1-flash-lite", _entrada // _llamadas, _salida // _llamadas),
+        })
+
 import ia_prompts  # noqa: E402
 import ia_proveedor  # noqa: E402
 from ia_proveedor import ProveedorIA, RespuestaIA  # noqa: E402

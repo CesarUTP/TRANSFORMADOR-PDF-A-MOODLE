@@ -17,6 +17,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
+import consumo
 from extractor import comprobar_paginas, extract_text_from_pdf, extract_text_from_txt, pdf_has_embedded_images
 from extractor_docx import docx_tiene_imagenes, leer_docx
 from importar_xml import importar_xml
@@ -88,6 +89,7 @@ async def api_parse(
     # ~2 min con imágenes), así que corre en threadpool para no bloquear
     # el event loop de FastAPI.
     raw_bytes = await file.read()
+    consumo.nombrar(_nombre_nfc(file.filename) or "")
     return await run_in_threadpool(_con_cupo, parse_document, raw_bytes, _nombre_nfc(file.filename) or "upload")
 
 
@@ -102,6 +104,7 @@ async def api_normalize_with_ai(
     PDFs con imágenes incrustadas y PDFs escaneados sin capa de texto.
     """
     raw_bytes = await file.read()
+    consumo.nombrar(_nombre_nfc(file.filename) or "")
     return await run_in_threadpool(_con_cupo, normalize_document_with_ai, raw_bytes, _nombre_nfc(file.filename) or "upload")
 
 
@@ -109,6 +112,7 @@ async def api_normalize_with_ai(
 async def api_parse_stream(file: UploadFile = File(...)):
     """Igual que /api/parse, pero informando el avance (ver _ndjson_progress_stream)."""
     raw_bytes = await file.read()
+    consumo.nombrar(_nombre_nfc(file.filename) or "")
     return _ndjson_progress_stream(parse_document, raw_bytes, _nombre_nfc(file.filename) or "upload")
 
 
@@ -116,6 +120,7 @@ async def api_parse_stream(file: UploadFile = File(...)):
 async def api_normalize_with_ai_stream(file: UploadFile = File(...)):
     """Igual que /api/normalize_with_ai, pero informando el avance."""
     raw_bytes = await file.read()
+    consumo.nombrar(_nombre_nfc(file.filename) or "")
     return _ndjson_progress_stream(normalize_document_with_ai, raw_bytes, _nombre_nfc(file.filename) or "upload")
 
 
