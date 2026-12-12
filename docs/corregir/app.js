@@ -95,12 +95,32 @@ let abriendo = false, turnoCamara = 0, avisoHasta = 0;
 
 const apagar = (s) => { for (const pista of s.getTracks()) pista.stop(); };
 
+/** El teléfono suele entregar los primeros cuadros acostados (o en otra medida) y corregirse al instante: el video se
+ *  muestra cuando su tamaño dejó de cambiar, para que no salga en un recuadro pequeño y salte a grande. */
+function videoAsentado(v, turno) {
+  return new Promise((listo) => {
+    const inicio = performance.now();
+    let medida = '', desde = inicio;
+    const mirar = () => {
+      const ahora = performance.now(), nueva = `${v.videoWidth}x${v.videoHeight}`;
+      if (nueva !== medida) { medida = nueva; desde = ahora; }
+      const derecho = (innerHeight >= innerWidth) === (v.videoHeight >= v.videoWidth);
+      // una cámara que de verdad es apaisada (la de una computadora) se muestra al cumplirse el plazo
+      if (turno !== turnoCamara || (v.videoWidth && derecho && ahora - desde >= 250) || ahora - inicio >= 1500) return listo();
+      setTimeout(mirar, 50);
+    };
+    mirar();
+  });
+}
+
 async function iniciarCamara() {
   if (flujo) { if (!congelado) bucle(); return; }
   if (abriendo) return;
   if (!navigator.mediaDevices?.getUserMedia) return estado('Este navegador no deja usar la cámara: usa «Usar una foto».');
   abriendo = true;
   const turno = turnoCamara;
+  if (!congelado && Date.now() >= avisoHasta) estado('Abriendo la cámara…');
+  $('video').classList.add('asentando');
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     // se salió de la cámara (o se guardó el teléfono) mientras el navegador la abría: se apaga
@@ -108,6 +128,8 @@ async function iniciarCamara() {
     flujo = s;
     $('video').srcObject = flujo;
     await $('video').play();
+    await videoAsentado($('video'), turno);
+    if (turno !== turnoCamara) return;
     if (!congelado && Date.now() >= avisoHasta) estado('Encuadra la hoja completa: que se vean todas las marcas negras (esquinas y costados).');
     bucle();
   } catch (error) {
@@ -120,6 +142,7 @@ async function iniciarCamara() {
       ? 'No diste permiso para usar la cámara. Actívalo en los ajustes del navegador o usa «Usar una foto».'
       : 'No se pudo abrir la cámara. Puedes usar «Usar una foto».');
   } finally {
+    $('video').classList.remove('asentando');
     abriendo = false;
     // pidieron volver a la cámara mientras esta apertura se descartaba
     if (!flujo && turno !== turnoCamara && !$('vista-camara').hidden && !document.hidden) iniciarCamara();

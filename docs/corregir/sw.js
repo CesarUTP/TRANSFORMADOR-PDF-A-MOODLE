@@ -1,5 +1,5 @@
 // sw.js — deja el corrector funcionando sin internet después de la primera vez (solo guarda los archivos de esta página).
-const VERSION = 'corregir-3';
+const VERSION = 'corregir-4';
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'app.js', 'omr.js', 'calificar.js', 'disposicion.js', 'enlace.js', 'manifest.webmanifest',
   'icono.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-wght-normal.woff2'];
 

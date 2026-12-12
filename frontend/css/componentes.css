@@ -1442,7 +1442,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .vpdf-previa.ampliada .pdf-vista-marco img { width: 100%; max-height: none; }
 .vpdf-previa .pdf-vista-barra { flex-shrink: 0; }
 .pdf-vista-marco img[hidden] { display: none; }
-.vpdf-pie { flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 24px 12px 116px; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.vpdf-pie { flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 24px 12px 144px; border-top: 1px solid var(--color-border); background: var(--color-surface); }
 .vpdf-pie-mensajes { flex: 1; min-width: 0; }
 .vpdf-pie-mensajes p { margin: 0; }
 .vpdf-pie-texto { font-size: var(--text-sm); color: var(--color-text-muted); }
@@ -1934,6 +1934,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .corregir-pasos { display: grid; gap: 6px; padding-left: 20px; font-size: var(--text-md); color: var(--color-text); }
 .corregir-pasos li::marker { font-weight: 700; color: var(--color-accent); }
 /* El QR va siempre en negro sobre blanco con su zona de silencio, también en tema oscuro: así lo lee la cámara. */
+#corregir-listo:not([hidden]) { display: grid; gap: 14px; }
 .corregir-qr { justify-self: center; inline-size: min(100%, 420px, max(240px, 46vh)); aspect-ratio: 1; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 6px; }
 .corregir-qr svg { display: block; inline-size: 100%; block-size: 100%; }
 .corregir-avisos { display: grid; gap: 4px; padding-left: 18px; font-size: var(--text-sm); color: var(--color-text-muted); }

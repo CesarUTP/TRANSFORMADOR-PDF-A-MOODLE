@@ -189,10 +189,11 @@ class _Burbujas(Flowable):
     PASO = PASO_BURBUJAS
 
     def __init__(self, num: int, letras: List[str], redonda: bool, marcadas=(), fam: str = _FAMILIA, caja: bool = False,
-                 rotulo: str = "", clave: str = "", registro=None):
+                 rotulo: str = "", clave: str = "", registro=None, sangria: float = 0.0):
         super().__init__()
         self.num, self.letras, self.redonda, self.marcadas, self.fam, self.caja = num, list(letras), redonda, set(marcadas), fam, caja
         self.rotulo, self.clave, self.registro = rotulo, clave, registro      # `registro(clave, k, x, y)`: dónde quedó cada burbuja
+        self.sangria = sangria                                              # 0 = según su rótulo (24 pt o más)
 
     def wrap(self, aw, ah):
         self.aw = aw
@@ -204,7 +205,7 @@ class _Burbujas(Flowable):
         c.setFillColor(colors.black)
         etiqueta = self.rotulo or (f"{self.num}." if self.num else "")
         c.drawString(0, 5, etiqueta)
-        x = max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + 6)
+        x = self.sangria or max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + 6)
         r = 6.6
         for k, letra in enumerate(self.letras):
             lleno = letra in self.marcadas
@@ -461,9 +462,9 @@ class _Dibujante:
         if isinstance(b, RejillaBurbujas):
             fp = self.nombres["p"]
             registro = self._anotar if self._anotando else None
-            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro) if x is not None else ""
+            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro, b.sangria) if x is not None else ""
                        for x in fila] for fila in b.celdas]
-            tabla = Table(celdas, colWidths=[g.ancho / b.columnas] * b.columnas)
+            tabla = Table(celdas, colWidths=list(b.anchos or [g.ancho / b.columnas] * b.columnas), hAlign="LEFT" if b.anchos else "CENTER")
             tabla.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                                        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
             return [tabla]

@@ -21,6 +21,7 @@ import base64
 import hashlib
 import html
 import io
+import itertools
 import json
 import random
 import re
@@ -94,6 +95,9 @@ GRIS_CLARO = "#b8b8b8"
 ESCALA_FORMULA = 1.15                      # tamaño de las fórmulas dibujadas respecto a la letra de las preguntas
 PASO_BURBUJAS = 19                      # separación de las burbujas de la hoja de respuestas
 FILAS_POR_BLOQUE = 8                    # hoja corregible: una parte larga se parte en bloques de tantas filas (no deja una página vacía)
+FILAS_POR_PREGUNTA = 10                 # hoja corregible: alto máximo de un emparejamiento o «Completar» antes de seguir en otra columna
+DIAMETRO_BURBUJA = 13.2
+SEPARACION_COLUMNAS = 14                # entre dos emparejamientos puestos lado a lado, para que no se confundan
 PASO_HUECOS = 24                        # alto de cada línea de «Huecos» de la hoja de respuestas
 PASO_RENGLONES = 22                     # el alto del recuadro de desarrollo se pide en «renglones» de esta medida
 GROSOR_RECUADRO = 0.8                   # el marco del recuadro de desarrollo
@@ -336,6 +340,8 @@ class RejillaBurbujas:
     celdas: List[List[Optional[Burbujas]]]   # filas × columnas, por columnas (la 1.ª columna baja primero)
     columnas: int
     caja: bool = False                       # True: cada opción es una casilla cuadrada pegada a las otras (hoja «casillas»)
+    sangria: float = 0.0                     # dónde empieza la primera burbuja (0 = lo usual): así «51.1» y «51.10» quedan a plomo
+    anchos: Optional[Tuple[float, ...]] = None   # ancho de cada columna (None = iguales)
 
 
 @dataclass
@@ -1023,14 +1029,21 @@ class _Armador:
             ultimo = h.fin
         trozos.append(self.txt.marcado(texto[ultimo:]))
         enunciado = Parrafo(self.est["enunciado"], "".join(trozos) + self._pts_de(puntos), vineta=f"{n}.")
+        # Las opciones van en un renglón solo si TODOS los espacios de la pregunta caben así: mezcladas se ven desordenadas.
+        estilo = self.est["celda"]
+        def linea(h) -> str:
+            return "    ".join(f"{self._letra_opcion(k)}) {self.txt.plano(h.opciones[i])}" for k, i in enumerate(self._orden_hueco(p, h)))
+        en_linea = all("\n" not in texto_linea and self._ancho_texto(texto_linea, "p", estilo.tam) <= self.ancho - self.sangria - 1.0 * cm
+                       for texto_linea in (linea(h) for h in huecos if len(h.opciones) >= 2))
         filas = []
         for k_hueco, h in enumerate(huecos, 1):
             if len(h.opciones) < 2:
                 continue
             correctas, _ = h.resolver()
             opciones = [(self._letra_opcion(k), self.txt.marcado(h.opciones[i])) for k, i in enumerate(self._orden_hueco(p, h))]
-            if max(len(self.txt.plano(h.opciones[i])) for i in range(len(h.opciones))) <= 16:
-                celda = [self._p("     ".join(f"<b>{le})</b>\u00a0{tx}" for le, tx in opciones), "celda")]
+            if en_linea:
+                # espacios que no se juntan: sin ellos las opciones quedarían pegadas
+                celda = [self._p("\u00a0\u00a0\u00a0 ".join(f"<b>{le})</b>\u00a0{tx}" for le, tx in opciones), "celda")]
             else:
                 celda = [Parrafo(self.est["opcion_lista"], tx, vineta=f"{le})") for le, tx in opciones]
             if len(correctas) > 1:
@@ -1247,6 +1260,20 @@ class _Armador:
                     # Más opciones de las que caben a lo ancho: siguen en otro renglón (sin repetir el número).
                     corrida[:] = [replace(b, num=b.num if k == 0 else 0, letras=b.letras[k:k + tope])
                                   for b in corrida for k in range(0, len(b.letras), tope)]
+                if corregibles is not None and any(b.rotulo for b in corrida):
+                    # Con ítems («51.3»): cada pregunta va en sus propias columnas; las demás, como siempre.
+                    for con_items, tramo in itertools.groupby(list(corrida), key=lambda b: bool(b.rotulo)):
+                        if con_items:
+                            for rejilla in self._rejillas_por_pregunta(list(tramo)):
+                                emitir([Espacio(2), rejilla, Espacio(4)])
+                        else:
+                            corrida[:] = list(tramo)
+                            en_columnas()
+                else:
+                    en_columnas()
+                corrida.clear()
+
+            def en_columnas():
                 maximo = max(len(b.letras) for b in corrida)
                 rotulo = 28 if corregibles is None else 36        # los rótulos «12.3» de la hoja corregible son más anchos
                 cols = max(1, min(4, int(self.ancho // (rotulo + maximo * PASO_BURBUJAS + 8))))
@@ -1258,7 +1285,6 @@ class _Armador:
                     filas = -(-len(parte) // cols)
                     celdas = [[parte[c * filas + r] if c * filas + r < len(parte) else None for c in range(cols)] for r in range(filas)]
                     emitir([Espacio(2), RejillaBurbujas(celdas, cols, caja=self.hoja_estilo == "casillas" and corregibles is None), Espacio(4)])
-                corrida.clear()
 
             for p, _pts_ in grupo:
                 n += 1
@@ -1276,6 +1302,43 @@ class _Armador:
         return salida
 
     # ---- hoja que se corrige con la cámara del celular ----
+    def _rejillas_por_pregunta(self, filas: List[Burbujas]) -> List[RejillaBurbujas]:
+        """Emparejamiento y «Completar»: cada pregunta empieza en una columna y no se corta a la mitad de la página.
+        Caben lado a lado mientras ninguna pase de `FILAS_POR_PREGUNTA` de alto."""
+        preguntas = [list(g) for _, g in itertools.groupby(filas, key=lambda b: b.clave.split(".")[0])]
+        maximo = max(len(b.letras) for b in filas)
+        sangria = max(24.0, max(pdfmetrics.stringWidth(b.rotulo, self.fp + "-B", 9) for b in filas) + 4)
+        natural = sangria + (maximo - 1) * PASO_BURBUJAS + DIAMETRO_BURBUJA      # lo que mide de verdad la fila más larga
+        cols = max(1, min(4, int((self.ancho + SEPARACION_COLUMNAS) // (natural + SEPARACION_COLUMNAS))))
+        anchos = None
+        if natural + 8 > self.ancho / cols:                                     # columnas iguales no alcanzan: a su medida
+            anchos = (natural + SEPARACION_COLUMNAS,) * (cols - 1) + (natural + 8,)
+
+        def rejilla(columnas, alto: int) -> RejillaBurbujas:
+            celdas = [[columnas[c][r] if c < len(columnas) and r < len(columnas[c]) else None for c in range(cols)] for r in range(alto)]
+            return RejillaBurbujas(celdas, cols, sangria=sangria, anchos=anchos)
+
+        def alto(banda) -> Optional[int]:
+            return next((h for h in range(1, FILAS_POR_PREGUNTA + 1) if sum(-(-len(q) // h) for q in banda) <= cols), None)
+
+        if cols == 1:
+            # Una debajo de otra: entera si es corta; una larga sigue en trozos, para que la página no quede a medio llenar.
+            return [rejilla([t], len(t)) for q in preguntas
+                    for t in ([q] if len(q) <= FILAS_POR_PREGUNTA else [q[i:i + FILAS_POR_BLOQUE] for i in range(0, len(q), FILAS_POR_BLOQUE)])]
+
+        bandas: List[List[List[Burbujas]]] = []
+        for q in preguntas:
+            if bandas and alto(bandas[-1] + [q]) is not None:
+                bandas[-1].append(q)
+            else:
+                bandas.append([q])
+        altos = [alto(b) or -(-len(b[0]) // cols) for b in bandas]              # sin `alto`: una sola pregunta muy larga
+        if sum(altos) > -(-len(filas) // cols):
+            # Quedarían columnas a medio llenar (preguntas de largos muy distintos): juntas, como el resto de la hoja.
+            bloques = [filas[i:i + cols * FILAS_POR_BLOQUE] for i in range(0, len(filas), cols * FILAS_POR_BLOQUE)]
+            return [rejilla([b[c:c + n] for c in range(0, len(b), n)], n) for b in bloques for n in [-(-len(b) // cols)]]
+        return [rejilla([q[i:i + n] for q in banda for i in range(0, len(q), n)], n) for banda, n in zip(bandas, altos)]
+
     def con_marcas(self) -> bool:
         """¿La hoja de respuestas lleva las marcas de esquina? Solo si se pidió, hay hoja aparte y no es folleto. Las
         páginas del examen no cambian: los márgenes más anchos solo se aplican cuando se imprime la hoja o la clave."""

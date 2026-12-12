@@ -1,5 +1,5 @@
 {
-  "version": "3.17",
+  "version": "3.18",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.17: corrige las hojas de respuestas con la cámara del celular; nueva pestaña «Diseño» para el papel (estilos, dos columnas, pie de página), recuadro «Antes de empezar», clave comentada y calendario para la fecha."
+  "notas": "Versión 3.18: hoja de respuestas con los emparejamientos lado a lado y las filas alineadas; «Completar» con las opciones parejas; el código QR sale centrado y la cámara del corrector abre sin saltos."
 }

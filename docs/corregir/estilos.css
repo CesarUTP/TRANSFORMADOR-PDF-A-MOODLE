@@ -69,6 +69,8 @@ h2 { font: 700 var(--lg)/1.3 var(--fuente-titulo); margin: 24px 0 8px; }
 .escena { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
 .escena video, .escena canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; }
 .escena canvas { touch-action: manipulation; }
+.escena video { transition: opacity .18s ease-out; }
+.escena video.asentando { opacity: 0; transition: none; }
 .guia { position: absolute; inset: 7% 6%; pointer-events: none; }
 .guia i { position: absolute; inline-size: 26px; block-size: 26px; border: 0 solid rgba(255,255,255,.85); }
 .guia i:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 6px; }
