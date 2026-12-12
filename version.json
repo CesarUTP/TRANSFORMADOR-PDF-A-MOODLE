@@ -1,5 +1,5 @@
 {
-  "version": "3.16",
+  "version": "3.17",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.16: en la pantalla de carga, el botón de convertir queda alineado con el archivo adjunto, y los filtros «Mostrar» del editor tienen el mismo diseño que las tarjetas de tipo de pregunta."
+  "notas": "Versión 3.17: corrige las hojas de respuestas con la cámara del celular; nueva pestaña «Diseño» para el papel (estilos, dos columnas, pie de página), recuadro «Antes de empezar», clave comentada y calendario para la fecha."
 }

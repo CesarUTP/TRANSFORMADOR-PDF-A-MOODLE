@@ -1,0 +1,54 @@
+// enlace.js — lo que el código QR lleva en el «#» de la dirección: JSON con deflate y base64 (ver backend/omr.py).
+// El enlace puede venir de cualquiera: se valida toda su forma y se limita lo que se descomprime.
+
+const MAX_TEXTO = 12000;            // caracteres del «#» (un QR no pasa de ~3000)
+const MAX_DESCOMPRIMIDO = 600000;   // bytes de JSON (una evaluación de 600 filas ocupa ~40 000)
+const PAPELES = ['carta', 'legal', 'a4'];
+
+const esTexto = (x, max) => typeof x === 'string' && x.length <= max;
+const entero = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
+const esNumero = (x, max) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max;
+
+/** La forma exacta que espera el corrector; lanza si algo no es lo que `backend/omr.py` produce. */
+export function validar(datos) {
+  const malo = (que) => { throw new Error(`enlace no válido: ${que}`); };
+  if (!datos || typeof datos !== 'object' || datos.v !== 3) malo('versión');
+  if (!esTexto(datos.t, 200)) malo('título');
+  if (!PAPELES.includes(datos.pp)) malo('papel');
+  if (!Array.isArray(datos.ver) || datos.ver.length < 1 || datos.ver.length > 12) malo('versiones');
+  for (const v of datos.ver) {
+    if (!v || !esTexto(v.e, 20) || !esNumero(v.m, 1e8) || !entero(v.i, 4095) || !Array.isArray(v.f) || v.f.length < 1 || v.f.length > 650) malo('versión');
+    for (const f of v.f) {
+      if (!Array.isArray(f) || f.length !== 9) malo('fila');
+      const [letras, correctas, cent, etiqueta, multiple, hoja, x, y, paso] = f;
+      if (!esTexto(letras, 26) || !letras.length || new Set(letras).size !== letras.length) malo('letras');
+      if (!esTexto(correctas, 26) || [...correctas].some((c) => !letras.includes(c))) malo('correctas');
+      if (!esNumero(cent, 1e8) || !esTexto(etiqueta, 20) || (multiple !== 0 && multiple !== 1)) malo('fila');
+      // dónde quedó la fila al imprimir: hoja (0–7), x e y en décimas de mm (hasta 400 mm) y paso en centésimas (hasta 15 mm)
+      if (!entero(hoja, 7) || !entero(x, 4000) || !entero(y, 4000) || !entero(paso, 1500) || paso < 1) malo('lugar');
+    }
+  }
+  return datos;
+}
+
+export async function decodificar(texto) {
+  const limpio = String(texto).replace(/^#?(d=)?/, '');
+  if (!limpio || limpio.length > MAX_TEXTO || /[^A-Za-z0-9_=-]/.test(limpio)) throw new Error('enlace no válido: texto');
+  const b64 = limpio.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const lector = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const trozos = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_DESCOMPRIMIDO) { await lector.cancel(); throw new Error('enlace no válido: demasiado grande'); }
+    trozos.push(value);
+  }
+  const todo = new Uint8Array(total);
+  let pos = 0;
+  for (const t of trozos) { todo.set(t, pos); pos += t.length; }
+  return validar(JSON.parse(new TextDecoder().decode(todo)));
+}

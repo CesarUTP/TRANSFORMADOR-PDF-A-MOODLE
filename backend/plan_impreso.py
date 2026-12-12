@@ -18,7 +18,10 @@ para decidir igual en los dos formatos: por eso registra las fuentes en ReportLa
 """
 
 import base64
+import hashlib
+import html
 import io
+import json
 import random
 import re
 import threading
@@ -35,6 +38,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 import formulas
 import latex_texto
+import omr
 from config import DEFAULT_MATCHING_STEM
 from modelo import (
     Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
@@ -89,10 +93,30 @@ GRIS = "#555555"
 GRIS_CLARO = "#b8b8b8"
 ESCALA_FORMULA = 1.15                      # tamaño de las fórmulas dibujadas respecto a la letra de las preguntas
 PASO_BURBUJAS = 19                      # separación de las burbujas de la hoja de respuestas
+FILAS_POR_BLOQUE = 8                    # hoja corregible: una parte larga se parte en bloques de tantas filas (no deja una página vacía)
 PASO_HUECOS = 24                        # alto de cada línea de «Huecos» de la hoja de respuestas
 PASO_RENGLONES = 22                     # el alto del recuadro de desarrollo se pide en «renglones» de esta medida
 GROSOR_RECUADRO = 0.8                   # el marco del recuadro de desarrollo
 LADO_CASILLA = 8.5
+
+# Más variedad en el papel (3.17). Todo lo nuevo se apaga o queda «como siempre» por defecto.
+ESTILOS_DISENO = ("clasico", "moderno", "institucional", "compacto")      # cómo se ve el título de cada parte y el encabezado
+DENSIDADES = {"compacta": (0.92, 0.7), "normal": (1.0, 1.0), "comoda": (1.1, 1.3)}   # (interlineado, espacios entre bloques)
+COLUMNAS_VALIDAS = (1, 2)
+FONDOS_RECUADRO = ("blanco", "renglones", "cuadricula", "punteado")
+ESTILOS_HOJA = ("burbujas", "rayas", "casillas")                         # cómo contesta el estudiante la hoja de respuestas
+PASO_CUADRICULA = 14.17                                                  # 5 mm
+LIMITE_PIE = 120
+LIMITE_TIEMPO = 40
+LIMITE_EXTRA = 120                                                       # «Antes de empezar»: largo de cada línea que escribe el docente
+MAX_EXTRA = 6                                                            # y cuántas puede agregar
+POSICIONES_PIE = ("izquierda", "centro", "derecha")                  # dónde va el pie de página (datos y número, juntos)
+PIE_CAMPOS = ("institucion", "materia", "actividad", "docente", "grupo", "fecha", "version")   # lo que se puede elegir para el pie
+MATERIALES = {"calculadora": "Calculadora", "apuntes": "Apuntes o libros", "formulario": "Hoja de fórmulas",
+              "celular": "Celular o reloj inteligente"}                   # «Antes de empezar»: cada uno se permite («si») o no («no»)
+ESTILOS_CON_RELLENO = frozenset({"enunciado", "opcion", "opcion_lista", "celda", "ayuda", "compartido_titulo", "compartido",
+                                 "parte", "parte_indicacion", "clave", "opcion_folleto", "pequeno", "indicacion"})   # los que siguen la densidad
+GRIS_BANDA = "#e8e8e8"
 
 
 @dataclass
@@ -138,6 +162,24 @@ class DatosExamen:
     documento: str = ""                      # "" = todos los del contenido; "examen", "hoja" o "clave" = solo ese
     plegado: bool = False                    # modo folleto: páginas de media hoja (el PDF las pone de dos en dos)
     letra_plegado: float = LETRA_PLEGADO     # tamaño de la letra de las preguntas en modo folleto
+    estilo: str = "clasico"                  # ESTILOS_DISENO: cómo se ve el título de cada parte y el encabezado
+    densidad: str = "normal"                 # DENSIDADES: cuánto aire entre líneas y preguntas
+    columnas: int = 1                        # 2: las preguntas cortas (selección múltiple, verdadero/falso, sin imágenes) en dos columnas
+    opciones_en_linea: bool = False          # las opciones cortas en una sola línea (o en dos columnas)
+    fondo_recuadros: str = "blanco"          # FONDOS_RECUADRO: lo que lleva el recuadro de desarrollo y de procedimiento
+    hoja_estilo: str = "burbujas"            # ESTILOS_HOJA: cómo se contesta la hoja de respuestas (solo con hoja aparte)
+    pie_texto: str = ""                      # datos del pie (delante del número); admite {materia} {actividad} {docente} {grupo} {fecha} {institucion} {version}
+    pie_numero: bool = True                  # «Página X de Y» en el pie
+    pie_posicion: str = "derecha"            # POSICIONES_PIE: de todo el pie
+    antes_de_empezar: bool = False           # recuadro con el tiempo, lo permitido y casillas para el estudiante
+    antes_tiempo: str = ""                   # «90 minutos»
+    antes_materiales: Dict[str, str] = field(default_factory=dict)   # {«calculadora»: «si»|«no»}
+    antes_extra: List[str] = field(default_factory=list)             # líneas propias del docente en «Antes de empezar» (hasta MAX_EXTRA)
+    clave_comentada: bool = False            # la clave lleva la retroalimentación y la rúbrica de cada pregunta
+    # Hoja de respuestas que se corrige con la cámara del celular (solo con hoja aparte): marcas en las esquinas, una tira
+    # de código y burbujas también para el emparejamiento y «Completar». `hoja_version` va en la tira.
+    hoja_corregible: bool = False
+    hoja_version: int = 0
 
 
 class PuntosNoEnteros(ValueError):
@@ -215,6 +257,8 @@ class Estilo:
     antes: float = 0.0
     despues: float = 0.0
     nombre: str = ""                  # cómo se llama el estilo (el Word lo crea con este nombre, editable)
+    fondo: Optional[str] = None       # color de relleno detrás del párrafo (una banda)
+    relleno: float = 0.0              # cuánto sobresale ese relleno alrededor del texto
 
 
 @dataclass
@@ -270,8 +314,9 @@ class TablaHuecos:
 
 @dataclass
 class Recuadro:
-    """El espacio de una respuesta de desarrollo: una celda en blanco con marco, de `alto` pt."""
+    """El espacio de una respuesta de desarrollo: una celda con marco, de `alto` pt (en blanco o con renglones, cuadrícula o puntos)."""
     alto: float
+    fondo: str = "blanco"             # FONDOS_RECUADRO
 
 
 @dataclass
@@ -282,12 +327,49 @@ class Burbujas:
     letras: List[str]
     redonda: bool
     marcadas: Tuple[str, ...] = ()
+    rotulo: str = ""                  # lo que se escribe antes de las burbujas, si no es «n.» (p. ej. «5.2»)
+    clave: str = ""                   # hoja corregible: la etiqueta de la fila; al dibujarla se anota dónde quedó cada burbuja
 
 
 @dataclass
 class RejillaBurbujas:
     celdas: List[List[Optional[Burbujas]]]   # filas × columnas, por columnas (la 1.ª columna baja primero)
     columnas: int
+    caja: bool = False                       # True: cada opción es una casilla cuadrada pegada a las otras (hoja «casillas»)
+
+
+@dataclass
+class Filete:
+    """Una raya horizontal a todo el ancho (bajo el título de una parte o del encabezado)."""
+    grosor: float = 0.8
+    color: str = "#000000"
+    antes: float = 0.0
+    despues: float = 2.0
+
+
+@dataclass
+class Marco:
+    """Un recuadro con borde que lleva párrafos y casillas dentro («Antes de empezar»)."""
+    hijos: list
+
+
+@dataclass
+class FilaOpciones:
+    """Opciones cortas en una sola línea (o en varias columnas): `columnas` opciones por renglón, cada una en una celda
+    de `ancho_celda` pt. `casilla` None = sin casilla (el folleto no se contesta en la hoja)."""
+    opciones: List["Opcion"]
+    columnas: int
+    ancho_celda: float
+    casilla: Optional[str] = None
+
+
+@dataclass
+class Columnas:
+    """Las preguntas de `hijos` (Grupos) corren en `n` columnas de `ancho` pt, como un periódico."""
+    hijos: list
+    n: int
+    ancho: float
+    hueco: float
 
 
 @dataclass
@@ -338,9 +420,35 @@ class FilaDocente:
 
 
 @dataclass
+class FilaCorregible:
+    """Una fila de burbujas de la hoja que se corrige con el celular: una pregunta de opción, un ítem de un
+    emparejamiento o un espacio de «Completar»."""
+    etiqueta: str                     # «5» o «5.2»
+    letras: List[str]
+    correctas: List[str]
+    pts: float
+    multiple: bool                    # varias correctas: casillas cuadradas en vez de círculos
+    huella: str = ""                  # lo que se lee en el papel para esta fila (identifica la impresión: ver omr.id_de_papel)
+    pregunta: int = 0                 # el número de la pregunta de la que sale
+
+
+@dataclass
+class HojaCorregible:
+    """Lo que el celular necesita saber de la hoja de respuestas que corrige: sus filas y el código de la tira. La hoja se
+    ve como la de siempre (encabezado, logos, partes); `exportar_pdf` anota dónde quedó cada burbuja al dibujarla."""
+    filas: List[FilaCorregible]
+    papel: str
+    examen: int                       # lo que dice la tira: identifica la impresión (se calcula al medirla)
+    version: int
+    total: float                      # lo que vale lo que se corrige con la cámara
+    manual: float                     # lo que se contesta a mano
+
+
+@dataclass
 class Seccion:
     id: str                           # "examen", "hoja" o "clave": cada una numera sus páginas (sin encabezado corrido)
     bloques: list = field(default_factory=list)
+    omr: bool = False                 # la hoja que corrige el celular: sus páginas llevan marcas y la tira de código
 
 
 @dataclass
@@ -372,6 +480,11 @@ class Plan:
     avisos: List[str]
     # [{tipo, nombre, indicacion}] automáticos de las partes del examen (la pantalla los muestra como sugerencia)
     partes_automaticas: List[Dict[str, str]] = field(default_factory=list)
+    pie_texto: str = ""               # los datos del pie, ya puestos y ajustado a lo que cabe
+    pie_numero: bool = True           # «Página X de Y»
+    pie_posicion: str = "derecha"     # POSICIONES_PIE
+    sep_opcion: float = 3.0           # aire bajo cada opción (sigue la densidad)
+    corregible: Optional[HojaCorregible] = None   # la hoja corregible con el celular, si se armó (el enlace del QR sale de aquí)
 
 
 # ── Texto: de lo que escribió el docente al marcado de un párrafo ───────────
@@ -454,6 +567,12 @@ class Texto:
         return "".join(salida)
 
 
+def pie_desde_campos(campos) -> str:
+    """Los datos elegidos para el pie, siempre en el mismo orden y separados por « · » (el docente no escribe llaves)."""
+    elegidos = set(campos or ())
+    return " · ".join("{%s}" % c for c in PIE_CAMPOS if c in elegidos)
+
+
 def _campo(s: Any, limite: int) -> str:
     """Un dato de la portada: una línea, sin controles, con tope de largo."""
     t = re.sub(r"[\x00-\x1f\x7f]+", " ", str(s or "")).strip()
@@ -510,7 +629,7 @@ def imagen_desde_b64(b64: Optional[str], mime: Optional[str], ancho_max: float, 
 
 # ── Estilos ─────────────────────────────────────────────────────────────────
 
-def estilos(sangria: float, tam_titulos: float, tam_preguntas: float) -> Dict[str, Estilo]:
+def estilos(sangria: float, tam_titulos: float, tam_preguntas: float, densidad: str = "normal", diseno: str = "clasico") -> Dict[str, Estilo]:
     """Dos grupos: lo de la institución (encabezado, partes, indicaciones: tamaño `tam_titulos`) y lo del examen
     (enunciados, opciones, clave: tamaño `tam_preguntas`). Cada estilo mide lo que medía con 11 y 10 pt, en proporción."""
     r, q = tam_titulos / 11.0, tam_preguntas / 10.0
@@ -539,7 +658,19 @@ def estilos(sangria: float, tam_titulos: float, tam_preguntas: float) -> Dict[st
         "pequeno": p(9, 12),
         "clave": replace(base, sangria=sangria, vineta_negrita=True, antes=5),
         "opcion_folleto": replace(base, sangria=18, vineta_negrita=True, despues=2),
+        "parte_indicacion": e(9, 12, cursiva=True, color=GRIS, despues=3),
     }
+    # El estilo de diseño solo cambia el título de cada parte: la banda del «moderno» (sobresale 3 pt: se le suma aire).
+    if diseno == "moderno":
+        todos["parte"] = replace(todos["parte"], fondo=GRIS_BANDA, relleno=3.0, antes=todos["parte"].antes + 3, despues=todos["parte"].despues + 3)
+    elif diseno == "compacto":
+        todos["parte"] = replace(todos["parte"], despues=1)
+    # La densidad ajusta el aire de lo que es del examen; el encabezado de la primera hoja no se mueve.
+    k_lineas, k_aire = DENSIDADES.get(densidad, DENSIDADES["normal"])
+    if (k_lineas, k_aire) != (1.0, 1.0):
+        for k in ESTILOS_CON_RELLENO:
+            v = todos[k]
+            todos[k] = replace(v, leading=round(v.leading * k_lineas, 2), antes=round(v.antes * k_aire, 2), despues=round(v.despues * k_aire, 2))
     return {k: replace(v, nombre=k) for k, v in todos.items()}
 
 
@@ -553,6 +684,8 @@ class _Armador:
         if datos.plegado:
             # La página es la mitad de la hoja puesta a lo ancho: se compone ya a ese tamaño (no se encoge).
             tam, margenes = (tam[1] / 2, tam[0]), MARGENES_PLEGADO
+        if self.con_marcas():
+            margenes = tuple(max(m, omr.MARGEN / 10) for m in margenes)       # deja libres las marcas y la tira de las esquinas
         arriba, abajo, izquierda, derecha = (x * cm for x in margenes)
         self.ancho = tam[0] - izquierda - derecha
         # Hueco del número de pregunta: «100.» no cabe en lo que cabe «10.».
@@ -576,7 +709,18 @@ class _Armador:
         if datos.plegado:                     # en media hoja un recuadro enorme no cabría en ninguna página
             tope = tam[1] - (arriba + abajo) - 6 * self.Q
             self.alto_ensayo, self.alto_procedimiento = min(self.alto_ensayo, tope), min(self.alto_procedimiento, tope)
-        self.est = estilos(self.sangria, self.H, self.Q)
+        # Lo nuevo de la 3.17: lo desconocido vuelve a lo de siempre (la ruta ya lo rechaza).
+        self.diseno = datos.estilo if datos.estilo in ESTILOS_DISENO else "clasico"
+        self.densidad = datos.densidad if datos.densidad in DENSIDADES else "normal"
+        self.fondo = datos.fondo_recuadros if datos.fondo_recuadros in FONDOS_RECUADRO else "blanco"
+        self.hoja_estilo = datos.hoja_estilo if datos.hoja_estilo in ESTILOS_HOJA else "burbujas"
+        self.sep_opcion = 3.0 * DENSIDADES[self.densidad][1]
+        self.est = estilos(self.sangria, self.H, self.Q, self.densidad, self.diseno)
+        # Dos columnas: solo en el examen a hoja entera (en media hoja del folleto ya es angosto).
+        self.columnas = datos.columnas if datos.columnas in COLUMNAS_VALIDAS and not datos.plegado else 1
+        self.hueco_columnas = 18.0
+        self.ancho_columna = (self.ancho - self.hueco_columnas) / 2
+        self.ancho_opciones = self.ancho - self.sangria           # lo que mide una opción (cambia dentro de una columna)
         if datos.plegado:                     # el número y la letra de cada opción no quedan más grandes que el texto
             self.est = {k: replace(v, vineta_tam=min(v.vineta_tam, self.Q)) for k, v in self.est.items()}
         # La letra de las fórmulas (STIX) se ve más pequeña que la del texto a igual tamaño: va un poco mayor.
@@ -584,6 +728,9 @@ class _Armador:
         self.imagenes_fallidas: List[int] = []
         self.logos_fallidos: List[str] = []
         self.compartidos_partidos: List[str] = []   # enunciados compartidos que salieron en más de un bloque
+        self.avisos_hoja: List[str] = []             # lo que el docente debe saber de la hoja corregible
+        self.corregible: Optional[HojaCorregible] = None
+        self._corr_ids: Optional[set] = None         # hoja corregible: las preguntas (por id) que van en burbujas
         self.folleto = False                  # True mientras se arma el folleto: preguntas sin espacio para responder
         actividad, materia = _campo(datos.actividad, LIMITE_CAMPO), _campo(datos.materia, LIMITE_CAMPO)
         self.titulo = " · ".join(x for x in (actividad, materia) if x) or _campo(datos.titulo_respaldo, LIMITE_CAMPO) or "Evaluación"
@@ -683,7 +830,7 @@ class _Armador:
                 or (tipo == "shortanswer" and self.datos.procedimiento_corta))
 
     def _procedimiento(self) -> list:
-        return [self._p("Procedimiento:", "ayuda"), Recuadro(self.alto_procedimiento)]
+        return [self._p("Procedimiento:", "ayuda"), Recuadro(self.alto_procedimiento, self.fondo)]
 
     # ---- orden en que se IMPRIMEN las opciones (y por tanto la clave) ----
     def _opciones_impresas(self, p: PreguntaMultichoice) -> List[Tuple[str, str, bool]]:
@@ -741,6 +888,47 @@ class _Armador:
             filas.append((self._p(izq, "celda"), self._p(der, "celda")))
         return TablaPareo(filas)
 
+    # ---- opciones en una línea y preguntas en columnas ----
+    @staticmethod
+    def _texto_de(marcado: str) -> str:
+        """El texto que se ve de un marcado (sin etiquetas), para medirlo sin contar avisos otra vez."""
+        return html.unescape(re.sub(r"<[^>]+>", "", marcado))
+
+    def _columnas_de_opciones(self, marcados: List[str], con_casilla: bool) -> int:
+        """Cuántas opciones caben por renglón: todas en una línea, de dos en dos, o una debajo de otra (1)."""
+        n = len(marcados)
+        if n < 2 or n > 6 or any("<img" in m or "<br/>" in m for m in marcados):
+            return 1
+        extra = (LADO_CASILLA + 9 + 10) if con_casilla else 18
+        necesario = max(self._ancho_texto(self._texto_de(m), "p", self.Q, negrita=False) for m in marcados) + extra
+        if necesario <= self.ancho_opciones / n:
+            return n
+        if n >= 3 and necesario <= self.ancho_opciones / 2:
+            return 2
+        return 1
+
+    def _bloques_opciones(self, casilla: Optional[str], marcados: List[str]) -> list:
+        """Las opciones de una pregunta: una por renglón (como siempre) o, con `opciones_en_linea` y si son cortas, varias
+        por renglón. `casilla` None = sin casilla (el folleto)."""
+        columnas = self._columnas_de_opciones(marcados, casilla is not None) if self.datos.opciones_en_linea else 1
+        if columnas <= 1:
+            return [Opcion(casilla, m) for m in marcados] if casilla is not None else []
+        return [FilaOpciones([Opcion(casilla or "", m) for m in marcados], columnas, self.ancho_opciones / columnas, casilla)]
+
+    def _es_de_columna(self, p: Pregunta) -> bool:
+        """Solo lo corto cabe bien en una columna: selección múltiple y verdadero/falso, sin imágenes."""
+        return isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)) and not (p.images or [])
+
+    def _pregunta_en_columna(self, n: int, p: Pregunta, puntos: float, ayudas: bool, omitir: frozenset) -> Grupo:
+        """La pregunta armada para una columna: sus fórmulas y opciones miden lo que cabe en ella."""
+        formula, opciones = self.txt.ancho_formula, self.ancho_opciones
+        self.txt.ancho_formula = self.ancho_columna - self.sangria - 24
+        self.ancho_opciones = self.ancho_columna - self.sangria
+        try:
+            return self.pregunta(n, p, puntos, ayudas, omitir)
+        finally:
+            self.txt.ancho_formula, self.ancho_opciones = formula, opciones
+
     # ---- una pregunta del examen (sin respuestas) ----
     def pregunta(self, n: int, p: Pregunta, puntos: float, ayudas: bool = True,
                  omitir: frozenset = frozenset()) -> Grupo:
@@ -753,13 +941,13 @@ class _Armador:
             dentro: list = []
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
-            for letra, texto, _ok in self._opciones_impresas(p):
-                dentro.append(Opcion("cuadrada" if varias else "redonda", f"<b>{self.txt.marcado(letra)})</b> {self.txt.marcado(texto)}"))
+            dentro += self._bloques_opciones("cuadrada" if varias else "redonda", [
+                f"<b>{self.txt.marcado(letra)})</b> {self.txt.marcado(texto)}" for letra, texto, _ok in self._opciones_impresas(p)])
             return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaTruefalse):
             return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir)
-                         + [Sangrado([Opcion("redonda", "Verdadero"), Opcion("redonda", "Falso")], self.sangria)])
+                         + [Sangrado(self._bloques_opciones("redonda", ["Verdadero", "Falso"]), self.sangria)])
 
         if isinstance(p, PreguntaMatching):
             dentro = ([self._p("Escriba en cada espacio la letra de la Columna B que corresponde.", "ayuda")] if ayudas else [])
@@ -772,7 +960,7 @@ class _Armador:
 
         if isinstance(p, PreguntaEssay):
             return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir)
-                         + [Sangrado([Espacio(4), Recuadro(self.alto_ensayo)], self.sangria)])
+                         + [Sangrado([Espacio(4), Recuadro(self.alto_ensayo, self.fondo)], self.sangria)])
 
         # respuesta corta y numérica: una línea (y, si se pidió, antes un recuadro para el procedimiento)
         dentro = [Espacio(4)]
@@ -788,8 +976,13 @@ class _Armador:
             dentro: list = []
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
-            dentro += [Parrafo(self.est["opcion_folleto"], self.txt.marcado(texto), vineta=f"{self.txt.marcado(letra)})")
-                       for letra, texto, _ok in self._opciones_impresas(p)]
+            opciones = self._opciones_impresas(p)
+            en_fila = self._bloques_opciones(None, [f"<b>{self.txt.marcado(letra)})</b> {self.txt.marcado(texto)}" for letra, texto, _ok in opciones])
+            if en_fila and isinstance(en_fila[0], FilaOpciones):
+                dentro += en_fila
+            else:
+                dentro += [Parrafo(self.est["opcion_folleto"], self.txt.marcado(texto), vineta=f"{self.txt.marcado(letra)})")
+                           for letra, texto, _ok in opciones]
             return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
         if isinstance(p, PreguntaMatching):
             return Grupo([self._enunciado(n, p.stem or DEFAULT_MATCHING_STEM, puntos)] + self._imagenes(p, n, omitir)
@@ -889,9 +1082,41 @@ class _Armador:
                 lineas.append(f"<i>Orientación:</i> {t.marcado(p.feedback.strip())}")
         if not lineas:
             lineas = ["<i>(sin respuesta válida en la clave)</i>"]
+        lineas += self._comentarios(p)
         cabecera = self.txt.marcado(self._resumen(p)) + f" <font size='{self.Q * 0.8:.1f}' color='{GRIS}'>({_pts(puntos)})</font>"
         return Grupo([Parrafo(self.est["clave"], cabecera, vineta=f"{n}."),
                       Sangrado([self._p(x, "pequeno") for x in lineas], self.sangria)])
+
+    def _comentarios(self, p: Pregunta) -> List[str]:
+        """Con `clave_comentada`: la retroalimentación y la rúbrica de la pregunta, para quien califica. En el desarrollo la
+        retroalimentación ya sale como «Orientación»."""
+        if not self.datos.clave_comentada:
+            return []
+        t = self.txt
+        lineas = []
+        if not isinstance(p, PreguntaEssay) and (p.feedback or "").strip():
+            lineas.append(f"<i>Comentario:</i> {t.marcado(p.feedback.strip())}")
+        rubrica = str((p.extra_data or {}).get("info_calificador") or "").strip()
+        if rubrica:
+            lineas.append(f"<i>Rúbrica:</i> {t.marcado(rubrica)}")
+        return lineas
+
+    def _comentarios_de_clave(self) -> list:
+        """En la clave de la hoja de respuestas (una hoja llena, sin textos): los comentarios de cada pregunta aparte."""
+        if not self.datos.clave_comentada:
+            return []
+        salida: list = []
+        n = 0
+        for _tipo, grupo in self.partes():
+            for p, _pts in grupo:
+                n += 1
+                lineas = self._comentarios(p)
+                if lineas:
+                    salida.append(Grupo([Parrafo(self.est["clave"], self.txt.marcado(self._resumen(p)), vineta=f"{n}."),
+                                         Sangrado([self._p(x, "pequeno") for x in lineas], self.sangria)]))
+        if not salida:
+            return []
+        return [Espacio(10), self._p("COMENTARIOS PARA QUIEN CALIFICA", "rotulo"), Espacio(2)] + salida
 
     @staticmethod
     def _resumen(p: Pregunta, largo: int = 70) -> str:
@@ -924,7 +1149,7 @@ class _Armador:
         """Reparte «6.  1. ______  2. ______» en líneas: lo que no cabe en una pasa a la siguiente. `items` =
         [(etiqueta, valor o None, largo de la raya o None = hasta el final de la línea)]."""
         aw, tam = self.ancho, self.Q
-        x0 = self._ancho_texto(f"{num}.", "p", tam) + 10
+        x0 = (self._ancho_texto(f"{num}.", "p", tam) + 10) if num else 0.0       # num 0: varias respuestas seguidas, cada una con su número
         lineas, fila, x = [], [], x0
         for etiqueta, valor, largo in items:
             w_et = (self._ancho_texto(etiqueta, "p", tam) + 4) if etiqueta else 0
@@ -952,7 +1177,7 @@ class _Armador:
             return [huecos]
         texto = "<br/>".join((f"<b>{self.txt.marcado(etiqueta)}</b>\u00a0 " if etiqueta else "")
                              + f"<b>{self.txt.marcado(valor or '—')}</b>" for etiqueta, valor, _largo in items)
-        return [Parrafo(self.est["clave"], texto, vineta=f"{n}.")]
+        return [Parrafo(self.est["clave"], texto, vineta=f"{n}." if n else None)]
 
     def _fila_hoja(self, n: int, p: Pregunta, llena: bool) -> list:
         """Lo que escribe el estudiante para una pregunta que no es de burbujas (con `llena`, la respuesta)."""
@@ -964,7 +1189,7 @@ class _Armador:
             items = []
             for k, h in enumerate(p.huecos(), 1):
                 con_opciones = len(h.opciones) >= 2
-                items.append((f"({k})", self.txt.plano(self._valor_cloze(p, h)) if llena else None, 1.7 * cm if con_opciones else 5.5 * cm))
+                items.append((f"{k}.", self.txt.plano(self._valor_cloze(p, h)) if llena else None, 1.7 * cm if con_opciones else 5.5 * cm))
             return self._rayas(n, items)
         # en la clave no hay recuadro: solo la respuesta
         recuadro = ([Sangrado([Espacio(2)] + self._procedimiento() + [Espacio(6)], self.sangria)]
@@ -981,7 +1206,7 @@ class _Armador:
                 if (p.feedback or "").strip():
                     texto += f" <i>Orientación:</i> {self.txt.marcado(p.feedback.strip())}"
                 return [self._p(texto, "pequeno"), Espacio(4)]
-            return [self._p(f"<b>{n}.</b>", "pequeno"), Espacio(3), Recuadro(self.alto_ensayo), Espacio(4)]
+            return [self._p(f"<b>{n}.</b>", "pequeno"), Espacio(3), Recuadro(self.alto_ensayo, self.fondo), Espacio(4)]
         return [self._p(f"<b>{n}.</b>", "pequeno")]
 
     def _burbujas(self, n: int, p: Pregunta, llena: bool) -> Burbujas:
@@ -992,13 +1217,16 @@ class _Armador:
         correctas = [L for L, _tx, ok in opciones if ok]
         return Burbujas(n, [L for L, _tx, _ok in opciones], len(correctas) <= 1, tuple(correctas if llena else []))
 
-    def hoja_respuestas(self, llena: bool) -> list:
+    def hoja_respuestas(self, llena: bool, corregibles: Optional[Dict[int, List[FilaCorregible]]] = None) -> list:
         """La hoja de respuestas por partes: burbujas para opción múltiple y verdadero/falso, rayas para lo demás.
-        Con `llena` es la clave (las mismas burbujas rellenas y las respuestas escritas)."""
+        Con `llena` es la clave (las mismas burbujas rellenas y las respuestas escritas).
+        Con `corregibles` ({número de pregunta: sus filas}) es la hoja que corrige el celular: esas preguntas van en
+        burbujas (una fila por pregunta, por ítem o por espacio), siempre redondas o cuadradas y sin importar el estilo
+        elegido, y lo demás se escribe como siempre, en su parte."""
         salida: list = []
         n = 0
         for i, (tipo, grupo) in enumerate(self.partes()):
-            titulo = [self._titulo_parte(i, tipo, grupo, True, hoja=True)] if tipo is not None else []
+            titulo = self._titulo_parte(i, tipo, grupo, True, hoja=True) if tipo is not None else []
             corrida: List[Burbujas] = []
 
             def emitir(piezas: list):
@@ -1009,27 +1237,142 @@ class _Armador:
             def vaciar():
                 if not corrida:
                     return
-                tope = max(2, int((self.ancho - 32) // PASO_BURBUJAS))
+                if self.hoja_estilo == "rayas" and corregibles is None:
+                    # una raya por pregunta, varias por renglón: el estudiante escribe la letra
+                    emitir(self._rayas(0, [(f"{b.num}.", ", ".join(b.marcadas) if llena else None, 1.8 * cm) for b in corrida]))
+                    corrida.clear()
+                    return
+                tope = max(2, int((self.ancho - 32) // PASO_BURBUJAS)) if corregibles is None else self._tope_letras()
                 if any(len(b.letras) > tope for b in corrida):
                     # Más opciones de las que caben a lo ancho: siguen en otro renglón (sin repetir el número).
                     corrida[:] = [replace(b, num=b.num if k == 0 else 0, letras=b.letras[k:k + tope])
                                   for b in corrida for k in range(0, len(b.letras), tope)]
                 maximo = max(len(b.letras) for b in corrida)
-                cols = max(1, min(4, int(self.ancho // (28 + maximo * PASO_BURBUJAS + 8))))
-                filas = -(-len(corrida) // cols)
-                celdas = [[corrida[c * filas + r] if c * filas + r < len(corrida) else None for c in range(cols)] for r in range(filas)]
-                emitir([Espacio(2), RejillaBurbujas(celdas, cols), Espacio(4)])
+                rotulo = 28 if corregibles is None else 36        # los rótulos «12.3» de la hoja corregible son más anchos
+                cols = max(1, min(4, int(self.ancho // (rotulo + maximo * PASO_BURBUJAS + 8))))
+                # Una parte larga va entera junto con su título; si no cabe en lo que queda de la página salta a la siguiente y
+                # deja la anterior casi vacía. En la hoja corregible eso dejaría una página sin burbujas: ahí se parte en bloques.
+                tam_bloque = len(corrida) if corregibles is None else cols * FILAS_POR_BLOQUE
+                for ini in range(0, len(corrida), tam_bloque):
+                    parte = corrida[ini:ini + tam_bloque]
+                    filas = -(-len(parte) // cols)
+                    celdas = [[parte[c * filas + r] if c * filas + r < len(parte) else None for c in range(cols)] for r in range(filas)]
+                    emitir([Espacio(2), RejillaBurbujas(celdas, cols, caja=self.hoja_estilo == "casillas" and corregibles is None), Espacio(4)])
                 corrida.clear()
 
             for p, _pts_ in grupo:
                 n += 1
-                if isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)):
+                if corregibles is not None and n in corregibles:
+                    for f in corregibles[n]:
+                        sub = "." in f.etiqueta
+                        corrida.append(Burbujas(int(f.etiqueta.split(".")[0]), list(f.letras), not f.multiple,
+                                                tuple(f.correctas) if llena else (), rotulo=f.etiqueta if sub else "", clave=f.etiqueta))
+                elif corregibles is None and isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)):
                     corrida.append(self._burbujas(n, p, llena))
                 else:
                     vaciar()
                     emitir(self._fila_hoja(n, p, llena))
             vaciar()
         return salida
+
+    # ---- hoja que se corrige con la cámara del celular ----
+    def con_marcas(self) -> bool:
+        """¿La hoja de respuestas lleva las marcas de esquina? Solo si se pidió, hay hoja aparte y no es folleto. Las
+        páginas del examen no cambian: los márgenes más anchos solo se aplican cuando se imprime la hoja o la clave."""
+        d = self.datos
+        return bool(d.hoja_corregible and d.contenido == "folleto_hoja_clave" and not d.plegado and d.papel in omr.PAPELES_MM
+                    and (not d.documento or d.documento in ("hoja", "clave")))
+
+    def _tope_letras(self) -> int:
+        """Cuántas burbujas caben en un renglón de la hoja (con el rótulo «12.3» delante)."""
+        return max(2, int((self.ancho - 42) // PASO_BURBUJAS))
+
+    @staticmethod
+    def _partir_puntos(pts: float, k: int) -> List[float]:
+        """`pts` entre `k` partes, a centésimas y sumando exacto (lo que sobra va en las primeras)."""
+        total = int(round(pts * 100))
+        base, resto = divmod(total, k)
+        return [(base + (1 if i < resto else 0)) / 100 for i in range(k)]
+
+    def _filas_corregibles_de(self, n: int, p: Pregunta, pts: float) -> Optional[List[FilaCorregible]]:
+        """Las filas de burbujas de una pregunta, o None si no se puede corregir con la cámara (respuesta escrita,
+        sin respuesta, o más opciones de las que caben)."""
+        filas = self._filas_corregibles_sin_revisar(n, p, pts)
+        if filas is not None and any(len(L) != 1 for f in filas for L in f.letras + f.correctas):
+            return None                  # el enlace guarda una letra por burbuja
+        if filas is not None and any(len(f.letras) > self._tope_letras() for f in filas):
+            return None                  # más opciones de las que caben en un renglón: se contesta a mano
+        return filas
+
+    def _filas_corregibles_sin_revisar(self, n: int, p: Pregunta, pts: float) -> Optional[List[FilaCorregible]]:
+        if isinstance(p, PreguntaTruefalse):
+            v = p.es_verdadero()
+            return None if v is None else [FilaCorregible(str(n), ["V", "F"], ["V" if v else "F"], pts, False, self._huella(p, p.stem))]
+        if isinstance(p, PreguntaMultichoice):
+            opciones = self._opciones_impresas(p)
+            letras = [L for L, _tx, _ok in opciones]
+            correctas = [L for L, _tx, ok in opciones if ok]
+            if not correctas or not 2 <= len(letras) <= omr.MAX_LETRAS:
+                return None
+            huella = self._huella(p, p.stem, [[L, tx] for L, tx, _ok in opciones])
+            return [FilaCorregible(str(n), letras, correctas, pts, len(correctas) > 1, huella)]
+        if isinstance(p, PreguntaMatching):
+            a_claves, impresas, de_a = self._pareo(p)
+            letras = [L for L, _tx in impresas]
+            if not a_claves or not 2 <= len(letras) <= omr.MAX_LETRAS or any(de_a.get(k) is None for k in a_claves):
+                return None
+            partes = self._partir_puntos(pts, len(a_claves))
+            columna_a = p.col_a or {}
+            return [FilaCorregible(f"{n}.{i}", letras, [de_a[k]], partes[i - 1], False, self._huella(p, p.stem, columna_a[k], impresas))
+                    for i, k in enumerate(a_claves, 1)]
+        if isinstance(p, PreguntaCloze):
+            huecos = p.huecos()
+            if not huecos:
+                return None
+            partes = self._partir_puntos(pts, len(huecos))
+            filas = []
+            for i, h in enumerate(huecos, 1):
+                idx, _ = h.resolver()
+                if len(h.opciones) < 2 or len(h.opciones) > omr.MAX_LETRAS or len(idx) != 1:
+                    return None
+                filas.append(FilaCorregible(f"{n}.{i}", [self._letra_opcion(k) for k in range(len(h.opciones))],
+                                            [self._valor_cloze(p, h)], partes[i - 1], False,
+                                            self._huella(p, p.text, [h.opciones[k] for k in self._orden_hueco(p, h)])))
+            return filas
+        return None
+
+    @staticmethod
+    def _huella(p: Pregunta, *impreso: Any) -> str:
+        """Un resumen de lo que se lee en el papel para una fila: el texto, las opciones en su orden y las imágenes."""
+        imagenes = [hashlib.sha256(str(im.b64 or "").encode("ascii", "replace")).hexdigest() for im in (p.images or [])]
+        crudo = json.dumps([impreso, imagenes], ensure_ascii=False, sort_keys=True, default=str)
+        return hashlib.sha256(crudo.encode("utf-8", "replace")).hexdigest()[:16]
+
+    def filas_corregibles(self) -> Tuple[List[FilaCorregible], List[Tuple[int, Pregunta, float]]]:
+        """([filas de burbujas], [(número, pregunta, puntos) de lo que se contesta a mano]) en el orden del papel."""
+        filas: List[FilaCorregible] = []
+        a_mano: List[Tuple[int, Pregunta, float]] = []
+        en_burbujas: set = set()
+        n = 0
+        for _tipo, grupo in self.partes():
+            for p, pts in grupo:
+                n += 1
+                f = self._filas_corregibles_de(n, p, pts)
+                if f is None:
+                    a_mano.append((n, p, pts))
+                else:
+                    en_burbujas.add(id(p))
+                    for x in f:
+                        x.pregunta = n
+                    filas += f
+        self._corr_ids = en_burbujas if filas else None
+        return filas, a_mano
+
+    def _hoja_corregible(self, filas: List[FilaCorregible], a_mano: list) -> HojaCorregible:
+        d = self.datos
+        return HojaCorregible(
+            filas=filas, papel=d.papel, examen=0, version=d.hoja_version,
+            total=round(sum(f.pts for f in filas), 2), manual=round(sum(pts for _n, _p, pts in a_mano), 2))
 
     # ---- partes del examen ----
     def partes(self) -> List[Tuple[Optional[str], List[Tuple[Pregunta, float]]]]:
@@ -1135,10 +1478,18 @@ class _Armador:
         if tipo == "numerical":
             return f"ESCRIBA {hoja} EL VALOR NUMÉRICO QUE RESPONDE CADA PREGUNTA." + muestre
         if tipo == "essay":
-            return f"DESARROLLE SU RESPUESTA EN EL ESPACIO DE LA HOJA DE RESPUESTAS."
+            return "DESARROLLE SU RESPUESTA EN EL ESPACIO DE LA HOJA DE RESPUESTAS."
         return ""
 
     def _indicacion_hoja(self, tipo: Optional[str], grupo: List[Tuple[Pregunta, float]]) -> str:
+        # Con la hoja que corrige el celular, lo que va en burbujas lo dice así, sea cual sea el estilo elegido.
+        burbujas = self._corr_ids is not None and bool(grupo) and all(id(q) in self._corr_ids for q, _ in grupo)
+        estilo = "burbujas" if burbujas else self.hoja_estilo
+        if estilo == "rayas" and tipo in ("multichoice", "truefalse"):
+            return ("ESCRIBA EN CADA RAYA LA LETRA DE LA OPCIÓN ESCOGIDA (SI SON VARIAS, TODAS LAS LETRAS)." if tipo == "multichoice"
+                    else "ESCRIBA EN CADA RAYA «V» (VERDADERO) O «F» (FALSO).")
+        if estilo == "casillas" and tipo in ("multichoice", "truefalse"):
+            return "MARQUE CON UNA X LA CASILLA DE LA OPCIÓN ESCOGIDA."
         if tipo == "multichoice":
             varias = [len(q.resolver_correctas()[0]) > 1 for q, _ in grupo if isinstance(q, PreguntaMultichoice)]
             if all(varias):
@@ -1149,9 +1500,11 @@ class _Armador:
         if tipo == "truefalse":
             return "RELLENE POR COMPLETO EL CÍRCULO DE «V» (VERDADERO) O «F» (FALSO)."
         if tipo == "matching":
-            return "ESCRIBA EN CADA RAYA LA LETRA DE LA COLUMNA B."
+            return ("RELLENE POR COMPLETO LA BURBUJA DE LA LETRA DE LA COLUMNA B EN CADA ÍTEM." if burbujas
+                    else "ESCRIBA EN CADA RAYA LA LETRA DE LA COLUMNA B.")
         if tipo == "cloze":
-            return "ESCRIBA EN CADA RAYA LA LETRA DE LA OPCIÓN ESCOGIDA (O LA RESPUESTA, EN LOS ESPACIOS SIN OPCIONES)."
+            return ("RELLENE POR COMPLETO LA BURBUJA DE LA OPCIÓN ESCOGIDA EN CADA ESPACIO." if burbujas
+                    else "ESCRIBA EN CADA RAYA LA LETRA DE LA OPCIÓN ESCOGIDA (O LA RESPUESTA, EN LOS ESPACIOS SIN OPCIONES).")
         muestre = " MUESTRE SU PROCEDIMIENTO EN EL RECUADRO." if self._con_procedimiento(tipo) else ""
         if tipo == "shortanswer":
             return "ESCRIBA LA RESPUESTA EN LA RAYA." + muestre
@@ -1161,7 +1514,8 @@ class _Armador:
             return "DESARROLLE SU RESPUESTA DENTRO DEL RECUADRO."
         return ""
 
-    def _titulo_parte(self, i: int, tipo: Optional[str], grupo, con_indicacion: bool, hoja: bool = False) -> Parrafo:
+    def _titulo_parte(self, i: int, tipo: Optional[str], grupo, con_indicacion: bool, hoja: bool = False) -> list:
+        """El título de una parte como bloques: el párrafo y, según el estilo de diseño, su filete o su indicación aparte."""
         valor = _pts(sum(pts for _, pts in grupo)).upper()
         nombre = self._texto_propio(tipo, "nombre") or NOMBRE_PARTE.get(tipo or "", "PREGUNTAS")
         # La indicación del docente va en el examen o el folleto; la hoja de respuestas explica cómo rellenarla.
@@ -1171,8 +1525,17 @@ class _Armador:
             ind = self._indicacion_hoja(tipo, grupo)
         else:
             ind = self._texto_propio(tipo, "indicacion") or self._indicacion(tipo, grupo)
+        if self.diseno == "compacto":
+            # el nombre y el valor en una línea; la indicación debajo, más pequeña
+            salida = [self._p(self.txt.marcado(f"{romano(i + 1)} PARTE: {nombre} — VALOR: {valor}"), "parte")]
+            if ind:
+                salida.append(self._p(self.txt.marcado(ind), "parte_indicacion"))
+            return salida
         texto = f"{romano(i + 1)} PARTE: {nombre}" + (f": {ind}" if ind else "") + f" VALOR: {valor}"
-        return self._p(self.txt.marcado(texto), "parte")
+        salida = [self._p(self.txt.marcado(texto), "parte")]
+        if self.diseno == "institucional":
+            salida.append(Filete(0.8, "#000000", 1, 3))
+        return salida
 
     # ---- portada ----
     def _ancho_negrita(self, texto: str, tam: float) -> float:
@@ -1253,6 +1616,8 @@ class _Armador:
             if der is not None:
                 der.alinear = "RIGHT"
             items.append(LogosCabecera(izq, centro, der, lado))
+        if self.diseno == "institucional":
+            items.append(Filete(1.6, "#000000", 4, 0))
         items.append(Espacio(8))
 
         docente = _campo(d.docente, LIMITE_CAMPO)
@@ -1342,6 +1707,56 @@ class _Armador:
             salida.append(TablaPuntos(filas, [ancho_rotulo] + [ancho] * len(t), [alto, alto, alto * 1.45]))
         return salida
 
+    # ---- «Antes de empezar» y el pie ----
+    def _antes_de_empezar(self, total: float, folleto: bool) -> list:
+        """Un recuadro con el tiempo, lo que se permite y casillas para que el estudiante revise su hoja."""
+        d = self.datos
+        if not d.antes_de_empezar:
+            return []
+        sep = "\u00a0\u00a0·\u00a0\u00a0"
+        tiempo = _campo(d.antes_tiempo, LIMITE_TIEMPO)
+        datos = ([f"<b>Tiempo:</b>\u00a0{self.txt.marcado(tiempo)}"] if tiempo else []) + [
+            f"<b>Preguntas:</b>\u00a0{len(self.preguntas)}", f"<b>Valor total:</b>\u00a0{self.txt.marcado(_pts(total))}"]
+        hijos: list = [self._p("ANTES DE EMPEZAR", "rotulo"), Espacio(3), self._p(sep.join(datos), "celda")]
+        mat = d.antes_materiales if isinstance(d.antes_materiales, dict) else {}
+        for valor, rotulo in (("si", "Se permite"), ("no", "No se permite")):
+            cuales = [nombre for clave, nombre in MATERIALES.items() if mat.get(clave) == valor]
+            if cuales:
+                hijos.append(self._p(f"<b>{rotulo}:</b>\u00a0{self.txt.marcado(', '.join(cuales))}", "celda"))
+        extras = d.antes_extra if isinstance(d.antes_extra, (list, tuple)) else []
+        for linea in [e for e in (_campo(x, LIMITE_EXTRA) for x in extras) if e][:MAX_EXTRA]:
+            hijos.append(self._p(f"•\u00a0{self.txt.marcado(linea)}", "celda"))
+        if not folleto:
+            hijos.append(Espacio(3))
+            hijos.append(Opcion("cuadrada", self.txt.marcado(f"Verifiqué que mi hoja tiene {len(self.preguntas)} pregunta{'s' if len(self.preguntas) != 1 else ''}.")))
+            if d.campos_estudiante:
+                hijos.append(Opcion("cuadrada", self.txt.marcado("Escribí mi nombre y mi cédula.")))
+        return [Marco(hijos), Espacio(8)]
+
+    def pie_posicion(self) -> str:
+        return self.datos.pie_posicion if self.datos.pie_posicion in POSICIONES_PIE else "derecha"
+
+    def pie(self) -> str:
+        """El texto del pie: los datos del examen puestos en sus lugares, sin controles y recortado a lo que cabe
+        (el mismo texto para el PDF y el Word)."""
+        d = self.datos
+        crudo = _campo(d.pie_texto, LIMITE_PIE)
+        if not crudo:
+            return ""
+        valores = {"materia": d.materia, "actividad": d.actividad, "docente": d.docente, "grupo": d.grupo, "fecha": d.fecha,
+                   "institucion": d.institucion, "version": f"Versión {self.version}" if self.version else ""}
+        texto = re.sub(r"\{(\w+)\}", lambda m: _campo(valores[m.group(1)], LIMITE_CAMPO) if m.group(1) in valores else m.group(0), crudo)
+        texto = " ".join(self.txt.plano(texto).split())
+        if "·" in texto:                # un dato que quedó vacío no deja un « · » colgando
+            texto = " · ".join(p for p in (s.strip() for s in texto.split("·")) if p)
+        ancho = self.ancho - (95 if d.pie_numero else 0)       # el número va en el mismo renglón
+        medir = lambda t: pdfmetrics.stringWidth(t, familia_para(self.fe, t), 8)
+        if medir(texto) > ancho:
+            while texto and medir(texto + "…") > ancho:
+                texto = texto[:-1]
+            texto = texto.rstrip() + "…"
+        return texto
+
     # ---- el documento ----
     def secciones(self) -> List[Seccion]:
         d = self.datos
@@ -1374,9 +1789,26 @@ class _Armador:
                 vistos.add((texto, comunes if not texto else None))
             for i, (tipo, grupo) in enumerate(orden_impreso):
                 mixto = tipo == "multichoice" and len({len(q.resolver_correctas()[0]) > 1 for q, _ in grupo}) > 1
-                titulo = [self._titulo_parte(i, tipo, grupo, True)] if tipo is not None else []
+                titulo = self._titulo_parte(i, tipo, grupo, True) if tipo is not None else []
+                en_columnas: list = []                 # las preguntas cortas que esperan para ir en dos columnas
+
+                def volcar_columnas(tipo=tipo):
+                    nonlocal titulo
+                    if not en_columnas:
+                        return
+                    bloque = Columnas(list(en_columnas), 2, self.ancho_columna, self.hueco_columnas)
+                    if titulo and tipo in d.saltos_partes:
+                        salida.append(SaltoPagina())
+                    salida.append(Grupo(titulo + [bloque]) if titulo else bloque)
+                    titulo = []
+                    en_columnas.clear()
+
                 for p, pts in grupo:
                     k, n = n, n + 1
+                    if self.columnas == 2 and self._es_de_columna(p) and k not in compartidos and k not in siguen:
+                        en_columnas.append(self._pregunta_en_columna(n, p, pts, tipo is None or mixto, omitir.get(k, frozenset())))
+                        continue
+                    volcar_columnas()
                     q = self.pregunta(n, p, pts, ayudas=(tipo is None or mixto), omitir=omitir.get(k, frozenset()))
                     # El título de la parte y el enunciado compartido viajan DENTRO del bloque de su primera
                     # pregunta: nunca quedan solos al final de una hoja. Un enunciado que abarca varias partes va
@@ -1387,6 +1819,7 @@ class _Armador:
                         salida.append(SaltoPagina())      # dentro de un enunciado no se salta: se separaría de él
                     salida.append(Grupo(delante + q.hijos) if delante else q)
                     titulo = []
+                volcar_columnas()
             self.folleto = False
             return salida
 
@@ -1397,7 +1830,7 @@ class _Armador:
                                                 "Las opciones se identifican por su letra y su texto porque Moodle las mezcla."), "datos")]
             n = 0
             for i, (tipo, grupo) in enumerate(self.partes()):
-                titulo = [self._titulo_parte(i, tipo, grupo, False)] if tipo is not None else []
+                titulo = self._titulo_parte(i, tipo, grupo, False) if tipo is not None else []
                 for p, pts in grupo:
                     n += 1
                     e = self.entrada_clave(n, p, pts)
@@ -1408,23 +1841,48 @@ class _Armador:
         # Solo se arma lo que se va a imprimir (así los avisos hablan de lo que sale).
         pedidos = [x for x in DOCUMENTOS_DE[c] if not d.documento or x == d.documento]
         if c in ("examen_y_clave", "solo_examen") and "examen" in pedidos:
-            examen.bloques = self.cabecera(total) + partes_del_examen(False)
+            examen.bloques = self.cabecera(total) + self._antes_de_empezar(total, False) + partes_del_examen(False)
         if c in ("examen_y_clave", "solo_clave") and "clave" in pedidos:
             clave.bloques = clave_compacta()
         if c == "folleto_hoja_clave":
             if "examen" in pedidos:
-                examen.bloques = self.cabecera(total, modo="folleto") + partes_del_examen(True)
+                examen.bloques = self.cabecera(total, modo="folleto") + self._antes_de_empezar(total, True) + partes_del_examen(True)
+            quiere_corregible = d.hoja_corregible and ("hoja" in pedidos or "clave" in pedidos)
+            if quiere_corregible and d.plegado:
+                self.avisos_hoja.append("La hoja corregible con el celular no se imprime en modo folleto (sus marcas tienen un lugar fijo): "
+                                        "sale la hoja de respuestas de siempre.")
+                quiere_corregible = False
+            filas, a_mano = self.filas_corregibles() if quiere_corregible else ([], [])
+            if quiere_corregible and not filas:
+                self.avisos_hoja.append("Ninguna pregunta se puede corregir con la cámara (solo opción múltiple, verdadero o falso, "
+                                        "emparejamiento y «Completar» con opciones): la hoja de respuestas sale como siempre.")
+            corregible = bool(filas)
+            por_pregunta: Optional[Dict[int, List[FilaCorregible]]] = None
+            if corregible:
+                self.corregible = self._hoja_corregible(filas, a_mano)
+                por_pregunta = {}
+                for f in filas:
+                    por_pregunta.setdefault(f.pregunta, []).append(f)
+                if a_mano:
+                    self.avisos_hoja.append(f"{len(a_mano)} pregunta{'s' if len(a_mano) != 1 else ''} se contesta{'n' if len(a_mano) != 1 else ''} "
+                                            "a mano (respuesta escrita): salen en la misma hoja, con su raya o su recuadro, y el celular no las califica.")
             if "hoja" in pedidos:
+                hoja.omr = corregible
+                instruccion = ("Escriba aquí sus respuestas; no escriba en la hoja de preguntas." if not corregible else
+                               "Rellene por completo la burbuja de su respuesta (○ una sola respuesta, □ puede haber varias) y no escriba en la hoja de "
+                               "preguntas. No doble ni manche las marcas negras de las orillas.")
                 hoja.bloques = (self.cabecera(total, modo="hoja")
-                                + [self._p("HOJA DE RESPUESTAS", "titulo"),
-                                   self._p("Escriba aquí sus respuestas; no escriba en la hoja de preguntas.", "datos")]
-                                + self.hoja_respuestas(False))
+                                + [self._p("HOJA DE RESPUESTAS", "titulo"), self._p(instruccion, "datos")]
+                                + self.hoja_respuestas(False, por_pregunta))
             if "clave" in pedidos:
                 clave.bloques = (self.cabecera(total, clave=True, modo="hoja")
                                  + [self._p("CLAVE DE RESPUESTAS", "titulo"),
                                     self._p(self.txt.marcado("Es la hoja de respuestas llena. Documento para el docente: no se entrega a los estudiantes."), "datos")]
-                                 + self.hoja_respuestas(True))
-        return [{"examen": examen, "hoja": hoja, "clave": clave}[x] for x in pedidos]
+                                 + self.hoja_respuestas(True, por_pregunta) + self._comentarios_de_clave())
+        salida = []
+        for x in pedidos:
+            salida.append({"examen": examen, "hoja": hoja, "clave": clave}[x])
+        return salida
 
     def avisos(self) -> List[str]:
         avisos: List[str] = []
@@ -1435,6 +1893,7 @@ class _Armador:
             n = self.txt.sin_glifo
             avisos.append(f"{n} carácter{'es' if n != 1 else ''} que la fuente no tiene (p. ej. emojis) sale{'n' if n != 1 else ''} "
                           "como «?».")
+        avisos += self.avisos_hoja
         for texto in dict.fromkeys(self.compartidos_partidos):
             inicio = " ".join(texto.split())
             inicio = inicio if len(inicio) <= 50 else inicio[:49].rstrip() + "…"
@@ -1472,5 +1931,6 @@ def construir_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[s
     return Plan(datos=datos, geo=a.geo, estilos=a.est, fuente_e=a.fe, fuente_p=a.fp,
                 clave_fuente_e=datos.fuente_titulos, clave_fuente_p=datos.fuente_preguntas,
                 tam_titulos=a.H, tam_preguntas=a.Q, titulo=a.titulo, meta=meta, secciones=secciones,
-                preguntas=len(preguntas), avisos=a.avisos(),
-                partes_automaticas=a.partes_automaticas() if datos.partes else [])
+                preguntas=len(preguntas), avisos=a.avisos(), corregible=a.corregible,
+                partes_automaticas=a.partes_automaticas() if datos.partes else [],
+                pie_texto=a.pie(), pie_numero=bool(datos.pie_numero), pie_posicion=a.pie_posicion(), sep_opcion=a.sep_opcion)

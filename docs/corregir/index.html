@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1e3a5f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Corregir con el celular · Cátedra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- Inicio: sin evaluación todavía (o con las guardadas en este teléfono) -->
+<main id="vista-inicio" class="vista">
+  <header class="barra">
+    <span class="marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div class="barra-texto"><strong>Cátedra</strong><span>Corregir con el celular</span></div>
+  </header>
+  <div class="cuerpo">
+    <h1 id="inicio-titulo">Corrige las hojas de respuestas con la cámara</h1>
+    <p class="ayuda" id="inicio-ayuda">Apunta a la hoja y el puntaje sale en la pantalla. Todo se calcula en este teléfono: las fotos no se guardan ni se envían.</p>
+    <ol class="pasos" id="inicio-pasos">
+      <li>En Cátedra abre <b>Exportar</b> y elige <b>Corregir con el celular</b>.</li>
+      <li>Escanea el código QR con la cámara de este teléfono.</li>
+      <li>Apunta a cada hoja de respuestas y anota el puntaje en ella.</li>
+    </ol>
+    <p class="aviso" id="inicio-error" role="alert" hidden></p>
+    <section id="guardadas" aria-labelledby="guardadas-titulo" hidden>
+      <h2 id="guardadas-titulo">Evaluaciones en este teléfono</h2>
+      <ul class="lista" id="guardadas-lista"></ul>
+    </section>
+  </div>
+</main>
+
+<!-- Cámara: la hoja en vivo, y el resultado cuando se lee -->
+<main id="vista-camara" class="vista vista-camara" hidden>
+  <header class="barra barra-sobre">
+    <button type="button" class="boton-icono" id="atras" aria-label="Volver al inicio">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="barra-texto"><strong id="evaluacion-titulo">Evaluación</strong><span id="evaluacion-detalle"></span></div>
+    <button type="button" class="boton-icono" id="ir-lista" aria-label="Ver las hojas corregidas">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span class="contador" id="contador" hidden>0</span>
+    </button>
+  </header>
+
+  <div class="escena" id="escena">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="foto" hidden></canvas>
+    <div class="guia" id="guia" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="panel" id="panel">
+    <p class="estado" id="estado" role="status" aria-live="polite">Encuadra la hoja completa: que se vean todas las marcas negras (esquinas y costados).</p>
+    <div class="resultado" id="resultado" hidden>
+      <div class="puntaje"><output id="puntos">0</output><span> / <span id="de">0</span> pts</span></div>
+      <p class="detalle" id="detalle"></p>
+      <p class="ayuda" id="toque">Toca una burbuja para corregirla.</p>
+      <div class="acciones">
+        <button type="button" class="boton boton-principal" id="siguiente">Siguiente hoja</button>
+        <button type="button" class="boton" id="repetir">Volver a leer</button>
+      </div>
+    </div>
+    <div class="acciones" id="acciones-vivo">
+      <label class="boton boton-secundario" for="archivo">Usar una foto
+        <input type="file" id="archivo" accept="image/*" class="oculto">
+      </label>
+    </div>
+  </div>
+</main>
+
+<!-- Lista de lo corregido en esta sesión -->
+<main id="vista-lista" class="vista" hidden>
+  <header class="barra">
+    <button type="button" class="boton-icono" id="lista-atras" aria-label="Volver a la cámara">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="barra-texto"><strong>Hojas corregidas</strong><span id="lista-detalle"></span></div>
+  </header>
+  <div class="cuerpo">
+    <p class="ayuda" id="lista-vacia">Todavía no corregiste ninguna hoja.</p>
+    <ol class="lista lista-hojas" id="lista-hojas"></ol>
+    <div class="acciones">
+      <button type="button" class="boton" id="copiar">Copiar como tabla</button>
+      <button type="button" class="boton boton-peligro" id="borrar">Borrar esta lista</button>
+    </div>
+    <p class="ayuda">Los puntajes viven solo en este teléfono. El puntaje es el de las burbujas: suma lo que corrijas a mano en la hoja.</p>
+    <button type="button" class="boton boton-peligro-texto" id="olvidar">Quitar la evaluación de este teléfono</button>
+  </div>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

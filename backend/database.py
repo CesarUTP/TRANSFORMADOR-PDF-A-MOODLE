@@ -104,6 +104,15 @@ _ESQUEMA_PERFILES = '''
     )
 '''
 
+# Estilos de papel guardados (3.17): el diseño del examen impreso (estilo, densidad, columnas, letra, pie…), aparte del encabezado.
+_ESQUEMA_ESTILOS = '''
+    CREATE TABLE IF NOT EXISTS estilos_pdf (
+        nombre TEXT PRIMARY KEY,
+        datos TEXT NOT NULL,
+        actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+'''
+
 _ESQUEMA_MATERIAS = '''
     CREATE TABLE IF NOT EXISTS materias (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,6 +138,7 @@ AJUSTES_PREDETERMINADOS: Dict[str, Any] = {"nombre": "", "rotulo_docente": "faci
 
 # Cuántos perfiles de encabezado se pueden guardar (cada uno puede llevar dos logos pequeños).
 MAX_PERFILES = 30
+MAX_ESTILOS = 30                    # estilos de papel guardados (no llevan logos: pesan muy poco)
 
 
 def _es_tabla_ausente(exc: BaseException) -> bool:
@@ -183,6 +193,7 @@ def _crear_o_migrar() -> None:
         conn.execute(_ESQUEMA_MATERIAS)
         # Perfiles de encabezado del PDF del examen (institución, logos, formato…), con nombre.
         conn.execute(_ESQUEMA_PERFILES)
+        conn.execute(_ESQUEMA_ESTILOS)
         conn.execute(_ESQUEMA_AJUSTES)
         conn.commit()
 
@@ -640,6 +651,41 @@ def rename_perfil(viejo: str, nuevo: str) -> str:
             conn.commit()
             return 'ok'
     return _con_reintento_tabla(_renombrar)
+
+
+# ── Estilos de papel guardados ──────────────────────────────────────────────
+
+def list_estilos() -> List[Dict[str, Any]]:
+    def _listar() -> List[Dict[str, Any]]:
+        with _connection() as conn:
+            filas = conn.execute('SELECT nombre, datos, actualizado FROM estilos_pdf ORDER BY nombre COLLATE NOCASE').fetchall()
+            return [{"nombre": n, "datos": d, "actualizado": a} for n, d, a in filas]
+    return _con_reintento_tabla(_listar)
+
+
+def save_estilo(nombre: str, datos_json: str) -> bool:
+    """Crea o reemplaza el estilo `nombre`. False si es nuevo y ya hay MAX_ESTILOS."""
+    def _guardar() -> bool:
+        with _connection() as conn:
+            existe = conn.execute('SELECT 1 FROM estilos_pdf WHERE nombre = ?', (nombre,)).fetchone()
+            if not existe and conn.execute('SELECT count(*) FROM estilos_pdf').fetchone()[0] >= MAX_ESTILOS:
+                return False
+            conn.execute('''
+                INSERT INTO estilos_pdf (nombre, datos, actualizado) VALUES (?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(nombre) DO UPDATE SET datos = excluded.datos, actualizado = CURRENT_TIMESTAMP
+            ''', (nombre, datos_json))
+            conn.commit()
+            return True
+    return _con_reintento_tabla(_guardar)
+
+
+def delete_estilo(nombre: str) -> bool:
+    def _borrar() -> bool:
+        with _connection() as conn:
+            cursor = conn.execute('DELETE FROM estilos_pdf WHERE nombre = ?', (nombre,))
+            conn.commit()
+            return cursor.rowcount > 0
+    return _con_reintento_tabla(_borrar)
 
 
 # ── Mi perfil: los datos del docente ────────────────────────────────────────

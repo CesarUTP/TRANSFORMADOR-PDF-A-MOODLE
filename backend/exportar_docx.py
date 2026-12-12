@@ -41,10 +41,10 @@ from PIL import Image as PILImage, ImageDraw, ImageFont
 from reportlab.pdfbase import pdfmetrics
 
 from plan_impreso import (
-    FUENTES, GRIS, GRIS_CLARO, LADO_CASILLA, PASO_BURBUJAS, PASO_HUECOS, Burbujas, CuadroEstudiante, DatosExamen,
-    Espacio, Estilo, FilaDocente, Grupo, Huecos, Imagen, LogosCabecera, Opcion, Parrafo, Plan, RejillaBurbujas,
-    Recuadro, SaltoPagina, Sangrado, Seccion, TablaHuecos, TablaPareo, TablaPuntos, _DIR_FUENTES, GROSOR_RECUADRO,
-    construir_plan,
+    FUENTES, GRIS, GRIS_CLARO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Burbujas, Columnas,
+    CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen, LogosCabecera, Marco,
+    Opcion, Parrafo, Plan, RejillaBurbujas, Recuadro, SaltoPagina, Sangrado, Seccion, TablaHuecos, TablaPareo, TablaPuntos,
+    _DIR_FUENTES, GROSOR_RECUADRO,
 )
 
 # Cómo se llama cada tipo de letra en Word. DejaVu no viene con Word: se incrusta.
@@ -192,6 +192,53 @@ def imagen_burbuja(letra: str, redonda: bool, lleno: bool, archivo_fuente: str) 
     return _CACHE_IMG[clave]
 
 
+def imagen_celda(letra: str, lleno: bool, archivo_fuente: str) -> bytes:
+    """Una casilla de la hoja de respuestas en estilo «casillas»: un rectángulo con su letra (negro con la letra blanca en la clave)."""
+    clave = ("celda", letra, lleno, archivo_fuente)
+    if clave not in _CACHE_IMG:
+        ancho, alto = round(PASO_BURBUJAS * _PX), round(15 * _PX)
+        im = PILImage.new("RGBA", (ancho, alto), (255, 255, 255, 0))
+        d = ImageDraw.Draw(im)
+        g = round(0.8 * _PX)
+        d.rectangle((g // 2, g // 2, ancho - 1 - g // 2, alto - 1 - g // 2), outline=(0, 0, 0, 255), width=g,
+                    fill=(0, 0, 0, 255) if lleno else (255, 255, 255, 255))
+        fuente = ImageFont.truetype(str(_DIR_FUENTES / archivo_fuente), round(7.5 * _PX))
+        d.text((ancho / 2, alto / 2), letra, font=fuente, fill=(255, 255, 255, 255) if lleno else (85, 85, 85, 255), anchor="mm")
+        _CACHE_IMG[clave] = _png(im)
+    return _CACHE_IMG[clave]
+
+
+def imagen_fondo(fondo: str, ancho: float, alto: float) -> bytes:
+    """El fondo de un recuadro (renglones, cuadrícula o puntos) en gris claro y transparente, a la medida de la celda (pt)."""
+    clave = ("fondo", fondo, round(ancho), round(alto))
+    if clave not in _CACHE_IMG:
+        w, h = max(1, round(ancho * _PX / 3)), max(1, round(alto * _PX / 3))       # 4 px por punto bastan para una raya fina
+        k = _PX / 3
+        im = PILImage.new("RGBA", (w, h), (255, 255, 255, 0))
+        d = ImageDraw.Draw(im)
+        gris = tuple(int(GRIS_CLARO[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+        if fondo == "renglones":
+            y = PASO_RENGLONES
+            while y < alto - 1:
+                d.line((0, h - y * k, w, h - y * k), fill=gris, width=max(1, round(0.4 * k)))
+                y += PASO_RENGLONES
+        else:
+            xs = [PASO_CUADRICULA * i for i in range(1, int(ancho // PASO_CUADRICULA) + 1) if PASO_CUADRICULA * i < ancho - 1]
+            ys = [PASO_CUADRICULA * i for i in range(1, int(alto // PASO_CUADRICULA) + 1) if PASO_CUADRICULA * i < alto - 1]
+            if fondo == "cuadricula":
+                for x in xs:
+                    d.line((x * k, 0, x * k, h), fill=gris, width=max(1, round(0.4 * k)))
+                for y in ys:
+                    d.line((0, h - y * k, w, h - y * k), fill=gris, width=max(1, round(0.4 * k)))
+            else:
+                r = max(1, round(0.55 * k))
+                for x in xs:
+                    for y in ys:
+                        d.ellipse((x * k - r, h - y * k - r, x * k + r, h - y * k + r), fill=gris)
+        _CACHE_IMG[clave] = _png(im)
+    return _CACHE_IMG[clave]
+
+
 # ── Utilidades de XML de Word ───────────────────────────────────────────────
 
 _ORDEN_TBLPR = ["tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc",
@@ -260,6 +307,7 @@ class _Docx:
         self.prev_despues = 0.0                                  # «espacio después» del párrafo anterior (se funde con el «antes»)
         self._ultimo: Optional[Tuple[str, Any, float]] = None    # ("p", párrafo, su espacio después) o ("t", tabla, 0)
         self._grupo: Optional[list] = None                       # elementos del `Grupo` en curso
+        self._en_columna = False                                 # dentro de una celda de «dos columnas»: la sangría sí cuenta
         self._preparar_documento()
 
     # ---- el documento en blanco ----
@@ -330,6 +378,22 @@ class _Docx:
         pf.line_spacing = Pt(e.leading)
         pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
         pf.widow_control = False
+        if e.fondo:
+            # una banda de color detrás del párrafo: sombreado y un borde del mismo color que la agranda `relleno` pt a cada lado
+            ppr = st.element.get_or_add_pPr()
+            color = e.fondo.lstrip("#").upper()
+            marco = OxmlElement("w:pBdr")
+            for lado in ("top", "left", "bottom", "right"):
+                el = OxmlElement("w:" + lado)
+                for k, v in (("val", "single"), ("sz", "4"), ("space", str(min(31, round(e.relleno)))), ("color", color)):
+                    el.set(qn("w:" + k), v)
+                marco.append(el)
+            ppr.append(marco)
+            sombra = OxmlElement("w:shd")
+            for k, v in (("val", "clear"), ("color", "auto"), ("fill", color)):
+                sombra.set(qn("w:" + k), v)
+            ppr.append(sombra)
+            _ordenar(ppr, _ORDEN_PPR)
         self._estilos[e] = nombre
         return nombre
 
@@ -411,7 +475,7 @@ class _Docx:
             par.paragraph_format.page_break_before = True
             self._salto = False
         antes = max(e.antes - self.prev_despues, 0.0) if en_cuerpo else None
-        self._formato(par, e, p.vineta is not None, antes, self.cont if en_cuerpo else 0.0)
+        self._formato(par, e, p.vineta is not None, antes, self.cont if (en_cuerpo or self._en_columna) else 0.0)
         if p.vineta is not None:
             self._run(par, p.vineta, e, negrita=e.vineta_negrita, tam=e.vineta_tam)
             par.add_run("\t")
@@ -475,6 +539,14 @@ class _Docx:
             self._cuadro(b)
         elif isinstance(b, FilaDocente):
             self._fila_docente(b)
+        elif isinstance(b, Filete):
+            self._filete(b)
+        elif isinstance(b, Marco):
+            self._marco(b)
+        elif isinstance(b, FilaOpciones):
+            self._fila_opciones(b)
+        elif isinstance(b, Columnas):
+            self._columnas(b)
         else:
             raise TypeError(f"bloque desconocido: {type(b).__name__}")
 
@@ -487,6 +559,8 @@ class _Docx:
             ultimo = i == len(elementos) - 1
             if tipo == "p":
                 obj.paragraph_format.keep_with_next = not ultimo
+            elif tipo == "t1":
+                continue
             else:
                 filas = obj.rows
                 for j, fila in enumerate(filas):
@@ -533,23 +607,130 @@ class _Docx:
             self._registrar("p", par, 0.0)
         return par
 
-    def _opcion(self, o: Opcion) -> None:
+    def _opcion(self, o: Opcion, destino=None) -> None:
         """Una opción: su casilla (imagen) y el texto con sangría francesa, como la tabla del PDF."""
         e = self.plan.estilos["opcion"]
-        par = self.doc.add_paragraph(style=self._estilo(e))
+        if destino is None:
+            par = self.doc.add_paragraph(style=self._estilo(e))
+        else:
+            par = self._nuevo(destino)
+            par.style = self.doc.styles[self._estilo(e)]
         self._formato(par, e, False)
         pf = par.paragraph_format
         pf.left_indent = Pt(e.sangria + self.cont + 18)
         pf.first_line_indent = Pt(-18)
         pf.space_before = Pt(0)
-        pf.space_after = Pt(3)
+        pf.space_after = Pt(self.plan.sep_opcion)
         im = par.add_run()
         self._foto(im, imagen_casilla(o.casilla == "redonda"), LADO_CASILLA, LADO_CASILLA)
         im._r.get_or_add_rPr().append(self._posicion(-2))
         par.add_run("\t")
         self._contenido(par, o.marcado, e)
-        self.prev_despues = 0.0          # en el PDF es el relleno de la fila: lo que sigue conserva todo su «espacio antes»
-        self._registrar("p", par, 3.0)
+        if destino is None:
+            self.prev_despues = 0.0          # en el PDF es el relleno de la fila: lo que sigue conserva todo su «espacio antes»
+            self._registrar("p", par, self.plan.sep_opcion)
+
+    def _fila_opciones(self, b: FilaOpciones, destino=None) -> None:
+        """Varias opciones por renglón: cada una empieza en su tabulador (casilla, un tabulador y el texto)."""
+        e = self.plan.estilos["opcion" if b.casilla else "opcion_folleto"]
+        c = self.cont + e.sangria
+        for i in range(0, len(b.opciones), b.columnas):
+            fila = b.opciones[i:i + b.columnas]
+            if destino is None:
+                par = self.doc.add_paragraph(style=self._estilo(e))
+            else:
+                par = self._nuevo(destino)
+                par.style = self.doc.styles[self._estilo(e)]
+            pf = par.paragraph_format
+            pf.left_indent, pf.first_line_indent = Pt(c), Pt(0)
+            pf.space_before, pf.space_after = Pt(0), Pt(self.plan.sep_opcion)
+            pf.keep_together = True
+            for k, o in enumerate(fila):
+                x = c + k * b.ancho_celda
+                if k:
+                    par.add_run("\t")                           # al siguiente tabulador: el inicio de la celda
+                if b.casilla:
+                    im = par.add_run()
+                    self._foto(im, imagen_casilla(o.casilla == "redonda"), LADO_CASILLA, LADO_CASILLA)
+                    im._r.get_or_add_rPr().append(self._posicion(-2))
+                    par.add_run("\t")
+                    pf.tab_stops.add_tab_stop(Pt(x + 18), WD_TAB_ALIGNMENT.LEFT)
+                self._contenido(par, o.marcado, e)
+                if k + 1 < len(fila):
+                    pf.tab_stops.add_tab_stop(Pt(x + b.ancho_celda), WD_TAB_ALIGNMENT.LEFT)
+            if destino is None:
+                self.prev_despues = 0.0
+                self._registrar("p", par, self.plan.sep_opcion)
+
+    def _filete(self, b: Filete) -> None:
+        """Una raya horizontal de ancho completo: un párrafo de 1 pt con borde inferior."""
+        par = self.doc.add_paragraph()
+        self._formato_vacio(par, 1)
+        pf = par.paragraph_format
+        pf.space_before, pf.space_after = Pt(max(b.antes - self.prev_despues, 0.0)), Pt(b.despues)
+        borde = OxmlElement("w:pBdr")
+        abajo = OxmlElement("w:bottom")
+        for k, v in (("val", "single"), ("sz", str(max(2, round(b.grosor * 8)))), ("space", "0"), ("color", b.color.lstrip("#").upper())):
+            abajo.set(qn("w:" + k), v)
+        borde.append(abajo)
+        par._p.get_or_add_pPr().append(borde)
+        _ordenar(par._p.get_or_add_pPr(), _ORDEN_PPR)
+        self.prev_despues = b.despues
+        self._registrar("p", par, b.despues)
+
+    def _en_celda(self, celda, bloques: list) -> None:
+        """Lo que cabe dentro de una celda (el recuadro «Antes de empezar» y las preguntas en columnas)."""
+        for b in bloques:
+            if isinstance(b, Parrafo):
+                self._parrafo(b, celda)
+            elif isinstance(b, Espacio):
+                if not self._sin_usar(celda):
+                    ultimo = celda.paragraphs[-1].paragraph_format
+                    ultimo.space_after = Pt((ultimo.space_after.pt if ultimo.space_after is not None else 0) + b.alto)
+            elif isinstance(b, Sangrado):
+                self.cont += b.izquierda
+                try:
+                    self._en_celda(celda, b.hijos)
+                finally:
+                    self.cont -= b.izquierda
+            elif isinstance(b, Grupo):
+                self._en_celda(celda, b.hijos)
+            elif isinstance(b, Opcion):
+                self._opcion(b, celda)
+            elif isinstance(b, FilaOpciones):
+                self._fila_opciones(b, celda)
+            else:
+                raise TypeError(f"bloque no admitido en una celda: {type(b).__name__}")
+
+    def _marco(self, m: Marco) -> None:
+        """«Antes de empezar»: una tabla de una celda con borde, como el recuadro del PDF."""
+        t = self._tabla([self.geo.ancho - self.cont], indent=self.cont, margen=(6, 8, 6, 8))
+        celda = t.rows[0].cells[0]
+        raya = (0.8, "#000000")
+        self._borde(celda, top=raya, left=raya, bottom=raya, right=raya)
+        anterior, self.cont = self.cont, 0.0
+        try:
+            self._en_celda(celda, m.hijos)
+        finally:
+            self.cont = anterior
+        self._registrar("t", t)
+        self.prev_despues = 0.0
+
+    def _columnas(self, b: Columnas) -> None:
+        """Preguntas cortas en dos columnas: una tabla sin bordes (columna, hueco, columna) con una pregunta por celda.
+        Las filas no se parten entre páginas; el pie de página sigue siendo «Página X de Y» de toda la sección."""
+        filas = (len(b.hijos) + b.n - 1) // b.n
+        t = self._tabla([b.ancho, b.hueco, b.ancho], filas, indent=self.cont, margen=(0, 0, 5, 0))
+        self._en_columna = True
+        try:
+            for i, h in enumerate(b.hijos):
+                celda = t.rows[i // b.n].cells[(i % b.n) * 2]
+                self._vertical(celda, "top")
+                self._en_celda(celda, [h])
+        finally:
+            self._en_columna = False
+        self._registrar("t1", t)             # solo se ata al título que lo precede: una tabla larga no debe viajar entera
+        self.prev_despues = 0.0
 
     @staticmethod
     def _posicion(medios_puntos: int):
@@ -564,7 +745,16 @@ class _Docx:
         fila.height, fila.height_rule = Pt(r.alto), WD_ROW_HEIGHT_RULE.EXACTLY
         marco = (GROSOR_RECUADRO, "#000000")
         self._borde(fila.cells[0], top=marco, left=marco, bottom=marco, right=marco)
-        self._vacio(fila.cells[0])
+        if r.fondo == "blanco":
+            self._vacio(fila.cells[0])
+        else:
+            # la guía de fondo es una imagen transparente del tamaño de la celda, en su único párrafo
+            par = fila.cells[0].paragraphs[0]
+            pf = par.paragraph_format
+            pf.space_before, pf.space_after = Pt(0), Pt(0)
+            pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+            ancho, alto = self.geo.ancho - self.cont - 2 * GROSOR_RECUADRO - 1, r.alto - 2 * GROSOR_RECUADRO - 3
+            self._foto(par.add_run(), imagen_fondo(r.fondo, ancho, alto), ancho, alto)
         self._registrar("t", t)
         self.prev_despues = 0.0
 
@@ -575,7 +765,7 @@ class _Docx:
     # ---- tablas ----
     def _tabla(self, anchos: List[float], filas: int = 1, indent: float = 0.0, margen: Tuple[float, float, float, float] = (0, 0, 0, 0)):
         """Una tabla de ancho fijo y sin bordes. `margen` = (arriba, derecha, abajo, izquierda) de cada celda, en pt."""
-        if self._ultimo and self._ultimo[0] == "t":
+        if self._ultimo and self._ultimo[0] in ("t", "t1"):
             sep = self.doc.add_paragraph()                  # dos tablas pegadas se funden en una: se separan
             self._formato_vacio(sep, 1)
         t = self.doc.add_table(rows=filas, cols=len(anchos))
@@ -673,6 +863,16 @@ class _Docx:
                 par.paragraph_format.keep_together = True
                 etiqueta = f"{bur.num}." if bur.num else ""
                 x0 = max(24.0, pdfmetrics.stringWidth(etiqueta, self.plan.fuente_p + "-B", 9) + 6)
+                if b.caja:
+                    # casillas pegadas: un solo tabulador, sin separación entre una y otra
+                    par.paragraph_format.tab_stops.add_tab_stop(Pt(x0), WD_TAB_ALIGNMENT.LEFT)
+                    self._run(par, etiqueta, e)
+                    par.add_run("\t")
+                    for letra in bur.letras:
+                        r = par.add_run()
+                        self._foto(r, imagen_celda(letra, letra in bur.marcadas, fe), PASO_BURBUJAS, 15)
+                        r._r.get_or_add_rPr().append(self._posicion(-4))
+                    continue
                 for k in range(len(bur.letras)):
                     par.paragraph_format.tab_stops.add_tab_stop(Pt(x0 + k * PASO_BURBUJAS), WD_TAB_ALIGNMENT.LEFT)
                 self._run(par, etiqueta, e)
@@ -693,7 +893,7 @@ class _Docx:
             pf.keep_together = True
             if self.cont:
                 pf.left_indent = Pt(self.cont)
-            if r == 0:
+            if r == 0 and h.num:
                 self._run(par, f"{h.num}.", e)
             for x, etiqueta, valor, w_et, largo, tam_v in fila:
                 fin = x + w_et + largo
@@ -800,14 +1000,20 @@ class _Docx:
         run(c)
 
     def _pie(self, parte) -> None:
-        e = Estilo("e", 8, 10, color=GRIS, alinear=2, nombre="pie")
+        """Un solo renglón, como en el PDF: los datos del docente y «Página X de Y», donde diga la posición."""
+        texto, numero = self.plan.pie_texto, self.plan.pie_numero
+        alinear = {"izquierda": 0, "centro": 1, "derecha": 2}[self.plan.pie_posicion]
+        e = Estilo("e", 8, 10, color=GRIS, alinear=alinear, nombre="pie")
         parte.is_linked_to_previous = False
         par = parte.paragraphs[0]
         par.style = self.doc.styles[self._estilo(e)]
-        self._run(par, "Página ", e)
-        self._campo(par, "PAGE", e)
-        self._run(par, " de ", e)
-        self._campo(par, "SECTIONPAGES", e)
+        if texto:
+            self._run(par, texto + (" · " if numero else ""), e)
+        if numero:
+            self._run(par, "Página ", e)
+            self._campo(par, "PAGE", e)
+            self._run(par, " de ", e)
+            self._campo(par, "SECTIONPAGES", e)
 
     def _seccion(self, s: Seccion, primera: bool):
         g = self.geo
@@ -826,8 +1032,32 @@ class _Docx:
         self._pie(sec.footer)                # solo el número de página: las páginas no llevan encabezado
         return sec
 
+    def _seccion_omr(self, s: Seccion, primera: bool) -> None:
+        """La hoja corregible con el celular: cada página es UNA imagen del tamaño del papel (las marcas de las esquinas y las
+        burbujas tienen posiciones que el texto de Word no debe mover). Sin márgenes ni pie; el diseño es el del PDF."""
+        import exportar_pdf                              # aquí y no arriba: exportar_pdf no debe depender del Word
+        g = self.geo
+        sec = self.doc.sections[0] if primera else self.doc.add_section(WD_SECTION.NEW_PAGE)
+        sec.page_width, sec.page_height = Pt(g.papel[0]), Pt(g.papel[1])
+        sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = Pt(0)
+        sec.footer_distance = sec.header_distance = Pt(0)
+        sec.footer.is_linked_to_previous = False
+        for k, png in enumerate(exportar_pdf.hoja_png(self.plan, s)):
+            par = self.doc.add_paragraph()
+            par.style = self.doc.styles["Normal"]
+            pf = par.paragraph_format
+            pf.space_before = pf.space_after = Pt(0)
+            pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+            pf.page_break_before = k > 0
+            self._foto(par.add_run(), png, g.papel[0], g.papel[1] - 3)
+
     def construir(self) -> bytes:
         for i, s in enumerate(self.plan.secciones):
+            if s.omr:
+                self._seccion_omr(s, i == 0)
+                self._ultimo = None
+                self.prev_despues = 0.0
+                continue
             self._seccion(s, i == 0)
             self._ultimo = None
             self.prev_despues = 0.0
@@ -927,5 +1157,6 @@ def generar_docx(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str
     """El Word del examen (y su clave). Mismas preguntas y mismos argumentos que `exportar_pdf.generar_pdf`.
     El «modo folleto» (`datos.plegado`) es solo del PDF: Word para Mac no imprimía bien el libro plegado (recortaba
     la página), así que el Word sale siempre normal."""
-    plan = construir_plan(questions, answer_key, total_points, replace(datos, plegado=False))
+    import exportar_pdf                                  # aquí y no arriba: exportar_pdf no debe depender del Word
+    plan, _posiciones = exportar_pdf.preparar_plan(questions, answer_key, total_points, replace(datos, plegado=False))
     return ResultadoDocx(docx=_Docx(plan).construir(), preguntas=plan.preguntas, avisos=plan.avisos)

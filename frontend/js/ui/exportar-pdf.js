@@ -8,6 +8,7 @@
  * para el próximo examen (localStorage, solo en este equipo); los perfiles de encabezado, con nombre,
  * viven en el servidor local (/api/perfiles_pdf).
  */
+import { iniciarCalendario } from './calendario.js';
 import { apiFetch } from '../api.js';
 import { saveFileToUser } from '../resultado.js';
 import { estado } from '../estado.js';
@@ -24,8 +25,10 @@ import { crearPestanas } from './pestanas.js';
 import { crearImagenesPapel } from './imagenes-papel.js';
 import { crearImprimir } from './imprimir.js';
 import { crearVersiones } from './versiones.js';
+import { abrirCorregir, iniciarCorregir } from './corregir.js';
 import {
-  ACTIVIDADES, RENGLONES_MAX, RENGLONES_MIN, aplicarPerfil, avisosDelPdf, cuerpoPdf, datosDePerfil, enteroEn, fechaLegible,
+  ACTIVIDADES, ESTILOS_PREDEFINIDOS, FUENTES_NOMBRES, MATERIALES, PAPELES_NOMBRES, PIE_CAMPOS, RENGLONES_MAX, RENGLONES_MIN, aplicarEstilo,
+  aplicarPerfil, avisosDelPdf, cuerpoPdf, datosDeEstilo, datosDePerfil, enteroEn, estiloPredefinido, fechaLegible,
   nombreDeDescarga, nombrePerfil, paraGuardar, resumenDeDescarga, tamanoValido, textoDelBoton, valoresIniciales,
 } from './exportar-pdf-logica.js';
 
@@ -42,6 +45,8 @@ const LADOS = { logo_izquierdo: 'izq', logo_derecho: 'der' };
 let examen = null;
 /** Los perfiles guardados: [{ nombre, datos }]. */
 let perfiles = [];
+/** Los estilos de papel guardados (3.17): [{ nombre, datos }]. */
+let estilos = [];
 /** Los logos elegidos (base64 sin «data:»); '' = sin logo. */
 const logos = { logo_izquierdo: '', logo_derecho: '' };
 const vista = { abierta: false, pagina: 1, paginas: 1, url: null, temporizador: null, controlador: null };
@@ -77,6 +82,26 @@ function llenarExamen(v) {
   // «Solo el examen» y «Solo la clave» (de antes) ahora se eligen al descargar.
   form.elements.contenido.value = v.contenido === 'folleto_hoja_clave' ? v.contenido : 'examen_y_clave';
   form.elements.formato.value = v.formato;
+  form.elements.antes_tiempo.value = '';         // el tiempo es de cada evaluación: no se recuerda
+}
+
+/** El diseño del papel (3.17): estilo, disposición, pie, hoja de respuestas y lo que se suma al papel. */
+function llenarDiseno(v) {
+  const f = form.elements;
+  f.estilo.value = v.estilo;
+  f.densidad.value = v.densidad;
+  f.columnas.value = String(v.columnas);
+  f.opciones_en_linea.checked = v.opciones_en_linea;
+  f.fondo_recuadros.value = v.fondo_recuadros;
+  f.hoja_estilo.value = v.hoja_estilo;
+  PIE_CAMPOS.forEach(({ id }) => { f[`pie_${id}`].checked = v.pie_campos.includes(id); });
+  f.pie_numero.checked = v.pie_numero;
+  f.pie_posicion.value = v.pie_posicion;
+  f.antes_de_empezar.checked = v.antes_de_empezar;
+  f.clave_comentada.checked = v.clave_comentada;
+  f.hoja_corregible.checked = v.hoja_corregible;
+  MATERIALES.forEach(({ id }) => { f[`mat_${id}`].value = v.antes_materiales[id] || ''; });
+  f.antes_extra.value = v.antes_extra.join('\n');
 }
 
 /** El encabezado y el formato (lo que guarda un perfil). */
@@ -104,6 +129,16 @@ function llenarPerfil(v) {
   partesPdf.llenar(v.orden_partes, v.textos_partes, v.saltos_partes);
 }
 
+/** Los materiales marcados en «Antes de empezar»: { calculadora: 'si', … } sin los que no se dicen. */
+function leerMateriales() {
+  const out = {};
+  MATERIALES.forEach(({ id }) => {
+    const x = form.elements[`mat_${id}`].value;
+    if (x === 'si' || x === 'no') out[id] = x;
+  });
+  return out;
+}
+
 /** Lo que hay escrito ahora en el diálogo (la fecha va ya con su nombre de mes). */
 function leer() {
   const f = form.elements;
@@ -117,6 +152,10 @@ function leer() {
     mezclar: f.mezclar.checked, puntos_por_pregunta: f.puntos_por_pregunta.checked, puntos_enteros: f.puntos_enteros.checked,
     renglones_procedimiento: f.renglones_procedimiento.value, procedimiento_numerica: f.procedimiento_numerica.checked,
     procedimiento_corta: f.procedimiento_corta.checked, cuadro_puntos: f.cuadro_puntos.checked,
+    estilo: f.estilo.value || 'clasico', densidad: f.densidad.value, columnas: f.columnas.value, opciones_en_linea: f.opciones_en_linea.checked,
+    fondo_recuadros: f.fondo_recuadros.value, hoja_estilo: f.hoja_estilo.value, pie_campos: PIE_CAMPOS.map(({ id }) => id).filter(id => f[`pie_${id}`].checked), pie_numero: f.pie_numero.checked, pie_posicion: f.pie_posicion.value,
+    antes_de_empezar: f.antes_de_empezar.checked, antes_tiempo: f.antes_tiempo.value, antes_materiales: leerMateriales(), antes_extra: f.antes_extra.value,
+    clave_comentada: f.clave_comentada.checked, hoja_corregible: f.hoja_corregible.checked,
   }, partesPdf.leer(), imagenesPapel.leer(), logos);
   return datos;
 }
@@ -190,6 +229,13 @@ function actualizarPie() {
 function actualizarOpciones() {
   const f = form.elements;
   form.querySelectorAll('[data-pista]').forEach(p => { p.hidden = f[p.dataset.pista].value !== p.dataset.valor; });
+  $('pdf-grupo-hoja-estilo').hidden = f.contenido.value !== 'folleto_hoja_clave';
+  $('pdf-hoja-estilo-cuerpo').hidden = f.hoja_corregible.checked;     // la hoja que lee el celular es siempre de burbujas
+  $('pdf-corregir-cuerpo').hidden = !f.hoja_corregible.checked;
+  $('pdf-antes-cuerpo').hidden = !f.antes_de_empezar.checked;
+  // La posición solo sirve si el pie lleva algo.
+  $('pdf-pie-posicion').hidden = !(f.pie_numero.checked || PIE_CAMPOS.some(({ id }) => f[`pie_${id}`].checked));
+  $('pdf-hoja-letra-resumen').textContent = `${PAPELES_NOMBRES[f.papel.value] || ''} · ${FUENTES_NOMBRES[f.fuente_preguntas.value] || ''} ${f.tam_preguntas.value} pt`;
   const proc = $('pdf-renglones-proc');
   $('pdf-fila-procedimiento').hidden = !(f.procedimiento_numerica.checked || f.procedimiento_corta.checked)
     && enteroEn(proc.value, RENGLONES_MIN, RENGLONES_MAX) !== null;
@@ -334,6 +380,106 @@ async function borrarPerfil() {
   }
 }
 
+// ── Estilos del papel (3.17): los cuatro de partida y los que guarda el docente ─────────────
+/** Pone un diseño (predefinido o guardado) sobre lo que hay: el encabezado, los logos y lo de cada evaluación no se tocan. */
+function ponerEstilo(estilo) {
+  const aplicado = aplicarEstilo(valoresIniciales(leer()), estilo);
+  llenarPerfil(aplicado);
+  llenarDiseno(aplicado);
+  versiones.repintar();          // la letra y la disposición no cambian los puntos, pero repintar avisa del cambio
+}
+
+function llenarTarjetasDeEstilo() {
+  ESTILOS_PREDEFINIDOS.forEach(e => { $(`pdf-estilo-descripcion-${e.id}`).textContent = e.descripcion; });
+}
+
+async function cargarEstilos(elegir = '') {
+  try {
+    const res = await apiFetch('/api/estilos_pdf');
+    estilos = res.ok ? await res.json() : [];
+  } catch (_) {
+    estilos = [];
+  }
+  const sel = $('pdf-estilo-guardado');
+  sel.replaceChildren(opcion('', estilos.length ? 'Elegir uno guardado' : 'Aún no guardaste ninguno'), ...estilos.map(p => opcion(p.nombre, p.nombre)));
+  sel.value = estilos.some(p => p.nombre === elegir) ? elegir : '';
+  $('btn-pdf-estilo-borrar').hidden = !sel.value;
+}
+
+function estiloGuardadoElegido() {
+  const e = estilos.find(x => x.nombre === $('pdf-estilo-guardado').value);
+  $('btn-pdf-estilo-borrar').hidden = !e;
+  if (!e) return;
+  ponerEstilo(e.datos);
+  mostrarError('');
+}
+
+function abrirNombreDeEstilo() {
+  $('pdf-estilo-nuevo').hidden = false;
+  $('pdf-estilo-nombre').value = $('pdf-estilo-guardado').value;
+  $('pdf-estilo-nombre').focus();
+}
+
+function cerrarNombreDeEstilo() {
+  $('pdf-estilo-nuevo').hidden = true;
+}
+
+async function guardarEstilo() {
+  const nombre = nombrePerfil($('pdf-estilo-nombre').value);
+  if (!nombre) { mostrarError('Escribe un nombre para el estilo.'); return; }
+  const datos = leer();
+  const falla = fallaDe(datos);
+  if (falla) { señalar(falla); return; }
+  mostrarError('');
+  try {
+    const res = await apiFetch(`/api/estilos_pdf/${encodeURIComponent(nombre)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datosDeEstilo(datos)),
+    });
+    if (!res.ok) {
+      let msg = friendlyHttpError(res.status);
+      try { msg = detalleDeError((await res.json()).detail, msg); } catch (_) { /* se queda el genérico */ }
+      mostrarError(typeof msg === 'string' ? msg : 'No se pudo guardar el estilo.');
+      return;
+    }
+    cerrarNombreDeEstilo();
+    await cargarEstilos(nombre);
+    showToast(`Estilo «${nombre}» guardado`);
+  } catch (_) {
+    mostrarError('No se pudo guardar el estilo. Inténtalo de nuevo.');
+  }
+}
+
+async function borrarEstilo() {
+  const nombre = $('pdf-estilo-guardado').value;
+  if (!nombre) return;
+  const ok = await confirmar({
+    titulo: '¿Borrar este estilo?',
+    mensaje: `Se borrará el estilo «${nombre}». Lo que ya está en la pantalla y los archivos que ya exportaste no cambian.`,
+    confirmar: 'Borrar el estilo',
+    cancelar: 'Conservarlo',
+  });
+  if (!ok) return;
+  try {
+    const res = await apiFetch(`/api/estilos_pdf/${encodeURIComponent(nombre)}`, { method: 'DELETE' });
+    if (!res.ok && res.status !== 404) throw new Error('falló');
+    await cargarEstilos('');
+    showToast(`Estilo «${nombre}» borrado`, 'info');
+  } catch (_) {
+    mostrarError('No se pudo borrar el estilo. Inténtalo de nuevo.');
+  }
+}
+
+/** Una tarjeta de estilo: aplica el paquete entero (el estilo guardado elegido se suelta). */
+function estiloPredefinidoElegido(id) {
+  const e = estiloPredefinido(id);
+  if (!e) return;
+  $('pdf-estilo-guardado').value = '';
+  $('btn-pdf-estilo-borrar').hidden = true;
+  ponerEstilo(e.campos);
+}
+
 // ── Vista previa ────────────────────────────────────────────────────────
 function actualizarBarraDeVista() {
   $('pdf-vista-pagina').textContent = `Página ${vista.pagina} de ${vista.paginas}`;
@@ -439,12 +585,15 @@ export function abrirExportarPdf(origen = null) {
   const v = valoresIniciales(leerGuardado());
   llenarExamen(v);
   llenarPerfil(v);
+  llenarDiseno(v);
   const n = examen.questions.length;
   $('pdf-examen-nombre').textContent = `${n} pregunta${n === 1 ? '' : 's'}. Todo es opcional y se recuerda para la próxima evaluación.`;
   $('pdf-migas-examen').textContent = examen.filename;
   mostrarError('');
   ocupado(false);
   cerrarNombreDePerfil();
+  cerrarNombreDeEstilo();
+  cargarEstilos('');
   partesPdf.abrir(examen);
   imagenesPapel.abrir(examen);
   versiones.abrir(examen);
@@ -573,6 +722,19 @@ async function descargarDocumento(extra, documento) {
   }
 }
 
+/** «Corregir con el celular»: el enlace (y su código QR) de la evaluación y, si las hay, de sus versiones. */
+function abrirCorregirConElCelular() {
+  if (!examen) return;
+  const datos = { ...leer(), contenido: 'folleto_hoja_clave', hoja_corregible: true };
+  // Lo mismo que se revisa al exportar: el código debe corresponder a las hojas que se van a imprimir.
+  mostrarError('');
+  const falla = fallaDe(datos);
+  if (falla) { señalar(falla); return; }
+  if (versiones.activa() && !versiones.listas()) { mostrarError('Sortea las versiones antes de generar el código para corregirlas.'); return; }
+  const cuerpo = versiones.activa() ? versiones.cuerpoExportar(datos) : cuerpoNormal(datos);
+  abrirCorregir(cuerpo, detalleDeError);
+}
+
 /** La página entera a la vista, o a todo el ancho para leerla de cerca. */
 function ampliar(si) {
   $('pdf-previa').classList.toggle('ampliada', si);
@@ -581,9 +743,32 @@ function ampliar(si) {
   boton.textContent = si ? 'Ver la página entera' : 'Ampliar';
 }
 
+/** Una fila por material de «Antes de empezar»: «Sin decir» · «Sí» · «No», como los demás segmentos. */
+function materialesIniciar() {
+  const lista = $('pdf-materiales-lista');
+  lista.replaceChildren(...MATERIALES.map(({ id, nombre }) => {
+    const fila = document.createElement('div');
+    fila.className = 'pdf-material';
+    fila.setAttribute('role', 'radiogroup');
+    fila.setAttribute('aria-labelledby', `pdf-mat-${id}-nombre`);
+    const rotulo = Object.assign(document.createElement('span'), { id: `pdf-mat-${id}-nombre`, className: 'pdf-material-nombre', textContent: nombre });
+    const segmentos = document.createElement('div');
+    segmentos.className = 'vpdf-segmentos';
+    [['', 'Sin decir'], ['si', 'Sí'], ['no', 'No']].forEach(([valor, texto]) => {
+      const etiqueta = document.createElement('label');
+      const radio = Object.assign(document.createElement('input'), { type: 'radio', name: `mat_${id}`, value: valor });
+      etiqueta.append(radio, Object.assign(document.createElement('span'), { textContent: texto }));
+      segmentos.append(etiqueta);
+    });
+    fila.append(rotulo, segmentos);
+    return fila;
+  }));
+}
+
 export function iniciarExportarPdf() {
   pestanas = crearPestanas($('pdf-pestanas'), () => { $('pdf-config').scrollTop = 0; });
   partesPdf.iniciar();
+  iniciarCalendario($('pdf-fecha'));
   imagenesPapel.iniciar();
   imprimir.iniciar();
   $('pdf-actividades').replaceChildren(...ACTIVIDADES.map(a => Object.assign(document.createElement('option'), { value: a })));
@@ -600,6 +785,17 @@ export function iniciarExportarPdf() {
   $('btn-pdf-perfil-ok').addEventListener('click', guardarPerfil);
   $('btn-pdf-perfil-cancelar').addEventListener('click', cerrarNombreDePerfil);
   $('btn-pdf-perfil-borrar').addEventListener('click', borrarPerfil);
+  llenarTarjetasDeEstilo();
+  materialesIniciar();
+  $('pdf-grupo-estilo').addEventListener('change', ev => { if (ev.target.name === 'estilo') estiloPredefinidoElegido(ev.target.value); });
+  $('pdf-estilo-guardado').addEventListener('change', estiloGuardadoElegido);
+  $('btn-pdf-estilo-guardar').addEventListener('click', abrirNombreDeEstilo);
+  $('btn-pdf-estilo-ok').addEventListener('click', guardarEstilo);
+  $('btn-pdf-estilo-cancelar').addEventListener('click', cerrarNombreDeEstilo);
+  $('btn-pdf-estilo-borrar').addEventListener('click', borrarEstilo);
+  $('pdf-estilo-nombre').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); guardarEstilo(); }
+  });
   // Enter en el nombre del perfil guarda el perfil; no exporta el PDF.
   $('pdf-perfil-nombre').addEventListener('keydown', ev => {
     if (ev.key === 'Enter') { ev.preventDefault(); guardarPerfil(); }
@@ -608,6 +804,8 @@ export function iniciarExportarPdf() {
   $('btn-pdf-vista-sig').addEventListener('click', () => refrescarVista(vista.pagina + 1));
   $('btn-pdf-vista-zoom').addEventListener('click', () => ampliar($('btn-pdf-vista-zoom').getAttribute('aria-pressed') !== 'true'));
   $('btn-pdf-cerrar').addEventListener('click', cerrar);
+  $('btn-pdf-corregir').addEventListener('click', abrirCorregirConElCelular);
+  iniciarCorregir();
   versiones.iniciar();
   puntosPdf.iniciar();
   // Activar o apagar «Puntos enteros» cambia los puntos que muestra cada versión.

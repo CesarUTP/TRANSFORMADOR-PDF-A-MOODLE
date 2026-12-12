@@ -21,7 +21,10 @@ import { datosDeFilas, filasConDistractores, filasConSugerencia, resumenDeFilas 
 import { avisoDeMilesAmbiguo, milesAmbiguo, sinSeparadorDeMiles } from './numero-logica.js';
 import { faltaRespuesta } from './validacion.js';
 import { casoDePropuesta, describirSugerencia, mismaRespuesta, respuestaVacia } from './editor/sugerencias-logica.js';
-import { LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
+import { aSvg, capacidad, codificar, versionPara } from './ui/qr-logica.js';
+import { resumenDeEnlace } from './ui/corregir-logica.js';
+import { DIAS, MESES, hoyIso, isoDe, moverConTecla, nombreLargo, partesDe, semanasDe, sumarDias, sumarMeses, tituloDe } from './ui/calendario-logica.js';
+import { ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
 import { COLORES, activas, archivadas, avisoDeLimite, examenesDe, existeNombre, fechaCorta, filtrarExamenes, formatoBytes, nombreSugerido, normalizar as normalizarMateria, ordenarMaterias, planDelAsistente, sugerirMaterias, textoUso, variableDeColor } from './materias-logica.js';
 import { pestanaTrasTecla } from './ui/pestanas.js';
 import { CLAVE_VISTOS, TOURS, contextoDeAyuda, debeOfrecer, leerVistos, marcarVisto, nombreDeTour, pasosVisibles } from './ui/tour-logica.js';
@@ -1062,6 +1065,89 @@ prueba('papel: el cuadro de puntos y las hojas nuevas se recuerdan y van en los 
   igual([viejo.cuadro_puntos, viejo.saltos_partes], [true, ['essay']]);
   const nuevo = aplicarPerfil(v, { cuadro_puntos: false, saltos_partes: [] });
   igual([nuevo.cuadro_puntos, nuevo.saltos_partes], [false, []]);
+});
+prueba('papel 3.17: lo nuevo se valida, se recuerda y por defecto no cambia nada', () => {
+  const v0 = valoresIniciales({});
+  igual([v0.estilo, v0.densidad, v0.columnas, v0.opciones_en_linea, v0.fondo_recuadros, v0.hoja_estilo, v0.pie_campos, v0.pie_numero, v0.antes_de_empezar, v0.antes_extra, v0.clave_comentada],
+    ['clasico', 'normal', 1, false, 'blanco', 'burbujas', [], true, false, [], false]);
+  const v = valoresIniciales({ estilo: 'moderno', densidad: 'comoda', columnas: '2', opciones_en_linea: true, fondo_recuadros: 'punteado', hoja_estilo: 'rayas',
+    pie_campos: ['fecha', 'inventado', 'materia', 'materia'], antes_extra: '  Apague el celular.\n\n  Sin hablar  \n', pie_numero: false, antes_de_empezar: true, antes_tiempo: '90 minutos', clave_comentada: true,
+    antes_materiales: { calculadora: 'si', celular: 'no', robot: 'si', apuntes: 'tal vez' } });
+  igual([v.estilo, v.densidad, v.columnas, v.fondo_recuadros, v.hoja_estilo, v.pie_campos, v.pie_numero], ['moderno', 'comoda', 2, 'punteado', 'rayas', ['materia', 'fecha'], false]);
+  igual(v.antes_extra, ['Apague el celular.', 'Sin hablar']);
+  igual(v.antes_materiales, { calculadora: 'si', celular: 'no' });
+  // Lo inventado cae a lo de siempre.
+  const mal = valoresIniciales({ estilo: 'barroco', densidad: 'enorme', columnas: 3, fondo_recuadros: 'rayado', hoja_estilo: 'tabla', pie_numero: 'si', pie_campos: 'materia', antes_extra: Array(20).fill('x'.repeat(500)) });
+  igual([mal.estilo, mal.densidad, mal.columnas, mal.fondo_recuadros, mal.hoja_estilo, mal.pie_numero, mal.pie_campos, mal.antes_extra.length, mal.antes_extra[0].length], ['clasico', 'normal', 1, 'blanco', 'burbujas', true, [], MAX_EXTRA, LIMITE_EXTRA]);
+  // Se recuerda todo menos el tiempo (es de cada evaluación).
+  const g = paraGuardar(v);
+  igual([v0.pie_posicion, valoresIniciales({ pie_posicion: 'centro' }).pie_posicion, valoresIniciales({ pie_posicion: 'arriba' }).pie_posicion, g.pie_posicion, ESTILO_CAMPOS.includes('pie_posicion')], ['derecha', 'centro', 'derecha', 'derecha', true]);
+  igual([g.estilo, g.columnas, g.antes_de_empezar, g.antes_materiales, g.clave_comentada, 'antes_tiempo' in g], ['moderno', 2, true, { calculadora: 'si', celular: 'no' }, true, false]);
+  // Se envía al servidor con el tiempo.
+  const cuerpo = cuerpoPdf({ filename: 'x', total_points: 10, questions: [], answer_key: {} }, v);
+  igual([cuerpo.datos.antes_tiempo, cuerpo.datos.columnas, cuerpo.datos.estilo], ['90 minutos', 2, 'moderno']);
+  igual(materialesValidos(null), {});
+  igual(PIE_CAMPOS.map(c => c.id), ['institucion', 'materia', 'actividad', 'docente', 'grupo', 'fecha', 'version']);
+  igual([pieCamposValidos(['version', 'materia']), pieCamposValidos(null), lineasExtraValidas(null), lineasExtraValidas(['a', ' ', 'b'])], [['materia', 'version'], [], [], ['a', 'b']]);
+  // Lo del pie y las líneas propias se recuerda y se envía; el servidor recibe las listas.
+  igual([g.pie_campos, g.antes_extra, cuerpo.datos.pie_campos, cuerpo.datos.antes_extra], [['materia', 'fecha'], ['Apague el celular.', 'Sin hablar'], ['materia', 'fecha'], ['Apague el celular.', 'Sin hablar']]);
+  igual(MATERIALES.map(m => m.id), ['calculadora', 'apuntes', 'formulario', 'celular']);
+});
+prueba('calendario: fechas reales, semanas y movimientos por teclado', () => {
+  igual([partesDe('2026-12-11'), partesDe('2026-02-30'), partesDe('2026-13-01'), partesDe('11/12/2026'), partesDe(''), partesDe(null)],
+    [{ anio: 2026, mes: 11, dia: 11 }, null, null, null, null, null]);
+  igual([isoDe(2026, 0, 5), isoDe(2026, 11, 31)], ['2026-01-05', '2026-12-31']);
+  igual([sumarDias('2026-12-31', 1), sumarDias('2026-03-01', -1), sumarDias('2024-02-28', 2), sumarDias('basura', 1)], ['2027-01-01', '2026-02-28', '2024-03-01', null]);
+  // Un mes más con el día recortado, también en año bisiesto, y de diciembre a enero.
+  igual([sumarMeses('2026-01-31', 1), sumarMeses('2024-01-31', 1), sumarMeses('2026-12-15', 1), sumarMeses('2026-01-15', -1), sumarMeses('2026-05-31', -1), sumarMeses('2026-06-10', 12)],
+    ['2026-02-28', '2024-02-29', '2027-01-15', '2025-12-15', '2026-04-30', '2027-06-10']);
+  // Diciembre de 2026: empieza en martes; seis semanas, domingo a sábado, con los días de los meses vecinos.
+  const dic = semanasDe(2026, 11);
+  igual([dic.length, dic.every(s => s.length === 7), dic[0][0].iso, dic[0][2].iso, dic[0][2].dia, dic[0][2].delMes, dic[0][1].delMes, dic[5][6].iso],
+    [6, true, '2026-11-29', '2026-12-01', 1, true, false, '2027-01-09']);
+  igual(dic.flat().filter(d => d.delMes).length, 31);
+  igual([semanasDe(2026, 1).flat().filter(d => d.delMes).length, semanasDe(2024, 1).flat().filter(d => d.delMes).length], [28, 29]);
+  igual([tituloDe(2026, 11), nombreLargo('2026-12-11'), nombreLargo('x'), MESES.length, DIAS.length, DIAS[0].largo], ['diciembre de 2026', 'viernes 11 de diciembre de 2026', '', 12, 7, 'domingo']);
+  // 11 de diciembre de 2026 es viernes.
+  igual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter'].map(k => moverConTecla('2026-12-11', k)),
+    ['2026-12-10', '2026-12-12', '2026-12-04', '2026-12-18', '2026-12-06', '2026-12-12', '2026-11-11', '2027-01-11', null]);
+  igual([moverConTecla('2026-12-11', 'PageDown', { mayus: true }), moverConTecla('2026-12-11', 'PageUp', { mayus: true }), moverConTecla('malo', 'ArrowLeft')], ['2027-12-11', '2025-12-11', null]);
+  // «Hoy» es el día del equipo, no el de UTC (a las 8 p. m. de Panamá, UTC ya va un día adelante).
+  igual(hoyIso(new Date(2026, 11, 11, 20, 30)), '2026-12-11');
+});
+prueba('papel 3.17: los estilos de partida y los guardados', () => {
+  igual(ESTILOS_PREDEFINIDOS.map(e => e.id), ['clasico', 'moderno', 'institucional', 'compacto']);
+  // Cada paquete solo habla de campos de un estilo y de valores válidos.
+  for (const e of ESTILOS_PREDEFINIDOS) {
+    igual(Object.keys(e.campos).every(k => ESTILO_CAMPOS.includes(k)), true);
+    const v = valoresIniciales(e.campos);
+    igual([v.estilo, v.densidad, v.columnas, v.fondo_recuadros, v.hoja_estilo], [e.campos.estilo, e.campos.densidad, e.campos.columnas, e.campos.fondo_recuadros, e.campos.hoja_estilo]);
+    igual([v.fuente_titulos, v.tam_titulos, v.fuente_preguntas, v.tam_preguntas], [e.campos.fuente_titulos, e.campos.tam_titulos, e.campos.fuente_preguntas, e.campos.tam_preguntas]);
+  }
+  igual(estiloPredefinido('compacto').campos.columnas, 2);
+  igual(estiloPredefinido('inventado'), null);
+  // «Clásico» es lo de siempre.
+  const clasico = aplicarEstilo(valoresIniciales({ estilo: 'compacto', columnas: 2, tam_preguntas: 9 }), estiloPredefinido('clasico').campos);
+  igual([clasico.estilo, clasico.columnas, clasico.tam_preguntas, clasico.densidad], ['clasico', 1, 10, 'normal']);
+  // Un estilo solo cambia lo suyo: el encabezado, la materia y los logos quedan.
+  const antes = valoresIniciales({ institucion: 'Mi universidad', materia: 'Álgebra', rotulo_docente: 'profesor', mezclar: false });
+  const despues = aplicarEstilo(antes, estiloPredefinido('compacto').campos);
+  igual([despues.institucion, despues.materia, despues.rotulo_docente, despues.mezclar, despues.estilo, despues.opciones_en_linea], ['Mi universidad', 'Álgebra', 'profesor', false, 'compacto', true]);
+  // Un estilo a medias (guardado en otra versión) deja lo que no dice.
+  const medio = aplicarEstilo(valoresIniciales({ papel: 'a4', densidad: 'comoda' }), { estilo: 'moderno' });
+  igual([medio.estilo, medio.papel, medio.densidad], ['moderno', 'a4', 'comoda']);
+  // Lo inventado en un estilo guardado se descarta.
+  const raro = aplicarEstilo(valoresIniciales({}), { estilo: 'barroco', columnas: 9, tam_preguntas: 500, institucion: 'No debería entrar' });
+  igual([raro.estilo, raro.columnas, raro.tam_preguntas, raro.institucion], ['clasico', 1, 10, '']);
+  // Lo que guarda un estilo no lleva el encabezado ni lo de cada evaluación.
+  const d = datosDeEstilo(valoresIniciales({ institucion: 'U', materia: 'M', estilo: 'moderno', antes_tiempo: '1 h', logo_izquierdo: 'AAAA' }));
+  igual(Object.keys(d).sort(), [...ESTILO_CAMPOS].sort());
+  igual([d.estilo, 'institucion' in d, 'materia' in d, 'antes_tiempo' in d, 'logo_izquierdo' in d], ['moderno', false, false, false, false]);
+  // Un perfil de encabezado no habla del diseño nuevo ni lo borra.
+  igual(PERFIL_CAMPOS.some(k => ['estilo', 'densidad', 'columnas', 'pie_texto', 'hoja_estilo'].includes(k)), false);
+  const conEstilo = valoresIniciales({ estilo: 'institucional', columnas: 2 });
+  const trasPerfil = aplicarPerfil(conEstilo, { institucion: 'U' });
+  igual([trasPerfil.estilo, trasPerfil.columnas, trasPerfil.institucion], ['institucional', 2, 'U']);
 });
 prueba('papel: los tamaños de las imágenes', () => {
   igual(tamanosDeImagenValidos({ '1:0': 'grande', '2:1': 'enorme', 'x:0': 'grande', '3:0': 'pequena' }), { '1:0': 'grande', '3:0': 'pequena' });
@@ -2201,3 +2287,41 @@ if (lista) {
   resumen.className = mal === 0 ? 'ok' : 'fail';
   window.__resultado = { ok, mal };
 }
+
+prueba('código QR propio: capacidades, patrones fijos, formato y resultados fijados', () => {
+  // Capacidad en bytes (modo byte, nivel L) según el estándar ISO/IEC 18004.
+  igual([1, 2, 10, 40].map(capacidad), [17, 32, 271, 2953]);
+  igual([versionPara(1), versionPara(17), versionPara(18), versionPara(271), versionPara(272), versionPara(2953), versionPara(2954)], [1, 1, 2, 10, 11, 40, 0]);
+  const hash = (qr) => { let h = 0; for (const f of qr.modulos) for (const x of f) h = (Math.imul(h, 31) + (x ? 1 : 0)) >>> 0; return h; };
+  const qr = codificar('HOLA');
+  igual([qr.version, qr.tam, qr.modulos.length, qr.modulos.every(f => f.length === 21)], [1, 21, 21, true]);
+  // Los tres buscadores (7×7 con anillo claro y centro 3×3), la línea de sincronía y el módulo oscuro fijo.
+  const ring = (r0, c0) => { for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) { const borde = r === 0 || r === 6 || c === 0 || c === 6, centro = r >= 2 && r <= 4 && c >= 2 && c <= 4; if (qr.modulos[r0 + r][c0 + c] !== (borde || centro)) return false; } return true; };
+  igual([ring(0, 0), ring(0, 14), ring(14, 0)], [true, true, true]);
+  igual([8, 10, 12].map(i => qr.modulos[6][i]).concat([9, 11].map(i => qr.modulos[6][i])), [true, true, true, false, false]);
+  igual(qr.modulos[13][8], true);
+  // El formato (nivel L + máscara) está dos veces en la matriz y es una de las ocho palabras válidas.
+  const t = qr.tam, m = qr.modulos;
+  let a = 0, b = 0;
+  for (let i = 0; i < 15; i++) {
+    a |= (i < 6 ? m[i][8] : i < 8 ? m[i + 1][8] : m[t - 15 + i][8] ? 1 : 0) << i;
+    b |= (i < 8 ? m[8][t - 1 - i] : i < 9 ? m[8][7] : m[8][14 - i] ? 1 : 0) << i;
+  }
+  const PALABRAS_L = [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
+  igual([a === b, PALABRAS_L.includes(a)], [true, true]);
+  // Resultados fijados (cada uno se leyó con el lector de códigos del navegador antes de fijarlos).
+  igual([codificar('HOLA'), codificar('https://catedra-edu.vercel.app/corregir/#d=bdG9DoIwFAXg'), codificar('ñandú €'), codificar('x'.repeat(271)), codificar('x'.repeat(272))]
+    .map(q => [q.version, q.tam, hash(q)]), [[1, 21, 2442087664], [4, 33, 657489575], [1, 21, 1414662604], [10, 57, 1056785852], [11, 61, 1555287098]]);
+  igual(codificar('x'.repeat(2954)).error !== undefined, true);
+  // Los acentos y el euro ocupan más de un byte: «ñandú €» son 11 (ñ y ú, 2 cada una; €, 3).
+  igual(new TextEncoder().encode('ñandú €').length, 11);
+  const svg = aSvg(qr);
+  igual([svg.startsWith('<svg'), svg.includes('viewBox="0 0 116 116"'), svg.includes('fill="#fff"'), svg.includes('role="img"')], [true, true, true, true]);
+});
+prueba('corregir con el celular: lo que dice la ventana sobre lo que califica la cámara', () => {
+  igual(resumenDeEnlace(null), '');
+  igual(resumenDeEnlace({ versiones: [] }), '');
+  igual(resumenDeEnlace({ versiones: [{ etiqueta: '', filas: 14, puntos: 55, a_mano: 15, hojas: 1 }] }), 'La cámara califica 14 respuestas (55 pts) y tú anotas 15 pts de lo escrito a mano.');
+  igual(resumenDeEnlace({ versiones: [{ etiqueta: 'A', filas: 1, puntos: 2.5, a_mano: 0, hojas: 2 }, { etiqueta: 'B', filas: 1, puntos: 2.5, a_mano: 0, hojas: 2 }] }),
+    'La cámara califica 1 respuesta (2,5 pts), en 2 hojas por estudiante. Hay 2 versiones (A, B): el teléfono reconoce cuál es cada hoja.');
+});

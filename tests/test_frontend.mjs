@@ -64,7 +64,8 @@ function archivosJs(dir) {
     return e.name.endsWith('.js') ? [ruta] : [];
   });
 }
-const archivos = archivosJs(JS).sort();
+// También el corrector del celular (docs/corregir): lo publica Vercel tal cual, sin pasos de compilación.
+const archivos = [...archivosJs(JS), ...archivosJs(join(RAIZ, 'docs', 'corregir'))].sort();
 // `node --check` trata un .js como CommonJS si no hay "type": "module", así que
 // cada archivo se copia con extensión .mjs a una carpeta temporal para comprobar
 // su sintaxis como módulo ES (igual que lo carga el navegador).

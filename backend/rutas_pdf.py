@@ -32,11 +32,13 @@ from pydantic import BaseModel, Field
 
 import exportar_docx
 import exportar_pdf
+import omr
 import pypdfium2 as pdfium
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 import versiones
-from database import MAX_PERFILES, delete_perfil, list_perfiles, rename_perfil, save_perfil
+from database import MAX_ESTILOS, MAX_PERFILES, delete_estilo, delete_perfil, list_estilos, list_perfiles, rename_perfil, save_estilo, save_perfil
 from estado_servidor import ERROR_LOG_PATH, _avisos_para_cabecera, _content_disposition, _detalle_tecnico, _nombre_base, _nombre_nfc
+from config import URL_CORREGIR
 from rutas_xml import validar_para_exportar
 
 logger = logging.getLogger(__name__)
@@ -97,6 +99,23 @@ class DatosPortada(BaseModel):
     # Logos en base64 (el diálogo los reduce antes de enviarlos); "" = sin logo.
     logo_izquierdo: str = Field("", max_length=exportar_pdf.LIMITE_LOGO)
     logo_derecho: str = Field("", max_length=exportar_pdf.LIMITE_LOGO)
+    # Más variedad en el papel (3.17): diseño, densidad, columnas, opciones en línea, fondo de los recuadros, hoja de
+    # respuestas, pie, «Antes de empezar» y clave comentada. Todo viene apagado o «como siempre».
+    estilo: str = "clasico"
+    densidad: str = "normal"
+    columnas: int = 1
+    opciones_en_linea: bool = False
+    fondo_recuadros: str = "blanco"
+    hoja_estilo: str = "burbujas"
+    pie_campos: List[str] = Field(default_factory=list, max_length=len(exportar_pdf.PIE_CAMPOS))
+    pie_numero: bool = True
+    pie_posicion: str = "derecha"
+    antes_de_empezar: bool = False
+    antes_tiempo: str = Field("", max_length=exportar_pdf.LIMITE_TIEMPO)
+    antes_materiales: Dict[str, str] = Field(default_factory=dict, max_length=len(exportar_pdf.MATERIALES))
+    antes_extra: List[str] = Field(default_factory=list, max_length=exportar_pdf.MAX_EXTRA)
+    clave_comentada: bool = False
+    hoja_corregible: bool = False     # la hoja de respuestas con marcas y burbujas para corregir con el celular (solo con hoja aparte)
 
 
 class ExportarPdfRequest(BaseModel):
@@ -126,7 +145,18 @@ def _tamanos_validos(d) -> bool:
             and all(_POSICION_IMAGEN.fullmatch(k) and v in ("centro", "derecha") for k, v in d.alin_imagenes.items()))
 
 
+def _diseno_valido(d) -> bool:
+    """Lo nuevo de la 3.17: cada opción dice una de las cosas que existen (y «Antes de empezar» solo habla de lo que hay)."""
+    return (d.estilo in exportar_pdf.ESTILOS_DISENO and d.densidad in exportar_pdf.DENSIDADES and d.columnas in exportar_pdf.COLUMNAS_VALIDAS
+            and d.fondo_recuadros in exportar_pdf.FONDOS_RECUADRO and d.hoja_estilo in exportar_pdf.ESTILOS_HOJA
+            and all(k in exportar_pdf.MATERIALES and v in ("si", "no") for k, v in d.antes_materiales.items())
+            and all(c in exportar_pdf.PIE_CAMPOS for c in d.pie_campos) and d.pie_posicion in exportar_pdf.POSICIONES_PIE
+            and all(len(x) <= exportar_pdf.LIMITE_EXTRA for x in d.antes_extra))
+
+
 def _opciones_validas(d: DatosPortada) -> None:
+    if not _diseno_valido(d):
+        raise HTTPException(status_code=422, detail="Opciones de exportación no válidas.")
     if (d.contenido not in exportar_pdf.CONTENIDOS or d.papel not in exportar_pdf.PAPELES or d.margenes not in exportar_pdf.MARGENES
             or d.fuente_titulos not in exportar_pdf.FUENTES or d.fuente_preguntas not in exportar_pdf.FUENTES
             or d.rotulo_docente not in exportar_pdf.ROTULOS or d.formato not in FORMATOS or not _partes_validas(d)
@@ -135,7 +165,7 @@ def _opciones_validas(d: DatosPortada) -> None:
         raise HTTPException(status_code=422, detail="Opciones de exportación no válidas.")
 
 
-def _datos_examen(d: DatosPortada, titulo_respaldo: str, version: str = "") -> exportar_pdf.DatosExamen:
+def _datos_examen(d: DatosPortada, titulo_respaldo: str, version: str = "", hoja_version: int = 0) -> exportar_pdf.DatosExamen:
     return exportar_pdf.DatosExamen(
         institucion=d.institucion, facultad=d.facultad, departamento=d.departamento, materia=d.materia, docente=d.docente, actividad=d.actividad,
         grupo=d.grupo, fecha=d.fecha, instrucciones=d.instrucciones,
@@ -149,7 +179,12 @@ def _datos_examen(d: DatosPortada, titulo_respaldo: str, version: str = "") -> e
         textos_partes={t: x.model_dump() for t, x in d.textos_partes.items()},
         cuadro_puntos=d.cuadro_puntos, saltos_partes=list(d.saltos_partes), tam_imagenes=dict(d.tam_imagenes),
         alin_imagenes=dict(d.alin_imagenes),
-        documento=d.documento, plegado=d.plegado, letra_plegado=d.letra_plegado)
+        documento=d.documento, plegado=d.plegado, letra_plegado=d.letra_plegado,
+        estilo=d.estilo, densidad=d.densidad, columnas=d.columnas, opciones_en_linea=d.opciones_en_linea,
+        fondo_recuadros=d.fondo_recuadros, hoja_estilo=d.hoja_estilo, pie_texto=exportar_pdf.pie_desde_campos(d.pie_campos), pie_numero=d.pie_numero, pie_posicion=d.pie_posicion,
+        antes_de_empezar=d.antes_de_empezar, antes_tiempo=d.antes_tiempo, antes_materiales=dict(d.antes_materiales),
+        antes_extra=list(d.antes_extra),
+        clave_comentada=d.clave_comentada, hoja_corregible=d.hoja_corregible, hoja_version=hoja_version)
 
 
 def _exportar_sync(req: ExportarPdfRequest, clave: Dict[int, Any]):
@@ -283,13 +318,13 @@ def _exportar_versiones_sync(req: ExportarVersionesRequest, clave: Dict[int, Any
         raise HTTPException(status_code=422, detail="Cada versión necesita un nombre distinto.")
     archivos, resumen, avisos = [], [], []
     stem = _nombre_base(req.filename)
-    for v, etiqueta in zip(req.versiones, etiquetas):
+    for i, (v, etiqueta) in enumerate(zip(req.versiones, etiquetas)):
         try:
             qs, clave_v = versiones.subconjunto(req.questions, clave, v.nums, {int(k): p for k, p in v.puntos.items()})
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"Versión {etiqueta}: {exc}")
         try:
-            g = _generar(qs, clave_v, v.total_points, _datos_examen(d, stem, etiqueta), d.formato)
+            g = _generar(qs, clave_v, v.total_points, _datos_examen(d, stem, etiqueta, i), d.formato)
         except HTTPException as exc:
             raise HTTPException(status_code=exc.status_code, detail=f"Versión {etiqueta}: {exc.detail}")
         base = f"{stem}_version_{versiones.etiqueta_para_archivo(etiqueta)}"
@@ -323,6 +358,82 @@ async def api_exportar_versiones(req: ExportarVersionesRequest):
             "Ocurrió un error inesperado al generar las versiones. Tu trabajo sigue intacto y el XML no se ve afectado: "
             f"vuelve a intentarlo. Si se repite, envía al desarrollador el registro «{ERROR_LOG_PATH}». "
             f"(Detalle técnico: {_detalle_tecnico(exc)})"))
+
+
+# ── Corregir con el celular (3.17) ──────────────────────────────────────────
+class CorregirEnlaceRequest(BaseModel):
+    """Lo mismo que exportar (la evaluación y sus opciones) y, si hay versiones, cuáles. No se guarda nada."""
+    filename: str
+    total_points: float = Field(gt=0, le=100_000, allow_inf_nan=False)
+    questions: List[Dict[str, Any]]
+    answer_key: Dict[str, Any]
+    datos: DatosPortada = DatosPortada()
+    versiones: List[VersionPdf] = Field(default_factory=list, max_length=versiones.MAX_VERSIONES)
+
+
+# Un código QR de versión 40 con corrección baja lleva ~2 950 bytes; más allá no se lee bien desde una pantalla.
+LIMITE_QR = 1900
+
+
+def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> Dict[str, Any]:
+    d = req.datos
+    _opciones_validas(d)
+    validar_para_exportar(req.questions, clave)
+    stem = _nombre_base(req.filename)
+    pedidas = [(v.etiqueta.strip(), v) for v in req.versiones] or [("", None)]
+    if len({e.upper() for e, _ in pedidas}) != len(pedidas) or (req.versiones and not all(e for e, _ in pedidas)):
+        raise HTTPException(status_code=422, detail="Cada versión necesita un nombre distinto.")
+    salida, resumen, avisos = [], [], []
+    for i, (etiqueta, v) in enumerate(pedidas):
+        try:
+            if v is None:
+                qs, clave_v, total = req.questions, clave, req.total_points
+            else:
+                qs, clave_v = versiones.subconjunto(req.questions, clave, v.nums, {int(k): p for k, p in v.puntos.items()})
+                total = v.total_points
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=f"Versión {etiqueta}: {exc}")
+        # Se arma y se mide la hoja igual que para imprimirla: lo que lee el celular sale de las mismas filas y de los
+        # mismos lugares que el papel.
+        datos = _datos_examen(d.model_copy(update={"hoja_corregible": True, "contenido": "folleto_hoja_clave", "documento": "hoja",
+                                                   "plegado": False}), stem, etiqueta, i)
+        try:
+            plan, posiciones = exportar_pdf.preparar_plan(qs, clave_v, total, datos)
+        except exportar_pdf.PuntosNoEnteros as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        hoja = plan.corregible
+        if hoja is None or posiciones is None:
+            motivo = next((a for a in plan.avisos if "hoja corregible" in a or "Ninguna pregunta" in a), "")
+            raise HTTPException(status_code=422, detail=(f"Versión {etiqueta}: " if etiqueta else "") + (motivo or (
+                "Ninguna pregunta se puede corregir con la cámara: solo opción múltiple, verdadero o falso, "
+                "emparejamiento y «Completar» con opciones.")))
+        salida.append(omr.version_de_hoja(hoja, etiqueta or (d.version or "—"), posiciones))
+        resumen.append({"etiqueta": etiqueta, "filas": len(hoja.filas), "puntos": hoja.total, "a_mano": hoja.manual,
+                        "hojas": max(p[0] for p in posiciones.values()) + 1})
+        avisos += [f"Versión {etiqueta}: {a}" if etiqueta else a for a in plan.avisos if "a mano" in a]
+    titulo = " · ".join(x for x in (d.materia, d.actividad) if x) or stem
+    paq = omr.empaquetar_enlace(titulo, d.papel if d.papel in omr.PAPELES_MM else "carta", salida)
+    return {"url": f"{URL_CORREGIR}#d={paq['datos']}", "bytes": paq["bytes"], "cabe_en_qr": paq["bytes"] <= LIMITE_QR,
+            "versiones": resumen, "avisos": avisos}
+
+
+@router.post("/api/corregir_enlace")
+async def api_corregir_enlace(req: CorregirEnlaceRequest):
+    """El enlace (y por tanto el código QR) que abre el corrector del celular con las claves de esta evaluación."""
+    try:
+        clave = {int(k): v for k, v in req.answer_key.items()}
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Las claves de answer_key deben ser enteros.")
+    req.filename = _nombre_nfc(req.filename)
+    try:
+        return await run_in_threadpool(_enlace_corregir_sync, req, clave)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Error inesperado armando el enlace para corregir '%s'", req.filename)
+        raise HTTPException(status_code=500, detail=(
+            "Ocurrió un error inesperado al preparar la corrección con el celular. Tu trabajo sigue intacto: vuelve a intentarlo. "
+            f"Si se repite, envía al desarrollador el registro «{ERROR_LOG_PATH}». (Detalle técnico: {_detalle_tecnico(exc)})"))
 
 
 # ── Vista previa ────────────────────────────────────────────────────────────
@@ -458,4 +569,63 @@ def api_renombrar_perfil_pdf(nombre: str, body: RenombrarPerfil):
 def api_borrar_perfil_pdf(nombre: str):
     if not _perfiles(delete_perfil, _nombre_perfil(nombre)):
         raise HTTPException(status_code=404, detail="Perfil no encontrado")
+    return {"deleted": True}
+
+
+# ── Estilos de papel guardados (3.17) ───────────────────────────────────────
+class EstiloPdf(BaseModel):
+    """Lo que se guarda en un estilo de papel: cómo se ve el examen impreso, NO su encabezado ni lo propio de cada examen."""
+    estilo: str = "clasico"
+    densidad: str = "normal"
+    columnas: int = 1
+    opciones_en_linea: bool = False
+    fondo_recuadros: str = "blanco"
+    hoja_estilo: str = "burbujas"
+    pie_campos: List[str] = Field(default_factory=list, max_length=len(exportar_pdf.PIE_CAMPOS))
+    pie_numero: bool = True
+    pie_posicion: str = "derecha"
+    antes_de_empezar: bool = False
+    antes_materiales: Dict[str, str] = Field(default_factory=dict, max_length=len(exportar_pdf.MATERIALES))
+    antes_extra: List[str] = Field(default_factory=list, max_length=exportar_pdf.MAX_EXTRA)
+    papel: str = "carta"
+    margenes: str = "moderados"
+    fuente_titulos: str = "dejavu"
+    tam_titulos: float = Field(11.0, ge=exportar_pdf.TAM_MIN, le=exportar_pdf.TAM_MAX, allow_inf_nan=False)
+    fuente_preguntas: str = "dejavu"
+    tam_preguntas: float = Field(10.0, ge=exportar_pdf.TAM_MIN, le=exportar_pdf.TAM_MAX, allow_inf_nan=False)
+    renglones_ensayo: int = Field(6, ge=exportar_pdf.RENGLONES_MIN, le=exportar_pdf.RENGLONES_MAX)
+    renglones_procedimiento: int = Field(4, ge=exportar_pdf.RENGLONES_MIN, le=exportar_pdf.RENGLONES_MAX)
+    campos_estudiante: bool = True
+    cuadro_puntos: bool = False
+    puntos_por_pregunta: bool = True
+
+
+@router.get("/api/estilos_pdf")
+def api_estilos_pdf():
+    salida = []
+    for fila in _perfiles(list_estilos):
+        try:
+            datos = json.loads(fila["datos"])
+        except ValueError:
+            continue                    # un estilo dañado no impide ver los demás
+        if isinstance(datos, dict):
+            salida.append({"nombre": fila["nombre"], "datos": datos, "actualizado": fila["actualizado"]})
+    return salida
+
+
+@router.put("/api/estilos_pdf/{nombre}")
+def api_guardar_estilo_pdf(nombre: str, body: EstiloPdf):
+    n = _nombre_perfil(nombre)
+    if (not _diseno_valido(body) or body.papel not in exportar_pdf.PAPELES or body.margenes not in exportar_pdf.MARGENES
+            or body.fuente_titulos not in exportar_pdf.FUENTES or body.fuente_preguntas not in exportar_pdf.FUENTES):
+        raise HTTPException(status_code=422, detail="El estilo trae opciones no válidas.")
+    if not _perfiles(save_estilo, n, body.model_dump_json()):
+        raise HTTPException(status_code=422, detail=f"Ya hay {MAX_ESTILOS} estilos guardados: borra alguno para crear otro.")
+    return {"nombre": n}
+
+
+@router.delete("/api/estilos_pdf/{nombre}")
+def api_borrar_estilo_pdf(nombre: str):
+    if not _perfiles(delete_estilo, _nombre_perfil(nombre)):
+        raise HTTPException(status_code=404, detail="Estilo no encontrado")
     return {"deleted": True}

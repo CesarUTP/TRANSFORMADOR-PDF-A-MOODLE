@@ -364,7 +364,7 @@ ok(tiene_relleno(pdfplumber.open(io.BytesIO(rf.pdf)).pages[i_clave]) == 3 + 2 + 
 ok("CLAVE" in tk_ and "NOMBRE:" in tk_, "la clave es la hoja de respuestas con «CLAVE» como nombre")
 orden_cloze = re.findall(r"([a-z])\) (TOK\w+)", tf_)
 letra_ok = next(le for le, tx in orden_cloze if tx == "TOKOK")
-ok(re.search(r"\(1\)\s*" + letra_ok + r"\s", tk_) is not None and "(2) Panamá" in tk_.replace("  ", " "), f"la clave del «Completar» escribe la MISMA letra que el folleto ({letra_ok}) y el texto del espacio libre")
+ok(re.search(r"\b1\.\s*" + letra_ok + r"\s", tk_) is not None and "2. Panamá" in tk_.replace("  ", " "), f"la clave del «Completar» escribe la MISMA letra que el folleto ({letra_ok}) y el texto del espacio libre")
 let_b = re.search(r"([a-z])\) der-b", tf_).group(1); let_a = re.search(r"([a-z])\) der-a", tf_).group(1)
 ok(re.search(r"1\.\s*" + let_b + r"\s+2\.\s*" + let_a, tk_) is not None, f"la clave del emparejamiento escribe la letra impresa de cada elemento (1→{let_b}, 2→{let_a})")
 ok("RESP-CORTA" in tk_ and "42" in tk_ and "ORIENTA-FOLL" in tk_, "la clave trae la respuesta corta, la numérica y la orientación del desarrollo")

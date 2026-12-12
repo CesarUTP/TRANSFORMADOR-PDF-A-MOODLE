@@ -772,9 +772,10 @@
           <div class="guia">
             <section class="guia-sec">
               <h3>Exportar la evaluación en PDF o Word</h3>
-              <p>Con el XML generado, el botón <strong>Exportar evaluación</strong> (también el botón <em>Exportar</em> de cada evaluación en Mis materias) abre una pantalla con las opciones a la izquierda, en cuatro pestañas (<em>Evaluación</em>, <em>Encabezado</em>, <em>Página</em> y <em>Preguntas</em>), y la <strong>vista previa</strong> a la derecha, que se rehace al cambiar cualquier dato. <em>Ampliar</em> la pone a todo el ancho. Es un documento de apoyo para papel y archivo: sale de las mismas preguntas y la misma clave que el XML, y lo que se importa a Moodle sigue siendo el XML.</p>
+              <p>Con el XML generado, el botón <strong>Exportar evaluación</strong> (también el botón <em>Exportar</em> de cada evaluación en Mis materias) abre una pantalla con las opciones a la izquierda, en cuatro pestañas (<em>Evaluación</em>, <em>Encabezado</em>, <em>Diseño</em> y <em>Preguntas</em>), y la <strong>vista previa</strong> a la derecha, que se rehace al cambiar cualquier dato. <em>Ampliar</em> la pone a todo el ancho. Es un documento de apoyo para papel y archivo: sale de las mismas preguntas y la misma clave que el XML, y lo que se importa a Moodle sigue siendo el XML.</p>
               <ul class="guia-lista">
                 <li><strong>¿Cómo contestan los estudiantes?</strong> <em>En la misma evaluación</em> (cada pregunta con su espacio) o <em>en una hoja de respuestas aparte</em>: una hoja de preguntas sin espacios para escribir, una hoja para que el estudiante conteste y la clave, que es esa misma hoja ya llena.</li>
+                <li><strong>Hoja que corrige el celular</strong> (con hoja de respuestas aparte): la hoja sale con tu encabezado, tu logo y sus partes de siempre, y lleva marcas negras en las orillas (cuatro en las esquinas y dos chicas en los costados) y una tira de código para que la cámara del teléfono la lea. Haz clic en <em>Corregir con el celular</em>, escanea el código QR con el teléfono y apunta a cada hoja: el puntaje sale en la pantalla y tú lo anotas en la hoja. Se califican la selección múltiple, verdadero o falso, el emparejamiento y «Completar» con opciones; en las de varias correctas, cada marca de más o cada correcta que falta resta una parte. Lo escrito a mano (respuesta corta, numérica, desarrollo) sale en la misma hoja, con su raya o su recuadro, y lo calificas tú. Todo se calcula en el teléfono: las fotos no se guardan ni se envían, y las claves viajan en el enlace, nunca a un servidor. Si después de imprimir corriges solo la clave o los puntos, vuelve a generar y escanear el código: las hojas impresas sirven. Si cambias las preguntas, las opciones, su orden o el diseño, el teléfono avisa que la hoja no coincide: hay que imprimirla otra vez. Vale para las versiones (cada hoja lleva la suya) y también en Word; no en modo folleto.</li>
                 <li><strong>Qué imprimir:</strong> al hacer clic en <em>Exportar</em> eliges un documento (evaluación u hoja de preguntas, hoja de respuestas o clave), ves cómo queda y lo descargas; la ventana sigue abierta para el siguiente. Vale igual para el Word.</li>
                 <li><strong>Modo folleto (solo PDF):</strong> pone dos páginas en cada cara de la hoja, en el orden correcto para imprimir a <strong>doble cara volteando por el borde corto</strong>, apilar y doblar por la mitad: queda un librito y ahorra papel. Tiene su propio tamaño de letra (8,5 pt de fábrica). El Word sale siempre normal.</li>
                 <li><strong>Formato del archivo:</strong> <em>PDF</em> (listo para imprimir), <em>Word</em> (un .docx editable, con estilos de párrafo con nombre, tablas y «Página X de Y») o <em>PDF y Word</em> en un ZIP. Los dos salen del mismo plan: mismas preguntas, mismo orden de las opciones, misma clave y mismo formato; en Word la paginación puede variar un poco. La vista previa es la del PDF.</li>
@@ -784,6 +785,7 @@
                 <li><strong>Enunciado compartido:</strong> sale una sola vez, con «responda las preguntas … a …» según la numeración impresa. En las versiones, sus preguntas se mueven juntas. Si el grupo mezcla tipos y está activado <em>Dividir en partes</em>, no se separa: el enunciado y sus imágenes salen una sola vez y debajo van sus preguntas, con una parte por cada tipo; las demás preguntas forman sus propias partes antes o después, según dónde esté el enunciado.</li>
                 <li><strong>Opciones mezcladas:</strong> en los documentos la clave suele ir en orden (1-a, 2-b, 3-c…) y en papel eso delata las respuestas. Cátedra baraja las opciones y la Columna B de los emparejamientos; la clave usa siempre las letras impresas.</li>
                 <li><strong>Página:</strong> papel Carta, Legal o A4; márgenes como los de Word; tipo de letra (DejaVu Sans, Arial o Times New Roman) y tamaño por separado para los títulos y para las preguntas; alto del recuadro en blanco donde se contesta cada pregunta de desarrollo. En <em>Preguntas</em> eliges si se muestra el valor de cada una.</li>
+                <li><strong>Pie de página</strong> (pestaña <em>Diseño</em>): marca lo que lleva (datos de la evaluación y «Página X de Y»); va todo en un renglón, a la <em>izquierda</em>, al <em>centro</em> o a la <em>derecha</em>.</li>
                 <li><strong>Espacio para el procedimiento:</strong> si lo activas (en <em>Página</em>), las preguntas numéricas o de respuesta corta llevan un recuadro en blanco con marco antes de la respuesta; con hoja de respuestas aparte va en la hoja de respuestas.</li>
                 <li><strong>Orden e indicaciones de las partes:</strong> en <em>Preguntas › Partes de la evaluación</em> cambias qué parte va primero, marcas cuáles empiezan <strong>en hoja nueva</strong> y, si quieres, escribes tu propio nombre e indicación; lo que dejes vacío se escribe solo. El número de la parte y su valor son automáticos. Se recuerdan para la próxima evaluación y se guardan en los perfiles de encabezado.</li>
                 <li><strong>Tamaño y posición de las imágenes</strong> (pestaña <em>Preguntas</em>, si la evaluación tiene alguna): cada una pequeña, mediana, grande o <em>a todo el ancho</em>, y alineada a la izquierda, al centro o a la derecha (a todo el ancho ocupa de margen a margen). No cambia la evaluación ni el XML.</li>
@@ -1216,6 +1218,45 @@ Ahora convierte el examen adjunto a este formato.</pre>
   </div>
 
   <!-- Crear o editar un perfil de encabezado, con vista previa de cómo sale -->
+  <!-- ════════════════ CORREGIR CON EL CELULAR (3.17) ════════════════
+       El código QR lleva las claves de la evaluación en la dirección (tras el «#»: nunca viajan a un servidor). -->
+  <div id="modal-corregir" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="corregir-titulo">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2 class="modal-title" id="corregir-titulo">
+          <i data-lucide="smartphone" style="width:20px;height:20px;color:var(--color-accent);"></i>
+          Corregir con el celular
+        </h2>
+        <button type="button" id="btn-corregir-cerrar" class="btn btn-icon" aria-label="Cerrar" title="Cerrar">
+          <i data-lucide="x" class="ico-18"></i>
+        </button>
+      </div>
+      <div class="modal-body corregir-cuerpo">
+        <p class="field-error" id="corregir-error" role="alert" hidden></p>
+        <p class="vpdf-nota" id="corregir-cargando" role="status">Preparando el código…</p>
+        <div id="corregir-listo" hidden>
+          <div class="corregir-qr" id="corregir-qr" role="img" aria-label="Código QR para abrir el corrector en el teléfono"></div>
+          <p class="vpdf-nota corregir-aviso" id="corregir-largo" hidden>El enlace es demasiado largo para un código QR legible. Copia el enlace y envíatelo al teléfono (por mensaje o correo).</p>
+          <ol class="corregir-pasos">
+            <li>Imprime la <strong>hoja de respuestas</strong> (la que tiene las marcas negras en las orillas). Si después cambias el diseño, las preguntas o el orden de las opciones, imprímela otra vez; si solo corriges la clave o los puntos, basta con escanear el código de nuevo.</li>
+            <li>Escanea este código con la cámara del teléfono.</li>
+            <li>Apunta a cada hoja y anota en ella el puntaje que sale en la pantalla.</li>
+          </ol>
+          <p class="vpdf-nota" id="corregir-resumen"></p>
+          <ul class="corregir-avisos" id="corregir-avisos"></ul>
+          <details class="vpdf-aviso">
+            <summary>Cómo se cuidan los datos</summary>
+            <p>Las respuestas correctas viajan dentro del enlace, después del «#»: el navegador no las envía a ningún servidor. Las fotos se analizan en el teléfono y no se guardan. Quien tenga el código puede ver las claves: no lo compartas con estudiantes.</p>
+          </details>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-corregir-copiar" class="btn btn-ghost" disabled>Copiar enlace</button>
+        <button type="button" id="btn-corregir-ok" class="btn btn-primary">Listo</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-perfil-enc" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pe-titulo">
     <div class="modal-box modal-md" id="pe-caja">
       <div class="modal-header">
@@ -1542,7 +1583,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
           <div class="vpdf-pestanas" id="pdf-pestanas" role="tablist" aria-label="Opciones de la exportación">
             <button type="button" role="tab" id="pdf-tab-examen" class="vpdf-pestana" aria-controls="pdf-panel-examen" aria-selected="true">Evaluación</button>
             <button type="button" role="tab" id="pdf-tab-encabezado" class="vpdf-pestana" aria-controls="pdf-panel-encabezado" aria-selected="false" tabindex="-1">Encabezado</button>
-            <button type="button" role="tab" id="pdf-tab-pagina" class="vpdf-pestana" aria-controls="pdf-panel-pagina" aria-selected="false" tabindex="-1">Página</button>
+            <button type="button" role="tab" id="pdf-tab-pagina" class="vpdf-pestana" aria-controls="pdf-panel-pagina" aria-selected="false" tabindex="-1">Diseño</button>
             <button type="button" role="tab" id="pdf-tab-preguntas" class="vpdf-pestana" aria-controls="pdf-panel-preguntas" aria-selected="false" tabindex="-1">Preguntas</button>
           </div>
 
@@ -1580,6 +1621,26 @@ Ahora convierte el examen adjunto a este formato.</pre>
               </div>
               <p class="vpdf-nota" data-pista="contenido" data-valor="examen_y_clave">Cada pregunta lleva su espacio para contestar. Se descargan la evaluación y la clave.</p>
               <p class="vpdf-nota" data-pista="contenido" data-valor="folleto_hoja_clave" hidden>Se descargan la hoja de preguntas, la hoja de respuestas y la clave ya llena.</p>
+              <!-- Solo con hoja aparte (3.17): cómo marca el estudiante en ella. -->
+              <div class="pdf-subgrupo" id="pdf-grupo-hoja-estilo" hidden>
+                <div id="pdf-hoja-estilo-cuerpo">
+                  <span class="vpdf-titulo" id="pdf-hoja-estilo-titulo">Cómo marcan en la hoja de respuestas</span>
+                  <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-hoja-estilo-titulo">
+                    <label><input type="radio" name="hoja_estilo" value="burbujas"><span>Burbujas</span></label>
+                    <label><input type="radio" name="hoja_estilo" value="rayas"><span>Rayas</span></label>
+                    <label><input type="radio" name="hoja_estilo" value="casillas"><span>Casillas</span></label>
+                  </div>
+                  <p class="vpdf-nota" data-pista="hoja_estilo" data-valor="burbujas">Se rellena el círculo (una respuesta) o el cuadro (varias) de cada pregunta.</p>
+                  <p class="vpdf-nota" data-pista="hoja_estilo" data-valor="rayas" hidden>Se escribe la letra de la respuesta (o V o F) sobre una raya.</p>
+                  <p class="vpdf-nota" data-pista="hoja_estilo" data-valor="casillas" hidden>Se marca una X en la casilla con la letra elegida.</p>
+                </div>
+                <!-- Corregir con el celular (3.17): una hoja con marcas que la cámara lee. -->
+                <label class="pdf-opcion" id="pdf-corregible"><input type="checkbox" name="hoja_corregible"> <span><strong>Hoja que corrige el celular</strong><small>Mantiene tu encabezado y sus partes, y suma marcas negras en las orillas para que la cámara la lea y el puntaje salga en la pantalla del teléfono.</small></span></label>
+                <div class="pdf-subgrupo pdf-sangrado" id="pdf-corregir-cuerpo" hidden>
+                  <p class="vpdf-nota">Se califican con la cámara la selección múltiple, verdadero o falso, emparejamiento y «Completar» con opciones. Lo que se escribe a mano va en la misma hoja, con su raya o su recuadro, y el puntaje de esas preguntas lo anotas tú.</p>
+                  <button type="button" id="btn-pdf-corregir" class="btn btn-ghost btn-sm"><i data-lucide="smartphone" class="ico-16"></i><span>Corregir con el celular</span></button>
+                </div>
+              </div>
             </fieldset>
 
             <!-- Formato del archivo (2.8): el PDF o el Word salen del mismo plan y dicen lo mismo. -->
@@ -1597,6 +1658,29 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <summary>Antes de editar el Word</summary>
                 <p>Las letras y el orden de las opciones quedan como en el archivo: no lo vuelvas a subir a Cátedra esperando el mismo orden. Con <strong>DejaVu Sans</strong> la letra va incrustada (Word de escritorio); Word en línea y Google Docs la cambian por otra parecida.</p>
               </details>
+            </fieldset>
+
+            <!-- Más en el papel (3.17): lo que el docente puede sumar al examen y a su clave. -->
+            <fieldset class="pdf-grupo" id="pdf-grupo-papel">
+              <legend class="vpdf-titulo">Más en el papel</legend>
+              <label class="pdf-opcion"><input type="checkbox" name="antes_de_empezar"> <span><strong>Recuadro «Antes de empezar»</strong><small>El tiempo, lo que se permite y casillas para que el estudiante revise su hoja.</small></span></label>
+              <div class="pdf-subgrupo pdf-sangrado" id="pdf-antes-cuerpo" hidden>
+                <div class="form-group">
+                  <label class="field-label" for="pdf-antes-tiempo">Tiempo <span class="opcional">(opcional)</span></label>
+                  <input type="text" id="pdf-antes-tiempo" name="antes_tiempo" class="form-input" maxlength="40" autocomplete="off" placeholder="Ej.: 90 minutos">
+                </div>
+                <fieldset class="pdf-grupo pdf-materiales" id="pdf-materiales">
+                  <legend class="field-label">Materiales</legend>
+                  <div id="pdf-materiales-lista"></div>
+                  <p class="vpdf-nota">«Sin decir» no escribe nada de ese material.</p>
+                </fieldset>
+                <div class="form-group">
+                  <label class="field-label" for="pdf-antes-extra">Otras líneas <span class="opcional">(opcional)</span></label>
+                  <textarea id="pdf-antes-extra" name="antes_extra" class="form-input" rows="3" autocomplete="off" aria-describedby="pdf-antes-extra-ayuda" placeholder="Ej.: Apague el celular."></textarea>
+                  <p class="vpdf-nota" id="pdf-antes-extra-ayuda">Una por renglón, hasta 6. Salen con una viñeta dentro del recuadro, debajo de los materiales.</p>
+                </div>
+              </div>
+              <label class="pdf-opcion"><input type="checkbox" name="clave_comentada"> <span><strong>Clave comentada</strong><small>Agrega a la clave la retroalimentación y la rúbrica de cada pregunta, para quien califica. Los estudiantes no la ven.</small></span></label>
             </fieldset>
 
             <!-- Versiones (2.5): el examen hace de banco y se sortean varios parciales, cada uno con su clave. -->
@@ -1634,7 +1718,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <label class="vpdf-titulo" for="pdf-perfil">Perfil de encabezado</label>
               <div class="pdf-perfil-fila">
                 <select id="pdf-perfil" class="form-input"><option value="">Sin perfil</option></select>
-                <button type="button" id="btn-pdf-perfil-guardar" class="btn btn-ghost btn-sm" title="Guarda las pestañas Encabezado, Página y Preguntas con un nombre"><i data-lucide="save" class="ico-14"></i> Guardar</button>
+                <button type="button" id="btn-pdf-perfil-guardar" class="btn btn-ghost btn-sm" title="Guarda las pestañas Encabezado, Diseño y Preguntas con un nombre"><i data-lucide="save" class="ico-14"></i> Guardar</button>
                 <button type="button" id="btn-pdf-perfil-borrar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Borrar</button>
               </div>
               <div class="pdf-perfil-nuevo" id="pdf-perfil-nuevo" hidden>
@@ -1642,7 +1726,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <button type="button" id="btn-pdf-perfil-ok" class="btn btn-primary btn-sm">Guardar</button>
                 <button type="button" id="btn-pdf-perfil-cancelar" class="btn btn-ghost btn-sm">Cancelar</button>
               </div>
-              <p class="vpdf-nota" id="pdf-perfil-pista">Guarda lo de Encabezado, Página y Preguntas. Se administran en <strong>Mi perfil</strong>.</p>
+              <p class="vpdf-nota" id="pdf-perfil-pista">Guarda lo de Encabezado, Diseño y Preguntas. Se administran en <strong>Mi perfil</strong>.</p>
             </div>
 
             <fieldset class="pdf-grupo" id="pdf-sec-encabezado">
@@ -1705,6 +1789,85 @@ Ahora convierte el examen adjunto a este formato.</pre>
           </div>
 
           <div class="vpdf-panel" id="pdf-panel-pagina" role="tabpanel" aria-labelledby="pdf-tab-pagina" hidden>
+            <!-- Diseño (3.17): un estilo de partida, los ajustes de disposición y, aparte, la hoja y la letra. -->
+            <fieldset class="pdf-grupo" id="pdf-grupo-estilo">
+              <legend class="vpdf-titulo">Estilo</legend>
+              <div class="estilo-tarjetas">
+                <label class="estilo-tarjeta"><input type="radio" name="estilo" value="clasico" aria-describedby="pdf-estilo-descripcion-clasico">
+                  <svg viewBox="0 0 40 52" width="40" height="52" class="estilo-mini" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="10" y="7" width="20" height="3" rx="1"/><rect x="6" y="15" width="28" height="2" opacity=".45"/><rect x="6" y="21" width="22" height="2" opacity=".45"/><circle cx="8" cy="29" r="1.6" opacity=".7"/><rect x="12" y="28" width="14" height="2" opacity=".45"/><circle cx="8" cy="35" r="1.6" opacity=".7"/><rect x="12" y="34" width="14" height="2" opacity=".45"/><circle cx="8" cy="41" r="1.6" opacity=".7"/><rect x="12" y="40" width="14" height="2" opacity=".45"/></svg>
+                  <span class="estilo-texto"><strong>Clásico</strong><small id="pdf-estilo-descripcion-clasico"></small></span></label>
+                <label class="estilo-tarjeta"><input type="radio" name="estilo" value="moderno" aria-describedby="pdf-estilo-descripcion-moderno">
+                  <svg viewBox="0 0 40 52" width="40" height="52" class="estilo-mini" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="10" y="7" width="20" height="3" rx="1"/><rect x="5" y="14" width="30" height="7" rx="1.5" opacity=".25"/><rect x="8" y="16.5" width="18" height="2" rx="1"/><rect x="6" y="26" width="28" height="2" opacity=".45"/><rect x="6" y="32" width="28" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><rect x="8" y="36" width="24" height="1" opacity=".35"/></svg>
+                  <span class="estilo-texto"><strong>Moderno</strong><small id="pdf-estilo-descripcion-moderno"></small></span></label>
+                <label class="estilo-tarjeta"><input type="radio" name="estilo" value="institucional" aria-describedby="pdf-estilo-descripcion-institucional">
+                  <svg viewBox="0 0 40 52" width="40" height="52" class="estilo-mini" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="10" y="7" width="20" height="3" rx="1"/><rect x="5" y="12.5" width="30" height="1.6"/><rect x="6" y="19" width="16" height="2.4" rx="1"/><rect x="6" y="23" width="28" height="0.8"/><rect x="6" y="29" width="28" height="2" opacity=".45"/><rect x="6" y="35" width="22" height="2" opacity=".45"/><rect x="6" y="41" width="26" height="2" opacity=".45"/></svg>
+                  <span class="estilo-texto"><strong>Institucional</strong><small id="pdf-estilo-descripcion-institucional"></small></span></label>
+                <label class="estilo-tarjeta"><input type="radio" name="estilo" value="compacto" aria-describedby="pdf-estilo-descripcion-compacto">
+                  <svg viewBox="0 0 40 52" width="40" height="52" class="estilo-mini" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="10" y="7" width="20" height="3" rx="1"/><rect x="5" y="14" width="14" height="2.4" rx="1"/><rect x="5" y="19" width="14" height="1.6" opacity=".45"/><rect x="5" y="23" width="14" height="1.6" opacity=".45"/><rect x="5" y="30" width="14" height="1.6" opacity=".45"/><rect x="5" y="34" width="14" height="1.6" opacity=".45"/><rect x="21" y="14" width="14" height="2.4" rx="1"/><rect x="21" y="19" width="14" height="1.6" opacity=".45"/><rect x="21" y="23" width="14" height="1.6" opacity=".45"/><rect x="21" y="30" width="14" height="1.6" opacity=".45"/><rect x="21" y="34" width="14" height="1.6" opacity=".45"/></svg>
+                  <span class="estilo-texto"><strong>Compacto</strong><small id="pdf-estilo-descripcion-compacto"></small></span></label>
+              </div>
+              <p class="vpdf-nota">Cada estilo pone de una vez la disposición, la letra y lo que lleva el papel: después puedes cambiar lo que quieras.</p>
+              <div class="pdf-perfil" id="pdf-estilos">
+                <label class="field-label" for="pdf-estilo-guardado">Mis estilos</label>
+                <div class="pdf-perfil-fila">
+                  <select id="pdf-estilo-guardado" class="form-input"><option value="">Elegir uno guardado</option></select>
+                  <button type="button" id="btn-pdf-estilo-guardar" class="btn btn-ghost btn-sm" title="Guarda el diseño de esta pantalla con un nombre"><i data-lucide="save" class="ico-14"></i> Guardar este diseño</button>
+                  <button type="button" id="btn-pdf-estilo-borrar" class="btn btn-quiet btn-danger-text btn-sm" hidden>Borrar</button>
+                </div>
+                <div class="pdf-perfil-nuevo" id="pdf-estilo-nuevo" hidden>
+                  <input type="text" id="pdf-estilo-nombre" class="form-input" maxlength="60" autocomplete="off" placeholder="Nombre del estilo. Ej.: Parciales cortos" aria-label="Nombre del estilo">
+                  <button type="button" id="btn-pdf-estilo-ok" class="btn btn-primary btn-sm">Guardar</button>
+                  <button type="button" id="btn-pdf-estilo-cancelar" class="btn btn-ghost btn-sm">Cancelar</button>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="pdf-grupo" id="pdf-grupo-disposicion">
+              <legend class="vpdf-titulo">Disposición</legend>
+              <span class="field-label" id="pdf-densidad-titulo">Aire entre las preguntas</span>
+              <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-densidad-titulo">
+                <label><input type="radio" name="densidad" value="compacta"><span>Compacta</span></label>
+                <label><input type="radio" name="densidad" value="normal"><span>Normal</span></label>
+                <label><input type="radio" name="densidad" value="comoda"><span>Cómoda</span></label>
+              </div>
+              <span class="field-label" id="pdf-columnas-titulo">Columnas</span>
+              <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-columnas-titulo">
+                <label><input type="radio" name="columnas" value="1"><span>Una columna</span></label>
+                <label><input type="radio" name="columnas" value="2"><span>Dos columnas</span></label>
+              </div>
+              <p class="vpdf-nota" data-pista="columnas" data-valor="2" hidden>Solo las preguntas cortas (selección múltiple y verdadero o falso, sin imagen) van en dos columnas. En modo folleto se imprime en una.</p>
+              <label class="pdf-opcion"><input type="checkbox" name="opciones_en_linea"> <span><strong>Opciones cortas en una línea</strong><small>Si caben, las opciones van una al lado de otra; las largas siguen una debajo de otra.</small></span></label>
+            </fieldset>
+
+            <fieldset class="pdf-grupo" id="pdf-grupo-pie">
+              <legend class="vpdf-titulo">Pie de página</legend>
+              <div class="form-group">
+                <span class="field-label" id="pdf-pie-titulo">Qué lleva <span class="opcional">(marca lo que quieras)</span></span>
+                <div class="vpdf-fichas" id="pdf-pie-fichas" role="group" aria-labelledby="pdf-pie-titulo" aria-describedby="pdf-pie-ayuda">
+                <label><input type="checkbox" name="pie_institucion"><span>Institución</span></label>
+                <label><input type="checkbox" name="pie_materia"><span>Materia</span></label>
+                <label><input type="checkbox" name="pie_actividad"><span>Actividad</span></label>
+                <label><input type="checkbox" name="pie_docente"><span>Docente</span></label>
+                <label><input type="checkbox" name="pie_grupo"><span>Grupo</span></label>
+                <label><input type="checkbox" name="pie_fecha"><span>Fecha</span></label>
+                <label><input type="checkbox" name="pie_version"><span>Versión</span></label>
+                <label><input type="checkbox" name="pie_numero"><span>Número de página</span></label>
+                </div>
+                <p class="vpdf-nota" id="pdf-pie-ayuda">Todo va en un mismo renglón, en este orden y separado por « · ». Los datos salen de esta evaluación; si uno está vacío, no sale. El número se ve como «Página 2 de 4».</p>
+              </div>
+              <div class="pdf-subgrupo" id="pdf-pie-posicion">
+                <span class="field-label" id="pdf-pie-posicion-titulo">Posición del pie de página</span>
+                <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-pie-posicion-titulo">
+                  <label><input type="radio" name="pie_posicion" value="izquierda"><span>Izquierda</span></label>
+                  <label><input type="radio" name="pie_posicion" value="centro"><span>Centro</span></label>
+                  <label><input type="radio" name="pie_posicion" value="derecha" checked><span>Derecha</span></label>
+                </div>
+              </div>
+            </fieldset>
+
+            <details class="pdf-seccion" id="pdf-hoja-letra">
+              <summary><span>Hoja y letra</span><small id="pdf-hoja-letra-resumen"></small></summary>
+              <div class="pdf-seccion-cuerpo">
             <fieldset class="pdf-grupo" id="pdf-grupo-hoja">
               <legend class="vpdf-titulo">Hoja</legend>
               <div class="config-grid">
@@ -1749,8 +1912,29 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <p class="vpdf-nota">Tamaños en puntos, de 7 a 20. Lo demás de cada grupo se ajusta en proporción.</p>
             </fieldset>
 
+
+              </div>
+            </details>
+          </div>
+
+          <div class="vpdf-panel" id="pdf-panel-preguntas" role="tabpanel" aria-labelledby="pdf-tab-preguntas" hidden>
+            <fieldset class="pdf-grupo" id="pdf-grupo-opciones">
+              <legend class="vpdf-titulo">Opciones y puntos</legend>
+              <label class="pdf-opcion"><input type="checkbox" name="mezclar"> <span><strong>Mezclar el orden de las opciones</strong><small>Para que la clave no forme un patrón. «Todas las anteriores» conserva su orden.</small></span></label>
+              <label class="pdf-opcion"><input type="checkbox" name="puntos_por_pregunta"> <span><strong>Mostrar cuánto vale cada pregunta</strong><small>Si no, solo el valor de cada parte y el total.</small></span></label>
+              <label class="pdf-opcion"><input type="checkbox" name="puntos_enteros"> <span><strong>Puntos enteros</strong><small>7 en vez de 6,67, con el mismo total. Solo en el papel: el XML no cambia.</small></span></label>
+            </fieldset>
+
             <fieldset class="pdf-grupo" id="pdf-grupo-espacios">
               <legend class="vpdf-titulo">Espacio para responder</legend>
+              <span class="field-label" id="pdf-fondo-titulo">Fondo de los recuadros</span>
+              <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-fondo-titulo">
+                <label><input type="radio" name="fondo_recuadros" value="blanco"><span>Blanco</span></label>
+                <label><input type="radio" name="fondo_recuadros" value="renglones"><span>Renglones</span></label>
+                <label><input type="radio" name="fondo_recuadros" value="cuadricula"><span>Cuadrícula</span></label>
+                <label><input type="radio" name="fondo_recuadros" value="punteado"><span>Puntos</span></label>
+              </div>
+              <p class="vpdf-nota">Una guía gris clara dentro de los recuadros de desarrollo y de procedimiento. No se escribe encima: solo ayuda a escribir derecho o a dibujar.</p>
               <div class="vpdf-fila">
                 <label for="pdf-renglones">Alto del recuadro de desarrollo <small>en renglones</small></label>
                 <input type="number" id="pdf-renglones" name="renglones_ensayo" class="form-input" min="2" max="24" step="1" value="6">
@@ -1763,15 +1947,6 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <label for="pdf-renglones-proc">Alto del recuadro de procedimiento <small>en renglones</small></label>
                 <input type="number" id="pdf-renglones-proc" name="renglones_procedimiento" class="form-input" min="2" max="24" step="1" value="4">
               </div>
-            </fieldset>
-          </div>
-
-          <div class="vpdf-panel" id="pdf-panel-preguntas" role="tabpanel" aria-labelledby="pdf-tab-preguntas" hidden>
-            <fieldset class="pdf-grupo" id="pdf-grupo-opciones">
-              <legend class="vpdf-titulo">Opciones y puntos</legend>
-              <label class="pdf-opcion"><input type="checkbox" name="mezclar"> <span><strong>Mezclar el orden de las opciones</strong><small>Para que la clave no forme un patrón. «Todas las anteriores» conserva su orden.</small></span></label>
-              <label class="pdf-opcion"><input type="checkbox" name="puntos_por_pregunta"> <span><strong>Mostrar cuánto vale cada pregunta</strong><small>Si no, solo el valor de cada parte y el total.</small></span></label>
-              <label class="pdf-opcion"><input type="checkbox" name="puntos_enteros"> <span><strong>Puntos enteros</strong><small>7 en vez de 6,67, con el mismo total. Solo en el papel: el XML no cambia.</small></span></label>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-sec-partes">
@@ -1908,6 +2083,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y, en el editor, crea la evaluación o le agrega las preguntas que le faltan, desde tu material o un tema. Te pregunta una cosa a la vez (cuántas preguntas y de qué tipos, contando los ítems; cómo es cada una; qué tan exigente), te muestra el resumen de tus decisiones, comprueba cada dato contra tu material y deja marcado lo dudoso para que lo revises.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="smartphone"></i></span><span><strong>Corregir con el celular:</strong> la cámara del teléfono lee la hoja de respuestas y muestra el puntaje; lo escrito a mano lo anotas tú.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="shuffle"></i></span><span><strong>Varias versiones de una evaluación:</strong> sortea parciales distintos a partir de una evaluación grande, al azar o por tipo de pregunta, cada uno con su clave y con los puntos que quieras.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="library"></i></span><span><strong>Mis materias:</strong> tus evaluaciones ordenadas por materia, para reabrirlas, descargarlas o reutilizarlas.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="user-round"></i></span><span><strong>Mi perfil:</strong> tu nombre y tus encabezados guardados, para no escribirlos en cada evaluación.</span></li>
@@ -1942,6 +2118,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <h3>Lo que sale de tu equipo</h3>
           <ul class="acerca-lista">
             <li><strong>A Google (API de Gemini), con tu clave:</strong> el texto de tu evaluación y, cuando hace falta, imágenes de algunas páginas, para ordenar las preguntas; con Cato, el texto de tu material (o el tema) y tus respuestas a sus preguntas, para escribir las preguntas y comprobarlas; y, al guardar tu clave, una consulta para comprobar que Google la acepta. Nada más se envía a Google.</li>
+            <li><strong>Al corregir con el celular,</strong> nada de tus estudiantes: el teléfono abre la página del corrector y lee las fotos sin enviarlas. Las respuestas correctas van en la parte del enlace que no llega a ningún servidor; quien tenga ese código puede verlas.</li>
             <li><strong>A GitHub, al abrir Cátedra:</strong> una consulta para saber si hay versión nueva. No lleva ningún dato tuyo; GitHub solo ve lo que ve de cualquier visita (tu dirección IP).</li>
           </ul>
           <div class="callout is-warning acerca-aviso">

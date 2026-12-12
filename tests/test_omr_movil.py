@@ -1,0 +1,719 @@
+"""
+test_omr_movil.py — «Corregir con el celular» (3.17): la hoja con marcas, el enlace del código QR y el lector de la cámara.
+
+    PYTHONUTF8=1 backend/venv/bin/python tests/test_omr_movil.py
+
+Qué comprueba:
+  · lo fijo de la hoja (marcas, tira, centro de cada burbuja a partir del enlace) es EXACTAMENTE lo que usa el lector del
+    celular (docs/corregir, en Node);
+  · el enlace (JSON → deflate → base64url) ida y vuelta entre Python y JavaScript, y las reglas de puntaje;
+  · qué preguntas van en burbujas y cuáles se escriben a mano, por tipo; los avisos y los topes;
+  · la hoja sale con el diseño de siempre (encabezado, partes) y CADA burbuja está dibujada donde el enlace dice (se
+    comprueba mirando el dibujo, no la cuenta); el identificador impreso coincide con el del enlace y cambia si cambia el diseño;
+  · la hoja en PDF (cuatro marcas, tira, páginas) y en Word (una imagen por página);
+  · fotos SIMULADAS (perspectiva, giro, sombra, ruido) → lector → mismas respuestas y mismos puntos; una hoja de otra
+    evaluación se rechaza; un error de lectura nunca es silencioso (si falla, la fila sale «dudosa»);
+  · las rutas: /api/corregir_enlace (con y sin versiones, errores 422, token) y la opción en /api/exportar_examen.
+
+Sin red ni Gemini; la base es temporal. Necesita Node (como las pruebas de la interfaz); sin él se omite solo la parte del lector.
+"""
+
+import base64
+import io
+import json
+import math
+from dataclasses import replace
+import logging
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+TMP = Path(tempfile.mkdtemp(prefix="conv omr "))
+os.environ["HOME"] = str(TMP / "home")
+os.environ["LOCALAPPDATA"] = str(TMP / "home" / "AppData")
+(TMP / "datos" / "data").mkdir(parents=True)
+import database  # noqa: E402
+
+database.get_db_path = lambda: TMP / "datos" / "data" / "exams_history.db"  # ANTES de importar main
+
+import docx  # noqa: E402
+import pypdfium2 as pdfium  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+import exportar_docx  # noqa: E402
+import exportar_pdf  # noqa: E402
+import main  # noqa: E402
+import omr  # noqa: E402
+import omr_foto  # noqa: E402
+import seguridad  # noqa: E402
+from plan_impreso import DatosExamen, construir_plan  # noqa: E402
+
+logging.disable(logging.CRITICAL)
+fallas = []
+NODE = shutil.which("node")
+
+
+def ok(cond, texto):
+    print(("  ok   " if cond else "  FALLA ") + texto)
+    if not cond:
+        fallas.append(texto)
+
+
+def node(script, entrada):
+    """Corre un script de tests/ con Node: `entrada` va como JSON en un archivo; devuelve lo que imprime, ya leído."""
+    ruta = TMP / f"entrada-{abs(hash(script)) % 10**6}.json"
+    ruta.write_text(json.dumps(entrada), encoding="utf-8")
+    r = subprocess.run([NODE, str(ROOT / "tests" / script), str(ruta)], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        raise RuntimeError(f"{script} falló: {r.stderr[-800:]}")
+    return json.loads(r.stdout)
+
+
+# ── La evaluación de prueba: de todo un poco ────────────────────────────────
+QS, CLAVE = [], {}
+
+
+def agregar(tipo, data, respuesta, **extra):
+    n = len(QS) + 1
+    QS.append({"num": n, "type": tipo, "data": data, "points": 5})
+    CLAVE[n] = {"type": tipo, "answer": respuesta, **extra}
+
+
+for i in range(1, 7):
+    agregar("multichoice", {"stem": f"¿Cuánto es {i} + {i}?", "options": {"A": str(2 * i), "B": str(2 * i + 1), "C": str(2 * i + 2), "D": str(i)}}, "ABCD"[i % 4])
+agregar("multichoice", {"stem": "Elige las correctas sobre Python",
+                        "options": {"A": "Es interpretado", "B": "Solo corre en Windows", "C": "Tiene listas", "D": "No tiene funciones", "E": "Se escribe con sangría"}}, "A | C | E")
+for i in range(2):
+    agregar("truefalse", {"stem": f"La afirmación {i + 1} es cierta"}, "Verdadero" if i else "Falso")
+agregar("matching", {"stem": "Une", "col_a": {"1": "Uno", "2": "Dos", "3": "Tres"}, "col_b": {"a": "Alfa", "b": "Beta", "c": "Gamma", "d": "Delta"}},
+        "1-a; 2-b; 3-c", pairs={"1": "a", "2": "b", "3": "c"})
+agregar("cloze", {"text": "El agua es [A: H₂O / CO₂ / NaCl] y hierve a [B: 100 / 90 / 120] grados."}, "A. H₂O; B. 100")
+agregar("numerical", {"stem": "Raíz de 9"}, "3")
+agregar("shortanswer", {"stem": "Capital de Panamá"}, "Ciudad de Panamá")
+agregar("essay", {"stem": "Explique la recursión."}, "")
+TOTAL = 70.0                      # 14 preguntas de 5 puntos
+BASE = dict(contenido="folleto_hoja_clave", documento="hoja", hoja_corregible=True, papel="carta", materia="Programación", actividad="Parcial 1",
+            institucion="Universidad de Prueba", docente="Ing. Ejemplo")
+
+
+def datos(**kw):
+    return DatosExamen(**{**BASE, **kw})
+
+
+def plan_de(qs=QS, clave=CLAVE, total=TOTAL, **kw):
+    return construir_plan(qs, clave, total, datos(**kw))
+
+
+def preparar(qs=QS, clave=CLAVE, total=TOTAL, **kw):
+    """El plan ya medido y dónde quedó cada fila: lo mismo que hace la ruta del enlace y la de exportar."""
+    return exportar_pdf.preparar_plan(qs, clave, total, datos(**kw))
+
+
+def tira_de(gris, ppm):
+    """Los 20 bits de la tira de código de una página dibujada (en grises, `ppm` px por mm)."""
+    px = gris.load()
+    y = int(omr.TIRA_Y * ppm)
+    x0 = omr.tira_x0(omr.PAPELES_MM["carta"][0])
+    return [1 if px[int((x0 + (k + 0.5) * omr.CELDA) * ppm), y] < 100 else 0 for k in range(omr.CELDAS)]
+
+
+def id_de_tira(bits):
+    return sum(b << (11 - k) for k, b in enumerate(bits[3:15]))
+
+
+# ── 1. Python = JavaScript ──────────────────────────────────────────────────
+print("1. La geometría y las reglas son las mismas en Python y en el celular")
+POS_DE_PRUEBA = [[0, 328, 1201, 670], [1, 1474, 2500, 670], [0, 343, 1864, 1500], [7, 4000, 4000, 1]]
+CENTROS = [[p, j] for p in POS_DE_PRUEBA for j in (0, 1, 5, 25)]
+CODIGOS = [[e, v, h] for e in (0, 1, 17, 2730, 4095) for v in (0, 3, 15) for h in (0, 1, 7)]
+PUNTAJES = [[["B"], ["B"], 5], [["B"], ["A"], 5], [["B"], ["A", "B"], 5], [["B"], [], 5], [["A", "C", "E"], ["A", "C", "E"], 6],
+            [["A", "C", "E"], ["A", "C"], 6], [["A", "C", "E"], ["A", "C", "D"], 6], [["A", "C", "E"], ["B", "D"], 6],
+            [["A", "C", "E"], ["A", "B", "C", "D", "E"], 6], [["A", "C"], ["A", "B", "C"], 3.5], [[], ["A"], 2], [["V"], ["V"], 0.5]]
+ENLACE = omr.empaquetar_enlace("Programación · Ñandú “Parcial”", "carta", [{"etiqueta": "A", "id": 5, "manual": 12.5, "filas": [
+    {"letras": "ABCD", "correctas": "B", "pts": 5, "etiqueta": "1", "multiple": False, "pos": [0, 328, 1201, 670]},
+    {"letras": "ACE", "correctas": "AC", "pts": 6.25, "etiqueta": "7", "multiple": True, "pos": [1, 1474, 2500, 670]}]}])
+
+
+def _enlace_crudo(obj):
+    import base64
+    import zlib
+    c = zlib.compressobj(9, zlib.DEFLATED, -15)
+    z = c.compress(obj if isinstance(obj, bytes) else json.dumps(obj, ensure_ascii=False).encode("utf-8")) + c.flush()
+    return base64.urlsafe_b64encode(z).decode("ascii").rstrip("=")
+
+
+_BUENO = omr.desempaquetar_enlace(ENLACE["datos"])
+_fila = _BUENO["ver"][0]["f"][0]
+_POS = [0, 328, 1201, 670]
+
+
+def _con_fila(*f):
+    return _enlace_crudo({**_BUENO, "ver": [{**_BUENO["ver"][0], "f": [list(f)]}]})
+
+
+MALOS = {
+    "bueno": ENLACE["datos"],
+    "bomba": _enlace_crudo(b"0" * 5_000_000),
+    "no_es_json": _enlace_crudo(b"esto no es json"),
+    "version_anterior": _enlace_crudo({**_BUENO, "v": 2}),
+    "version_futura": _enlace_crudo({**_BUENO, "v": 4}),
+    "id_de_version_grande": _enlace_crudo({**_BUENO, "ver": [{**_BUENO["ver"][0], "i": 4096}]}),
+    "sin_id_de_version": _enlace_crudo({**_BUENO, "ver": [{k: v for k, v in _BUENO["ver"][0].items() if k != "i"}]}),
+    "papel_raro": _enlace_crudo({**_BUENO, "pp": "carta; alert(1)"}),
+    "sin_versiones": _enlace_crudo({**_BUENO, "ver": []}),
+    "letras_repetidas": _con_fila("AAB", "A", 500, "1", 0, *_POS),
+    "correcta_ajena": _con_fila("AB", "C", 500, "1", 0, *_POS),
+    "demasiadas_letras": _con_fila("ABCDEFGHIJKLMNOPQRSTUVWXYZÑ", "A", 500, "1", 0, *_POS),
+    "puntos_negativos": _con_fila("AB", "A", -5, "1", 0, *_POS),
+    "sin_lugar": _con_fila("AB", "A", 500, "1", 0),
+    "lugar_de_mas": _con_fila("AB", "A", 500, "1", 0, *_POS, 1),
+    "hoja_9": _con_fila("AB", "A", 500, "1", 0, 9, 328, 1201, 670),
+    "x_fuera_del_papel": _con_fila("AB", "A", 500, "1", 0, 0, 99999, 1201, 670),
+    "y_negativa": _con_fila("AB", "A", 500, "1", 0, 0, 328, -5, 670),
+    "paso_cero": _con_fila("AB", "A", 500, "1", 0, 0, 328, 1201, 0),
+    "lugar_decimal": _con_fila("AB", "A", 500, "1", 0, 0, 328.5, 1201, 670),
+    "lugar_texto": _con_fila("AB", "A", 500, "1", 0, 0, "328", 1201, 670),
+    "demasiadas_filas": _enlace_crudo({**_BUENO, "ver": [{**_BUENO["ver"][0], "f": [_fila] * 700}]}),
+    "13_versiones": _enlace_crudo({**_BUENO, "ver": [_BUENO["ver"][0]] * 13}),
+    "caracteres_raros": ENLACE["datos"] + "<script>",
+    "vacio": "",
+}
+if NODE:
+    js = node("omr_cruce.mjs", {"centros": CENTROS, "codigos": CODIGOS, "puntajes": PUNTAJES, "enlaces": [ENLACE["datos"]], "malos": MALOS})
+    ok(js["malos"].pop("bueno") == "ok" and all(v == "rechazado" for v in js["malos"].values()),
+       f"el corrector solo abre enlaces válidos: rechaza {len(js['malos'])} falsos (bomba de descompresión, estructuras y lugares mal hechos, caracteres raros)" + ("" if all(v == "rechazado" for v in js["malos"].values()) else f" — se abrieron: {[k for k, v in js['malos'].items() if v == 'ok']}"))
+    ok(all(abs(omr.centro_de_burbuja(p, j)[0] - c[0]) < 1e-9 and abs(omr.centro_de_burbuja(p, j)[1] - c[1]) < 1e-9 for (p, j), c in zip(CENTROS, js["centros"])),
+       f"el centro de cada burbuja sale igual del enlace en Python y en el celular ({len(CENTROS)} casos)")
+    ok(abs(js["radio"] - omr.RADIO_BURBUJA) < 1e-9, "el radio de burbuja es el mismo")
+    ok(all(all(abs(a - b) < 1e-9 for a, b in zip(p, q)) for papel, c in js["marcas"].items() for p, q in zip(omr.centros_de_marcas(*omr.PAPELES_MM[papel]) + omr.centros_laterales(*omr.PAPELES_MM[papel]), c)),
+       "las marcas de las esquinas y de los costados, en el mismo sitio en los tres papeles")
+    ok(all(c["bits"] == omr.codigo(*e) and c["leido"] == {"examen": e[0], "version": e[1], "hoja": e[2]} for e, c in zip(CODIGOS, js["codigos"])),
+       f"los 30 bits de la tira y su lectura coinciden ({len(CODIGOS)} combinaciones)")
+    ok(all(abs(omr.puntaje_de_fila(c, m, p) - r) < 1e-9 for (c, m, p), r in zip(PUNTAJES, js["puntajes"])), f"el puntaje de una fila es el mismo ({len(PUNTAJES)} casos)")
+    ok(js["enlaces"][0] == omr.desempaquetar_enlace(ENLACE["datos"]), "el enlace que arma Python lo abre el celular con el mismo contenido (tildes, ñ y comillas incluidas)")
+else:
+    print("  (sin Node: se omite el cruce con JavaScript)")
+ok(omr.puntaje_de_fila(["B"], ["B"], 5) == 5 and omr.puntaje_de_fila(["B"], ["A", "B"], 5) == 0, "una correcta: todo o nada; doble marca = 0")
+ok(omr.puntaje_de_fila(["A", "C", "E"], ["A", "C"], 6) == 4 and omr.puntaje_de_fila(["A", "C", "E"], ["A", "B", "C", "E"], 6) == 4,
+   "varias correctas: falta una o sobra una = resta una tercera parte")
+ok(omr.puntaje_de_fila(["A", "C", "E"], ["B", "D"], 6) == 0, "nunca baja de 0")
+
+# ── 2. Qué va en burbujas y qué a mano ──────────────────────────────────────
+print("2. Qué se califica con la cámara y qué se escribe")
+p = plan_de()
+h = p.corregible
+ok(h is not None, "con la opción, el plan trae la hoja corregible")
+# 6 + 1 de selección múltiple, 2 V/F, 3 parejas, 2 espacios = 14 filas; numérica, respuesta corta y desarrollo van a mano
+ok(len(h.filas) == 14, f"14 filas de burbujas (selección múltiple, V/F, cada pareja y cada espacio): hay {len(h.filas)}")
+ok(any(f.multiple for f in h.filas) and sum(1 for f in h.filas if f.multiple) == 1, "la de varias correctas lleva cuadros (una sola)")
+ok(abs(h.total - sum(f.pts for f in h.filas)) < 0.02, "el total de la hoja es lo que suman sus filas")
+ok(h.manual > 0, f"lo que se anota a mano suma {h.manual} pts (numérica, respuesta corta y desarrollo)")
+ok(abs(h.total + h.manual - TOTAL) < 0.02, f"burbujas + a mano = el total de la evaluación ({h.total} + {h.manual})")
+ok(any("a mano" in a for a in p.avisos), "el plan avisa cuántas preguntas se contestan a mano")
+ok(sorted(len(f.letras) for f in h.filas if not f.multiple)[0] == 2, "las V/F llevan 2 letras")
+par = [f for f in h.filas if f.etiqueta.startswith("10.")]
+ok(len(par) == 3 and all(len(f.letras) == 4 for f in par), "el emparejamiento: una fila por ítem con las letras de la columna B")
+ok(len({f.etiqueta for f in h.filas}) == len(h.filas), "cada fila tiene su propia etiqueta (el enlace las identifica así)")
+mano = [q for q in QS if q["type"] in ("numerical", "shortanswer", "essay")]
+a_mano = [{**q, "num": i + 1} for i, q in enumerate(mano)]
+sin = plan_de(qs=a_mano, clave={q["num"]: CLAVE[o["num"]] for q, o in zip(a_mano, mano)}, total=15.0)
+ok(sin.corregible is None and any("cámara" in a for a in sin.avisos),
+   "sin nada que calificar con la cámara: la hoja sale como siempre, con un aviso")
+ok(plan_de(plegado=True).corregible is None and any("folleto" in a for a in plan_de(plegado=True).avisos), "con el modo folleto no se arma (las marcas tienen lugar fijo) y se avisa")
+ok(construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=False)).corregible is None, "sin la opción, nada cambia")
+ok(construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=True, contenido="examen_y_clave", documento="")).corregible is None,
+   "con las respuestas en el mismo examen no hay hoja que corregir")
+# márgenes: solo la hoja y la clave dejan libres las esquinas; el examen queda como siempre
+m_hoja = construir_plan(QS, CLAVE, TOTAL, datos()).geo
+m_exam = construir_plan(QS, CLAVE, TOTAL, datos(documento="examen")).geo
+m_sin = construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=False)).geo
+ok(min(m_hoja.m_sup, m_hoja.m_inf, m_hoja.m_izq, m_hoja.m_der) >= omr.MARGEN * 72 / 25.4 - 0.1, "la hoja corregible deja libres las esquinas (margen de 22 mm o más)")
+ok((m_exam.m_sup, m_exam.m_izq) == (m_sin.m_sup, m_sin.m_izq), "los márgenes del examen no cambian")
+
+grande = [{"num": i + 1, "type": "truefalse", "data": {"stem": f"Afirmación {i}"}, "points": 1} for i in range(1500)]
+cg = {i + 1: {"type": "truefalse", "answer": "Verdadero" if i % 3 else "Falso"} for i in range(1500)}
+pg, posg = preparar(qs=grande, clave=cg, total=1500.0)
+ok(pg.corregible is None and posg is None and any("máximo" in a for a in pg.avisos),
+   f"1500 V/F pasan el tope de {omr.MAX_HOJAS} páginas: sale la hoja de siempre y el aviso dice el tope")
+mediana = [{"num": i + 1, "type": "truefalse", "data": {"stem": f"Afirmación {i}"}, "points": 1} for i in range(140)]
+cm = {i + 1: {"type": "truefalse", "answer": "Verdadero" if i % 3 else "Falso"} for i in range(140)}
+pm, posm = preparar(qs=mediana, clave=cm, total=140.0)
+ok(pm.corregible is not None and posm is not None and max(v[0] for v in posm.values()) >= 1, f"140 V/F: la hoja corregible pasa a una segunda página (hoja {max(v[0] for v in posm.values())})")
+ok(sorted({v[0] for v in posm.values()}) == list(range(max(v[0] for v in posm.values()) + 1)), "las páginas van seguidas, sin huecos")
+
+# ── 3. La hoja en PDF y en Word ─────────────────────────────────────────────
+print("3. El PDF y el Word: el diseño de siempre y cada burbuja donde dice el enlace")
+plan, pos = preparar()
+h = plan.corregible
+ok(pos is not None and set(pos) == {f.etiqueta for f in h.filas}, "se midió dónde quedó cada una de las 14 filas")
+res = exportar_pdf.generar_pdf(QS, CLAVE, TOTAL, datos())
+pdf = res.pdf
+ok(res.posiciones == pos, "las posiciones de lo que se imprime son las mismas que se midieron para el enlace")
+doc = pdfium.PdfDocument(pdf)
+ok(len(doc) >= 1 and abs(doc[0].get_width() - 612) < 1 and abs(doc[0].get_height() - 792) < 1, "la hoja es una página carta completa")
+texto = doc[0].get_textpage().get_text_range().upper()
+ok("UNIVERSIDAD DE PRUEBA" in texto and "ING. EJEMPLO" in texto and "NOMBRE" in texto and "HOJA DE RESPUESTAS" in texto,
+   "lleva el encabezado de siempre: institución, docente, datos del estudiante y título")
+ok("I PARTE" in texto and "EMPAREJAMIENTO" in texto and "RELLENE POR COMPLETO LA BURBUJA DE LA LETRA" in texto, "y las partes, con su indicación (el emparejamiento ahora es de burbujas)")
+paginas = len(doc)
+doc.close()
+ok(paginas == res.paginas, f"{paginas} páginas")
+PPM = 8
+gris = omr_foto.pagina_en_grises(pdf, 0, PPM)
+px = gris.load()
+for (cx, cy), nombre in zip(omr.centros_de_marcas(215.9, 279.4), ("arriba-izquierda", "arriba-derecha", "abajo-derecha", "abajo-izquierda")):
+    ok(px[int(cx * PPM), int(cy * PPM)] < 40, f"la marca {nombre} es negra, en el centro previsto")
+ok(all(px[int(cx * PPM), int(cy * PPM)] < 40 for cx, cy in omr.centros_laterales(215.9, 279.4)), "y las dos de los costados, a media altura")
+ok(tira_de(gris, PPM) == omr.codigo(h.examen, 0, 0), "la tira de 30 celdas lleva el código de la impresión, la versión y la hoja")
+if paginas > 1:
+    ok(tira_de(omr_foto.pagina_en_grises(pdf, 1, PPM), PPM) == omr.codigo(h.examen, 0, 1), "la segunda página lleva su propio número de hoja")
+# la comprobación importante: cada burbuja está dibujada donde dice el enlace (se mira el dibujo, no la cuenta)
+
+
+def oscuro(px, x, y):
+    return min(px[min(max(int(x * PPM) + a, 0), gris.size[0] - 1), min(max(int(y * PPM) + b, 0), gris.size[1] - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)) < 150
+
+
+def claro(px, x, y):
+    return px[int(x * PPM), int(y * PPM)] > 190
+
+
+mal, vistas = [], 0
+paginas_gris = {0: (gris, px)}
+r_ = omr.RADIO_BURBUJA
+for et, lugar in pos.items():
+    f = next(x for x in h.filas if x.etiqueta == et)
+    g_, px_ = paginas_gris.setdefault(lugar[0], (lambda g: (g, g.load()))(omr_foto.pagina_en_grises(pdf, lugar[0], PPM)))
+    for j in range(len(f.letras)):
+        cx, cy = omr.centro_de_burbuja(lugar, j)
+        if f.multiple:                         # un cuadrado: el borde pasa por la mitad de cada lado
+            borde = [(cx + r_, cy), (cx - r_, cy), (cx, cy + r_), (cx, cy - r_)]
+            fuera = [(cx + r_ + 1.0, cy), (cx - r_ - 1.0, cy), (cx, cy + r_ + 1.0), (cx, cy - r_ - 1.0)]
+        else:                                  # un círculo
+            import math
+            borde = [(cx + r_ * math.cos(a * math.pi / 6), cy + r_ * math.sin(a * math.pi / 6)) for a in range(12)]
+            fuera = [(cx + (r_ + 1.0) * math.cos(a * math.pi / 6), cy + (r_ + 1.0) * math.sin(a * math.pi / 6)) for a in range(12)]
+        vistas += 1
+        if sum(oscuro(px_, x, y) for x, y in borde) < len(borde) - 2 or sum(claro(px_, x, y) for x, y in fuera) < len(fuera) - 2:
+            mal.append((et, j))
+ok(not mal and vistas > 40, f"las {vistas} burbujas están dibujadas exactamente donde el enlace dice (con borde dibujado y papel alrededor)" + (f" — mal: {mal[:5]}" if mal else ""))
+docx_bytes = exportar_docx.generar_docx(QS, CLAVE, TOTAL, datos()).docx
+d = docx.Document(io.BytesIO(docx_bytes))
+ok(len(d.inline_shapes) == paginas, f"el Word lleva la hoja como una imagen por página ({len(d.inline_shapes)})")
+ok(any(abs(s.width.pt - 612) < 8 for s in d.inline_shapes), "a tamaño de papel")
+clave_pdf = exportar_pdf.generar_pdf(QS, CLAVE, TOTAL, datos(documento="clave")).pdf
+dc = pdfium.PdfDocument(clave_pdf)
+tc = dc[0].get_textpage().get_text_range().upper()
+ok("CLAVE DE RESPUESTAS" in tc and "UNIVERSIDAD DE PRUEBA" in tc, "la clave lleva el mismo encabezado y la hoja llena")
+dc.close()
+
+# ── 4. Fotos simuladas → lector ─────────────────────────────────────────────
+print("4. Fotos simuladas: lo que lee el celular")
+
+
+def enlace_de(plan_, pos_, etiqueta="A"):
+    e = omr.empaquetar_enlace("Parcial", plan_.corregible.papel, [omr.version_de_hoja(plan_.corregible, etiqueta, pos_)])
+    return omr.desempaquetar_enlace(e["datos"]), e["bytes"]
+
+
+def foto_de(pdf_, pagina, filas, az, dif, ppm, nombre):
+    """Una foto simulada de la página `pagina` con respuestas al azar. Devuelve (caso para el lector, esperado por fila)."""
+    esperado, marcas = {}, {}
+    for i, f in enumerate(filas):
+        if f[5] != pagina or az.random() < 0.15:
+            continue
+        letras, correctas, multiple = list(f[0]), list(f[1]), f[4]
+        n = az.choice([1, 2, 3]) if multiple else 1
+        elegidas = az.sample(letras, min(n, len(letras))) if az.random() < 0.5 else (correctas[:n] or [letras[0]])
+        esperado[i] = sorted(elegidas)
+        for L in elegidas:
+            marcas[(i, letras.index(L))] = az.uniform(0.7, 1.0)
+    base = omr_foto.pagina_en_grises(pdf_, pagina, ppm)
+    img = omr_foto.rellenar(base, [{"letras": f[0], "pos": f[5:]} for f in filas], pagina, marcas, ppm, az)
+    W, H = int(215.9 * ppm * 1.12), int(279.4 * ppm * 1.12)
+    foto = omr_foto.poner_en_mesa(img, (W, H), az, dif)
+    ruta = TMP / f"{nombre}.gray"
+    ruta.write_bytes(foto.tobytes())
+    return {"nombre": nombre, "gris": str(ruta), "w": W, "h": H}, esperado
+
+
+datos_a, bytes_a = enlace_de(plan, pos)
+filas_a = datos_a["ver"][0]["f"]
+if NODE:
+    casos, esperado = [], {}
+    for k, (dif, ppm) in enumerate([(0, 5), (0.5, 4), (1, 4), (1, 3), (1.5, 5), (1.5, 4), (2, 5), (0.5, 3)] * 2):
+        c, e = foto_de(pdf, 0, filas_a, random.Random(900 + k), dif, ppm, f"f{k}")
+        casos.append({**c, "datos": datos_a})
+        esperado[c["nombre"]] = e
+    leidas = node("omr_leer.mjs", casos)
+    ok(all(r["ok"] for r in leidas), f"se encontró la hoja en las {len(casos)} fotos ({sum(r['ok'] for r in leidas)})")
+    mal = silenciosos = puntos_ok = 0
+    for r in leidas:
+        if not r["ok"]:
+            continue
+        exp = esperado[r["nombre"]]
+        esperados_pts = 0.0
+        for f in r["filas"]:
+            e = exp.get(f["fila"], [])
+            fi = filas_a[f["fila"]]
+            if sorted(f["marcadas"]) != e:
+                mal += 1
+                silenciosos += 0 if f["dudosa"] else 1
+            esperados_pts += omr.puntaje_de_fila(list(fi[1]), e, fi[2] / 100)
+        puntos_ok += abs(esperados_pts - r["puntos"]) < 0.02
+        if r["nombre"] in ("f0", "f9"):
+            ok(r["examen"] == h.examen and r["version"] == 0 and r["hoja"] == 0 and len(r["filas"]) == 14, f"{r['nombre']}: reconoce evaluación, versión y hoja y lee sus 14 filas")
+    total_filas = sum(len(r["filas"]) for r in leidas if r["ok"])
+    ok(silenciosos == 0, f"ningún error de lectura pasa en silencio ({mal} de {total_filas} filas mal leídas, todas marcadas «dudosa»)")
+    ok(mal <= max(2, total_filas // 100), f"a lo más 1 % de filas mal leídas ({mal} de {total_filas})")
+    ok(puntos_ok >= len(leidas) - 1, f"el puntaje coincide con el esperado en {puntos_ok} de {len(leidas)} fotos")
+    ok(max(r["ms"] for r in leidas) < 3000, f"cada foto se lee en menos de 3 s (la más lenta: {max(r['ms'] for r in leidas)} ms)")
+
+    # Una evaluación de dos páginas: cada foto lee las filas de SU página
+    pdf_m = exportar_pdf.generar_pdf(mediana, cm, 140.0, datos()).pdf
+    datos_m, bytes_m = enlace_de(pm, posm)
+    filas_m = datos_m["ver"][0]["f"]
+    casos2, esp2 = [], {}
+    for k, pagina in enumerate((0, 1, 0, 1)):
+        c, e = foto_de(pdf_m, pagina, filas_m, random.Random(300 + k), 0.7, 5, f"m{k}")
+        casos2.append({**c, "datos": datos_m})
+        esp2[c["nombre"]] = (pagina, e)
+    res2 = node("omr_leer.mjs", casos2)
+    bien2 = all(r["ok"] and r["hoja"] == esp2[r["nombre"]][0] and r["hojas"] == len({f[5] for f in filas_m}) for r in res2)
+    ok(bien2, "con dos páginas, cada foto se reconoce como su página y lee solo las filas de esa página")
+    mal2 = sum(1 for r in res2 if r["ok"] for f in r["filas"] if sorted(f["marcadas"]) != esp2[r["nombre"]][1].get(f["fila"], []))
+    n2 = sum(len(r["filas"]) for r in res2 if r["ok"])
+    ok(all(r["ok"] for r in res2) and mal2 <= max(1, n2 // 100) and all(len(r["filas"]) == sum(1 for f in filas_m if f[5] == esp2[r["nombre"]][0]) for r in res2),
+       f"y las lee bien ({mal2} mal de {n2} filas)")
+    ok(bytes_m < 1900, f"el enlace de 140 filas en dos páginas ocupa {bytes_m} bytes (cabe en un QR: máximo 1900)")
+
+    # Otra evaluación, otro diseño, una página sin burbujas y una foto sin hoja
+    az = random.Random(5)
+    base = omr_foto.pagina_en_grises(pdf, 0, 4)
+    foto = omr_foto.poner_en_mesa(base, (int(215.9 * 4 * 1.12), int(279.4 * 4 * 1.12)), az, 0.5)
+    ruta = TMP / "otra.gray"
+    ruta.write_bytes(foto.tobytes())
+    W, H = foto.size
+    from PIL import Image
+    (TMP / "vacia.gray").write_bytes(Image.new("L", (W, H), 120).tobytes())
+    otra_eval = {**datos_a, "ver": [{**datos_a["ver"][0], "i": (h.examen + 1) % omr.MAX_ID}]}
+    # el mismo examen impreso con OTRO diseño (letra más grande): las burbujas caen en otro lugar
+    plan_b, pos_b = preparar(margenes="anchos")
+    datos_b, _ = enlace_de(plan_b, pos_b)
+    otro_diseno = {**datos_a, "ver": [{**datos_a["ver"][0], "i": plan_b.corregible.examen, "f": datos_b["ver"][0]["f"]}]}
+    ok(pos_b != pos, "con otros márgenes las burbujas caen en otros lugares")
+    ok(plan_b.corregible.examen != h.examen, "y el identificador de la hoja cambia con el diseño (un enlace viejo no sirve para la hoja nueva)")
+    una_version = {**datos_a, "ver": [datos_a["ver"][0]]}
+    pag2, _e = foto_de(pdf, 1, filas_a, random.Random(8), 0.5, 4, "pagina2") if paginas > 1 else (None, None)
+    pedidos = [
+        {"nombre": "otra", "gris": str(ruta), "w": W, "h": H, "datos": otra_eval},
+        {"nombre": "vacia", "gris": str(TMP / "vacia.gray"), "w": W, "h": H, "datos": datos_a},
+        {"nombre": "igual", "gris": str(ruta), "w": W, "h": H, "datos": una_version},
+        {"nombre": "diseno", "gris": str(ruta), "w": W, "h": H, "datos": otro_diseno},
+    ]
+    if pag2:
+        pedidos.append({**pag2, "datos": datos_a})
+    res = {r["nombre"]: r for r in node("omr_leer.mjs", pedidos)}
+    ok(not res["otra"]["ok"] and res["otra"]["motivo"] == "otra", f"una hoja de otra evaluación se rechaza (dice: {res['otra'].get('motivo')})")
+    ok(not res["diseno"]["ok"] and res["diseno"]["motivo"] == "otra", f"una hoja impresa con otro diseño que el del enlace se rechaza (dice: {res['diseno'].get('motivo')})")
+    ok(not res["vacia"]["ok"] and res["vacia"]["motivo"] == "marcas", f"una foto sin hoja pide encuadrarla (dice: {res['vacia'].get('motivo')})")
+    ok(res["igual"]["ok"], "la misma hoja con los datos correctos sí se lee")
+    if pag2:
+        ok(not res["pagina2"]["ok"] and res["pagina2"]["motivo"] == "sinburbujas", f"la página de lo escrito a mano no tiene burbujas: lo dice (dice: {res['pagina2'].get('motivo')})")
+
+# ── 4b. Lo que dice la tira es lo IMPRESO ───────────────────────────────────
+print("4b. El identificador sale de lo impreso: ni de la clave ni de los puntos")
+
+
+def lista(*preguntas):
+    qs, cl = [], {}
+    for n, (tipo, data, resp) in enumerate(preguntas, 1):
+        qs.append({"num": n, "type": tipo, "data": data, "points": 1})
+        cl[n] = {"type": tipo, "answer": resp}
+    return qs, cl
+
+
+def impresa(qs, cl, total=None, **kw):
+    pl, _pos = preparar(qs, cl, total or float(len(qs)), **kw)
+    return pl.corregible.examen, ["".join(f.correctas) for f in pl.corregible.filas]
+
+
+cuatro = lambda resp="B": lista(*[("multichoice", {"stem": f"Pregunta {i}", "options": {"A": "uno", "B": "dos", "C": "tres", "D": "cuatro"}}, resp) for i in range(8)])
+base_id, base_cl = impresa(*cuatro())
+otro_id, otro_cl = impresa(*cuatro(), mezclar=False)
+ok(base_cl != otro_cl and base_id != otro_id, "desmarcar «mezclar» cambia las letras correctas Y el identificador (la hoja vieja se rechaza)")
+clave_id, clave_cl = impresa(*cuatro("C"))
+ok(clave_id == base_id and clave_cl != base_cl, "corregir la clave no cambia el identificador: las hojas ya impresas sirven con el código nuevo")
+ok(impresa(*cuatro(), total=40.0)[0] == base_id, "cambiar los puntos tampoco")
+qs_t, cl_t = cuatro()
+qs_t[0]["data"]["options"]["D"] = "cinco"
+ok(impresa(qs_t, cl_t)[0] != base_id, "cambiar el texto de una opción sí")
+qs_i, cl_i = cuatro()
+qs_i[0]["data"]["images"] = [{"name": "a.png", "mime": "image/png", "b64": "QUJD"}]
+ok(impresa(qs_i, cl_i)[0] != base_id, "y agregar o cambiar una imagen")
+dos = impresa(*lista(("cloze", {"text": "A [A: uno / dos] B"}, "A. uno")))[0]
+tres = impresa(*lista(("cloze", {"text": "A [A: uno / dos / tres] B"}, "A. uno")))[0]
+ok(dos != tres, "en «Completar», una opción de más cambia el identificador")
+ok(len({impresa(*lista(("truefalse", {"stem": f"Afirmación {i}"}, "Verdadero")))[0] for i in range(40)}) >= 39,
+   "cuarenta evaluaciones con la misma forma dan identificadores distintos")
+
+# ── 4c. Lecturas difíciles ──────────────────────────────────────────────────
+print("4c. Solo verdadero/falso, muchas marcas, sombra en el medio y logos oscuros")
+
+
+def leer_con(qs, cl, elegir, efecto=None, veces=4, **kw):
+    """Rellena lo que diga `elegir(letras, i)`, toma fotos y devuelve (filas mal leídas, sin aviso, total)."""
+    pl, po = preparar(qs, cl, float(len(qs)), **kw)
+    pdf_ = exportar_pdf._Dibujante(pl).construir()[0]
+    d_, _b = enlace_de(pl, po)
+    filas_ = d_["ver"][0]["f"]
+    casos_, esperado_ = [], {i: sorted(elegir(list(f[0]), i)) for i, f in enumerate(filas_)}
+    for k in range(veces):
+        az_ = random.Random(40 + k)
+        marcas = {(i, list(filas_[i][0]).index(L)): 0.85 for i, letras in esperado_.items() for L in letras}
+        img = omr_foto.rellenar(omr_foto.pagina_en_grises(pdf_, 0, 8), [{"letras": f[0], "pos": f[5:]} for f in filas_], 0, marcas, 8, az_)
+        foto = omr_foto.poner_en_mesa(img, (1200, 1600), az_, 1.0)
+        if efecto:
+            foto = efecto(foto, az_)
+        ruta_ = TMP / f"d{k}.gray"
+        ruta_.write_bytes(foto.tobytes())
+        casos_.append({"nombre": f"d{k}", "gris": str(ruta_), "w": foto.width, "h": foto.height, "datos": d_})
+    mal = callado = total = 0
+    for r in node("omr_leer.mjs", casos_):
+        if not r["ok"]:
+            return len(filas_) * veces, len(filas_) * veces, len(filas_) * veces
+        for f in r["filas"]:
+            total += 1
+            if sorted(f["marcadas"]) != esperado_[f["fila"]]:
+                mal += 1
+                callado += not f["dudosa"]
+    return mal, callado, total
+
+
+def sombra(foto, az_):
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    W, H = foto.size
+    s = Image.new("L", (W, H), 255)
+    cx, cy = W * az_.uniform(.35, .65), H * az_.uniform(.4, .7)
+    ImageDraw.Draw(s).ellipse([cx - W * .28, cy - H * .2, cx + W * .28, cy + H * .2], fill=int(255 * .4))
+    return ImageChops.multiply(foto, s.filter(ImageFilter.GaussianBlur(W // 30)))
+
+
+def logo_oscuro():
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (300, 300), (10, 20, 60)).save(b, "PNG")
+    return base64.b64encode(b.getvalue()).decode()
+
+
+if NODE:
+    vf = lista(*[("truefalse", {"stem": f"Afirmación {i}"}, "Verdadero") for i in range(12)])
+    mal, _c, n = leer_con(*vf, lambda letras, i: [letras[i % 2]])
+    ok(mal == 0, f"una evaluación SOLO de verdadero y falso, todo contestado: {mal} de {n} filas mal")
+    mal, _c, n = leer_con(*vf, lambda letras, i: [letras[0]] if i == 0 else [])
+    ok(mal == 0, f"y casi en blanco: {mal} de {n} filas mal")
+    varias = lista(*[("multichoice", {"stem": f"P{i}", "options": {"A": "a", "B": "b", "C": "c", "D": "d"}}, "A | B | C") for i in range(10)])
+    mal, _c, n = leer_con(*varias, lambda letras, i: letras[:3])
+    ok(mal == 0, f"varias correctas, con tres de cuatro marcadas en todas: {mal} de {n} filas mal")
+    mal, _c, n = leer_con(*varias, lambda letras, i: letras)
+    ok(mal == 0, f"y con las cuatro marcadas: {mal} de {n} filas mal")
+    mal, _c, n = leer_con(*cuatro(), lambda letras, i: [letras[i % 4]], sombra)
+    ok(mal == 0, f"con una sombra fuerte en medio de la hoja (la del teléfono): {mal} de {n} filas mal")
+    mal, _c, n = leer_con(*cuatro(), lambda letras, i: [letras[i % 4]], logo_izquierdo=logo_oscuro(), logo_derecho=logo_oscuro())
+    ok(mal == 0, f"con dos logos oscuros y grandes junto a las marcas: {mal} de {n} filas mal")
+
+# ── 4d. Lo que antes se leía mal SIN avisar ─────────────────────────────────
+print("4d. Marcas falsas, papel legal y hoja curvada: o se lee bien o no se lee")
+
+
+def atacar(qs, cl, ensuciar=None, deformar=None, veces=24, ppm=6, **kw):
+    """Fotos con trampas. Devuelve (fotos leídas, filas mal SIN aviso). Una foto que no se lee no cuenta como error."""
+    from PIL import Image, ImageDraw
+    pl, po = preparar(qs, cl, float(len(qs)), **kw)
+    d_, _b = enlace_de(pl, po)
+    filas_ = d_["ver"][0]["f"]
+    pdf_ = exportar_pdf._Dibujante(replace(pl, secciones=[s for s in pl.secciones if s.omr])).construir()[0]
+    base = omr_foto.pagina_en_grises(pdf_, 0, ppm)
+    casos_, esperado_ = [], {}
+    for k in range(veces):
+        az_ = random.Random(700 + k)
+        marcas, esp = {}, {}
+        for i, f in enumerate(filas_):
+            if f[5]:
+                continue
+            j = az_.randrange(len(f[0]))
+            marcas[(i, j)], esp[i] = 0.85, [f[0][j]]
+        img = omr_foto.rellenar(base, [{"letras": f[0], "pos": f[5:]} for f in filas_], 0, marcas, ppm, az_).convert("L")
+        W, H = img.size
+        lienzo = Image.new("L", (int(W * 1.3), int(H * 1.2)), az_.choice([60, 120, 190]))
+        ox, oy = (lienzo.width - W) // 2, (lienzo.height - H) // 2
+        lienzo.paste(img, (ox, oy))
+        if ensuciar:
+            ensuciar(ImageDraw.Draw(lienzo), ox, oy, ppm, az_)
+        if deformar:
+            lienzo = deformar(lienzo, ppm)
+        foto = omr_foto.poner_en_mesa(lienzo, (int(lienzo.width * 1.06), int(lienzo.height * 1.06)), az_, az_.choice([0, 0.5, 1]))
+        ruta_ = TMP / f"t{k}.gray"
+        ruta_.write_bytes(foto.tobytes())
+        casos_.append({"nombre": f"t{k}", "gris": str(ruta_), "w": foto.width, "h": foto.height, "datos": d_})
+        esperado_[f"t{k}"] = esp
+    leidas_ = [r for r in node("omr_leer.mjs", casos_) if r["ok"]]
+    callados = sum(1 for r in leidas_ for f in r["filas"] if sorted(f["marcadas"]) != esperado_[r["nombre"]][f["fila"]] and not f["dudosa"])
+    return len(leidas_), callados
+
+
+def cosas_en_la_mesa(d, ox, oy, ppm, az_):
+    for _ in range(az_.randint(2, 4)):
+        esq = az_.randrange(4)
+        cx, cy = [(16, 16), (199.9, 16), (199.9, 263.4), (16, 263.4)][esq]
+        sx, sy = (-1 if esq in (0, 3) else 1), (-1 if esq in (0, 1) else 1)
+        lado = 8 * ppm * az_.uniform(0.6, 1.3)
+        x, y = ox + (cx + sx * az_.uniform(14, 30)) * ppm, oy + (cy + sy * az_.uniform(-6, 26)) * ppm
+        d.rectangle([x - lado / 2, y - lado / 2, x + lado / 2, y + lado / 2], fill=az_.randint(5, 50))
+
+
+def marca_tapada_con_otra_al_lado(d, ox, oy, ppm, az_):
+    esq = az_.randrange(4)
+    cx, cy = [(16, 16), (199.9, 16), (199.9, 263.4), (16, 263.4)][esq]
+    x, y, r = ox + cx * ppm, oy + cy * ppm, az_.uniform(7, 12) * ppm
+    d.ellipse([x - r, y - r, x + r, y + r], fill=az_.randint(60, 200))
+    lado = 8 * ppm
+    x, y = x + (-1 if esq in (0, 3) else 1) * az_.uniform(10, 30) * ppm, y + az_.uniform(-20, 20) * ppm
+    d.rectangle([x - lado / 2, y - lado / 2, x + lado / 2, y + lado / 2], fill=15)
+
+
+def marca_corrida(d, ox, oy, ppm, az_):
+    esq = az_.randrange(4)
+    cx, cy = [(16, 16), (199.9, 16), (199.9, 263.4), (16, 263.4)][esq]
+    x, y, r = ox + cx * ppm, oy + cy * ppm, 6 * ppm
+    d.rectangle([x - r, y - r, x + r, y + r], fill=240)
+    dx, dy, m = az_.uniform(-9, 9) * ppm, az_.uniform(-9, 9) * ppm, 4 * ppm
+    d.rectangle([x + dx - m, y + dy - m, x + dx + m, y + dy + m], fill=10)
+
+
+def curvada(mm):
+    def f(img, ppm):
+        from PIL import Image
+        W, H, n = *img.size, 24
+        malla = []
+        for i in range(n):
+            for j in range(n):
+                caja = (i * W // n, j * H // n, (i + 1) * W // n, (j + 1) * H // n)
+                q = []
+                for x, y in ((caja[0], caja[1]), (caja[0], caja[3]), (caja[2], caja[3]), (caja[2], caja[1])):
+                    q += [x, y + mm * ppm * math.sin(math.pi * y / H)]
+                malla.append((caja, q))
+        return img.transform((W, H), Image.MESH, malla, Image.BICUBIC, fillcolor=120)
+    return f
+
+
+if NODE:
+    mc = lambda n: lista(*[("multichoice", {"stem": f"P{i}", "options": {"A": "a", "B": "b", "C": "c", "D": "d"}}, "B") for i in range(n)])
+    n_, mal = atacar(*mc(45), ensuciar=cosas_en_la_mesa, veces=40)
+    ok(mal == 0 and n_ >= 25, f"cosas cuadradas y oscuras en la mesa: {mal} filas mal sin aviso ({n_} de 40 fotos leídas)")
+    n_, mal = atacar(*mc(45), ensuciar=marca_tapada_con_otra_al_lado, veces=40)
+    ok(mal == 0, f"una esquina tapada y algo parecido al lado: {mal} filas mal sin aviso ({n_} de 40 leídas)")
+    n_, mal = atacar(*mc(45), ensuciar=marca_corrida, veces=40)
+    ok(mal == 0, f"una esquina corrida de su sitio: {mal} filas mal sin aviso ({n_} de 40 leídas)")
+    for mm in (2, 4):
+        n_, mal = atacar(*mc(100), deformar=curvada(mm), veces=10)
+        ok(mal == 0 and n_ >= 9, f"hoja curvada {mm} mm y llena de burbujas rellenas: {mal} mal sin aviso ({n_} de 10 leídas)")
+    for papel in ("legal", "a4"):
+        largas = lista(*[("multichoice", {"stem": f"P{i}", "options": {k: k for k in "ABCDEFGHIJ"}}, "B") for i in range(2)])
+        n_, mal = atacar(*largas, papel=papel, veces=16)
+        ok(mal == 0 and n_ >= 14, f"papel {papel} con dos filas: {mal} mal sin aviso ({n_} de 16 leídas; antes la legal se leía como carta)")
+
+# ── 5. Versiones: cada una con su código ────────────────────────────────────
+print("5. Versiones")
+pv = [preparar(hoja_version=i) for i in (0, 1)]
+ok(pv[0][0].corregible.version != pv[1][0].corregible.version, "cada versión lleva su número en la tira")
+en = omr.empaquetar_enlace("T", "carta", [omr.version_de_hoja(pl.corregible, e, ps) for (pl, ps), e in zip(pv, ("A", "B"))])
+dd = omr.desempaquetar_enlace(en["datos"])
+ok([v["e"] for v in dd["ver"]] == ["A", "B"] and [v["i"] for v in dd["ver"]] == [pl.corregible.examen for pl, _ in pv], "el enlace lleva las dos versiones, cada una con su identificador")
+ok(en["bytes"] < 1900, f"un examen de 14 filas con dos versiones ocupa {en['bytes']} bytes (cabe en un QR)")
+
+# ── 6. Las rutas ────────────────────────────────────────────────────────────
+print("6. /api/corregir_enlace y la opción de exportar")
+cli = TestClient(main.app, base_url="http://127.0.0.1:8000")
+H = {"X-Conversor-Token": seguridad.TOKEN}
+cuerpo = {"filename": "parcial.xml", "total_points": TOTAL, "questions": QS, "answer_key": {str(k): v for k, v in CLAVE.items()},
+          "datos": {"contenido": "folleto_hoja_clave", "materia": "Programación", "actividad": "Parcial 1", "institucion": "Universidad de Prueba",
+                    "docente": "Ing. Ejemplo"}}
+res = cli.post("/api/corregir_enlace", json=cuerpo, headers=H)
+ok(res.status_code == 200, f"responde 200 ({res.status_code})")
+j = res.json()
+ok(j["url"].startswith("https://catedra-edu.vercel.app/corregir/#d=") and j["cabe_en_qr"] and j["versiones"][0]["filas"] == 14, "el enlace apunta al corrector y trae 14 filas")
+ok(any("a mano" in a for a in j["avisos"]), "dice qué queda a mano")
+dec = omr.desempaquetar_enlace(j["url"].split("#d=")[1])
+ok(dec["v"] == 3 and dec["t"] == "Programación · Parcial 1" and dec["pp"] == "carta" and len(dec["ver"][0]["f"]) == 14, "el enlace se abre y tiene el título, el papel y las filas")
+ok(dec["ver"][0]["m"] == round(h.manual * 100), "y lo que se califica a mano (en centésimas)")
+ok(all(len(f) == 9 for f in dec["ver"][0]["f"]) and [f[5:] for f in dec["ver"][0]["f"]] == [pos[f[3]] for f in dec["ver"][0]["f"]],
+   "cada fila lleva su lugar, el mismo que se midió al dibujar")
+ex = {**cuerpo, "datos": {**cuerpo["datos"], "formato": "pdf", "documento": "hoja", "hoja_corregible": True}}
+res = cli.post("/api/exportar_examen", json=ex, headers=H)
+ok(res.status_code == 200 and res.content[:4] == b"%PDF", f"exportar la hoja corregible da un PDF ({res.status_code})")
+g0 = omr_foto.pagina_en_grises(res.content, 0, 4)
+ok(id_de_tira(tira_de(g0, 4)) == dec["ver"][0]["i"], "el identificador impreso en la hoja es el del enlace (lo que se exportó es lo que el QR espera)")
+d2 = pdfium.PdfDocument(res.content)
+ok(len(d2) >= 1 and abs(d2[0].get_width() - 612) < 1, "de página completa")
+d2.close()
+res_c = cli.post("/api/exportar_examen", json={**ex, "datos": {**ex["datos"], "margenes": "anchos"}}, headers=H)
+g1 = omr_foto.pagina_en_grises(res_c.content, 0, 4)
+ok(id_de_tira(tira_de(g1, 4)) != dec["ver"][0]["i"], "si el docente cambia el diseño después de generar el QR, el identificador impreso ya no coincide con el del enlace")
+con_v = {**cuerpo, "versiones": [{"etiqueta": "A", "nums": [n for n in range(1, 15)], "puntos": {}, "total_points": TOTAL},
+                                  {"etiqueta": "B", "nums": [n for n in range(14, 0, -1)], "puntos": {}, "total_points": TOTAL}]}
+res = cli.post("/api/corregir_enlace", json=con_v, headers=H)
+ok(res.status_code == 200 and [v["etiqueta"] for v in res.json()["versiones"]] == ["A", "B"], f"con dos versiones, el enlace lleva las dos ({res.status_code})")
+ok(res.status_code == 200 and len(omr.desempaquetar_enlace(res.json()["url"].split("#d=")[1])["ver"]) == 2, "y se abre con ambas")
+rep = {**con_v, "versiones": [con_v["versiones"][0], {**con_v["versiones"][1], "etiqueta": "a"}]}
+ok(cli.post("/api/corregir_enlace", json=rep, headers=H).status_code == 422, "dos versiones con el mismo nombre: 422")
+solo_mano = {**cuerpo, "questions": [{**QS[13], "num": 1}], "answer_key": {"1": CLAVE[14]}, "total_points": 5.0}
+res = cli.post("/api/corregir_enlace", json=solo_mano, headers=H)
+ok(res.status_code == 422 and "cámara" in res.json()["detail"], f"si nada se puede calificar con la cámara: 422 que lo explica ({res.status_code})")
+res = cli.post("/api/corregir_enlace", json={**cuerpo, "questions": grande, "answer_key": {str(k): v for k, v in cg.items()}, "total_points": 1500.0}, headers=H)
+ok(res.status_code == 422 and "máximo" in res.json()["detail"], f"si no cabe en el tope de páginas: 422 con el tope ({res.status_code})")
+ok(cli.post("/api/corregir_enlace", json={**cuerpo, "answer_key": {"x": 1}}, headers=H).status_code == 422, "una clave que no es número: 422")
+ok(cli.post("/api/corregir_enlace", json={**cuerpo, "total_points": -1}, headers=H).status_code == 422, "un total negativo: 422")
+ok(cli.post("/api/corregir_enlace", json=cuerpo).status_code in (401, 403), "sin token no responde")
+ok(cli.post("/api/corregir_enlace", json=cuerpo, headers={**H, "Origin": "https://ajeno.example"}).status_code in (401, 403), "con un Origin ajeno no responde")
+
+ex_w = {**ex, "datos": {**ex["datos"], "formato": "word"}}
+res = cli.post("/api/exportar_examen", json=ex_w, headers=H)
+ok(res.status_code == 200 and res.content[:2] == b"PK", f"y también en Word ({res.status_code})")
+ex_f = {**ex, "datos": {**ex["datos"], "plegado": True}}
+res = cli.post("/api/exportar_examen", json=ex_f, headers=H)
+ok(res.status_code == 200, f"con el modo folleto no falla: sale la hoja de siempre ({res.status_code})")
+ex_z = {**ex, "datos": {**ex["datos"], "formato": "ambos"}}
+res = cli.post("/api/exportar_examen", json=ex_z, headers=H)
+ok(res.status_code == 200 and zipfile.is_zipfile(io.BytesIO(res.content)), "PDF y Word juntos: un ZIP")
+ev = {"filename": "parcial.xml", "total_points": TOTAL, "questions": QS, "answer_key": cuerpo["answer_key"], "datos": ex["datos"],
+      "versiones": con_v["versiones"]}
+res = cli.post("/api/exportar_versiones", json=ev, headers=H)
+ok(res.status_code == 200 and zipfile.is_zipfile(io.BytesIO(res.content)), f"las versiones también salen con hoja corregible ({res.status_code})")
+if res.status_code == 200:
+    z = zipfile.ZipFile(io.BytesIO(res.content))
+    enlace_v = omr.desempaquetar_enlace(cli.post("/api/corregir_enlace", json=con_v, headers=H).json()["url"].split("#d=")[1])
+    codigos = []
+    for nombre in sorted(n for n in z.namelist() if n.lower().endswith(".pdf")):
+        g = omr_foto.pagina_en_grises(z.read(nombre), 0, 4)
+        codigos.append((nombre, tira_de(g, 4)))
+    ok(len(codigos) >= 2, f"un PDF por versión ({len(codigos)})")
+    ok(len({tuple(b) for _n, b in codigos}) == len(codigos), "y cada una lleva un código distinto en la tira")
+    ok([id_de_tira(b) for _n, b in codigos] == [v["i"] for v in enlace_v["ver"]], "con el identificador que el enlace espera para esa versión")
+
+print()
+if fallas:
+    print(f"{len(fallas)} FALLA(S):")
+    for f in fallas:
+        print("  -", f)
+    sys.exit(1)
+print("TODO OK")

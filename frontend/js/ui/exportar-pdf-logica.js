@@ -67,6 +67,53 @@ export const FORMATOS = ['pdf', 'word', 'ambos'];
 export const PAPELES = ['carta', 'legal', 'a4'];
 export const MARGENES = ['normal', 'estrechos', 'moderados', 'anchos'];
 export const FUENTES = ['dejavu', 'arial', 'times'];
+
+/** Variedad del papel (3.17): mismos nombres y topes que backend/plan_impreso.py. */
+export const ESTILOS_DISENO = ['clasico', 'moderno', 'institucional', 'compacto'];
+export const DENSIDADES = ['compacta', 'normal', 'comoda'];
+export const COLUMNAS = [1, 2];
+export const FONDOS_RECUADRO = ['blanco', 'renglones', 'cuadricula', 'punteado'];
+export const ESTILOS_HOJA = ['burbujas', 'rayas', 'casillas'];
+/** Dónde va el pie de página (datos y número, en un solo renglón). */
+export const POSICIONES_PIE = ['izquierda', 'centro', 'derecha'];
+/** Lo que se puede poner a la izquierda del pie (se marca, no se escribe): en este orden y separado por « · ». */
+export const PIE_CAMPOS = [
+  { id: 'institucion', nombre: 'Institución' }, { id: 'materia', nombre: 'Materia' }, { id: 'actividad', nombre: 'Actividad' },
+  { id: 'docente', nombre: 'Docente' }, { id: 'grupo', nombre: 'Grupo' }, { id: 'fecha', nombre: 'Fecha' }, { id: 'version', nombre: 'Versión' },
+];
+/** «Antes de empezar»: las líneas que agrega el docente (hasta MAX_EXTRA, de LIMITE_EXTRA letras cada una). */
+export const LIMITE_EXTRA = 120;
+export const MAX_EXTRA = 6;
+export const LIMITE_TIEMPO = 40;
+/** «Antes de empezar»: cada material se permite («si»), no se permite («no») o no se dice (sin clave). */
+export const MATERIALES = [
+  { id: 'calculadora', nombre: 'Calculadora' }, { id: 'apuntes', nombre: 'Apuntes o libros' },
+  { id: 'formulario', nombre: 'Hoja de fórmulas' }, { id: 'celular', nombre: 'Celular o reloj inteligente' },
+];
+export const NOMBRES_DISENO = { clasico: 'Clásico', moderno: 'Moderno', institucional: 'Institucional', compacto: 'Compacto' };
+
+/** { material: 'si' | 'no' } solo con materiales conocidos y valores válidos. */
+export function materialesValidos(v) {
+  const out = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const { id } of MATERIALES) {
+    const x = Object.hasOwn(v, id) ? v[id] : null;
+    if (x === 'si' || x === 'no') out[id] = x;
+  }
+  return out;
+}
+/** Los datos del pie marcados, solo los conocidos y en su orden (sin repetir). */
+export function pieCamposValidos(v) {
+  const marcados = new Set(Array.isArray(v) ? v : []);
+  return PIE_CAMPOS.filter(({ id }) => marcados.has(id)).map(({ id }) => id);
+}
+
+/** Las líneas propias de «Antes de empezar»: una por renglón, sin vacías, con su tope de largo y de cantidad. Acepta texto o lista. */
+export function lineasExtraValidas(v) {
+  const crudas = Array.isArray(v) ? v : String(v == null ? '' : v).split(/\r?\n/);
+  return crudas.map(x => limpiarCampo(x, LIMITE_EXTRA)).filter(Boolean).slice(0, MAX_EXTRA);
+}
+
 /** Tamaños (pt) que acepta el servidor y los de siempre. */
 export const RENGLONES_MIN = 2;
 export const RENGLONES_MAX = 24;
@@ -187,13 +234,15 @@ export const FUENTES_NOMBRES = { dejavu: 'DejaVu Sans', arial: 'Arial', times: '
 export const ACTIVIDADES = ['Parcial', 'Quiz', 'Prueba corta', 'Examen final', 'Taller', 'Evaluación diagnóstica'];
 
 /** Lo que se recuerda entre exámenes (no la fecha: cambia cada vez). */
-const GUARDADOS = ['institucion', 'facultad', 'departamento', 'rotulo_docente', 'logo_izquierdo', 'logo_derecho', 'materia', 'docente', 'actividad', 'grupo', 'instrucciones', 'contenido', 'formato', 'papel', 'margenes', 'fuente_titulos', 'tam_titulos', 'fuente_preguntas', 'tam_preguntas', 'campos_estudiante', 'partes', 'mezclar', 'puntos_por_pregunta', 'puntos_enteros', 'renglones_ensayo', 'procedimiento_numerica', 'procedimiento_corta', 'renglones_procedimiento', 'orden_partes', 'textos_partes', 'plegado', 'letra_plegado', 'cuadro_puntos', 'saltos_partes'];
+const GUARDADOS = ['institucion', 'facultad', 'departamento', 'rotulo_docente', 'logo_izquierdo', 'logo_derecho', 'materia', 'docente', 'actividad', 'grupo', 'instrucciones', 'contenido', 'formato', 'papel', 'margenes', 'fuente_titulos', 'tam_titulos', 'fuente_preguntas', 'tam_preguntas', 'campos_estudiante', 'partes', 'mezclar', 'puntos_por_pregunta', 'puntos_enteros', 'renglones_ensayo', 'procedimiento_numerica', 'procedimiento_corta', 'renglones_procedimiento', 'orden_partes', 'textos_partes', 'plegado', 'letra_plegado', 'cuadro_puntos', 'saltos_partes', 'estilo', 'densidad', 'columnas', 'opciones_en_linea', 'fondo_recuadros', 'hoja_estilo', 'pie_campos', 'pie_numero', 'pie_posicion', 'antes_de_empezar', 'antes_materiales', 'antes_extra', 'clave_comentada', 'hoja_corregible'];
 
 const VACIOS = {
   institucion: '', facultad: '', departamento: '', rotulo_docente: 'facilitador', logo_izquierdo: '', logo_derecho: '', materia: '', docente: '', actividad: '', grupo: '', fecha: '', instrucciones: '', version: '',
   contenido: 'examen_y_clave', formato: 'pdf', papel: 'carta', margenes: 'moderados', fuente_titulos: 'dejavu', tam_titulos: 11, fuente_preguntas: 'dejavu', tam_preguntas: 10, campos_estudiante: true, partes: true, mezclar: true, puntos_por_pregunta: true, puntos_enteros: true, renglones_ensayo: 6,
   procedimiento_numerica: false, procedimiento_corta: false, renglones_procedimiento: 4,
   documento: '', plegado: false, letra_plegado: 8.5, cuadro_puntos: false,
+  estilo: 'clasico', densidad: 'normal', columnas: 1, opciones_en_linea: false, fondo_recuadros: 'blanco', hoja_estilo: 'burbujas',
+  pie_numero: true, pie_posicion: 'derecha', antes_de_empezar: false, antes_tiempo: '', clave_comentada: false, hoja_corregible: false,
 };
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -241,6 +290,46 @@ export function nombrePerfil(n) {
   return String(n == null ? '' : n).replace(/[\\/]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 
+/** Lo que guarda un estilo de papel (3.17): el diseño del examen impreso, NO el encabezado ni lo propio de cada examen. */
+export const ESTILO_CAMPOS = ['estilo', 'densidad', 'columnas', 'opciones_en_linea', 'fondo_recuadros', 'hoja_estilo', 'pie_campos',
+  'pie_numero', 'pie_posicion', 'antes_de_empezar', 'antes_materiales', 'antes_extra', 'papel', 'margenes', 'fuente_titulos', 'tam_titulos', 'fuente_preguntas',
+  'tam_preguntas', 'renglones_ensayo', 'renglones_procedimiento', 'campos_estudiante', 'cuadro_puntos', 'puntos_por_pregunta'];
+
+/**
+ * Los cuatro diseños de partida: cada uno es un paquete de ajustes que se aplica sobre lo que hay (solo toca estos campos).
+ * «Clásico» es exactamente lo de siempre.
+ */
+export const ESTILOS_PREDEFINIDOS = [
+  { id: 'clasico', nombre: 'Clásico', descripcion: 'Sobrio, como siempre: una columna y letra DejaVu.',
+    campos: { estilo: 'clasico', densidad: 'normal', columnas: 1, opciones_en_linea: false, fondo_recuadros: 'blanco', hoja_estilo: 'burbujas',
+      fuente_titulos: 'dejavu', tam_titulos: 11, fuente_preguntas: 'dejavu', tam_preguntas: 10, antes_de_empezar: false } },
+  { id: 'moderno', nombre: 'Moderno', descripcion: 'Títulos con banda gris, letra Arial y renglones para escribir.',
+    campos: { estilo: 'moderno', densidad: 'normal', columnas: 1, opciones_en_linea: false, fondo_recuadros: 'renglones', hoja_estilo: 'casillas',
+      fuente_titulos: 'arial', tam_titulos: 12, fuente_preguntas: 'arial', tam_preguntas: 10.5, antes_de_empezar: false } },
+  { id: 'institucional', nombre: 'Institucional', descripcion: 'Filetes bajo el encabezado y las partes, letra Times y «Antes de empezar».',
+    campos: { estilo: 'institucional', densidad: 'normal', columnas: 1, opciones_en_linea: false, fondo_recuadros: 'blanco', hoja_estilo: 'rayas',
+      fuente_titulos: 'times', tam_titulos: 12, fuente_preguntas: 'times', tam_preguntas: 11, antes_de_empezar: true } },
+  { id: 'compacto', nombre: 'Compacto', descripcion: 'Dos columnas y opciones en una línea: menos hojas.',
+    campos: { estilo: 'compacto', densidad: 'compacta', columnas: 2, opciones_en_linea: true, fondo_recuadros: 'blanco', hoja_estilo: 'burbujas',
+      fuente_titulos: 'dejavu', tam_titulos: 10, fuente_preguntas: 'dejavu', tam_preguntas: 9, antes_de_empezar: false } },
+];
+
+/** Los datos de un estilo guardado (validados campo por campo; lo que falte toma su valor de siempre). */
+export function datosDeEstilo(datos) {
+  const v = valoresIniciales(datos);
+  return Object.fromEntries(ESTILO_CAMPOS.map(k => [k, v[k]]));
+}
+
+/** Los datos del diálogo con un estilo aplicado (de los predefinidos o guardado): solo cambia lo del estilo. */
+export function aplicarEstilo(actuales, estilo) {
+  const v = valoresIniciales({ ...(actuales || {}), ...(estilo || {}) });
+  const aplicado = Object.fromEntries(ESTILO_CAMPOS.filter(k => estilo && Object.hasOwn(estilo, k)).map(k => [k, v[k]]));
+  return { ...valoresIniciales(actuales), ...aplicado };
+}
+
+/** El predefinido con ese id, o null. */
+export const estiloPredefinido = id => ESTILOS_PREDEFINIDOS.find(e => e.id === id) || null;
+
 /** ¿Es una imagen en base64 (sin el «data:…» delante) de un tamaño razonable? */
 export function logoValido(v) {
   return typeof v === 'string' && v.length > 0 && v.length <= LIMITE_LOGO && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
@@ -277,7 +366,7 @@ export function fechaLegible(iso) {
  * por campo (lo guardado pudo editarse a mano o venir de otra versión).
  */
 export function valoresIniciales(guardado) {
-  const out = { ...VACIOS, orden_partes: [], textos_partes: {}, saltos_partes: [], tam_imagenes: {}, alin_imagenes: {} };
+  const out = { ...VACIOS, orden_partes: [], textos_partes: {}, saltos_partes: [], tam_imagenes: {}, alin_imagenes: {}, antes_materiales: {}, pie_campos: [], antes_extra: [] };
   if (!guardado || typeof guardado !== 'object') return out;
   for (const k of ['institucion', 'facultad', 'departamento', 'materia', 'docente', 'actividad', 'grupo']) {
     if (typeof guardado[k] === 'string') out[k] = limpiarCampo(guardado[k]);
@@ -319,6 +408,20 @@ export function valoresIniciales(guardado) {
   out.textos_partes = textosDePartesValidos(guardado.textos_partes);
   if (typeof guardado.cuadro_puntos === 'boolean') out.cuadro_puntos = guardado.cuadro_puntos;
   out.saltos_partes = ordenDePartesValido(guardado.saltos_partes);
+  if (ESTILOS_DISENO.includes(guardado.estilo)) out.estilo = guardado.estilo;
+  if (DENSIDADES.includes(guardado.densidad)) out.densidad = guardado.densidad;
+  const col = Number(guardado.columnas);
+  if (COLUMNAS.includes(col)) out.columnas = col;
+  if (FONDOS_RECUADRO.includes(guardado.fondo_recuadros)) out.fondo_recuadros = guardado.fondo_recuadros;
+  if (ESTILOS_HOJA.includes(guardado.hoja_estilo)) out.hoja_estilo = guardado.hoja_estilo;
+  for (const k of ['opciones_en_linea', 'pie_numero', 'antes_de_empezar', 'clave_comentada', 'hoja_corregible']) {
+    if (typeof guardado[k] === 'boolean') out[k] = guardado[k];
+  }
+  out.pie_campos = pieCamposValidos(guardado.pie_campos);
+  if (POSICIONES_PIE.includes(guardado.pie_posicion)) out.pie_posicion = guardado.pie_posicion;
+  out.antes_extra = lineasExtraValidas(guardado.antes_extra);
+  if (typeof guardado.antes_tiempo === 'string') out.antes_tiempo = limpiarCampo(guardado.antes_tiempo, LIMITE_TIEMPO);   // del examen: no se recuerda
+  out.antes_materiales = materialesValidos(guardado.antes_materiales);
   out.tam_imagenes = tamanosDeImagenValidos(guardado.tam_imagenes);   // propios de cada evaluación: no se guardan
   out.alin_imagenes = posicionesDeImagenValidas(guardado.alin_imagenes);
   return out;

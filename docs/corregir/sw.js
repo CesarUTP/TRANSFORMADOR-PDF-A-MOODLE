@@ -1,0 +1,27 @@
+// sw.js — deja el corrector funcionando sin internet después de la primera vez (solo guarda los archivos de esta página).
+const VERSION = 'corregir-3';
+const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'app.js', 'omr.js', 'calificar.js', 'disposicion.js', 'enlace.js', 'manifest.webmanifest',
+  'icono.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-wght-normal.woff2'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== VERSION).map((n) => caches.delete(n)))).then(() => self.clients.claim()));
+});
+// Primero la red (así nunca se mezclan archivos de dos versiones) y, sin conexión, lo guardado.
+self.addEventListener('fetch', (e) => {
+  const { request } = e;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  e.respondWith(caches.open(VERSION).then(async (c) => {
+    try {
+      const r = await fetch(request);
+      if (r.ok) c.put(request, r.clone());
+      return r;
+    } catch {
+      const guardado = await c.match(request, { ignoreSearch: true });
+      if (guardado) return guardado;
+      throw new Error('sin conexión y sin copia');
+    }
+  }));
+});

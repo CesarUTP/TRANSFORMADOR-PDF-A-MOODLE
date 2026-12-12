@@ -26,8 +26,8 @@ las opciones y la letra sola no basta.
 
 import io
 import re
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, List, Optional, Tuple
 
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
@@ -35,18 +35,20 @@ from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
-    BaseDocTemplate, Flowable, Frame, Image as RLImage, Indenter, KeepTogether, NextPageTemplate,
+    BaseDocTemplate, Flowable, Frame, HRFlowable, Image as RLImage, Indenter, KeepTogether, NextPageTemplate,
     PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle,
 )
 from reportlab.platypus.doctemplate import LayoutError
 
+import omr
 import plegado
 from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y pruebas)
     CONTENIDOS, DOCUMENTOS_DE, LETRA_PLEGADO, LETRA_PLEGADO_MAX, LETRA_PLEGADO_MIN, FUENTES, GRIS, GRIS_CLARO, GROSOR_RECUADRO, LIMITE_CAMPO, LIMITE_INDICACION_PARTE, LIMITE_INSTRUCCIONES, LIMITE_LOGO, LIMITE_NOMBRE_PARTE, LIMITE_VERSION, NOMBRE_PARTE,
     MARGENES, PAPELES, PASO_BURBUJAS, PASO_HUECOS, RENGLONES_MAX, RENGLONES_MIN, ROTULOS, TAM_MAX, TAM_MIN,
-    Burbujas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, Grupo, Huecos, Imagen, LogosCabecera,
-    Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, Recuadro, Sangrado, Seccion, TablaHuecos,
-    SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
+    Burbujas, Columnas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen,
+    LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, Recuadro, Sangrado, Seccion, TablaHuecos,
+    HojaCorregible, SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
+    COLUMNAS_VALIDAS, DENSIDADES, ESTILOS_DISENO, ESTILOS_HOJA, FONDOS_RECUADRO, LIMITE_EXTRA, LIMITE_PIE, LIMITE_TIEMPO, MATERIALES, MAX_EXTRA, PIE_CAMPOS, POSICIONES_PIE, pie_desde_campos, PASO_CUADRICULA, PASO_RENGLONES,
 )
 
 _FAMILIA = "DejaVu"
@@ -62,6 +64,7 @@ class ResultadoPdf:
     avisos: List[str] = field(default_factory=list)
     partes_automaticas: List[Dict[str, str]] = field(default_factory=list)
     hojas: int = 0                       # solo en modo folleto: hojas de papel (cada una por ambas caras)
+    posiciones: Optional[Dict[str, List[int]]] = None   # hoja corregible: dónde quedó cada fila de burbujas (ver `omr.py`)
 
 
 # ── Figuras ─────────────────────────────────────────────────────────────────
@@ -89,9 +92,9 @@ class _Casilla(Flowable):
 class _Recuadro(Flowable):
     """La celda en blanco, con marco, donde se escribe una respuesta de desarrollo."""
 
-    def __init__(self, alto: float):
+    def __init__(self, alto: float, fondo: str = "blanco"):
         super().__init__()
-        self.alto = alto
+        self.alto, self.fondo = alto, fondo
 
     def wrap(self, aw, ah):
         self.ancho = aw
@@ -99,10 +102,39 @@ class _Recuadro(Flowable):
 
     def draw(self):
         c = self.canv
+        medio = GROSOR_RECUADRO / 2
+        self._fondo(c, medio)
         c.setStrokeColor(colors.black)
         c.setLineWidth(GROSOR_RECUADRO)
-        medio = GROSOR_RECUADRO / 2
         c.rect(medio, medio, self.ancho - GROSOR_RECUADRO, self.alto - GROSOR_RECUADRO)
+
+    def _fondo(self, c, borde: float) -> None:
+        """Lo que va dentro del marco (gris claro, para guiar la letra sin estorbar): renglones, cuadrícula o puntos."""
+        if self.fondo == "blanco":
+            return
+        c.saveState()
+        c.setStrokeColor(_GRIS_CLARO)
+        c.setFillColor(_GRIS_CLARO)
+        c.setLineWidth(0.4)
+        if self.fondo == "renglones":
+            y = PASO_RENGLONES
+            while y < self.alto - 1:                       # un renglón por «renglón» pedido: la última raya es el marco
+                c.line(borde, y, self.ancho - borde, y)
+                y += PASO_RENGLONES
+        else:
+            x = PASO_CUADRICULA
+            ys = [PASO_CUADRICULA * k for k in range(1, int(self.alto // PASO_CUADRICULA) + 1) if PASO_CUADRICULA * k < self.alto - 1]
+            while x < self.ancho - 1:
+                if self.fondo == "cuadricula":
+                    c.line(x, borde, x, self.alto - borde)
+                else:
+                    for y in ys:
+                        c.circle(x, y, 0.55, stroke=0, fill=1)
+                x += PASO_CUADRICULA
+            if self.fondo == "cuadricula":
+                for y in ys:
+                    c.line(borde, y, self.ancho - borde, y)
+        c.restoreState()
 
 
 class _Lienzo(canvas.Canvas):
@@ -127,10 +159,25 @@ class _Lienzo(canvas.Canvas):
             self.__dict__.update(estado)
             s = estado.get("_seccion")
             vistas[s] = vistas.get(s, 0) + 1
-            self.setFont(getattr(self, "_fuente_pie", _FAMILIA), 8)
+            fuente = getattr(self, "_fuente_pie", _FAMILIA)
+            y = getattr(self, "_pie_y", 1.1 * cm)
             self.setFillColor(_GRIS)
-            self.drawRightString(self._pagesize[0] - getattr(self, "_margen_der", 2 * cm), getattr(self, "_pie_y", 1.1 * cm),
-                                 f"Página {vistas[s]} de {por_seccion[s]}")
+            # Un solo renglón: los datos del docente y el número, donde diga la posición.
+            partes = [getattr(self, "_pie_texto", "")]
+            if getattr(self, "_pie_numero", True):
+                partes.append(f"Página {vistas[s]} de {por_seccion[s]}")
+            renglon = " · ".join(p for p in partes if p)
+            if renglon:
+                self.setFont(familia_para(fuente, renglon), 8)
+                izq = getattr(self, "_margen_izq", 2 * cm)
+                der = self._pagesize[0] - getattr(self, "_margen_der", 2 * cm)
+                posicion = getattr(self, "_pie_posicion", "derecha")
+                if posicion == "izquierda":
+                    self.drawString(izq, y, renglon)
+                elif posicion == "centro":
+                    self.drawCentredString((izq + der) / 2, y, renglon)
+                else:
+                    self.drawRightString(der, y, renglon)
             super().showPage()
         super().save()
 
@@ -141,9 +188,11 @@ class _Burbujas(Flowable):
 
     PASO = PASO_BURBUJAS
 
-    def __init__(self, num: int, letras: List[str], redonda: bool, marcadas=(), fam: str = _FAMILIA):
+    def __init__(self, num: int, letras: List[str], redonda: bool, marcadas=(), fam: str = _FAMILIA, caja: bool = False,
+                 rotulo: str = "", clave: str = "", registro=None):
         super().__init__()
-        self.num, self.letras, self.redonda, self.marcadas, self.fam = num, list(letras), redonda, set(marcadas), fam
+        self.num, self.letras, self.redonda, self.marcadas, self.fam, self.caja = num, list(letras), redonda, set(marcadas), fam, caja
+        self.rotulo, self.clave, self.registro = rotulo, clave, registro      # `registro(clave, k, x, y)`: dónde quedó cada burbuja
 
     def wrap(self, aw, ah):
         self.aw = aw
@@ -153,22 +202,31 @@ class _Burbujas(Flowable):
         c = self.canv
         c.setFont(self.fam + "-B", 9)
         c.setFillColor(colors.black)
-        etiqueta = f"{self.num}." if self.num else ""
+        etiqueta = self.rotulo or (f"{self.num}." if self.num else "")
         c.drawString(0, 5, etiqueta)
         x = max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + 6)
         r = 6.6
-        for letra in self.letras:
+        for k, letra in enumerate(self.letras):
             lleno = letra in self.marcadas
+            if self.registro is not None and self.clave:
+                self.registro(self.clave, k, *c.absolutePosition(x + r, 9.5))        # el centro de la burbuja, en el papel
             c.setLineWidth(0.8)
             c.setStrokeColor(colors.black)
             c.setFillColor(colors.black if lleno else colors.white)
-            if self.redonda:
+            if self.caja:
+                # casillas pegadas, como una tabla: el estudiante marca una X dentro de la suya
+                c.rect(x, 2, self.PASO, 15, stroke=1, fill=1)
+                c.setFillColor(colors.white if lleno else _GRIS)
+                c.setFont(self.fam, 7.5)
+                c.drawCentredString(x + self.PASO / 2, 7, letra)
+            elif self.redonda:
                 c.circle(x + r, 9.5, r, stroke=1, fill=1)
             else:
                 c.rect(x, 9.5 - r, 2 * r, 2 * r, stroke=1, fill=1)
-            c.setFillColor(colors.white if lleno else colors.black)
-            c.setFont(self.fam, 7)
-            c.drawCentredString(x + r, 7.2, letra)
+            if not self.caja:
+                c.setFillColor(colors.white if lleno else colors.black)
+                c.setFont(self.fam, 7)
+                c.drawCentredString(x + r, 7.2, letra)
             x += self.PASO
 
 
@@ -192,7 +250,7 @@ class _Huecos(Flowable):
         for r, fila in enumerate(self.filas):
             y = alto - (r + 1) * self.PASO + 8
             c.setFillColor(colors.black)
-            if r == 0:
+            if r == 0 and self.num:
                 c.setFont(fb, self.tam)
                 c.drawString(0, y, f"{self.num}.")
             for x, etiqueta, valor, w_et, largo, tam_valor in fila:
@@ -245,12 +303,69 @@ def _sobra(marcado: str, tam: float) -> float:
 
 # ── El plan, dibujado ───────────────────────────────────────────────────────
 
+# ── Hoja de respuestas que se corrige con el celular ───────────────────────
+_MM = 72 / 25.4
+
+
+def dibujar_marcas_y_tira(c, h: HojaCorregible, pagina: int) -> None:
+    """Lo fijo de una página de la hoja corregible: las marcas (esquinas y costados) y la tira de código (`omr.py`).
+    Van en el margen: el resto de la hoja se dibuja como siempre."""
+    W, H = omr.PAPELES_MM[h.papel]
+    alto_pt = c._pagesize[1]
+    y_pdf = lambda y: alto_pt - y * _MM
+    negro = colors.black
+    c.saveState()
+    c.setFillColor(negro)
+    marcas = [(centro, omr.MARCA) for centro in omr.centros_de_marcas(W, H)]
+    marcas += [(centro, omr.MARCA_LATERAL) for centro in omr.centros_laterales(W, H)]
+    for (x, y), lado in marcas:                                # negro puro: el celular las usa para enderezar la foto
+        c.rect((x - lado / 2) * _MM, y_pdf(y) - lado / 2 * _MM, lado * _MM, lado * _MM, stroke=0, fill=1)
+    # (pasada de medir: si la hoja pasa del tope de páginas no se imprime, pero no debe fallar al contarlas)
+    for k, bit in enumerate(omr.codigo(h.examen, h.version, min(pagina, omr.MAX_HOJAS - 1))):      # celdas negras = 1, contorno gris = 0
+        x0 = omr.tira_x0(W) + k * omr.CELDA + (omr.CELDA - omr.CELDA_LADO) / 2
+        y0 = y_pdf(omr.TIRA_Y) - omr.CELDA_LADO / 2 * _MM
+        if bit:
+            c.setFillColor(negro)
+            c.rect(x0 * _MM, y0, omr.CELDA_LADO * _MM, omr.CELDA_LADO * _MM, stroke=0, fill=1)
+        else:
+            c.setStrokeColor(colors.Color(0.7, 0.7, 0.7))
+            c.setLineWidth(0.3)
+            c.rect(x0 * _MM, y0, omr.CELDA_LADO * _MM, omr.CELDA_LADO * _MM, stroke=1, fill=0)
+    c.restoreState()
+
+
+def hoja_png(plan: Plan, sec: Seccion, px_por_mm: float = 8.0) -> List[bytes]:
+    """Cada página de una sección como imagen PNG (el Word lleva así la hoja corregible: las burbujas y las marcas deben
+    quedar donde el celular las espera, y el texto de Word las movería). Se dibuja con el mismo código que el PDF."""
+    from pdfium_cerrojo import CERROJO
+    import pypdfium2 as pdfium
+    pdf, _ = _Dibujante(replace(plan, secciones=[sec])).construir()
+    salida = []
+    with CERROJO:                                      # PDFium no es segura entre hilos (ver pdfium_cerrojo.py)
+        doc = pdfium.PdfDocument(pdf)
+        try:
+            for i in range(len(doc)):
+                imagen = doc[i].render(scale=px_por_mm * 25.4 / 72).to_pil().convert("RGB")
+                png = io.BytesIO()
+                imagen.save(png, format="PNG", optimize=True)
+                salida.append(png.getvalue())
+        finally:
+            doc.close()
+    return salida
+
+
 class _Dibujante:
     def __init__(self, plan: Plan, simple: bool = False):
         self.plan, self.simple = plan, simple
         self.geo = plan.geo
         self.nombres = {"e": plan.fuente_e, "p": plan.fuente_p}
         self._estilos: Dict[Estilo, ParagraphStyle] = {}
+        self.ancho = plan.geo.ancho            # lo que mide la línea ahora (dentro de una columna es menos)
+        self._en_celda = False                 # dentro de una columna: las preguntas van en celdas de una tabla
+        self._anotando = False                 # ¿la sección que se arma es la hoja corregible? (sus burbujas anotan dónde caen)
+        self._hoja_actual = 0                  # página (desde 0) de la hoja corregible que se está dibujando
+        self.paginas_omr = 0
+        self._reg: Dict[str, Dict[int, Tuple[int, float, float]]] = {}   # etiqueta → {burbuja: (página, x mm, y mm)}
 
     # ---- estilos y párrafos ----
     def _estilo(self, e: Estilo) -> ParagraphStyle:
@@ -261,7 +376,8 @@ class _Dibujante:
                 f"e{len(self._estilos)}", fontName=fam + sufijo, fontSize=e.tam, leading=e.leading,
                 textColor=colors.HexColor(e.color) if e.color else colors.black, alignment=e.alinear,
                 leftIndent=e.sangria, bulletIndent=e.vineta_sangria, bulletFontName=fam + ("-B" if e.vineta_negrita else ""),
-                bulletFontSize=e.vineta_tam, spaceBefore=e.antes, spaceAfter=e.despues)
+                bulletFontSize=e.vineta_tam, spaceBefore=e.antes, spaceAfter=e.despues,
+                backColor=colors.HexColor(e.fondo) if e.fondo else None, borderPadding=e.relleno)
         return self._estilos[e]
 
     def _p(self, p: Parrafo) -> Paragraph:
@@ -290,9 +406,16 @@ class _Dibujante:
         if isinstance(b, Imagen):
             return [self._imagen(b)]
         if isinstance(b, Sangrado):
+            if self._en_celda:
+                # el Indenter solo actúa sobre el marco de la página, no dentro de una celda: aquí la sangría es el relleno de una tabla
+                t = Table([[self.piezas(b.hijos)]], colWidths=[self.ancho])
+                t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), b.izquierda),
+                                       ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                       ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+                return [t]
             return [Indenter(left=b.izquierda)] + self.piezas(b.hijos) + [Indenter(left=-b.izquierda)]
         if isinstance(b, Grupo):
-            return [KeepTogether(self.piezas(b.hijos))]
+            return self.piezas(b.hijos) if self._en_celda else [KeepTogether(self.piezas(b.hijos))]
         if isinstance(b, SaltoPagina):
             return [PageBreak()]
         if isinstance(b, TablaPuntos):
@@ -305,6 +428,15 @@ class _Dibujante:
             return [tabla]
         if isinstance(b, Opcion):
             return [self._opcion(b)]
+        if isinstance(b, Filete):
+            return [HRFlowable(width="100%", thickness=b.grosor, color=colors.HexColor(b.color), spaceBefore=b.antes, spaceAfter=b.despues,
+                               lineCap="butt")]
+        if isinstance(b, Marco):
+            return [self._marco(b)]
+        if isinstance(b, FilaOpciones):
+            return [self._fila_opciones(b)]
+        if isinstance(b, Columnas):
+            return self._columnas(b)
         if isinstance(b, TablaPareo):
             mitad = (g.ancho - g.sangria) / 2
             tabla = Table([[self._p(izq), self._p(der)] for izq, der in b.filas], colWidths=[mitad, mitad])
@@ -325,10 +457,12 @@ class _Dibujante:
                                        ("BOTTOMPADDING", (0, 0), (-1, -1), 5), ("LINEBELOW", (0, 0), (-1, -2), 0.4, _GRIS_CLARO)]))
             return [tabla]
         if isinstance(b, Recuadro):
-            return [_Recuadro(b.alto)]
+            return [_Recuadro(b.alto, b.fondo)]
         if isinstance(b, RejillaBurbujas):
             fp = self.nombres["p"]
-            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp) if x is not None else "" for x in fila] for fila in b.celdas]
+            registro = self._anotar if self._anotando else None
+            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro) if x is not None else ""
+                       for x in fila] for fila in b.celdas]
             tabla = Table(celdas, colWidths=[g.ancho / b.columnas] * b.columnas)
             tabla.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                                        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
@@ -371,25 +505,122 @@ class _Dibujante:
             return self._p(Parrafo(base, ("○ " if o.casilla == "redonda" else "□ ") + o.marcado))
         g = self.geo
         t = Table([[_Casilla(redonda=o.casilla == "redonda"), self._p(Parrafo(self.plan.estilos["opcion"], o.marcado))]],
-                  colWidths=[18, g.ancho - g.sangria - 18])
+                  colWidths=[18, self.ancho - g.sangria - 18])
         t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (0, 0), 2.5),
-                               ("TOPPADDING", (1, 0), (1, 0), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+                               ("TOPPADDING", (1, 0), (1, 0), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), self.plan.sep_opcion)]))
         sobra = _sobra(o.marcado, self.plan.estilos["opcion"].tam)
         if sobra:                        # con una fórmula alta el texto baja: la casilla baja lo mismo
             t.setStyle(TableStyle([("TOPPADDING", (0, 0), (0, 0), 2.5 + sobra)]))
         return t
 
+    def _columnas(self, b: Columnas) -> list:
+        """Preguntas cortas en dos columnas: de dos en dos, de izquierda a derecha. Cada pareja es una fila de una tabla, que
+        no se parte entre páginas (así el Word, con tablas, queda igual y sin cambiar de sección)."""
+        if self.simple:                          # si algo no cabió, se rehace sin tablas: una pregunta tras otra
+            return self.piezas(b.hijos)
+        anterior, antes_celda = self.ancho, self._en_celda
+        self.ancho, self._en_celda = b.ancho, True
+        try:
+            celdas = [self.piezas([h]) for h in b.hijos]
+        finally:
+            self.ancho, self._en_celda = anterior, antes_celda
+        filas = []
+        for i in range(0, len(celdas), b.n):
+            fila = celdas[i:i + b.n]
+            fila += [""] * (b.n - len(fila))
+            filas.append([fila[0], "", fila[1]])
+        t = Table(filas, colWidths=[b.ancho, b.hueco, b.ancho], hAlign="LEFT")
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                               ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+        return [t]
+
+    def _marco(self, b: Marco) -> Table:
+        """«Antes de empezar»: un recuadro con borde; lo de dentro (párrafos y casillas) se dibuja como siempre."""
+        dentro = []
+        anterior = self.ancho
+        self.ancho = anterior - 16 + self.geo.sangria      # las casillas de dentro no llevan sangría: miden el ancho del marco
+        try:
+            for h in b.hijos:
+                dentro += self.pieza(h)
+        finally:
+            self.ancho = anterior
+        t = Table([[dentro]], colWidths=[self.ancho])
+        t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.8, colors.black), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                               ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 6),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+        t.splitByRow = 0                      # no se parte entre dos páginas
+        return t
+
+    def _fila_opciones(self, b: FilaOpciones) -> Table:
+        """Varias opciones por renglón: cada una en su celda, con su casilla (si lleva) a la izquierda."""
+        con_casilla = bool(b.casilla)
+        filas, fila = [], []
+        for o in b.opciones:
+            texto = self._p(Parrafo(self.plan.estilos["opcion"] if con_casilla else self.plan.estilos["opcion_folleto"], o.marcado)) \
+                if con_casilla else self._p(Parrafo(self.plan.estilos["base"], o.marcado))
+            fila += [_Casilla(redonda=o.casilla == "redonda"), texto] if con_casilla else [texto]
+            if len(fila) == b.columnas * (2 if con_casilla else 1):
+                filas.append(fila)
+                fila = []
+        if fila:
+            falta = b.columnas * (2 if con_casilla else 1) - len(fila)
+            filas.append(fila + [""] * falta)
+        anchos = ([18, b.ancho_celda - 18] if con_casilla else [b.ancho_celda]) * b.columnas
+        t = Table(filas, colWidths=anchos, hAlign="LEFT")
+        estilo = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                  ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), self.plan.sep_opcion)]
+        if con_casilla:
+            estilo.append(("TOPPADDING", (0, 0), (-1, -1), 0))
+            for j in range(0, len(anchos), 2):
+                estilo.append(("TOPPADDING", (j, 0), (j, -1), 2.5))
+        t.setStyle(TableStyle(estilo))
+        return t
+
+    # ---- hoja corregible: dónde quedó cada burbuja ----
+    def _anotar(self, clave: str, k: int, x_pt: float, y_pt: float) -> None:
+        self._reg.setdefault(clave, {})[k] = (self._hoja_actual, x_pt / _MM, (self.geo.papel[1] - y_pt) / _MM)
+
+    def posiciones(self, esperadas: Dict[str, int]) -> Dict[str, List[int]]:
+        """{etiqueta de la fila: [hoja, x, y, paso]} de cada fila de la hoja corregible: la hoja desde 0, la primera
+        burbuja (centro) y y en décimas de milímetro, y el paso entre burbujas en centésimas. `esperadas` = cuántas
+        burbujas lleva cada fila; si falta alguna, o una fila se partió entre dos renglones, lanza ValueError."""
+        salida: Dict[str, List[int]] = {}
+        for clave, n in esperadas.items():
+            d = self._reg.get(clave)
+            if not d or sorted(d) != list(range(n)):
+                raise ValueError(f"la fila {clave} no se dibujó completa")
+            hojas = {d[k][0] for k in d}
+            ys = [d[k][2] for k in d]
+            if len(hojas) != 1 or max(ys) - min(ys) > 0.2:
+                raise ValueError(f"la fila {clave} quedó partida")
+            xs = [d[k][1] for k in range(n)]
+            paso = (xs[-1] - xs[0]) / (n - 1) if n > 1 else PASO_BURBUJAS / _MM
+            if n > 1 and any(abs(xs[k] - (xs[0] + k * paso)) > 0.05 for k in range(n)):
+                raise ValueError(f"la fila {clave} no tiene sus burbujas parejas")
+            salida[clave] = [hojas.pop(), round(xs[0] * 10), round(sum(ys) / n * 10), round(paso * 100)]
+        return salida
+
     # ---- pie de página y documento ----
     def _al_empezar_pagina(self, sec: Seccion):
         """Lo que cada página necesita saber para su pie. Las páginas no llevan encabezado, solo el número."""
-        g, fe = self.geo, self.plan.fuente_e
+        g, fe, plan = self.geo, self.plan.fuente_e, self.plan
+
+        marcas = plan.corregible if sec.omr else None
+        paginas = [0]
 
         def preparar(c, doc):
             c._seccion = sec.id                      # para «Página X de Y» dentro de su sección (ver _Lienzo)
+            if marcas is not None:                   # la hoja que corrige el celular: marcas y tira en el margen de cada página
+                self._hoja_actual = paginas[0]
+                dibujar_marcas_y_tira(c, marcas, paginas[0])
+                paginas[0] += 1
+                self.paginas_omr = paginas[0]
             c._margen_der = g.m_der                  # el pie va dentro del margen inferior, a la altura que quepa
             c._pie_y = max(0.45 * cm, g.m_inf - 0.8 * cm)
             c._fuente_pie = fe
+            c._margen_izq = g.m_izq
+            c._pie_texto, c._pie_numero, c._pie_posicion = self.plan.pie_texto, self.plan.pie_numero, self.plan.pie_posicion
         return preparar
 
     def construir(self):
@@ -405,16 +636,46 @@ class _Dibujante:
         for i, sec in enumerate(plan.secciones):
             if i:
                 historia.extend([NextPageTemplate(sec.id), PageBreak()])
+            self._anotando = sec.omr
             historia += self.piezas(sec.bloques)
+        self._anotando = False
         doc.build(historia, canvasmaker=_Lienzo)
         return buf.getvalue(), doc.page
+
+
+def preparar_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], total_points: float,
+                  datos: DatosExamen) -> Tuple[Plan, Optional[Dict[str, List[int]]]]:
+    """El plan listo para dibujar y, si lleva la hoja que corrige el celular, dónde quedó cada fila de burbujas.
+    Esa hoja se mide con una pasada aparte (solo ella) y de lo medido sale el identificador de su tira: si después de
+    imprimir cambia lo que está en el papel (diseño, opciones o su orden), el celular lo nota. Si la hoja no cabe en el tope de
+    páginas o alguna fila no se puede dibujar entera, el plan vuelve a la hoja de siempre, con su aviso."""
+    plan = construir_plan(questions, answer_key, total_points, datos)
+    h = plan.corregible
+    sec = next((s for s in plan.secciones if s.omr), None)
+    if h is None or sec is None:
+        return plan, None
+    motivo = ""
+    try:
+        medidor = _Dibujante(replace(plan, secciones=[sec]))
+        medidor.construir()
+        posiciones = medidor.posiciones({f.etiqueta: len(f.letras) for f in h.filas})
+        if medidor.paginas_omr > omr.MAX_HOJAS:
+            motivo = f"La hoja corregible necesitaría {medidor.paginas_omr} páginas y el máximo es {omr.MAX_HOJAS}"
+    except (LayoutError, ValueError) as exc:
+        motivo = f"La hoja corregible no se pudo armar ({exc})"
+    if motivo:
+        plan = construir_plan(questions, answer_key, total_points, replace(datos, hoja_corregible=False))
+        plan.avisos.append(f"{motivo}: la hoja de respuestas sale como siempre.")
+        return plan, None
+    h.examen = omr.id_de_papel(h.papel, h.filas, posiciones)
+    return plan, posiciones
 
 
 def generar_pdf(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
                 total_points: float, datos: DatosExamen) -> ResultadoPdf:
     """El PDF del examen (y su clave). `questions` y `answer_key` son los mismos que recibe
     xml_builder.build_xml: aquí no se valida (lo hace la ruta, igual que para el XML)."""
-    plan = construir_plan(questions, answer_key, total_points, datos)
+    plan, posiciones = preparar_plan(questions, answer_key, total_points, datos)
     # Si una pregunta no cabe en una página dentro de una tabla (algo enorme), se rehace sin tablas.
     for simple in (False, True):
         try:
@@ -428,4 +689,4 @@ def generar_pdf(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str,
         # Las páginas de media hoja pasan a hojas a lo ancho, en el orden en que quedan al doblarlas.
         pdf, paginas, hojas = plegado.imponer(pdf)
     return ResultadoPdf(pdf=pdf, paginas=paginas, preguntas=plan.preguntas, avisos=plan.avisos,
-                        partes_automaticas=plan.partes_automaticas, hojas=hojas)
+                        partes_automaticas=plan.partes_automaticas, hojas=hojas, posiciones=posiciones)

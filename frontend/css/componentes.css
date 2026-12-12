@@ -1331,6 +1331,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .pdf-seccion > summary small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-muted); }
 .pdf-seccion-cuerpo { display: flex; flex-direction: column; gap: 16px; padding: 4px 14px 14px; }
 .pdf-subgrupo { display: flex; flex-direction: column; gap: 8px; }
+.pdf-subgrupo[hidden] { display: none; }
 
 /* La pantalla de exportar (2.5): datos a la izquierda, vista previa (y versiones) a la derecha. */
 .vpdf-form { flex: 1; min-height: 0; }
@@ -1356,6 +1357,66 @@ strong.txt-fuerte { color: var(--color-text); }
 .vpdf-segmentos label:hover span { color: var(--color-text); }
 .vpdf-segmentos input:checked + span { color: var(--color-text); font-weight: 700; background: var(--color-accent-glow); border-color: var(--color-accent); }
 .vpdf-segmentos input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.vpdf-segmentos[role="radiogroup"] { margin-bottom: 2px; }
+/* Estilos del papel (3.17): cuatro tarjetas que se eligen, cada una con su miniatura de página. */
+.estilo-tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.estilo-tarjeta { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 12px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; transition: transform 120ms var(--ease-out), box-shadow 120ms ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.estilo-tarjeta input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.estilo-tarjeta:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-glow); }
+.estilo-tarjeta:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.estilo-mini { flex-shrink: 0; width: 40px; height: 52px; color: var(--color-text); fill: currentColor; background: var(--color-bg); border-radius: var(--radius-xs); }
+.estilo-texto strong { display: block; font-size: var(--text-md); }
+.estilo-texto small { display: block; font-size: var(--text-sm); line-height: 1.4; color: var(--color-text-muted); }
+@media (max-width: 520px) { .estilo-tarjetas { grid-template-columns: minmax(0, 1fr); } }
+@media (hover: hover) and (pointer: fine) {
+  .estilo-tarjeta:hover { border-color: var(--color-accent); transform: translateY(-2px); box-shadow: var(--shadow-md); transition-duration: 180ms; }
+  .estilo-tarjeta:hover:active { transform: scale(0.99); box-shadow: none; transition-duration: 90ms; }
+}
+@media (prefers-reduced-motion: reduce) { .estilo-tarjeta, .estilo-tarjeta:hover, .estilo-tarjeta:hover:active { transform: none; transition: none; } }
+/* Calendario propio (3.17): el del navegador lo dibuja el sistema y no sigue el tema de la app. Solo se reemplaza el botón de abrirlo. */
+.fecha-campo { position: relative; }
+.fecha-campo.con-calendario > input[type="date"] { padding-right: 52px; }
+.fecha-campo.con-calendario > input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+.fecha-boton { position: absolute; top: 50%; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: -18px; padding: 0; color: var(--color-text-muted); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.fecha-boton:hover { color: var(--color-text); background: var(--color-accent-glow); }
+.fecha-boton:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.fecha-boton[aria-expanded="true"] { color: var(--color-text); background: var(--color-accent-glow); }
+.calendario { inset: auto; margin: 0; width: 304px; max-width: calc(100vw - 16px); padding: 14px; color: var(--color-text); background: var(--color-surface-card); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-size: var(--text-md); }
+[data-theme="dark"] .calendario { border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
+.calendario-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.calendario-titulo { flex: 1; text-align: center; font-size: var(--text-md); font-weight: 700; }
+.calendario-titulo::first-letter { text-transform: uppercase; }
+.calendario-nav { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; color: var(--color-text-muted); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.calendario-nav:hover { color: var(--color-text); background: var(--color-accent-glow); }
+.calendario-nav:focus-visible, .calendario-texto:focus-visible, .calendario-dia:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.calendario-rejilla { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+.calendario-rejilla th { padding: 4px 0 6px; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); text-align: center; }
+.calendario-rejilla td { padding: 0; text-align: center; }
+.calendario-dia { display: inline-flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; min-height: 34px; padding: 0; font: inherit; font-variant-numeric: tabular-nums; color: var(--color-text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+.calendario-dia.fuera { color: var(--color-text-subtle); }
+.calendario-dia:hover { background: var(--color-accent-glow); }
+.calendario-dia.hoy { font-weight: 700; border-color: var(--color-accent); }
+.calendario-dia[aria-pressed="true"] { font-weight: 700; color: #ffffff; background: var(--color-primary); border-color: var(--color-primary); }
+.calendario-pie { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.calendario-texto { padding: 6px 10px; font: inherit; font-weight: 700; color: var(--color-primary); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.calendario-texto:hover { background: var(--color-accent-glow); }
+[data-theme="dark"] .calendario-texto { color: var(--color-accent); }
+@media (prefers-reduced-motion: reduce) { .fecha-boton, .calendario-nav, .calendario-dia { transition: none; } }
+/* Varias opciones a la vez (el pie de página): cada una es una ficha con su casilla visible. */
+.vpdf-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
+.vpdf-fichas label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px 8px 12px; font-size: var(--text-md); font-weight: 600; color: var(--color-text-muted); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.vpdf-fichas label:hover { color: var(--color-text); border-color: var(--color-accent); }
+.vpdf-fichas label:has(input:checked) { color: var(--color-text); font-weight: 700; background: var(--color-accent-glow); border-color: var(--color-accent); }
+.vpdf-fichas label:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.vpdf-fichas input { margin: 0; flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .vpdf-fichas label { transition: none; } }
+/* «Antes de empezar»: lo que depende de la casilla va con una sangría y un filete a la izquierda. */
+.pdf-sangrado { margin-left: 8px; padding-left: 16px; border-left: 2px solid var(--color-border); }
+.pdf-sangrado[hidden] { display: none; }
+.pdf-materiales > div { display: flex; flex-direction: column; gap: 8px; }
+.pdf-material { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 220px); align-items: center; gap: 12px; font-size: var(--text-md); }
+.pdf-material-nombre { margin: 0; padding: 0; }
+@media (max-width: 520px) { .pdf-material { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 .vpdf-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--text-md); color: var(--color-text); }
 .vpdf-fila small { display: block; font-size: var(--text-sm); color: var(--color-text-muted); }
 .vpdf-fila .form-input { width: 92px; flex-shrink: 0; }
@@ -1867,3 +1928,14 @@ strong.txt-fuerte { color: var(--color-text); }
   .avance-icono svg { animation-duration: 3s; }
   .avance-reloj.tarde .avance-restante::before { animation: none; }
 }
+
+/* ── Corregir con el celular (3.17): la ventana con el código QR ───────────── */
+.corregir-cuerpo { padding: 8px 24px 4px; display: grid; gap: 14px; }
+.corregir-pasos { display: grid; gap: 6px; padding-left: 20px; font-size: var(--text-md); color: var(--color-text); }
+.corregir-pasos li::marker { font-weight: 700; color: var(--color-accent); }
+/* El QR va siempre en negro sobre blanco con su zona de silencio, también en tema oscuro: así lo lee la cámara. */
+.corregir-qr { justify-self: center; inline-size: min(100%, 420px, max(240px, 46vh)); aspect-ratio: 1; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 6px; }
+.corregir-qr svg { display: block; inline-size: 100%; block-size: 100%; }
+.corregir-avisos { display: grid; gap: 4px; padding-left: 18px; font-size: var(--text-sm); color: var(--color-text-muted); }
+.corregir-aviso { color: var(--color-warning); }
+#btn-pdf-corregir { justify-self: start; }

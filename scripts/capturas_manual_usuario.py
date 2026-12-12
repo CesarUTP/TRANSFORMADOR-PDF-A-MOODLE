@@ -297,11 +297,11 @@ def g_final(page, c, ctx):
     c.esperar(2500)
     c.ocultar_robot()
     c.sin_avisos_flotantes()
-    page.set_viewport_size({"width": ANCHO, "height": 1000})
+    page.set_viewport_size({"width": ANCHO, "height": 1190})
     c.arriba()
     c.esperar(500)
-    c.foto("08-final.png", clip={"x": 100, "y": 0, "width": 1080, "height": 1000},
-           marcas=[("#btn-download", 1), ("#btn-exportar-pdf", 2), ("#btn-back-to-review", 3), ("#exito-materia-sel", 4), ("#points-chart-card", 5)])
+    c.foto("08-final.png", clip={"x": 100, "y": 0, "width": 1080, "height": 1190},
+           marcas=[("#btn-download", 1), ("#btn-exportar-pdf", 2), ("#btn-back-to-review", 3), ("#exito-materia-sel", 4), ("#points-chart-card", 5), ("#final-exigencia", 6)])
 
 
 def abrir_exportar_desde_materia(page, c, materia, archivo):
@@ -323,9 +323,12 @@ def g_pdf(page, c, ctx):
     page.click("#pdf-tab-encabezado")
     c.esperar(600)
     c.foto("10-pdf-formato.png", [("#pdf-sec-encabezado", 1, "der", -20, -2), ("#pdf-grupo-logos", 2, "der", -20, -2)])
+    page.set_viewport_size({"width": 1200, "height": 1500})       # la pestaña Diseño es larga: se ve entera
     page.click("#pdf-tab-pagina")
-    c.esperar(600)
-    c.foto("10c-pdf-pagina.png", [("#pdf-sec-formato", 1, "der", -20, -2), ("#pdf-grupo-espacios", 2, "der", -20, -2)])
+    c.esperar(900)
+    c.foto("10c-pdf-diseno.png", [("#pdf-grupo-estilo", 1, "der", -20, -2), ("#pdf-grupo-disposicion", 2, "der", -20, -2), ("#pdf-grupo-pie", 3, "der", -20, -2)],
+           elemento="#pdf-config")
+    page.set_viewport_size({"width": 1200, "height": 860})
     page.click("#pdf-tab-preguntas")
     c.esperar(2500)
     c.foto("10b-pdf-preguntas.png", [("#pdf-grupo-opciones", 1, "der", -20, -2), ("#pdf-sec-partes", 2, "der", -20, -2), ("#pdf-pts-panel", 3, "der", -18, -12)])
@@ -339,6 +342,113 @@ def g_pdf(page, c, ctx):
     page.locator("#imp-modos label, #imp-modos button").filter(has_text="folleto").first.click()
     c.esperar(4000)
     c.foto("09c-folleto.png", [("#imp-letra", 1, "der", -20, -14), ("#imp-vista-marco", 2, "izq", 6, 6)], elemento="#modal-imprimir .modal-box")
+
+
+def g_corregir(page, c, ctx):
+    """Corregir con el celular, de punta a punta: la casilla, la hoja, el código y el corrector en un «teléfono».
+    La foto es simulada (tests/omr_foto.py): la hoja que sale de Cátedra, rellenada y puesta sobre una mesa."""
+    import base64
+    import json
+    import random
+    import socket
+    import subprocess
+    import tempfile
+    import time
+
+    sys.path[:0] = [str(RAIZ / "backend"), str(RAIZ / "tests")]
+    import omr
+    import omr_foto
+
+    recargar(page, c)
+    page.set_viewport_size({"width": 1200, "height": 1100})
+    abrir_exportar_desde_materia(page, c, "Cálculo", "quiz2_integrales.pdf")
+    page.locator("label:has(input[name='contenido'][value='folleto_hoja_clave'])").click()
+    c.esperar(600)
+    page.locator("#pdf-corregible").click()
+    c.esperar(3500)
+    c.foto("29-corregible.png", [("label:has(input[name='contenido'][value='folleto_hoja_clave'])", 1, "izq", -2, -4),
+                                 ("#pdf-corregible", 2, "der", -30, -4), ("#btn-pdf-corregir", 3, "der", -34, -8)], elemento="#pdf-grupo-incluir")
+    with page.expect_response("**/api/corregir_enlace") as respuesta:
+        page.click("#btn-pdf-corregir")
+    enlace = respuesta.value.json()["url"]
+    cuerpo = respuesta.value.request.post_data_json
+    page.wait_for_selector("#corregir-listo", state="visible")
+    c.esperar(900)
+    c.foto("31-corregir-qr.png", [("#corregir-qr", 1, "izq", 0, 0), ("#btn-corregir-copiar", 2)], elemento="#modal-corregir .modal-box")
+
+    # La hoja de respuestas en PDF (lo mismo que descargaría el docente), rellenada y «fotografiada».
+    cuerpo.pop("versiones", None)
+    cuerpo["datos"].update(documento="hoja", formato="pdf")
+    pdf = base64.b64decode(page.evaluate("""async (cuerpo) => {
+      const { apiFetch } = await import('/js/api.js');
+      const r = await apiFetch('/api/exportar_examen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      let s = ''; for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s);
+    }""", cuerpo))
+    filas = omr.desempaquetar_enlace(enlace.split("#d=")[1])["ver"][0]["f"]
+    omr_foto.pagina_en_grises(pdf, 0, 5).save(SALIDA / "30-hoja-corregible.png", "PNG", optimize=True)    # la hoja tal cual se imprime
+    print("   30-hoja-corregible.png")
+    azar = random.Random(7)
+    marcas = {}
+    for i, f in enumerate(filas):                                   # f = [letras, correctas, pts, etiqueta, múltiple, hoja, x, y, paso]
+        letras, correctas = f[0], f[1]
+        buenas = [letras.index(x) for x in correctas]
+        if i in (2, 6):                                             # dos respuestas equivocadas, como en un examen real
+            buenas = [next(j for j in range(len(letras)) if j not in buenas)]
+        for j in buenas:
+            marcas[(i, j)] = 1.0
+    ppm = 8
+    hoja = omr_foto.rellenar(omr_foto.pagina_en_grises(pdf, 0, ppm), [{"letras": f[0], "pos": f[5:]} for f in filas], 0, marcas, ppm, azar)
+    foto = omr_foto.poner_en_mesa(hoja, (1500, 2000), azar, 0.45)
+    with tempfile.TemporaryDirectory() as tmp:
+        archivo = Path(tmp) / "foto.png"
+        foto.save(archivo)
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            puerto = s.getsockname()[1]
+        servidor = subprocess.Popen([sys.executable, "-m", "http.server", str(puerto), "--bind", "127.0.0.1", "--directory", str(RAIZ / "docs")],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(1)
+            movil = page.context.browser.new_context(viewport={"width": 390, "height": 760}, device_scale_factor=3, is_mobile=True,
+                                                     has_touch=True, locale="es-PA", color_scheme="light")
+            tel = movil.new_page()
+            tel.set_default_timeout(20000)
+            tel.goto(f"http://127.0.0.1:{puerto}/corregir/#d=" + enlace.split("#d=")[1])
+            tel.wait_for_selector("#vista-camara", state="visible")
+            t = Capturador(tel)
+            t.esperar(1500)
+            tel.set_input_files("#archivo", str(archivo))
+            tel.wait_for_selector("#resultado", state="visible")
+            t.esperar(1500)
+            t.foto("32-corregir-telefono.png", [("#de", 1, "der", 52, -4), ("#toque", 2, "der", -30, -6)])
+            movil.close()
+        finally:
+            servidor.terminate()
+
+
+def g_cato_editor(page, c, ctx):
+    """Las ayudas con IA del editor. La propuesta es un ejemplo inventado (se responde en el navegador, sin IA)."""
+    recargar(page, c)
+    abrir_examen(page, c, "Geografía", "parcial1_geografia.pdf")
+    c.esperar(3000)
+    c.sin_avisos_flotantes()
+    c.arriba()
+    page.click("[data-accion='toggleCatoMenu']")
+    c.esperar(600)
+    boton = page.locator("[data-accion='toggleCatoMenu']").bounding_box()
+    panel = page.locator("#cato-tool-panel").bounding_box()
+    c.foto("34-ayuda-cato.png", [("[data-accion='toggleCatoMenu']", 1, "izq", -4, -8), ("#cato-tool-panel", 2, "der", -14, -10)],
+           clip={"x": panel["x"] - 14, "y": boton["y"] - 20, "width": panel["width"] + 28, "height": panel["y"] + panel["height"] - boton["y"] + 34})
+    page.click("[data-accion='toggleCatoMenu']")
+    page.route("**/api/sugerir_respuesta", lambda r: r.fulfill(json={"tipo": "multichoice", "sugerencia": {"letras": ["B"]},
+        "motivo": "La segunda idea es la única que describe el tema sin contradecir el enunciado (ejemplo)."}))
+    t = tarjeta(page, c, 3)
+    page.click(f"{t} [data-accion='sugerirRespuesta']")
+    c.esperar(1500)
+    c.sin_avisos_flotantes()
+    c.foto("35-sugerir.png", [(f"{t} .q-sugerir", 1, "izq", -6, -6), (f"{t} .q-ia-aceptar", 2, "der", 0, -10)], elemento=t)
 
 
 def g_versiones(page, c, ctx):
@@ -510,7 +620,7 @@ def g_sinclave(page, c, ctx):
 
 
 GRUPOS = {"inicio": g_inicio, "cargar": g_cargar, "editor": g_editor, "original": g_original, "final": g_final, "pdf": g_pdf,
-          "versiones": g_versiones, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato,
+          "versiones": g_versiones, "corregir": g_corregir, "cato_editor": g_cato_editor, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato,
           "sinclave": g_sinclave}
 
 

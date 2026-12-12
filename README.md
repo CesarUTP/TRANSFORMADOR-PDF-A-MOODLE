@@ -165,10 +165,11 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 
 ### 🖨️ Imprimir en PDF o Word
 
-La pantalla **Exportar** tiene cuatro pestañas (*Examen*, *Encabezado*, *Página* y *Preguntas*) y vista previa de la página:
+La pantalla **Exportar** tiene cuatro pestañas (*Evaluación*, *Encabezado*, *Diseño* y *Preguntas*) y vista previa de la página:
 
 - **Un documento cada vez:** la evaluación (o la hoja de preguntas), la hoja de respuestas o la clave. En PDF, normal o en **modo folleto** (dos páginas por cara, para imprimir a doble cara y doblar) ([`backend/plegado.py`](backend/plegado.py)).
 - **PDF, Word editable o los dos en un ZIP.** Los dos salen del mismo plan ([`backend/plan_impreso.py`](backend/plan_impreso.py)), que decide una sola vez el orden, las letras impresas, la clave y las medidas; [`exportar_pdf.py`](backend/exportar_pdf.py) y [`exportar_docx.py`](backend/exportar_docx.py) solo lo dibujan.
+- **Corregir con el celular:** con hoja de respuestas aparte, la hoja sale con el diseño de siempre (encabezado, logos, partes) más marcas en las esquinas y los costados y una tira de código ([`backend/omr.py`](backend/omr.py)) que la cámara del teléfono lee; al dibujarla se mide dónde cayó cada burbuja y esas posiciones viajan en el enlace. Un código QR abre el corrector ([`docs/corregir/`](docs/corregir/), página estática en el sitio) con las claves en el `#` de la dirección; la visión por computador (marcas → homografía → burbujas) corre en el teléfono, sin enviar fotos ni claves a ningún servidor. Muestra el puntaje de lo que se califica con la cámara; lo escrito a mano lo anota el docente.
 - **Opciones y parejas mezcladas** (la clave usa las letras impresas), partes por tipo con su nombre e indicación, partes en hoja nueva, cuadro de puntos, recuadro para el procedimiento y recuadro en blanco para las de desarrollo.
 - **Encabezado:** institución, logos, docente, materia, grupo y fecha, guardados como **perfiles de encabezado**; tipo y tamaño de letra, papel y márgenes.
 - **Puntos enteros** en el papel (el Moodle XML no cambia): la evaluación usa su propia copia de los puntos en enteros, con el mismo total.
