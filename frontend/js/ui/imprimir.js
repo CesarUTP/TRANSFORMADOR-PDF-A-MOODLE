@@ -7,6 +7,7 @@
 import { LETRA_PLEGADO, admiteFolleto, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga } from './exportar-pdf-logica.js';
 import { abrirModal, cerrarModal } from './modales.js';
 import { crearIconos, esc_html } from '../util.js';
+import { crearPaginador } from './paginador.js';
 
 const $ = id => document.getElementById(id);
 
@@ -21,6 +22,7 @@ export function crearImprimir({ vista, descargar }) {
   const hechos = new Set();               // los documentos ya descargados desde que se abrió
   const previa = { pagina: 1, paginas: 1, url: null, controlador: null, temporizador: null };
   let ocupada = false;
+  let paginador = null;
 
   const elegido = () => modal.querySelector('input[name="imp_documento"]:checked')?.value || documentos[0]?.id || '';
   // Con «Word» no hay modo folleto, aunque la última vez (en PDF) se hubiera elegido.
@@ -52,9 +54,8 @@ export function crearImprimir({ vista, descargar }) {
   }
 
   function pintarBarra() {
-    $('imp-vista-pagina').textContent = `${plegado() ? 'Cara' : 'Página'} ${previa.pagina} de ${previa.paginas}`;
-    $('btn-imp-vista-ant').disabled = previa.pagina <= 1;
-    $('btn-imp-vista-sig').disabled = previa.pagina >= previa.paginas;
+    $('imp-vista-rotulo').textContent = plegado() ? 'Cara' : 'Página';
+    paginador.poner(previa.pagina, previa.paginas);
   }
 
   function soltarImagen() {
@@ -139,8 +140,11 @@ export function crearImprimir({ vista, descargar }) {
       $('btn-imp-listo').addEventListener('click', () => cerrarModal(modal));
       $('btn-imp-cerrar').addEventListener('click', () => cerrarModal(modal));
       modal.addEventListener('click', e => { if (e.target === modal) cerrarModal(modal); });
-      $('btn-imp-vista-ant').addEventListener('click', () => refrescar(previa.pagina - 1));
-      $('btn-imp-vista-sig').addEventListener('click', () => refrescar(previa.pagina + 1));
+      paginador = crearPaginador({
+        anterior: $('btn-imp-vista-ant'), siguiente: $('btn-imp-vista-sig'), numero: $('imp-vista-num'), total: $('imp-vista-total'),
+        aviso: $('imp-vista-aviso'), rotulo: $('imp-vista-rotulo'),
+        ir: pagina => { previa.pagina = pagina; refrescar(pagina); },
+      });
     },
     /** `datos`: { contenido, formato, versiones (cuántas; 0 = sin versiones), plegado, letra_plegado }. */
     abrir(datos) {

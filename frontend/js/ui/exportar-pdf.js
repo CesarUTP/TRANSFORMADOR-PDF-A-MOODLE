@@ -26,9 +26,10 @@ import { crearImagenesPapel } from './imagenes-papel.js';
 import { crearImprimir } from './imprimir.js';
 import { crearVersiones } from './versiones.js';
 import { abrirCorregir, iniciarCorregir } from './corregir.js';
+import { crearPaginador } from './paginador.js';
 import {
   ACTIVIDADES, ESTILOS_PREDEFINIDOS, FUENTES_NOMBRES, MATERIALES, PAPELES_NOMBRES, PIE_CAMPOS, RENGLONES_MAX, RENGLONES_MIN, aplicarEstilo,
-  aplicarPerfil, avisosDelPdf, cuerpoPdf, datosDeEstilo, datosDePerfil, enteroEn, estiloPredefinido, fechaLegible,
+  aplicarPerfil, avisosDelPdf, cuerpoPdf, datosDeEstilo, datosDePerfil, documentosDe, enteroEn, estiloPredefinido, fechaLegible,
   nombreDeDescarga, nombrePerfil, paraGuardar, resumenDeDescarga, tamanoValido, textoDelBoton, valoresIniciales,
 } from './exportar-pdf-logica.js';
 
@@ -49,7 +50,9 @@ let perfiles = [];
 let estilos = [];
 /** Los logos elegidos (base64 sin «data:»); '' = sin logo. */
 const logos = { logo_izquierdo: '', logo_derecho: '' };
-const vista = { abierta: false, pagina: 1, paginas: 1, url: null, temporizador: null, controlador: null };
+/** La vista previa. Cada documento (preguntas, respuestas, clave) recuerda su página y cuántas tiene. */
+const vista = { abierta: false, documento: 'examen', paginaDe: {}, totalDe: {}, url: null, temporizador: null, controlador: null };
+let paginador = null;
 /** Las versiones del examen (2.5): su sección, sus pestañas y sus puntos viven en versiones.js. */
 const versiones = crearVersiones({
   alCambiar: () => cambioEnFormulario(), enteros: () => form.elements.puntos_enteros.checked,
@@ -482,9 +485,27 @@ function estiloPredefinidoElegido(id) {
 
 // ── Vista previa ────────────────────────────────────────────────────────
 function actualizarBarraDeVista() {
-  $('pdf-vista-pagina').textContent = `Página ${vista.pagina} de ${vista.paginas}`;
-  $('btn-pdf-vista-ant').disabled = vista.pagina <= 1;
-  $('btn-pdf-vista-sig').disabled = vista.pagina >= vista.paginas;
+  const pagina = vista.paginaDe[vista.documento] || 1;
+  paginador.poner(pagina, vista.totalDe[vista.documento] || pagina);
+}
+
+/** Los botones «Hoja de preguntas · Hoja de respuestas · Clave», según cómo contesten los estudiantes. */
+function pintarDocumentosDeVista() {
+  const zona = $('pdf-vista-docs');
+  const documentos = documentosDe(form.elements.contenido.value);
+  if (!documentos.some(d => d.id === vista.documento)) vista.documento = documentos[0].id;
+  const firma = documentos.map(d => d.id + d.nombre).join();
+  if (zona.dataset.firma !== firma) {
+    zona.dataset.firma = firma;
+    zona.replaceChildren(...documentos.map(d => {
+      const etiqueta = document.createElement('label');
+      const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'vista_documento', value: d.id });
+      etiqueta.append(radio, Object.assign(document.createElement('span'), { textContent: d.id === 'clave' ? 'Clave' : d.nombre }));
+      return etiqueta;
+    }));
+  }
+  zona.querySelectorAll('input').forEach(r => { r.checked = r.value === vista.documento; });
+  zona.hidden = documentos.length < 2;
 }
 
 function detenerVista() {
@@ -505,21 +526,22 @@ const MENSAJE_VISTA = {
   desfasada: 'Cambiaste el plan: vuelve a sortear para ver las versiones nuevas.',
 };
 
-async function refrescarVista(pagina = vista.pagina) {
+async function refrescarVista() {
   detenerVista();
+  pintarDocumentosDeVista();
   const marco = document.querySelector('#pdf-previa .pdf-vista-marco');
   const estadoEl = $('pdf-vista-estado');
   const img = $('pdf-vista-img');
-  const datos = leer();
+  const documento = vista.documento;
+  const pagina = vista.paginaDe[documento] || 1;
+  const datos = { ...leer(), documento };
   const problema = problemaDe(datos);
   if (problema) { estadoEl.textContent = problema; return; }
   const modo = versiones.estadoVista();
   if (MENSAJE_VISTA[modo]) {
     soltarImagenDeVista();
     estadoEl.textContent = MENSAJE_VISTA[modo];
-    vista.paginas = 1;
-    vista.pagina = 1;
-    actualizarBarraDeVista();
+    paginador.poner(1, 1);               // la página que se estaba viendo se recuerda para cuando vuelva
     return;
   }
   const ctl = new AbortController();
@@ -540,9 +562,10 @@ async function refrescarVista(pagina = vista.pagina) {
       estadoEl.textContent = typeof msg === 'string' ? msg : (msg.errors || []).join(' ');
       return;
     }
-    vista.paginas = Number(res.headers.get('X-PDF-Paginas')) || 1;
-    vista.pagina = Math.min(pagina, vista.paginas);
+    const total = Number(res.headers.get('X-PDF-Paginas')) || 1;
     const url = URL.createObjectURL(await res.blob());
+    vista.totalDe[documento] = total;
+    vista.paginaDe[documento] = Math.min(pagina, total);
     if (vista.url) URL.revokeObjectURL(vista.url);
     vista.url = url;
     img.src = url;
@@ -564,7 +587,9 @@ function actualizarPuntos() {
 }
 
 /** Todo cambio del formulario: actualiza los resúmenes y la línea de abajo, y rehace la vista previa. */
-function cambioEnFormulario() {
+function cambioEnFormulario(evento) {
+  // El número de página y los botones de documento solo cambian lo que se mira, no la evaluación.
+  if (evento && evento.target.closest('.pdf-vista-barra, .pdf-vista-docs')) return;
   actualizarOpciones();
   actualizarPuntos();
   actualizarPie();
@@ -601,7 +626,10 @@ export function abrirExportarPdf(origen = null) {
   pestanas.mostrar('pdf-tab-examen');
   ampliar(false);
   vista.abierta = true;
-  vista.pagina = 1;
+  vista.documento = 'examen';
+  vista.paginaDe = {};
+  vista.totalDe = {};
+  paginador.poner(1, 1);
   soltarImagenDeVista();
   // La materia del examen (si la tiene) manda sobre lo recordado: pone su nombre, su perfil, su docente y su grupo.
   const examenAbierto = examen;
@@ -624,7 +652,7 @@ export function abrirExportarPdf(origen = null) {
     actualizarOpciones();
     actualizarPuntos();
     actualizarPie();
-    refrescarVista(1);
+    refrescarVista();
   });
   abrirModal(modal, { foco: $('pdf-config'), onClose: alCerrar });
   $('pdf-config').scrollTop = 0;
@@ -800,8 +828,16 @@ export function iniciarExportarPdf() {
   $('pdf-perfil-nombre').addEventListener('keydown', ev => {
     if (ev.key === 'Enter') { ev.preventDefault(); guardarPerfil(); }
   });
-  $('btn-pdf-vista-ant').addEventListener('click', () => refrescarVista(vista.pagina - 1));
-  $('btn-pdf-vista-sig').addEventListener('click', () => refrescarVista(vista.pagina + 1));
+  paginador = crearPaginador({
+    anterior: $('btn-pdf-vista-ant'), siguiente: $('btn-pdf-vista-sig'), numero: $('pdf-vista-num'), total: $('pdf-vista-total'),
+    aviso: $('pdf-vista-aviso'),
+    ir: pagina => { vista.paginaDe[vista.documento] = pagina; refrescarVista(); },
+  });
+  $('pdf-vista-docs').addEventListener('change', ev => {
+    vista.documento = ev.target.value;
+    actualizarBarraDeVista();
+    refrescarVista();
+  });
   $('btn-pdf-vista-zoom').addEventListener('click', () => ampliar($('btn-pdf-vista-zoom').getAttribute('aria-pressed') !== 'true'));
   $('btn-pdf-cerrar').addEventListener('click', cerrar);
   $('btn-pdf-corregir').addEventListener('click', abrirCorregirConElCelular);

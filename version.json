@@ -1,5 +1,5 @@
 {
-  "version": "3.22",
+  "version": "3.23",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.22: la hoja para corregir con el celular se acomoda sola y gasta menos páginas, también con muchas opciones o emparejamientos largos. La clave sale como la misma hoja rellena, con sus marcas."
+  "notas": "Versión 3.23: la vista previa al exportar responde al instante, muestra por separado preguntas, respuestas y clave, deja escribir el número de página y ya no cambia de página sola. El código para corregir con el celular vuelve a salir enseguida."
 }

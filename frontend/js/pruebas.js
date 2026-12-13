@@ -37,6 +37,7 @@ import { MAX_VERSIONES, composicion, crearAzar, cuadra, cuotasProporcionales, et
 import * as ia from './ui/catedra-ia-logica.js';
 import * as av from './avance-logica.js';
 import * as rev from './editor/revision-logica.js';
+import { crearPaginador } from './ui/paginador.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
 
 const casos = [];
@@ -2334,6 +2335,24 @@ prueba('código QR propio: capacidades, patrones fijos, formato y resultados fij
   igual(new TextEncoder().encode('ñandú €').length, 11);
   const svg = aSvg(qr);
   igual([svg.startsWith('<svg'), svg.includes('viewBox="0 0 116 116"'), svg.includes('fill="#fff"'), svg.includes('role="img"')], [true, true, true, true]);
+});
+prueba('vista previa: el número de página se escribe, se acota y no se pisa mientras se escribe', () => {
+  const control = () => ({ value: '', textContent: '', disabled: false, hace: {}, select() {}, addEventListener(t, f) { this.hace[t] = f; } });
+  const anterior = control(), siguiente = control(), numero = control(), total = control(), pedidas = [];
+  const paginador = crearPaginador({ anterior, siguiente, numero, total, ir: p => pedidas.push(p) });
+  paginador.poner(1, 8);
+  igual([numero.value, total.textContent, anterior.disabled, siguiente.disabled], ['1', '8', true, false]);
+  for (const texto of ['5', '99', '0', 'abc', '', '1']) { numero.value = texto; numero.hace.change(); }
+  igual([pedidas, numero.value], [[5, 8, 1], '1']);             // lo que no es un número o ya se ve no pide nada
+  siguiente.hace.click(); siguiente.hace.click(); siguiente.hace.click();
+  igual([pedidas.slice(-3), numero.value], [[2, 3, 4], '4']);   // sin esperar a la imagen
+  Object.defineProperty(globalThis.document, 'activeElement', { value: numero, configurable: true });
+  try {
+    numero.value = '7'; paginador.poner(4, 8);
+    igual(numero.value, '7');
+  } finally {
+    delete globalThis.document.activeElement;        // vuelve el del navegador (o ninguno, en Node)
+  }
 });
 prueba('corregir con el celular: lo que dice la ventana sobre lo que califica la cámara', () => {
   igual(resumenDeEnlace(null), '');

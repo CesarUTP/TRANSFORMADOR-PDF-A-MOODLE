@@ -154,7 +154,7 @@ export const TOURS = {
       { el: '#pdf-grupo-opciones', titulo: 'Opciones y puntos', texto: 'Si se <b>mezclan las opciones</b> (para que la clave no delate las respuestas), si cada pregunta dice cuánto vale y <b>puntos enteros</b>: el papel usa solo enteros (7 pts en vez de 6,67) y el Moodle XML no cambia.', lado: 'right', pestana: 'pdf-tab-preguntas' },
       { el: '#pdf-sec-partes', titulo: 'Partes de la evaluación', texto: 'Cambia el <b>orden</b> de las partes, haz que una empiece <b>en hoja nueva</b> y, si quieres, escribe tu propio nombre e indicación.', lado: 'right', pestana: 'pdf-tab-preguntas' },
       { el: '#pdf-sec-imagenes', titulo: 'Imágenes en el papel', texto: 'El <b>tamaño</b> y la <b>posición</b> de cada imagen. Solo cambia el papel, no el Moodle XML.', lado: 'right', pestana: 'pdf-tab-preguntas' },
-      { el: '#pdf-previa', titulo: 'Vista previa', texto: 'La página tal como saldrá; se actualiza al cambiar cualquier dato. Con versiones, cada una tiene su pestaña, y ahí mismo ajustas sus <b>puntos</b> para que sumen el total que quieres.', lado: 'left' },
+      { el: '#pdf-previa', titulo: 'Vista previa', texto: 'La página tal como saldrá; se actualiza al cambiar cualquier dato. Arriba eliges si ver la hoja de preguntas, la de respuestas o la clave, y puedes escribir el número de página. Con versiones, cada una tiene su pestaña, y ahí mismo ajustas sus <b>puntos</b>.', lado: 'left' },
       { el: '#btn-pdf-exportar', titulo: 'Exportar', texto: 'Pregunta <b>qué quieres imprimir</b> (la evaluación o la hoja de preguntas, la hoja de respuestas o la clave) y, en PDF, si va <b>normal</b> o en <b>modo folleto</b>: dos páginas por cara, para doblar y ahorrar papel. El XML no cambia.', lado: 'top' },
     ],
   },

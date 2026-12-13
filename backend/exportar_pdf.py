@@ -24,8 +24,12 @@ final (o sola): cada respuesta con su letra Y su texto, porque Moodle mezcla
 las opciones y la letra sola no basta.
 """
 
+import copy
+import hashlib
 import io
 import re
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -182,6 +186,23 @@ class _Lienzo(canvas.Canvas):
                     self.drawRightString(der, y, renglon)
             super().showPage()
         super().save()
+
+
+class _LienzoDeMedida(_Lienzo):
+    """Coloca todo igual que `_Lienzo` pero no pinta ni escribe el archivo: para saber dónde cae cada burbuja y cuántas
+    páginas salen. Pintar era lo caro, y `_elegir_diseno` mide la hoja muchas veces (con pintura, cada cambio de página
+    de la vista previa tardaba más de medio segundo)."""
+
+    def _nada(self, *args, **kwargs):
+        pass
+
+    circle = rect = roundRect = line = lines = grid = drawPath = drawText = _nada
+    drawString = drawCentredString = drawRightString = _nada
+    drawImage = drawInlineImage = save = _nada
+    setFillColor = setStrokeColor = setLineWidth = _nada
+
+    def showPage(self):
+        self._startPage()
 
 
 class _ConAltoDe(Paragraph):
@@ -845,7 +866,8 @@ class _Dibujante:
             c._pie_texto, c._pie_numero, c._pie_posicion = self.plan.pie_texto if sec.pie is None else sec.pie, self.plan.pie_numero, self.plan.pie_posicion
         return preparar
 
-    def construir(self):
+    def construir(self, solo_medir: bool = False):
+        """(PDF, páginas). Con `solo_medir` no hay PDF: quedan las posiciones de las burbujas y la cuenta de páginas."""
         g, plan = self.geo, self.plan
         buf = io.BytesIO()
         doc = BaseDocTemplate(buf, pagesize=g.papel, leftMargin=g.m_izq, rightMargin=g.m_der,
@@ -869,8 +891,15 @@ class _Dibujante:
             self._anotando = sec.omr
             historia += self.piezas(sec.bloques)
         self._anotando = False
-        doc.build(historia, canvasmaker=_Lienzo)
+        doc.build(historia, canvasmaker=_LienzoDeMedida if solo_medir else _Lienzo)
         return buf.getvalue(), doc.page
+
+
+# El acomodo ya elegido, por lo que entra en la hoja: cambiar de documento en la vista previa o pedir el código QR de la
+# evaluación que se está viendo no vuelve a medir.
+_DISENOS: "OrderedDict[bytes, tuple]" = OrderedDict()
+_DISENOS_MAX = 32                       # caben todas las versiones de un examen (tope 12) con varios cambios de ajustes
+_DISENOS_CERROJO = threading.Lock()
 
 
 def _elegir_diseno(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], total_points: float,
@@ -881,6 +910,22 @@ def _elegir_diseno(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[s
     media hoja en blanco al lado de una columna larga); bloques enteros; la medida más holgada; y más columnas. La clave
     usa el mismo diseño (es la misma hoja rellena)."""
     sola = replace(datos, documento="hoja")
+    huella = hashlib.sha256(repr((questions, answer_key, total_points, sola)).encode("utf-8", "surrogatepass")).digest()
+    with _DISENOS_CERROJO:
+        elegido = _DISENOS.get(huella)
+        if elegido is not None:
+            _DISENOS.move_to_end(huella)
+    if elegido is None:
+        elegido = _medir_disenos(questions, answer_key, total_points, sola)
+        with _DISENOS_CERROJO:
+            _DISENOS[huella] = elegido
+            while len(_DISENOS) > _DISENOS_MAX:
+                _DISENOS.popitem(last=False)
+    return copy.deepcopy(elegido)
+
+
+def _medir_disenos(questions, answer_key, total_points, sola: DatosExamen):
+    """Las medidas de `_elegir_diseno`, una por una, sobre `sola` (solo la hoja)."""
     mejor, vistos, fallo = None, set(), None
     for corto, por_bloque in enumerate(BLOQUES_HOJA):
         for nivel, (paso, alto_fila) in enumerate(MEDIDAS_HOJA):
@@ -895,7 +940,7 @@ def _elegir_diseno(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[s
                 vistos.add(repr(firma))
                 medidor = _Dibujante(replace(prueba, secciones=[sec]))
                 try:
-                    medidor.construir()
+                    medidor.construir(solo_medir=True)
                     posiciones = medidor.posiciones({f.etiqueta: len(f.letras) for f in prueba.corregible.filas})
                 except (LayoutError, ValueError) as exc:
                     fallo = exc

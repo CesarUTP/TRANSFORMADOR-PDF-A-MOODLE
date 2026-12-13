@@ -23,6 +23,8 @@ import json
 import logging
 import re
 import sqlite3
+import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -483,8 +485,30 @@ async def api_corregir_enlace(req: CorregirEnlaceRequest):
 _CERROJO_RENDER = CERROJO_PDFIUM        # el mismo que usan la lectura de escaneados y el recorte de imágenes
 
 
+# Cambiar de página (o volver a un documento ya visto) no rehace el PDF: con la hoja para el celular, o con muchas
+# fórmulas e imágenes, armarlo tarda bastante más que dibujar una página. Solo en memoria, y muy pocos.
+_PREVIAS: "OrderedDict[bytes, Any]" = OrderedDict()
+_PREVIAS_MAX = 4                        # los tres documentos y uno más
+_PREVIAS_CERROJO = threading.Lock()
+
+
+def _pdf_de_previa(req: ExportarPdfRequest, clave: Dict[int, Any]):
+    huella = hashlib.sha256(req.model_dump_json().encode("utf-8", "surrogatepass")).digest()
+    with _PREVIAS_CERROJO:
+        r = _PREVIAS.get(huella)
+        if r is not None:
+            _PREVIAS.move_to_end(huella)
+            return r
+    r = _exportar_sync(req, clave)          # lo que falla no se guarda: se vuelve a intentar entero
+    with _PREVIAS_CERROJO:
+        _PREVIAS[huella] = r
+        while len(_PREVIAS) > _PREVIAS_MAX:
+            _PREVIAS.popitem(last=False)
+    return r
+
+
 def _vista_previa_sync(req: ExportarPdfRequest, clave: Dict[int, Any], pagina: int):
-    r = _exportar_sync(req, clave)
+    r = _pdf_de_previa(req, clave)
     with _CERROJO_RENDER:
         doc = pdfium.PdfDocument(r.pdf)
         try:

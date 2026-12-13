@@ -165,7 +165,7 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 
 ### 🖨️ Imprimir en PDF o Word
 
-La pantalla **Exportar** tiene cuatro pestañas (*Evaluación*, *Encabezado*, *Diseño* y *Preguntas*) y vista previa de la página:
+La pantalla **Exportar** tiene cuatro pestañas (*Evaluación*, *Encabezado*, *Diseño* y *Preguntas*) y vista previa de la página, con la hoja de preguntas, la de respuestas y la clave por separado y el número de página escribible para saltar:
 
 - **Un documento cada vez:** la evaluación (o la hoja de preguntas), la hoja de respuestas o la clave. En PDF, normal o en **modo folleto** (dos páginas por cara, para imprimir a doble cara y doblar) ([`backend/plegado.py`](backend/plegado.py)).
 - **PDF, Word editable o los dos en un ZIP.** Los dos salen del mismo plan ([`backend/plan_impreso.py`](backend/plan_impreso.py)), que decide una sola vez el orden, las letras impresas, la clave y las medidas; [`exportar_pdf.py`](backend/exportar_pdf.py) y [`exportar_docx.py`](backend/exportar_docx.py) solo lo dibujan.

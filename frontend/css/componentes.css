@@ -1373,7 +1373,13 @@ strong.txt-fuerte { color: var(--color-text); }
 .pdf-vista-barra { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .pdf-vista-marco { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #fff; min-height: 200px; overflow: hidden; }
 .pdf-vista-marco img { display: block; width: 100%; height: auto; transition: opacity var(--dur-fast); }
-.pdf-vista-marco.cargando img { opacity: 0.45; }
+.pdf-vista-marco.cargando img { opacity: 0.45; transition-delay: 250ms; }      /* solo se atenúa si tarda */
+.pdf-vista-pagina { display: inline-flex; align-items: center; gap: 6px; }
+.pdf-vista-num { inline-size: 4.2em; min-height: 32px; padding: 2px 4px; text-align: center; font: inherit; font-weight: 700; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.pdf-vista-num:disabled { opacity: 0.6; }
+.pdf-vista-num:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.pdf-vista-docs { flex-shrink: 0; }
+.pdf-vista-docs[hidden] { display: none; }
 .pdf-vista-estado { margin: 0; padding: 28px 16px; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
 .pdf-vista-estado:empty { display: none; }
 @media (max-width: 900px) {

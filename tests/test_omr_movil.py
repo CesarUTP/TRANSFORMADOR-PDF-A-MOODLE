@@ -969,6 +969,28 @@ todo = exportar_pdf.preparar_plan(ancha, c_ancha, 100.0, replace(largo, document
 ok([s.id for s in todo.secciones if s.omr] == ["hoja", "clave"] and todo.corregible.examen == p_h.corregible.examen,
    "pidiendo todo junto, hoja y clave salen con las mismas marcas y el mismo identificador")
 
+print("8. Medir sin pintar da lo mismo y la vista previa no rehace el PDF al pasar de página")
+pintado, medido = (exportar_pdf._Dibujante(replace(p_h, secciones=[next(s for s in p_h.secciones if s.omr)])) for _ in range(2))
+pintado.construir()
+medido.construir(solo_medir=True)
+cuantas = {f.etiqueta: len(f.letras) for f in p_h.corregible.filas}
+ok(medido.posiciones(cuantas) == pintado.posiciones(cuantas) and medido.rejillas_de_cedula() == pintado.rejillas_de_cedula()
+   and medido.paginas_omr == pintado.paginas_omr, "cada burbuja, cada casilla de cédula y la cuenta de páginas salen iguales")
+import rutas_pdf  # noqa: E402
+veces, generar = [], exportar_pdf.generar_pdf
+exportar_pdf.generar_pdf = lambda *a, **k: (veces.append(1), generar(*a, **k))[1]
+try:
+    cuerpo = dict(filename="previa.txt", questions=ancha, answer_key={str(k): v for k, v in c_ancha.items()}, total_points=100.0)
+    pedir = lambda documento, pagina: rutas_pdf._vista_previa_sync(
+        rutas_pdf.ExportarPdfRequest(**cuerpo, datos={"contenido": "folleto_hoja_clave", "documento": documento}), c_ancha, pagina)
+    una, dos = pedir("examen", 1), pedir("examen", 2)
+    pedir("clave", 1)
+    otra_vez = pedir("examen", 1)
+finally:
+    exportar_pdf.generar_pdf = generar
+ok(len(veces) == 2 and una[0] != dos[0] and una[0] == otra_vez[0],
+   f"pasar de página o volver a un documento reutiliza el PDF ya armado ({len(veces)} armados para 4 peticiones)")
+
 print()
 if fallas:
     print(f"{len(fallas)} FALLA(S):")

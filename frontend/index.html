@@ -777,7 +777,7 @@
           <div class="guia">
             <section class="guia-sec">
               <h3>Exportar la evaluación en PDF o Word</h3>
-              <p>Con el XML generado, el botón <strong>Exportar evaluación</strong> (también el botón <em>Exportar</em> de cada evaluación en Mis materias) abre una pantalla con las opciones a la izquierda, en cuatro pestañas (<em>Evaluación</em>, <em>Encabezado</em>, <em>Diseño</em> y <em>Preguntas</em>), y la <strong>vista previa</strong> a la derecha, que se rehace al cambiar cualquier dato. <em>Ampliar</em> la pone a todo el ancho. Es un documento de apoyo para papel y archivo: sale de las mismas preguntas y la misma clave que el XML, y lo que se importa a Moodle sigue siendo el XML.</p>
+              <p>Con el XML generado, el botón <strong>Exportar evaluación</strong> (también el botón <em>Exportar</em> de cada evaluación en Mis materias) abre una pantalla con las opciones a la izquierda, en cuatro pestañas (<em>Evaluación</em>, <em>Encabezado</em>, <em>Diseño</em> y <em>Preguntas</em>), y la <strong>vista previa</strong> a la derecha, que se rehace al cambiar cualquier dato. Encima eliges qué ver —la hoja de preguntas, la de respuestas o la clave—; con las flechas pasas de página o escribes el número para saltar. <em>Ampliar</em> la pone a todo el ancho. Es un documento de apoyo para papel y archivo: sale de las mismas preguntas y la misma clave que el XML, y lo que se importa a Moodle sigue siendo el XML.</p>
               <ul class="guia-lista">
                 <li><strong>¿Cómo contestan los estudiantes?</strong> <em>En la misma evaluación</em> (cada pregunta con su espacio) o <em>en una hoja de respuestas aparte</em>: una hoja de preguntas sin espacios para escribir, una hoja para que el estudiante conteste y la clave, que es esa misma hoja ya llena.</li>
                 <li><strong>Hoja que corrige el celular</strong> (con hoja de respuestas aparte): la hoja sale con tu encabezado, tu logo y sus partes de siempre, y lleva marcas negras en las orillas (cuatro en las esquinas y dos chicas en los costados) y una tira de código para que la cámara del teléfono la lea. Haz clic en <em>Corregir con el celular</em>, escanea el código QR con el teléfono (desde su cámara o desde la aplicación que abre, con <em>Una evaluación nueva</em>) y apunta a cada hoja: el puntaje sale en la pantalla y, al aprobarlo, queda guardado en el teléfono. Se califican la selección múltiple, verdadero o falso, el emparejamiento y «Completar» con opciones; en las de varias correctas, cada marca de más o cada correcta que falta resta una parte. Lo escrito a mano (respuesta corta, numérica, desarrollo) sale en la misma hoja, con su raya o su recuadro, y lo calificas tú: anotas sus puntos en el teléfono. Las fotos se leen en el teléfono y no se guardan ni se envían; las claves viajan en el enlace, nunca a un servidor. Si después de imprimir corriges solo la clave o los puntos, vuelve a generar y escanear el código: las hojas impresas sirven. Si cambias las preguntas, las opciones, su orden o el diseño, el teléfono avisa que la hoja no coincide: hay que imprimirla otra vez. La clave sale como la misma hoja ya rellena, con sus marcas: puedes escanearla para comprobar que el teléfono la califica con el puntaje completo de lo que corrige solo. Las burbujas se acomodan solas en columnas para gastar menos hojas. Vale para las versiones (cada hoja lleva la suya) y también en Word; no en modo folleto.</li>
@@ -2023,9 +2023,16 @@ Ahora convierte el examen adjunto a este formato.</pre>
               </div>
             </details>
           </div>
+          <!-- Cada documento se mira por separado (con su propia página). -->
+          <div class="vpdf-segmentos pdf-vista-docs" id="pdf-vista-docs" role="radiogroup" aria-label="Documento que se ve" hidden></div>
           <div class="pdf-vista-barra">
             <button type="button" id="btn-pdf-vista-ant" class="btn btn-icon" aria-label="Página anterior" title="Página anterior"><i data-lucide="chevron-left" class="ico-16"></i></button>
-            <span id="pdf-vista-pagina" aria-live="polite">Página 1</span>
+            <span class="pdf-vista-pagina">
+              <label for="pdf-vista-num">Página</label>
+              <input type="text" id="pdf-vista-num" class="pdf-vista-num" inputmode="numeric" enterkeyhint="go" autocomplete="off" maxlength="4" value="1" title="Escribe el número de la página y pulsa Enter">
+              <span>de <span id="pdf-vista-total">1</span></span>
+            </span>
+            <span class="sr-only" role="status" id="pdf-vista-aviso"></span>
             <button type="button" id="btn-pdf-vista-sig" class="btn btn-icon" aria-label="Página siguiente" title="Página siguiente"><i data-lucide="chevron-right" class="ico-16"></i></button>
             <button type="button" id="btn-pdf-vista-zoom" class="btn btn-ghost btn-sm" aria-pressed="false">Ampliar</button>
           </div>
@@ -2352,7 +2359,12 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <div class="imp-vista">
           <div class="pdf-vista-barra">
             <button type="button" id="btn-imp-vista-ant" class="btn btn-icon" aria-label="Página anterior de la vista previa"><i data-lucide="chevron-left" class="ico-16"></i></button>
-            <span id="imp-vista-pagina" aria-live="polite">Página 1 de 1</span>
+            <span class="pdf-vista-pagina">
+              <label for="imp-vista-num" id="imp-vista-rotulo">Página</label>
+              <input type="text" id="imp-vista-num" class="pdf-vista-num" inputmode="numeric" enterkeyhint="go" autocomplete="off" maxlength="4" value="1" title="Escribe el número de la página y pulsa Enter">
+              <span>de <span id="imp-vista-total">1</span></span>
+            </span>
+            <span class="sr-only" role="status" id="imp-vista-aviso"></span>
             <button type="button" id="btn-imp-vista-sig" class="btn btn-icon" aria-label="Página siguiente de la vista previa"><i data-lucide="chevron-right" class="ico-16"></i></button>
           </div>
           <div class="pdf-vista-marco" id="imp-vista-marco"><img id="imp-vista-img" alt="Vista previa de lo que se va a descargar" hidden><p class="pdf-vista-estado" id="imp-vista-estado"></p></div>
