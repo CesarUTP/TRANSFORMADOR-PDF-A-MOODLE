@@ -1,0 +1,4 @@
+jsQR 1.4.0 (https://github.com/cozmo/jsQR), licencia Apache-2.0 (ver jsQR-LICENSE.txt).
+Copia sin cambios de dist/jsQR.js del paquete de npm «jsqr@1.4.0».
+SHA-256: bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859
+Solo se carga en los teléfonos cuyo navegador no trae lector de códigos QR (por ejemplo, iPhone).

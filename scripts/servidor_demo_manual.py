@@ -132,6 +132,12 @@ database.set_ajustes({"perfil_predeterminado": "UTP Panamá"})
 geo = database.create_materia("Geografía de Panamá", "verde", "UTP Panamá", "Ing. Ana Pérez", "1IL-131")
 calc = database.create_materia("Cálculo II", "violeta", "UTP Panamá", "Ing. Ana Pérez", "2IS-11")
 database.create_materia("Redes de computadoras", "turquesa", None, None, None)
+# La lista oficial de un grupo (inventada), para calificar por cédula y ver las tarjetas de grupo.
+import grupos  # noqa: E402
+_ALUMNOS = [("8-900-1001", "EJEMPLO UNO", "ANA"), ("8-900-1002", "EJEMPLO DOS", "BETO"), ("8-900-1003", "EJEMPLO TRES", "CARLA"),
+            ("8-900-1004", "EJEMPLO CUATRO", "DANIEL"), ("8-900-1005", "EJEMPLO CINCO", "ELSA")]
+grupos.guardar_lista(calc["id"], "2IS-11", "9001", "II Semestre",
+                     [{"cedula": c, "apellidos": a, "nombres": n, "retirado": False} for c, a, n in _ALUMNOS], "0756")
 guardar("banco_geografia.docx", "Banco-Geografia", 100, geo["id"], "Banco de preguntas", 60, "Geografía")
 guardar("parcial1_geografia.pdf", "Parcial-1-Geografia", 100, geo["id"], "Parcial 1", 20, "Parcial 1", rico=True)
 _qs_p1, _clave_p1 = con_procedencia(*examen(20, "Parcial 1"))

@@ -1,5 +1,7 @@
 /** corregir-logica.js — los textos de «Corregir con el celular» (sin DOM). */
 
+import { codigosDelGrupo } from '../grupos-logica.js';
+
 const pts = (n) => (Math.round(n * 100) / 100).toLocaleString('es', { maximumFractionDigits: 2 });
 
 /** La línea que dice qué califica la cámara y qué queda a mano, a partir de la respuesta de /api/corregir_enlace. */
@@ -20,7 +22,7 @@ export function gruposDeEntrada(todos, materiaId) {
   const suyos = (g) => materiaId != null && g.materia_id === Number(materiaId);
   return [...(todos || [])].sort((a, b) => suyos(b) - suyos(a)).map((g) => ({
     id: g.id, marcado: suyos(g),
-    rotulo: [g.materia, [g.nombre, g.horario].filter(Boolean).join(' · '), `${g.estudiantes} estudiante${g.estudiantes === 1 ? '' : 's'}`].filter(Boolean).join(' — '),
+    rotulo: [g.materia, [g.nombre, codigosDelGrupo(g)].filter(Boolean).join(' · '), `${g.estudiantes} estudiante${g.estudiantes === 1 ? '' : 's'}`].filter(Boolean).join(' — '),
   }));
 }
 

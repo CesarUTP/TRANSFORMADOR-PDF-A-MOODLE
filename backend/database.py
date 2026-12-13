@@ -94,6 +94,7 @@ _ESQUEMAS_GRUPOS = (
         nombre TEXT NOT NULL,
         horario TEXT,
         periodo TEXT,
+        codigo_materia TEXT,
         creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
@@ -245,6 +246,8 @@ def _crear_o_migrar() -> None:
         conn.execute(_ESQUEMA_CONSUMO)
         for esquema in _ESQUEMAS_GRUPOS:   # grupos y estudiantes (3.20; las funciones, en grupos.py)
             conn.execute(esquema)
+        if 'codigo_materia' not in {row[1] for row in conn.execute('PRAGMA table_info(grupos)')}:     # listas subidas con la 3.20
+            conn.execute('ALTER TABLE grupos ADD COLUMN codigo_materia TEXT')
         conn.commit()
 
 

@@ -5,7 +5,7 @@
  */
 import { apiFetch } from './api.js';
 import { llamar } from './materias.js';
-import { textoDelCruce, textoDelGrupo } from './grupos-logica.js';
+import { codigosDelGrupo, textoDelCruce, textoDelGrupo } from './grupos-logica.js';
 import { confirmar } from './ui/confirmar.js';
 import { abrirModal, cerrarModal } from './ui/modales.js';
 import { showToast } from './ui/toast.js';
@@ -59,7 +59,7 @@ function fila(g) {
   return `<li class="gr-fila">
     <label class="gr-marca"><input type="checkbox" class="gr-casilla" data-accion-cambio="marcarGrupo" data-este data-grupo="${g.id}"${marcados.has(g.id) ? ' checked' : ''} aria-label="Elegir el grupo ${esc_html(g.nombre)}"></label>
     <div class="gr-datos">
-      <p class="gr-nombre">Grupo ${esc_html(g.nombre)}${g.horario ? ` <span>· horario ${esc_html(g.horario)}</span>` : ''}</p>
+      <p class="gr-nombre">Grupo ${esc_html(g.nombre)}${codigosDelGrupo(g) ? ` <span>· ${esc_html(codigosDelGrupo(g))}</span>` : ''}</p>
       <p class="gr-detalle">${esc_html(textoDelGrupo(g))}</p>
     </div>
     <div class="gr-acciones">
@@ -157,7 +157,7 @@ function mostrarLista(d) {
       <label class="field-label" for="gr-nombre">Nombre del grupo</label>
       <input type="text" id="gr-nombre" class="form-input" maxlength="40" autocomplete="off" value="${esc_html(d.grupo)}">
     </div>
-    ${d.materia ? `<p class="gr-nota">${esc_html(d.materia)}${d.periodo ? ` · ${esc_html(d.periodo)}` : ''}</p>` : ''}
+    ${d.materia || codigosDelGrupo(d) ? `<p class="gr-nota">${esc_html([d.materia, codigosDelGrupo(d), d.periodo].filter(Boolean).join(' · '))}</p>` : ''}
     <p class="gr-cifra"><strong>${d.estudiantes}</strong> ${d.estudiantes === 1 ? 'estudiante matriculado' : 'estudiantes matriculados'}${d.retirados ? ` y ${plural(d.retirados, 'retiro', 'retiros')}` : ''}</p>
     <ul class="gr-nombres">${d.nombres.map(n => `<li>${esc_html(n)}</li>`).join('')}${d.estudiantes > d.nombres.length ? '<li>…</li>' : ''}</ul>
     ${d.actualiza ? '<p class="gr-nota">Ya tienes este grupo: se cambia su lista y se conservan los correos.</p>' : ''}

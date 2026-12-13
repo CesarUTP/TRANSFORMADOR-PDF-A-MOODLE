@@ -44,11 +44,11 @@ import omr
 import plegado
 from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y pruebas)
     CONTENIDOS, DOCUMENTOS_DE, LETRA_PLEGADO, LETRA_PLEGADO_MAX, LETRA_PLEGADO_MIN, FUENTES, GRIS, GRIS_CLARO, GROSOR_RECUADRO, LIMITE_CAMPO, LIMITE_INDICACION_PARTE, LIMITE_INSTRUCCIONES, LIMITE_LOGO, LIMITE_NOMBRE_PARTE, LIMITE_VERSION, NOMBRE_PARTE,
-    MARGENES, PAPELES, PASO_BURBUJAS, PASO_HUECOS, RENGLONES_MAX, RENGLONES_MIN, ROTULOS, TAM_MAX, TAM_MIN,
+    HUECO_ETIQUETA, HUECO_NUMERO, HUECO_NUMERO_RAYA, MARGENES, PAPELES, PASO_BURBUJAS, PASO_CORREGIBLE, PASO_HUECOS, RENGLONES_MAX, RENGLONES_MIN, ROTULOS, TAM_MAX, TAM_MIN,
     Burbujas, Columnas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen,
-    LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, TablaHuecos,
+    LineaEstudiante, LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, TablaHuecos,
     HojaCorregible, SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
-    CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA,
+    CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA, EJEMPLO_CEDULA,
     COLUMNAS_VALIDAS, DENSIDADES, ESTILOS_DISENO, ESTILOS_HOJA, FONDOS_RECUADRO, LIMITE_EXTRA, LIMITE_PIE, LIMITE_TIEMPO, MATERIALES, MAX_EXTRA, PIE_CAMPOS, POSICIONES_PIE, pie_desde_campos, PASO_CUADRICULA, PASO_RENGLONES,
 )
 
@@ -183,6 +183,46 @@ class _Lienzo(canvas.Canvas):
         super().save()
 
 
+class _LineaEstudiante(Flowable):
+    """«NOMBRE: ________ GRUPO: ____»: la raya del nombre usa todo lo que deja el grupo."""
+
+    ALTO = 24
+
+    def __init__(self, grupo: str, tam: float, fam: str):
+        super().__init__()
+        self.grupo, self.tam, self.fam = grupo, tam, fam
+
+    def wrap(self, aw, ah):
+        self.aw = aw
+        return aw, self.ALTO
+
+    def draw(self):
+        c, tam, y = self.canv, self.tam, 7
+        negrita = self.fam + "-B"
+        rot_n, rot_g = "NOMBRE:", "GRUPO:"
+        ancho_n, ancho_g = (pdfmetrics.stringWidth(t, negrita, tam) for t in (rot_n, rot_g))
+        fam_valor = familia_para(self.fam, self.grupo)
+        valor = self.grupo
+        while valor and pdfmetrics.stringWidth(valor, fam_valor, tam) > self.aw * 0.3:
+            valor = valor[:-2].rstrip() + "…" if len(valor) > 1 else ""
+        hueco_g = max(pdfmetrics.stringWidth(valor, fam_valor, tam), 70) if valor else 90
+        x_g = self.aw - hueco_g - 5 - ancho_g
+        c.saveState()
+        c.setFillColor(colors.black)
+        c.setStrokeColor(colors.black)
+        c.setLineWidth(0.7)
+        c.setFont(negrita, tam)
+        c.drawString(0, y, rot_n)
+        c.drawString(x_g, y, rot_g)
+        c.line(ancho_n + 5, y - 2, x_g - 14, y - 2)
+        if valor:
+            c.setFont(fam_valor, tam)
+            c.drawString(x_g + ancho_g + 5, y, valor)
+        else:
+            c.line(x_g + ancho_g + 5, y - 2, self.aw, y - 2)
+        c.restoreState()
+
+
 class _Burbujas(Flowable):
     """Fila de una hoja de respuestas de opción: el número y una burbuja con su letra por opción (círculo = una
     respuesta, cuadro = varias). Con `marcadas` es la clave: esas burbujas van rellenas."""
@@ -190,23 +230,26 @@ class _Burbujas(Flowable):
     PASO = PASO_BURBUJAS
 
     def __init__(self, num: int, letras: List[str], redonda: bool, marcadas=(), fam: str = _FAMILIA, caja: bool = False,
-                 rotulo: str = "", clave: str = "", registro=None, sangria: float = 0.0):
+                 rotulo: str = "", clave: str = "", registro=None, sangria: float = 0.0, paso: float = PASO_BURBUJAS, alto: float = 19):
         super().__init__()
         self.num, self.letras, self.redonda, self.marcadas, self.fam, self.caja = num, list(letras), redonda, set(marcadas), fam, caja
         self.rotulo, self.clave, self.registro = rotulo, clave, registro      # `registro(clave, k, x, y)`: dónde quedó cada burbuja
         self.sangria = sangria                                              # 0 = según su rótulo (24 pt o más)
+        self.PASO, self.alto = paso, alto
 
     def wrap(self, aw, ah):
         self.aw = aw
-        return aw, 19
+        return aw, self.alto
 
     def draw(self):
         c = self.canv
+        c.saveState()
+        c.translate(0, (self.alto - 19) / 2)        # el dibujo mide 19; en un renglón más alto va al centro
         c.setFont(self.fam + "-B", 9)
         c.setFillColor(colors.black)
         etiqueta = self.rotulo or (f"{self.num}." if self.num else "")
-        c.drawString(0, 5, etiqueta)
-        x = self.sangria or max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + 6)
+        x = self.sangria or max(24, pdfmetrics.stringWidth(etiqueta, self.fam + "-B", 9) + HUECO_NUMERO)
+        c.drawRightString(x - HUECO_NUMERO, 5, etiqueta)          # alineados por el punto: «1.» y «11.» quedan igual de cerca
         r = 6.6
         for k, letra in enumerate(self.letras):
             lleno = letra in self.marcadas
@@ -230,11 +273,12 @@ class _Burbujas(Flowable):
                 c.setFont(self.fam, 7)
                 c.drawCentredString(x + r, 7.2, letra)
             x += self.PASO
+        c.restoreState()
 
 
 # ── Cuadrícula de la cédula (3.20) ─────────────────────────────────────────
 _R = 6.6                                              # radio de las burbujas, como en el resto de la hoja
-_HUECO_CAMPOS = 8                                     # separación entre letra, provincia, tomo y asiento
+_HUECO_CAMPOS = 10                                    # separación entre letra, provincia, tomo y asiento
 
 
 def _burbuja_cedula(c, x: float, y: float, texto: str, fam: str) -> None:
@@ -247,11 +291,11 @@ def _burbuja_cedula(c, x: float, y: float, texto: str, fam: str) -> None:
     c.drawCentredString(x, y - (2 if len(texto) > 1 else 2.3), texto)
 
 
-def _casilla_cedula(c, x: float, y: float) -> None:
+def _casilla_cedula(c, x: float, y: float, alto: float = 18) -> None:
     """La casilla donde se escribe la cifra, centrada en (x, y)."""
     c.setLineWidth(0.6)
     c.setStrokeColor(colors.black)
-    c.rect(x - 6.5, y - 7, 13, 14, stroke=1, fill=0)
+    c.rect(x - 7.5, y - alto / 2, 15, alto, stroke=1, fill=0)
 
 
 class _Cedula(Flowable):
@@ -259,16 +303,23 @@ class _Cedula(Flowable):
     su casilla para escribir y sus burbujas de arriba abajo. A su derecha, lo que traiga el plan (cómo llenarla)."""
 
     ANCHO = (1 + sum(omr.CED_CAMPOS)) * omr.CED_PASO_PT + 3 * _HUECO_CAMPOS
-    ALTO = 12 + 10 + 19 + 10 * omr.CED_PASO_PT
+    ALTO = 12 + 10 + 21 + 10 * omr.CED_PASO_PT
 
-    def __init__(self, lado: list, fam: str = _FAMILIA, registro=None):
+    ALTO_EJEMPLO = 34                 # las casillas llenas del ejemplo y sus rótulos
+
+    def __init__(self, lado: list, tras: list, fam: str = _FAMILIA, registro=None):
         super().__init__()
-        self.lado, self.fam, self.registro = lado, fam, registro
+        self.lado, self.tras, self.fam, self.registro = lado, tras, fam, registro
 
     def wrap(self, aw, ah):
-        self.aw, ancho = aw, max(60, aw - self.ANCHO - 14)
+        self.aw, ancho = aw, aw - self.ANCHO - 14
+        self.debajo = ancho < 170                 # márgenes anchos: al lado no cabe la explicación
+        if self.debajo:
+            ancho = aw
         self.medidas = [(f, f.wrap(ancho, 10_000)[1]) for f in self.lado]
-        self.alto = max(self.ALTO, sum(h + f.getSpaceBefore() + f.getSpaceAfter() for f, h in self.medidas))
+        self.medidas_tras = [(f, f.wrap(ancho, 10_000)[1]) for f in self.tras]
+        texto = self.ALTO_EJEMPLO + sum(h + f.getSpaceBefore() + f.getSpaceAfter() for f, h in self.medidas + self.medidas_tras)
+        self.alto = self.ALTO + texto if self.debajo else max(self.ALTO, texto)
         return aw, self.alto
 
     def draw(self):
@@ -277,7 +328,7 @@ class _Cedula(Flowable):
         c.setFillColor(colors.black)
         c.setFont(fam + "-B", 9)
         c.drawString(0, arriba - 9, TITULO_CEDULA)
-        y_rotulo, y_casilla, y_primera = arriba - 20, arriba - 32, arriba - 41 - paso / 2
+        y_rotulo, y_casilla, y_primera = arriba - 20, arriba - 33, arriba - 43 - paso / 2
         letra, *cifras = COLUMNAS_CEDULA
         columnas = []                                 # [(x, [textos de sus burbujas])]
         x = paso / 2
@@ -300,11 +351,35 @@ class _Cedula(Flowable):
                 _burbuja_cedula(c, cx, cy, texto, fam)
                 if self.registro is not None:
                     self.registro(1, i, k, *c.absolutePosition(cx, cy))
-        y = arriba
+        y, x0 = (arriba - self.ALTO, 0) if self.debajo else (arriba, self.ANCHO + 14)
         for f, h in self.medidas:
             y -= f.getSpaceBefore() + h
-            f.drawOn(c, self.ANCHO + 14, y)
+            f.drawOn(c, x0, y)
             y -= f.getSpaceAfter()
+        self._ejemplo(x0, y)
+        y -= self.ALTO_EJEMPLO
+        for f, h in self.medidas_tras:
+            y -= f.getSpaceBefore() + h
+            f.drawOn(c, x0, y)
+            y -= f.getSpaceAfter()
+
+    def _ejemplo(self, x: float, arriba: float) -> None:
+        """Las casillas de una cédula de ejemplo ya llenas, con los ceros delante."""
+        c, fam = self.canv, self.fam
+        c.saveState()
+        c.setLineWidth(0.6)
+        c.setStrokeColor(colors.black)
+        c.setFillColor(colors.black)
+        for rotulo, cifras in EJEMPLO_CEDULA:
+            c.setFont(fam, 6)
+            c.drawCentredString(x + len(cifras) * 6.5, arriba - 27, rotulo)
+            c.setFont(fam + "-B", 9)
+            for cifra in cifras:
+                c.rect(x, arriba - 18, 13, 16, stroke=1, fill=0)
+                c.drawCentredString(x + 6.5, arriba - 13, cifra)
+                x += 13
+            x += 7
+        c.restoreState()
 
 
 ALTO_CEDULA_CORTA = omr.CED_ULTIMAS * omr.CED_PASO_PT + 8      # lo que se reserva arriba en las hojas siguientes
@@ -325,7 +400,7 @@ def dibujar_cedula_corta(c, x0: float, arriba: float, fam: str, registro=None) -
     x_casilla = x0 + 120
     for fila in range(omr.CED_ULTIMAS):
         cy = y - fila * paso
-        _casilla_cedula(c, x_casilla, cy)
+        _casilla_cedula(c, x_casilla, cy, 15)           # una sobre otra: más bajas, para que no se toquen
         for k in range(10):
             cx = x_casilla + 18 + k * paso
             _burbuja_cedula(c, cx, cy, str(k), fam)
@@ -356,11 +431,11 @@ class _Huecos(Flowable):
             c.setFillColor(colors.black)
             if r == 0 and self.num:
                 c.setFont(fb, self.tam)
-                c.drawString(0, y, f"{self.num}.")
+                c.drawRightString(fila[0][0] - HUECO_NUMERO_RAYA, y, f"{self.num}.")
             for x, etiqueta, valor, w_et, largo, tam_valor in fila:
                 if etiqueta:
                     c.setFont(fb, self.tam)
-                    c.drawString(x, y, etiqueta)
+                    c.drawRightString(x + w_et - HUECO_ETIQUETA, y, etiqueta)
                 c.setStrokeColor(colors.black)
                 c.setLineWidth(0.7)
                 c.line(x + w_et, y - 2, x + w_et + largo, y - 2)
@@ -566,7 +641,7 @@ class _Dibujante:
         if isinstance(b, RejillaBurbujas):
             fp = self.nombres["p"]
             registro = self._anotar if self._anotando else None
-            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro, b.sangria) if x is not None else ""
+            celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro, b.sangria, b.paso, b.alto_fila) if x is not None else ""
                        for x in fila] for fila in b.celdas]
             tabla = Table(celdas, colWidths=list(b.anchos or [g.ancho / b.columnas] * b.columnas), hAlign="LEFT" if b.anchos else "CENTER")
             tabla.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
@@ -583,10 +658,13 @@ class _Dibujante:
                                        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
             return [tabla]
         if isinstance(b, RejillaCedula):
-            ancho, self.ancho = self.ancho, max(60, self.ancho - _Cedula.ANCHO - 14)
-            lado = self.piezas(b.lado)
+            al_lado = self.ancho - _Cedula.ANCHO - 14
+            ancho, self.ancho = self.ancho, al_lado if al_lado >= 170 else self.ancho
+            lado, tras = self.piezas(b.lado), self.piezas(b.tras)
             self.ancho = ancho
-            return [_Cedula(lado, self.nombres["p"], self._anotar_cedula if self._anotando else None)]
+            return [_Cedula(lado, tras, self.nombres["p"], self._anotar_cedula if self._anotando else None)]
+        if isinstance(b, LineaEstudiante):
+            return [_LineaEstudiante(b.grupo, b.tam, self.nombres["p"])]
         if isinstance(b, CuadroEstudiante):
             cuadro = Table([[self._p(c) if isinstance(c, Parrafo) else c for c in fila] for fila in b.filas],
                            colWidths=b.anchos, rowHeights=[b.alto_fila] * 2)
@@ -721,7 +799,7 @@ class _Dibujante:
             if len(hojas) != 1 or max(ys) - min(ys) > 0.2:
                 raise ValueError(f"la fila {clave} quedó partida")
             xs = [d[k][1] for k in range(n)]
-            paso = (xs[-1] - xs[0]) / (n - 1) if n > 1 else PASO_BURBUJAS / _MM
+            paso = (xs[-1] - xs[0]) / (n - 1) if n > 1 else PASO_CORREGIBLE / _MM
             if n > 1 and any(abs(xs[k] - (xs[0] + k * paso)) > 0.05 for k in range(n)):
                 raise ValueError(f"la fila {clave} no tiene sus burbujas parejas")
             salida[clave] = [hojas.pop(), round(xs[0] * 10), round(sum(ys) / n * 10), round(paso * 100)]
@@ -746,7 +824,7 @@ class _Dibujante:
             c._pie_y = max(0.45 * cm, g.m_inf - 0.8 * cm)
             c._fuente_pie = fe
             c._margen_izq = g.m_izq
-            c._pie_texto, c._pie_numero, c._pie_posicion = self.plan.pie_texto, self.plan.pie_numero, self.plan.pie_posicion
+            c._pie_texto, c._pie_numero, c._pie_posicion = self.plan.pie_texto if sec.pie is None else sec.pie, self.plan.pie_numero, self.plan.pie_posicion
         return preparar
 
     def construir(self):

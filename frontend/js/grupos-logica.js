@@ -11,6 +11,11 @@ export function textoDelGrupo(g) {
   return partes.join(' · ');
 }
 
+/** «cód. de asignatura 0756 · cód. de hora 2686», con lo que traiga la lista ('' si no trae ninguno). */
+export function codigosDelGrupo({ codigo_materia: asignatura, horario }) {
+  return [asignatura && `cód. de asignatura ${asignatura}`, horario && `cód. de hora ${horario}`].filter(Boolean).join(' · ');
+}
+
 /** El resumen de cruzar la exportación de Moodle con la lista. */
 export function textoDelCruce({ cruzados, total }) {
   if (cruzados === total) return total === 1 ? 'Encontré el correo del único estudiante de la lista.' : `Encontré el correo de los ${total} estudiantes de la lista.`;

@@ -172,6 +172,7 @@ with TestClient(main.app, base_url="http://127.0.0.1:8000", headers={"X-Converso
     r = sube(f"/api/materias/{m}/grupos/lista", xlsx(LISTA), confirmar="1")
     g = r.json()["id"]
     ok(r.status_code == 200 and r.json()["estudiantes"] == 5 and r.json()["lista"][-1]["retirado"], "guardado, con el retiro al final")
+    ok((r.json()["codigo_materia"], r.json()["horario"]) == ("1234", "9001"), "se guardan el código de asignatura y el de hora")
 
     r = sube(f"/api/grupos/{g}/moodle", ods(MOODLE))
     ok(r.json()["cruzados"] == 4 and r.json()["total"] == 5 and r.json()["cedulas_distintas"], "vista previa del cruce")

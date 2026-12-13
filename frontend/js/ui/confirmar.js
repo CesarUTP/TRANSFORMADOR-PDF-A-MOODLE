@@ -30,11 +30,14 @@ export function cerrarConfirmacion() {
   terminar(false);
 }
 
-export function confirmar({ titulo, mensaje, confirmar: okLabel = 'Descartar', cancelar = 'Cancelar' }) {
+// `peligro`: el botón va en rojo solo si al aceptar se pierde trabajo.
+export function confirmar({ titulo, mensaje, confirmar: okLabel = 'Descartar', cancelar = 'Cancelar', peligro = true }) {
   if (resolver) resolver(false);
   titleEl.textContent = titulo;
   bodyEl.textContent = mensaje;
   okBtn.textContent = okLabel;
+  okBtn.classList.toggle('btn-danger', peligro);
+  okBtn.classList.toggle('btn-primary', !peligro);
   cancelBtn.textContent = cancelar;
   return new Promise(resolve => {
     resolver = resolve;

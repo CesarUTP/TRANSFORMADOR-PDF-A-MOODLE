@@ -235,6 +235,15 @@ ok(construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=True, contenido="exame
 # márgenes: solo la hoja y la clave dejan libres las esquinas; el examen queda como siempre
 m_hoja = construir_plan(QS, CLAVE, TOTAL, datos()).geo
 m_exam = construir_plan(QS, CLAVE, TOTAL, datos(documento="examen")).geo
+# El encabezado de la hoja con cédula es un renglón (nombre y grupo): la fecha pasa al pie y no se pierde si el pie es largo.
+def pie_de_la_hoja(**kw):
+    return next(s for s in construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=True, **kw)).secciones if s.omr).pie
+
+
+ok(pie_de_la_hoja(fecha="13 de diciembre") == "Fecha: 13 de diciembre", "la fecha de la evaluación va en el pie de la hoja")
+largo = pie_de_la_hoja(fecha="13 de diciembre", pie_texto="Universidad de Prueba con un nombre larguísimo " * 4)
+ok(largo.endswith("… · Fecha: 13 de diciembre"), "con un pie largo se recorta lo demás, no la fecha")
+ok(pie_de_la_hoja(fecha="") == "", "sin fecha escrita no sale ninguna")
 m_sin = construir_plan(QS, CLAVE, TOTAL, datos(hoja_corregible=False)).geo
 ok(min(m_hoja.m_sup, m_hoja.m_inf, m_hoja.m_izq, m_hoja.m_der) >= omr.MARGEN * 72 / 25.4 - 0.1, "la hoja corregible deja libres las esquinas (margen de 22 mm o más)")
 ok((m_exam.m_sup, m_exam.m_izq) == (m_sin.m_sup, m_sin.m_izq), "los márgenes del examen no cambian")
@@ -836,6 +845,73 @@ if res.status_code == 200:
     ok(len(codigos) >= 2, f"un PDF por versión ({len(codigos)})")
     ok(len({tuple(b) for _n, b in codigos}) == len(codigos), "y cada una lleva un código distinto en la tira")
     ok([id_de_tira(b) for _n, b in codigos] == [v["i"] for v in enlace_v["ver"]], "con el identificador que el enlace espera para esa versión")
+
+# ── Columnas a plomo, también pasada la pregunta 100 ────────────────────────
+print("Columnas de la hoja")
+largas = [{"num": i, "type": "multichoice", "data": {"stem": f"P {i}", "options": {k: f"Op {k}" for k in "ABCD"}}, "points": 1} for i in range(1, 106)]
+cl_largas = {i: {"type": "multichoice", "answer": "Op A"} for i in range(1, 106)}
+plan_l, pos_l = preparar(qs=largas, clave=cl_largas, total=105.0)
+xs = sorted({p[1] for p in pos_l.values()})
+ok(len(xs) == 3 and abs((xs[1] - xs[0]) - (xs[2] - xs[1])) <= 1,
+   f"las 105 filas caen en 3 columnas exactas y parejas, también de la 100 en adelante (x en décimas de mm: {xs})")
+
+
+mixtas = largas[:20] + [{"num": i, "type": "truefalse", "data": {"stem": f"A {i}"}, "points": 1} for i in range(21, 31)]
+cl_mixtas = {**{i: cl_largas[i] for i in range(1, 21)}, **{i: {"type": "truefalse", "answer": "Falso"} for i in range(21, 31)}}
+_p, pos_x = preparar(qs=mixtas, clave=cl_mixtas, total=30.0)
+xs = sorted({p[1] for p in pos_x.values()})
+ok(len(xs) == 3, f"las partes comparten columnas: selección múltiple y verdadero o falso quedan a plomo ({xs})")
+
+
+pareo = largas[:12] + [{"num": 13, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "a", "2": "b", "3": "c", "4": "d"},
+                                                     "col_b": {"a": "w", "b": "x", "c": "y", "d": "z"}}, "points": 4}]
+cl_pareo = {**{i: cl_largas[i] for i in range(1, 13)}, 13: {"type": "matching", "answer": "1-a; 2-b; 3-c; 4-d", "pairs": {"1": "a", "2": "b", "3": "c", "4": "d"}}}
+_p, pos_m = preparar(qs=pareo, clave=cl_pareo, total=16.0)
+xs = sorted({p[1] for p in pos_m.values()})
+ok(len(xs) == 3, f"los ítems de un emparejamiento caen en las mismas columnas que las demás preguntas ({xs})")
+for opciones_b in (3, 8, 10):                   # emparejamientos más y menos anchos: siempre las mismas columnas en toda la hoja
+    letras = "abcdefghij"[:opciones_b]
+    ancho = largas[:12] + [{"num": 13, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "a", "2": "b", "3": "c"},
+                                                          "col_b": {c: f"v{c}" for c in letras}}, "points": 3},
+                           {"num": 14, "type": "truefalse", "data": {"stem": "V"}, "points": 1}]
+    cl_ancho = {**{i: cl_largas[i] for i in range(1, 13)}, 13: {"type": "matching", "answer": "1-a; 2-b; 3-c", "pairs": {"1": "a", "2": "b", "3": "c"}},
+                14: {"type": "truefalse", "answer": "Falso"}}
+    _p, pos_w = preparar(qs=ancho, clave=cl_ancho, total=16.0)
+    columnas_items = {p[1] for k, p in pos_w.items() if "." in k}
+    columnas_resto = {p[1] for k, p in pos_w.items() if "." not in k}
+    ok(columnas_items <= columnas_resto and len(columnas_resto) <= 3,
+       f"con {opciones_b} opciones en la columna B, los ítems caen en columnas de la hoja ({sorted(columnas_items)} en {sorted(columnas_resto)})")
+
+
+def columnas_de_rayas(estilo_n):
+    from plan_impreso import Huecos
+    plan_r = construir_plan(largas[:estilo_n], cl_largas, float(estilo_n), datos(hoja_corregible=False, hoja_estilo="rayas"))
+    bloques, filas_x = [b for s in plan_r.secciones if s.id == "hoja" for b in s.bloques], []
+    while bloques:
+        b = bloques.pop(0)
+        if isinstance(b, Huecos):
+            filas_x += [tuple(round(x, 2) for x, *_resto in linea) for linea in b.lineas]
+        bloques += list(getattr(b, "hijos", []))
+    return filas_x
+
+
+for cuantas in (14, 105):
+    filas_x = columnas_de_rayas(cuantas)
+    ancha = max(filas_x, key=len)
+    ok(bool(ancha) and all(f == ancha[:len(f)] for f in filas_x), f"hoja de rayas con {cuantas}: todos los renglones usan las mismas columnas")
+if NODE:
+    datos_l, _b = enlace_de(plan_l, pos_l)
+    filas_l = datos_l["ver"][0]["f"]
+    pdf_l = exportar_pdf.generar_pdf(largas, cl_largas, 105.0, datos()).pdf
+    casos, esperado = [], {}
+    for pagina in range(3):
+        c, e = foto_de(pdf_l, pagina, filas_l, random.Random(40 + pagina), 0.5, 4, f"col{pagina}")
+        casos.append({**c, "datos": datos_l})
+        esperado[c["nombre"]] = e
+    leidas = node("omr_leer.mjs", casos)
+    mal = [(r["nombre"], f["fila"] + 1) for r in leidas if r["ok"] for f in r["filas"] if sorted(f["marcadas"]) != esperado[r["nombre"]].get(f["fila"], [])]
+    leidas_n = sum(len(r["filas"]) for r in leidas if r["ok"])
+    ok(all(r["ok"] for r in leidas) and leidas_n == 105 and not mal, f"las 3 hojas se leen sin errores en las tres columnas ({leidas_n} filas, mal: {mal})")
 
 print()
 if fallas:

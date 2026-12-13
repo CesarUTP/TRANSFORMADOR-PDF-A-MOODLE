@@ -156,6 +156,9 @@ console.log('\nCorrector del celular (lista y notas):');
   grupos = G.ponerParte(grupos, G.validarGrupo(parte(1, [['-8-123-456', 'UNO, ANA', 'ana', 0]])));
   const lista = G.estudiantesDe(grupos, ['abc', 'no-existe']);
   igual([G.partesQueFaltan(grupos.abc), lista.length, lista[0].correo], [[], 2, 'ana@u.example'], 'las dos partes se juntan, con el correo armado');
+  const { codigosDelGrupo } = await import('../frontend/js/grupos-logica.js');
+  igual([codigosDelGrupo({ codigo_materia: '0756', horario: '2686' }), codigosDelGrupo({ horario: '2686' }), codigosDelGrupo({})],
+    ['cód. de asignatura 0756 · cód. de hora 2686', 'cód. de hora 2686', ''], 'los códigos de asignatura y de hora del grupo');
   let rechazos = 0;
   for (const mala of [null, {}, parte(3, []), parte(1, [['1', 2, 3, 0]]), { ...parte(1, []), k: '' }]) {
     try { G.validarGrupo(mala); } catch { rechazos++; }
@@ -165,6 +168,13 @@ console.log('\nCorrector del celular (lista y notas):');
   igual(G.claveDeLectura({ completa: true, letra: '', provincia: '8', tomo: '0123', asiento: '00456' }), '-8-123-456', 'la cédula leída, sin ceros de relleno');
   igual(G.claveDeTexto('pe 12 345'), 'PE--12-345', 'la cédula escrita a mano (PE)');
   igual(G.claveDeTexto('20-14-6063'), '-20-14-6063', 'la cédula provisional de la universidad');
+
+  // El asistente lee el código él mismo (cámara, foto o enlace pegado): solo acepta lo que va tras el «#».
+  const { partesDeCodigo } = await corregir('codigo.js');
+  igual([partesDeCodigo('https://catedra-edu.vercel.app/corregir/#d=Ab_-1&g=Zz'), partesDeCodigo('  g=Qk0  '), partesDeCodigo('https://otro.example/corregir/#d=Ab')],
+    [['d=Ab_-1', 'g=Zz'], ['g=Qk0'], ['d=Ab']], 'del enlace escaneado o pegado solo salen sus partes');
+  igual([partesDeCodigo('https://ejemplo.com/otra-cosa'), partesDeCodigo('https://ejemplo.com/?d=Ab'), partesDeCodigo('#d=A&d=B'), partesDeCodigo(''), partesDeCodigo(null)],
+    [null, null, null, null, null], 'un código ajeno, dos evaluaciones a la vez o nada: no es de Cátedra');
   igual([G.claveDeTexto('beto'), G.claveDeTexto('8 123 456')], [null, '-8-123-456'], 'un nombre no es una cédula; con espacios sí');
   igual([G.formatoCedula('-8-123-456'), G.formatoCedula('PE--12-345'), G.formatoCedula('AV-8-12-345')], ['8-123-456', 'PE-12-345', '8-AV-12-345'], 'como se escribe en la cédula');
   igual(G.buscarEstudiante(lista, '-8-123-456').tipo, 'exacta', 'cédula de la lista');
@@ -205,7 +215,7 @@ console.log('\nCorrector del celular (lista y notas):');
 
   const todos = [{ id: 1, materia_id: 2, materia: 'A', nombre: '1AB', horario: '10', estudiantes: 1 }, { id: 2, materia_id: 3, materia: 'B', nombre: '1CD', horario: '', estudiantes: 30 }];
   igual(escritorio.gruposDeEntrada(todos, 3).map((g) => [g.id, g.marcado, g.rotulo]),
-    [[2, true, 'B — 1CD — 30 estudiantes'], [1, false, 'A — 1AB · 10 — 1 estudiante']], 'primero y marcados, los grupos de la materia');
+    [[2, true, 'B — 1CD — 30 estudiantes'], [1, false, 'A — 1AB · cód. de hora 10 — 1 estudiante']], 'primero y marcados, los grupos de la materia');
   igual([escritorio.rotuloDeCodigo([{ clave: true }], 0), escritorio.rotuloDeCodigo([{ clave: true }, { clave: false }], 1)],
     ['', 'Código 2 de 2: lista de estudiantes'], 'cada código dice qué lleva');
 

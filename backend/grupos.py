@@ -23,7 +23,7 @@ def _filas(conn: sqlite3.Connection, sql: str, datos=()) -> List[Dict[str, Any]]
 
 
 _RESUMEN = """
-    SELECT g.id, g.materia_id, g.nombre, g.horario, g.periodo, g.actualizado,
+    SELECT g.id, g.materia_id, g.nombre, g.horario, g.codigo_materia, g.periodo, g.actualizado,
            (SELECT count(*) FROM estudiantes e WHERE e.grupo_id = g.id AND e.retirado = 0) AS estudiantes,
            (SELECT count(*) FROM estudiantes e WHERE e.grupo_id = g.id AND e.retirado = 1) AS retirados,
            (SELECT count(*) FROM estudiantes e WHERE e.grupo_id = g.id AND e.retirado = 0 AND e.correo IS NOT NULL) AS con_correo
@@ -69,7 +69,8 @@ def buscar(materia_id: int, nombre: str, horario: str) -> Optional[int]:
     return None
 
 
-def guardar_lista(materia_id: int, nombre: str, horario: str, periodo: str, estudiantes: List[Dict]) -> Optional[int]:
+def guardar_lista(materia_id: int, nombre: str, horario: str, periodo: str, estudiantes: List[Dict],
+                  codigo_materia: str = "") -> Optional[int]:
     """Crea el grupo o actualiza el que ya existe, sin perder los correos. None si la
     materia no existe."""
     def operacion():
@@ -82,11 +83,11 @@ def guardar_lista(materia_id: int, nombre: str, horario: str, periodo: str, estu
             if grupo_id is None:
                 if len(existentes) >= MAX_GRUPOS:
                     raise LimiteDeGrupos()
-                grupo_id = conn.execute("INSERT INTO grupos (materia_id, nombre, horario, periodo) VALUES (?, ?, ?, ?)",
-                                        (materia_id, nombre, horario or None, periodo or None)).lastrowid
+                grupo_id = conn.execute("INSERT INTO grupos (materia_id, nombre, horario, periodo, codigo_materia) VALUES (?, ?, ?, ?, ?)",
+                                        (materia_id, nombre, horario or None, periodo or None, codigo_materia or None)).lastrowid
             else:
-                conn.execute("UPDATE grupos SET nombre = ?, horario = ?, periodo = ?, actualizado = CURRENT_TIMESTAMP "
-                             "WHERE id = ?", (nombre, horario or None, periodo or None, grupo_id))
+                conn.execute("UPDATE grupos SET nombre = ?, horario = ?, periodo = ?, codigo_materia = ?, actualizado = CURRENT_TIMESTAMP "
+                             "WHERE id = ?", (nombre, horario or None, periodo or None, codigo_materia or None, grupo_id))
             correos = {clave_cedula(f["cedula"]): f["correo"] for f in
                        _filas(conn, "SELECT cedula, correo FROM estudiantes WHERE grupo_id = ? AND correo IS NOT NULL", (grupo_id,))}
             conn.execute("DELETE FROM estudiantes WHERE grupo_id = ?", (grupo_id,))

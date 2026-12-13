@@ -41,6 +41,7 @@ from PIL import Image as PILImage, ImageDraw, ImageFont
 from reportlab.pdfbase import pdfmetrics
 
 from plan_impreso import (
+    HUECO_ETIQUETA, HUECO_NUMERO, HUECO_NUMERO_RAYA,
     FUENTES, GRIS, GRIS_CLARO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Burbujas, Columnas,
     CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen, LogosCabecera, Marco,
     Opcion, Parrafo, Plan, RejillaBurbujas, Recuadro, SaltoPagina, Sangrado, Seccion, TablaHuecos, TablaPareo, TablaPuntos,
@@ -862,7 +863,10 @@ class _Docx:
                 par.style = self.doc.styles[self._estilo(e)]
                 par.paragraph_format.keep_together = True
                 etiqueta = f"{bur.num}." if bur.num else ""
-                x0 = max(24.0, pdfmetrics.stringWidth(etiqueta, self.plan.fuente_p + "-B", 9) + 6)
+                x0 = b.sangria or max(24.0, pdfmetrics.stringWidth(etiqueta, self.plan.fuente_p + "-B", 9) + HUECO_NUMERO)
+                if etiqueta:                   # alineados por el punto, como en el PDF
+                    par.paragraph_format.tab_stops.add_tab_stop(Pt(x0 - HUECO_NUMERO), WD_TAB_ALIGNMENT.RIGHT)
+                    etiqueta = "\t" + etiqueta
                 if b.caja:
                     # casillas pegadas: un solo tabulador, sin separación entre una y otra
                     par.paragraph_format.tab_stops.add_tab_stop(Pt(x0), WD_TAB_ALIGNMENT.LEFT)
@@ -894,10 +898,14 @@ class _Docx:
             if self.cont:
                 pf.left_indent = Pt(self.cont)
             if r == 0 and h.num:
-                self._run(par, f"{h.num}.", e)
+                pf.tab_stops.add_tab_stop(Pt(fila[0][0] - HUECO_NUMERO_RAYA), WD_TAB_ALIGNMENT.RIGHT)
+                self._run(par, f"\t{h.num}.", e)
             for x, etiqueta, valor, w_et, largo, tam_v in fila:
                 fin = x + w_et + largo
-                pf.tab_stops.add_tab_stop(Pt(x), WD_TAB_ALIGNMENT.LEFT)
+                if etiqueta:
+                    pf.tab_stops.add_tab_stop(Pt(x + w_et - HUECO_ETIQUETA), WD_TAB_ALIGNMENT.RIGHT)
+                else:
+                    pf.tab_stops.add_tab_stop(Pt(x), WD_TAB_ALIGNMENT.LEFT)
                 par.add_run("\t")
                 if etiqueta:
                     self._run(par, etiqueta, e)

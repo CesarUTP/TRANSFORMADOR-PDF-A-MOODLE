@@ -1,0 +1,12 @@
+// codigo.js — reconoce un código de Cátedra: el que trae la dirección, el que lee la cámara o un enlace pegado. Sin DOM.
+
+/**
+ * Las partes del enlace («d=…» la evaluación, «g=…» una lista de estudiantes) o null si eso no es de Cátedra.
+ * Nunca se abre la dirección escaneada: solo se toma lo que va después del «#», y `enlace.js` valida su contenido.
+ */
+export function partesDeCodigo(texto) {
+  const m = /(?:#|^\s*)([dg]=[A-Za-z0-9_=-]+(?:&[dg]=[A-Za-z0-9_=-]+)*)/.exec(String(texto ?? ''));
+  if (!m) return null;
+  const partes = m[1].split('&');
+  return partes.filter((p) => p[0] === 'd').length > 1 ? null : partes;
+}

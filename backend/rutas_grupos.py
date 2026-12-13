@@ -68,7 +68,7 @@ async def api_subir_lista(materia_id: int, file: UploadFile = File(...), confirm
                 "nombres": [listas.nombre_completo(e) for e in activos[:5]], "actualiza": ya is not None}
     try:
         grupo_id = _historial(grupos.guardar_lista, materia_id, lista["grupo"], lista["horario"],
-                              lista["periodo"], lista["estudiantes"])
+                              lista["periodo"], lista["estudiantes"], lista["codigo_materia"])
     except grupos.LimiteDeGrupos:
         raise HTTPException(status_code=422, detail=f"Ya tienes {grupos.MAX_GRUPOS} grupos en esta materia: borra alguno para subir otro.")
     if grupo_id is None:

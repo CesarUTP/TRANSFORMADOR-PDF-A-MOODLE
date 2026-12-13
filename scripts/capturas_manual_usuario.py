@@ -344,6 +344,23 @@ def g_pdf(page, c, ctx):
     c.foto("09c-folleto.png", [("#imp-letra", 1, "der", -20, -14), ("#imp-vista-marco", 2, "izq", 6, 6)], elemento="#modal-imprimir .modal-box")
 
 
+def _burbujas_de_cedula(rejillas, campos, partes):
+    """Las burbujas que rellena un estudiante en la cuadrícula de la primera hoja, como (x, y, cobertura) en mm."""
+    rejilla = next((r for r in rejillas or [] if r[0] == 0), None)
+    if rejilla is None:
+        return []
+    _hoja, vertical, paso, *p = rejilla
+    lineas = [(p[2 * i] / 10, p[2 * i + 1] / 10) for i in range(len(p) // 2)]
+    puntos, col = [], 1                                  # la columna 0 es «Letra»
+    for cifras, ancho in zip(partes, campos):
+        for j, cifra in enumerate(cifras.zfill(ancho)):
+            x, y = lineas[col + j]
+            d = int(cifra) * paso / 100
+            puntos.append((x, y + d, 0.9) if vertical else (x + d, y, 0.9))
+        col += ancho
+    return puntos
+
+
 def g_corregir(page, c, ctx):
     """Corregir con el celular, de punta a punta: la casilla, la hoja, el código y el corrector en un «teléfono».
     La foto es simulada (tests/omr_foto.py): la hoja que sale de Cátedra, rellenada y puesta sobre una mesa."""
@@ -386,7 +403,8 @@ def g_corregir(page, c, ctx):
       let s = ''; for (const b of bytes) s += String.fromCharCode(b);
       return btoa(s);
     }""", cuerpo))
-    filas = omr.desempaquetar_enlace(enlace.split("#d=")[1])["ver"][0]["f"]
+    version = omr.desempaquetar_enlace(enlace.split("#d=")[1].split("&")[0])["ver"][0]      # tras «&» va la lista del grupo
+    filas = version["f"]
     omr_foto.pagina_en_grises(pdf, 0, 5).save(SALIDA / "30-hoja-corregible.png", "PNG", optimize=True)    # la hoja tal cual se imprime
     print("   30-hoja-corregible.png")
     azar = random.Random(7)
@@ -399,7 +417,8 @@ def g_corregir(page, c, ctx):
         for j in buenas:
             marcas[(i, j)] = 1.0
     ppm = 8
-    hoja = omr_foto.rellenar(omr_foto.pagina_en_grises(pdf, 0, ppm), [{"letras": f[0], "pos": f[5:]} for f in filas], 0, marcas, ppm, azar)
+    hoja = omr_foto.rellenar(omr_foto.pagina_en_grises(pdf, 0, ppm), [{"letras": f[0], "pos": f[5:]} for f in filas], 0, marcas, ppm, azar,
+                             sueltas=_burbujas_de_cedula(version.get("c"), omr.CED_CAMPOS, ("8", "900", "1002")))
     foto = omr_foto.poner_en_mesa(hoja, (1500, 2000), azar, 0.45)
     with tempfile.TemporaryDirectory() as tmp:
         archivo = Path(tmp) / "foto.png"
@@ -416,6 +435,8 @@ def g_corregir(page, c, ctx):
             tel = movil.new_page()
             tel.set_default_timeout(20000)
             tel.goto(f"http://127.0.0.1:{puerto}/corregir/#d=" + enlace.split("#d=")[1])
+            tel.wait_for_selector("#vista-evaluacion", state="visible")
+            tel.click("#escanear-hojas")
             tel.wait_for_selector("#vista-camara", state="visible")
             t = Capturador(tel)
             t.esperar(1500)
@@ -497,6 +518,11 @@ def g_materias(page, c, ctx):
     page.locator("[data-accion='organizarExamen']").nth(1).click()
     c.esperar(700)
     c.foto("15-organizar.png", clip={"x": 0, "y": 0, "width": ANCHO, "height": 720})
+    # Los grupos de una materia: su lista oficial y los códigos de asignatura y de hora.
+    recargar(page, c)
+    abrir_materia(page, c, "Cálculo")
+    c.sin_avisos_flotantes()
+    c.foto("14b-grupos.png", clip={"x": 0, "y": 0, "width": ANCHO, "height": 500})
 
 
 def g_perfil(page, c, ctx):

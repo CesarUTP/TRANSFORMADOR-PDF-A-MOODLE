@@ -3,56 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cátedra">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Corregir con el celular · Cátedra</title>
+<title>Cátedra · Calificar hojas</title>
+<script src="tema.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-entrar" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="5" height="5" rx="1"/><path d="M17 12v4a1 1 0 0 1-1 1h-4"/><path d="M17 8V7"/><path d="M7 17h.01"/></symbol>
+  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-notas" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14 4a2 2 0 0 1 1.76 1.05l.49.9A2 2 0 0 0 18 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2a2 2 0 0 0 1.76-1.05l.49-.9A2 2 0 0 1 10 4z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+  <symbol id="i-enlace" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-personas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.74"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></symbol>
+  <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-telefono" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+</svg>
 
-<!-- Inicio: sin evaluación todavía (o con las guardadas en este teléfono) -->
+<!-- Inicio: los dos caminos y la instalación -->
 <main id="vista-inicio" class="vista">
-  <header class="barra">
-    <span class="marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-    <div class="barra-texto"><strong>Cátedra</strong><span>Corregir con el celular</span></div>
+  <header class="cabecera">
+    <div class="marca"><img src="logo-claro.svg" class="solo-claro" alt="" width="40" height="40"><img src="logo-oscuro.svg" class="solo-oscuro" alt="" width="40" height="40"><p><strong>Cátedra</strong><span>Calificar hojas</span></p></div>
+    <button type="button" class="boton-icono" id="ir-ajustes" aria-label="Ajustes"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
   </header>
   <div class="cuerpo">
-    <h1 id="inicio-titulo">Corrige las hojas de respuestas con la cámara</h1>
-    <p class="ayuda" id="inicio-ayuda">Apunta a la hoja y el puntaje sale en la pantalla. Todo se calcula en este teléfono: las fotos no se guardan ni se envían.</p>
-    <ol class="pasos" id="inicio-pasos">
-      <li>En Cátedra abre <b>Exportar</b> y elige <b>Corregir con el celular</b>.</li>
-      <li>Escanea el código QR con la cámara de este teléfono.</li>
-      <li>Apunta a cada hoja de respuestas, confirma quién es y aprueba su nota.</li>
-    </ol>
-    <p class="aviso" id="inicio-error" role="alert" hidden></p>
-    <section id="guardadas" aria-labelledby="guardadas-titulo" hidden>
-      <h2 id="guardadas-titulo">Evaluaciones en este teléfono</h2>
-      <ul class="lista" id="guardadas-lista"></ul>
+    <h1 tabindex="-1">¿Qué vas a calificar?</h1>
+    <p class="aviso aviso-mal" id="inicio-error" role="alert" hidden></p>
+    <div class="caminos">
+      <button type="button" class="camino camino-principal" data-nueva>
+        <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg></span>
+        <span class="camino-texto"><strong>Una evaluación nueva</strong><span>Lee el código QR que muestra Cátedra en tu computadora.</span></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg>
+      </button>
+      <button type="button" class="camino" id="ir-guardadas">
+        <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span>
+        <span class="camino-texto"><strong>Una que ya guardaste</strong><span id="inicio-guardadas">Todavía no hay ninguna.</span></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg>
+      </button>
+    </div>
+    <section id="como" aria-labelledby="como-titulo">
+      <h2 id="como-titulo">Cómo funciona</h2>
+      <ol class="pasos">
+        <li><span>En Cátedra, abre <b>Exportar</b> y elige <b>Corregir con el celular</b>.</span></li>
+        <li><span>Aquí, toca <b>Una evaluación nueva</b> y apunta al código.</span></li>
+        <li><span>Apunta a cada hoja, confirma quién es y aprueba su nota.</span></li>
+      </ol>
     </section>
-    <section id="grupos" aria-labelledby="grupos-titulo" hidden>
-      <h2 id="grupos-titulo">Listas de estudiantes en este teléfono</h2>
-      <ul class="lista" id="grupos-lista"></ul>
+    <section class="instalar" data-bloque-instalar aria-labelledby="instalar-titulo-a" hidden>
+      <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg></span>
+      <div class="instalar-texto"><h2 id="instalar-titulo-a">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
+      <button type="button" class="boton" data-instalar>Instalar</button>
     </section>
+    <p class="nota-pie">Las fotos no se guardan. Las notas se quedan en este teléfono, salvo que las envíes por correo.</p>
+  </div>
+</main>
+
+<!-- Leer el código que muestra Cátedra -->
+<main id="vista-escanear" class="vista vista-camara" hidden>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Leer el código de Cátedra</strong></div>
+    <span class="hueco"></span>
+  </header>
+  <div class="escena">
+    <video id="video-qr" playsinline muted autoplay></video>
+    <div class="visor" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="panel">
+    <p class="estado" id="estado-qr" role="status"></p>
+    <button type="button" class="boton boton-principal" id="qr-listo" hidden>Listo</button>
+    <div class="acciones">
+      <label class="boton" for="archivo-qr"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg>Usar una foto<input type="file" id="archivo-qr" accept="image/*" class="oculto"></label>
+      <button type="button" class="boton" id="pegar"><svg class="ico" aria-hidden="true"><use href="#i-enlace"/></svg>Pegar enlace</button>
+    </div>
+  </div>
+</main>
+
+<!-- Las evaluaciones que ya están en este teléfono -->
+<main id="vista-guardadas" class="vista" hidden>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver al inicio"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Evaluaciones guardadas</strong></div>
+    <span class="hueco"></span>
+  </header>
+  <div class="cuerpo">
+    <ul class="fichas" id="guardadas-lista"></ul>
+    <div class="vacio" id="guardadas-vacio" hidden>
+      <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span>
+      <h2>Todavía no hay evaluaciones</h2>
+      <p class="ayuda">Cuando leas el código de Cátedra, la evaluación queda guardada aquí.</p>
+      <button type="button" class="boton boton-principal" data-nueva><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Leer un código</button>
+    </div>
+  </div>
+</main>
+
+<!-- Una evaluación: cuánto va y qué se puede hacer con ella -->
+<main id="vista-evaluacion" class="vista" hidden>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Evaluación</strong></div>
+    <span class="hueco"></span>
+  </header>
+  <div class="cuerpo">
+    <div>
+      <h1 id="eval-titulo" tabindex="-1"></h1>
+      <p class="ayuda" id="eval-detalle"></p>
+    </div>
+    <section class="avance" aria-label="Avance">
+      <p class="avance-cifra"><strong id="eval-hechas">0</strong> <span id="eval-total"></span></p>
+      <progress id="eval-barra" max="1" value="0"></progress>
+      <p class="ayuda" id="eval-resto"></p>
+    </section>
+    <div class="aviso aviso-dudoso" id="eval-aviso" hidden>
+      <p id="eval-aviso-texto"></p>
+      <button type="button" class="enlace" id="eval-leer-lista">Leer el código de la lista</button>
+    </div>
+    <ul class="menu">
+      <li><button type="button" id="eval-notas"><svg class="ico" aria-hidden="true"><use href="#i-notas"/></svg><span>Ver las notas</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
+      <li><button type="button" id="eval-descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg><span>Descargar o enviar</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
+      <li><button type="button" id="eval-lista"><svg class="ico" aria-hidden="true"><use href="#i-personas"/></svg><span>Agregar lista de estudiantes</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
+    </ul>
+    <button type="button" class="boton boton-peligro-texto" id="olvidar"><svg class="ico" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar de este teléfono</button>
+  </div>
+  <div class="pie-fijo">
+    <button type="button" class="boton boton-principal boton-grande" id="escanear-hojas"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg>Escanear hojas</button>
   </div>
 </main>
 
 <!-- Cámara: la hoja en vivo, y el resultado cuando se lee -->
 <main id="vista-camara" class="vista vista-camara" hidden>
-  <header class="barra barra-sobre">
-    <button type="button" class="boton-icono" id="atras" aria-label="Volver al inicio">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-    <div class="barra-texto"><strong id="evaluacion-titulo">Evaluación</strong><span id="evaluacion-detalle"></span></div>
-    <button type="button" class="boton-icono" id="ir-lista" aria-label="Ver las calificaciones">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      <span class="contador" id="contador" hidden>0</span>
-    </button>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver a la evaluación"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong><span id="evaluacion-titulo">Evaluación</span></strong><span id="evaluacion-detalle"></span></div>
+    <button type="button" class="boton-icono" id="ir-lista" aria-label="Ver las notas"><svg class="ico" aria-hidden="true"><use href="#i-notas"/></svg><span class="contador" id="contador" hidden>0</span></button>
   </header>
 
   <div class="escena" id="escena">
@@ -78,49 +180,45 @@
       </div>
     </div>
     <div class="acciones" id="acciones-vivo">
-      <label class="boton boton-secundario" for="archivo">Usar una foto
+      <label class="boton" for="archivo"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg>Usar una foto
         <input type="file" id="archivo" accept="image/*" class="oculto">
       </label>
     </div>
   </div>
 </main>
 
-<!-- Lista de lo corregido en esta sesión -->
+<!-- Lo corregido -->
 <main id="vista-lista" class="vista" hidden>
-  <header class="barra">
-    <button type="button" class="boton-icono" id="lista-atras" aria-label="Volver a la cámara">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-    <div class="barra-texto"><strong>Calificaciones</strong><span id="lista-detalle"></span></div>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Notas</strong><span id="lista-detalle"></span></div>
+    <span class="hueco"></span>
   </header>
   <div class="cuerpo">
     <p class="resumen" id="lista-resumen"></p>
     <p class="ayuda" id="lista-vacia">Todavía no corregiste ninguna hoja.</p>
-    <ol class="lista lista-hojas" id="lista-hojas"></ol>
+    <ol class="lista-hojas" id="lista-hojas"></ol>
     <details class="faltan" id="faltan" hidden><summary id="faltan-titulo"></summary><ul id="faltan-lista"></ul></details>
-    <fieldset class="grupos-de-esta" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
-    <p class="ayuda" id="sin-lista">Sin lista de estudiantes, las hojas se guardan por cédula. Para ver los nombres, en Cátedra elige el grupo en «Corregir con el celular» y escanea el código.</p>
-    <button type="button" class="boton boton-principal" id="ir-descargar">Descargar o enviar las notas</button>
+    <fieldset class="grupo-campos" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
+    <p class="ayuda" id="sin-lista">Sin lista de estudiantes, las hojas se guardan por cédula. Para ver los nombres, en Cátedra elige el grupo en «Corregir con el celular» y lee el código.</p>
+    <button type="button" class="boton boton-principal" id="ir-descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg>Descargar o enviar las notas</button>
     <div class="acciones">
-      <button type="button" class="boton" id="copiar">Copiar como tabla</button>
-      <button type="button" class="boton boton-peligro" id="borrar">Borrar las calificaciones</button>
+      <button type="button" class="boton" id="copiar">Copiar tabla</button>
+      <button type="button" class="boton boton-peligro" id="borrar">Borrar las notas</button>
     </div>
-    <p class="ayuda">Las notas y las listas viven solo en este teléfono.</p>
-    <button type="button" class="boton boton-peligro-texto" id="olvidar">Quitar la evaluación de este teléfono</button>
   </div>
 </main>
 
 <!-- Descargar las notas: los archivos se arman en el teléfono, sin internet -->
 <main id="vista-descargar" class="vista" hidden>
-  <header class="barra">
-    <button type="button" class="boton-icono" id="descargar-atras" aria-label="Volver a las calificaciones">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-    <div class="barra-texto"><strong>Descargar y enviar</strong><span id="descargar-detalle"></span></div>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Descargar y enviar</strong><span id="descargar-detalle"></span></div>
+    <span class="hueco"></span>
   </header>
   <div class="cuerpo">
   <form class="bloque" id="descarga" novalidate>
-    <fieldset class="grupos-de-esta" id="descarga-grupos" hidden><legend>Qué notas</legend><div id="descarga-grupos-opciones"></div></fieldset>
+    <fieldset class="grupo-campos" id="descarga-grupos" hidden><legend>Qué notas</legend><div id="descarga-grupos-opciones"></div></fieldset>
     <div class="dato">
       <label for="sobre">¿Sobre cuánto va la nota?</label>
       <input type="text" class="campo" id="sobre" name="sobre" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="sobre-ayuda">
@@ -173,7 +271,7 @@
     <div class="dato" id="correo-paso-enviar" hidden>
       <p>Se envía a <strong id="correo-confirmado"></strong></p>
       <button type="button" class="enlace" id="correo-cambiar">Usar otro correo</button>
-      <fieldset class="grupos-de-esta adjuntos"><legend>Qué se adjunta</legend>
+      <fieldset class="grupo-campos adjuntos"><legend>Qué se adjunta</legend>
         <label class="casilla"><input type="checkbox" name="formato" value="pdf" checked><span>PDF</span></label>
         <label class="casilla"><input type="checkbox" name="formato" value="xlsx" checked><span>Excel</span></label>
         <label class="casilla" id="correo-con-moodle"><input type="checkbox" name="formato" value="moodle"><span>Archivo para Moodle</span></label>
@@ -186,12 +284,42 @@
   </div>
 </main>
 
-<!-- La calificación de un estudiante: se confirma antes de guardarla -->
+<!-- Ajustes -->
+<main id="vista-ajustes" class="vista" hidden>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver al inicio"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Ajustes</strong></div>
+    <span class="hueco"></span>
+  </header>
+  <div class="cuerpo">
+    <fieldset class="apariencia">
+      <legend>Apariencia</legend>
+      <label><input type="radio" name="tema" value="claro"><svg class="ico" aria-hidden="true"><use href="#i-sol"/></svg><span>Claro</span></label>
+      <label><input type="radio" name="tema" value="oscuro"><svg class="ico" aria-hidden="true"><use href="#i-luna"/></svg><span>Oscuro</span></label>
+      <label><input type="radio" name="tema" value="sistema"><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Del teléfono</span></label>
+    </fieldset>
+    <section class="instalar" data-bloque-instalar aria-labelledby="instalar-titulo-b" hidden>
+      <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg></span>
+      <div class="instalar-texto"><h2 id="instalar-titulo-b">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
+      <button type="button" class="boton" data-instalar>Instalar</button>
+    </section>
+    <section aria-labelledby="grupos-titulo">
+      <h2 id="grupos-titulo">Listas de estudiantes</h2>
+      <p class="ayuda" id="grupos-vacio">No hay listas en este teléfono.</p>
+      <ul class="fichas" id="grupos-lista"></ul>
+    </section>
+    <section aria-labelledby="datos-titulo">
+      <h2 id="datos-titulo">Tus datos</h2>
+      <p class="ayuda">Las fotos se leen en este teléfono y no se guardan. Las evaluaciones, las listas y las notas viven solo aquí: si borras los datos del navegador, se pierden. Descarga las notas cuando termines.</p>
+    </section>
+  </div>
+</main>
+
 <dialog id="nota" class="ventana" aria-labelledby="nota-titulo">
   <div class="ventana-cab">
     <div class="barra-texto"><h1 id="nota-titulo"></h1><span class="ayuda" id="nota-cedula"></span></div>
     <button type="button" class="boton-icono" id="nota-cerrar" aria-label="Cerrar">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg>
     </button>
   </div>
   <div class="ventana-cuerpo">
@@ -216,13 +344,42 @@
   <div class="ventana-cab">
     <div class="barra-texto"><h1 id="elegir-titulo">¿De quién es la hoja?</h1></div>
     <button type="button" class="boton-icono" id="elegir-cerrar" aria-label="Cerrar">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg>
     </button>
   </div>
   <div class="ventana-cuerpo">
     <label class="ayuda" for="buscar">Busca por nombre o cédula, o escribe la cédula</label>
     <input type="search" class="campo ancho" id="buscar" autocomplete="off" autofocus>
     <ul class="opciones" id="elegir-lista"></ul>
+  </div>
+</dialog>
+
+<dialog id="pegar-ventana" class="ventana" aria-labelledby="pegar-titulo">
+  <div class="ventana-cab">
+    <div class="barra-texto"><h1 id="pegar-titulo">Pegar el enlace</h1></div>
+    <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <form class="ventana-cuerpo" id="pegar-forma" novalidate>
+    <label for="pegado">Copia el enlace en Cátedra, envíatelo al teléfono y pégalo aquí.</label>
+    <input type="text" class="campo ancho" id="pegado" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <p class="estado mal" id="pegar-estado" role="status"></p>
+    <button type="submit" class="boton boton-principal">Abrir</button>
+  </form>
+</dialog>
+
+<dialog id="instalar-ventana" class="ventana" aria-labelledby="instalar-ventana-titulo">
+  <div class="ventana-cab">
+    <div class="barra-texto"><h1 id="instalar-ventana-titulo">Instálalo en tu teléfono</h1></div>
+    <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div class="ventana-cuerpo">
+    <ol class="pasos-instalar" data-para="apple">
+      <li><svg class="ico" aria-hidden="true"><use href="#i-compartir"/></svg><span>Toca <b>Compartir</b> en la barra del navegador.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-mas"/></svg><span>Elige <b>Añadir a pantalla de inicio</b>.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Abre <b>Cátedra</b> desde el ícono nuevo.</span></li>
+    </ol>
+    <p data-para="otro">Abre el menú del navegador y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>
+    <p class="aviso aviso-dudoso" id="instalar-datos" hidden>En iPhone la aplicación guarda sus datos aparte de Safari. Si ya tienes notas aquí, descárgalas antes: en la aplicación tendrás que leer de nuevo el código.</p>
   </div>
 </dialog>
 

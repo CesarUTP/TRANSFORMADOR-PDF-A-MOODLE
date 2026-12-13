@@ -45,7 +45,7 @@ VERSION_ENLACE = 3
 CED_LETRAS = ("PE", "E", "N", "AV", "PI")
 CED_CAMPOS = (2, 4, 6)              # cifras de provincia, tomo y asiento
 CED_ULTIMAS = 4
-CED_PASO_PT = 15.5                  # entre burbujas, en las dos direcciones (deja sitio para medir el papel)
+CED_PASO_PT = 18                    # entre burbujas, en las dos direcciones (deja sitio para medir el papel)
 
 PAPELES_MM = {"carta": (215.9, 279.4), "legal": (215.9, 355.6), "a4": (210.0, 297.0)}
 

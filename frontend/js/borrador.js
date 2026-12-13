@@ -68,17 +68,20 @@ function _avisarSinEspacio(mensaje) {
   showToast(mensaje, 'error');
 }
 
-/** Guarda YA el estado actual del editor (sin tocar estado.currentParseResult). */
+/**
+ * Guarda YA el estado actual del editor (sin tocar estado.currentParseResult).
+ * Devuelve 'todo', 'sin-imagenes' (no cabían) o '' si no quedó guardado.
+ */
 export function guardarBorradorAhora() {
   clearTimeout(_timer);
-  if (!document.body.classList.contains('editor-active') || !estado.currentUploadMetadata) return;
+  if (!document.body.classList.contains('editor-active') || !estado.currentUploadMetadata) return '';
   try {
     const cards = document.querySelectorAll('#editor-questions-container .editor-card');
     const meta = estado.currentUploadMetadata;
     // Un examen desde cero aún sin preguntas (ni un enunciado escrito) no reemplaza lo que hubiera guardado.
     const nuevoEnunciado = estado.currentParseResult?.compartido_pendiente;
     const escrito = !!(nuevoEnunciado?.texto?.trim() || nuevoEnunciado?.images?.length);
-    if (meta.desde_cero && !cards.length && !meta.en_borrador && !escrito) return;
+    if (meta.desde_cero && !cards.length && !meta.en_borrador && !escrito) return '';
     meta.en_borrador = true;
     const parse = cards.length ? collectEditorData() : { questions: [], answer_key: {} };
     const prev = estado.currentParseResult || {};
@@ -122,6 +125,7 @@ export function guardarBorradorAhora() {
     }));
     // Se guardó todo bien: si más adelante vuelve a fallar, se avisa de nuevo.
     if (!hayImagenes || firmaEscrita) _avisoEspacio = false;
+    return !hayImagenes || firmaEscrita ? 'todo' : 'sin-imagenes';
   } catch (e) {
     // Sin localStorage (modo privado) no es crítico: la revisión sigue
     // funcionando, solo no se podrá retomar. Pero si es que NO CABE, el
@@ -129,6 +133,7 @@ export function guardarBorradorAhora() {
     if (_esFaltaDeEspacio(e)) {
       _avisarSinEspacio('El borrador no cabe en el espacio del navegador; guarda o descarga tu trabajo.');
     }
+    return '';
   }
 }
 

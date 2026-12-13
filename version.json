@@ -1,5 +1,5 @@
 {
-  "version": "3.20",
+  "version": "3.21",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.20: califica con la cédula. Sube las listas de tus grupos y el teléfono dice de quién es cada hoja, quién falta, y descarga las notas en PDF, Excel o para Moodle, o las envía a tu correo."
+  "notas": "Versión 3.21: el asistente del celular es nuevo: lee el código QR, guarda tus evaluaciones, se instala y tiene modo claro y oscuro. La hoja de respuestas sale más clara y con las columnas alineadas, y el editor tiene «Volver»."
 }

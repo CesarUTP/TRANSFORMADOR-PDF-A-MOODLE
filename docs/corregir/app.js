@@ -1,4 +1,4 @@
-// app.js — el corrector del celular: cámara en vivo, lectura de la hoja y lista de lo corregido.
+// app.js — el asistente para calificar en el teléfono: las pantallas, la cámara en vivo, la lectura de cada hoja y las notas.
 // La cámara y la lectura ocurren en este aparato: las imágenes no se guardan ni salen de él. Lo único que se envía son
 // las notas, y solo si el docente pide el reporte por correo (ver correo.js y la CSP: nada fuera de esta misma página).
 
@@ -11,6 +11,9 @@ import { desdeHojaVieja, escritasDe, notaDe, nuevoRegistro, ponerPagina } from '
 import { armarInforme, paraMoodle } from './informe.js';
 import { crearArchivo } from './archivos.js';
 import { iniciarCorreo } from './correo.js';
+import { partesDeCodigo } from './codigo.js';
+import { crearEscaner } from './escaner.js';
+import { iniciarInstalacion } from './instalar.js';
 
 const $ = (id) => document.getElementById(id);
 const ALMACEN = 'catedra.corregir.v1';
@@ -83,34 +86,133 @@ function guardarRegistro(reg, estado) {
 }
 const idNuevo = () => `r${evaluacion().siguiente}-${Date.now().toString(36)}`;
 
-// ── Vistas ────────────────────────────────────────────────────────────────────
+// ── Pantallas ─────────────────────────────────────────────────────────────────
+// Cada una queda en el historial del navegador: el «atrás» del teléfono vuelve a la anterior.
+const VISTAS = ['inicio', 'escanear', 'guardadas', 'evaluacion', 'camara', 'lista', 'descargar', 'ajustes'];
+const DE_UNA_EVALUACION = ['evaluacion', 'camara', 'lista', 'descargar'];
+let vista = '';
+
 function mostrar(nombre) {
-  for (const v of ['inicio', 'camara', 'lista', 'descargar']) $(`vista-${v}`).hidden = v !== nombre;
+  const cambia = nombre !== vista;
+  vista = nombre;
+  for (const v of VISTAS) $(`vista-${v}`).hidden = v !== nombre;
   if (nombre === 'camara') iniciarCamara(); else detenerCamara();
-  if (nombre === 'inicio') pintarInicio();
-  if (nombre === 'lista') pintarLista();
-  if (nombre === 'descargar') pintarDescarga();
+  if (nombre === 'escanear') escaner.iniciar(); else escaner.detener();
+  PINTAR[nombre]?.();
+  if (!cambia) return;
+  scrollTo(0, 0);
+  const pantalla = $(`vista-${nombre}`);                 // el lector de pantalla empieza por el título de la nueva
+  (pantalla.querySelector('h1[tabindex]') || pantalla.querySelector('.cabecera-texto'))?.focus({ preventScroll: true });
+}
+
+const profundidad = () => history.state?.n || 0;
+function ir(nombre) {
+  $('inicio-error').hidden = true;
+  history.pushState({ vista: nombre, clave, n: profundidad() + 1 }, '');
+  mostrar(nombre);
+}
+function reemplazar(nombre) {
+  history.replaceState({ vista: nombre, clave, n: profundidad() }, '');
+  mostrar(nombre);
+}
+function volver() { if (profundidad() > 0) history.back(); else reemplazar('inicio'); }
+
+addEventListener('popstate', (ev) => {
+  if (!ev.state) return;                  // un enlace nuevo en esta pestaña: lo atiende «hashchange»
+  cerrarVentanas();
+  if (ev.state.clave && almacen.evaluaciones[ev.state.clave]) clave = ev.state.clave;
+  mostrar(DE_UNA_EVALUACION.includes(ev.state.vista) && !evaluacion() ? 'inicio' : ev.state.vista);
+});
+
+function cerrarVentanas() {
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  enVentana = null;
+}
+
+/** Un ícono del juego de la página. */
+function icono(nombre) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `#i-${nombre}`);
+  svg.append(use);
+  return svg;
+}
+
+const nombresDeGrupos = (e) => e.grupos.filter((k) => almacen.grupos[k]).map((k) => almacen.grupos[k].g).join(', ');
+
+/** Cuánto va una evaluación: con nota, a medias y, si hay lista, cuántos faltan. */
+function avanceDe(e) {
+  const lista = estudiantesDe(almacen.grupos, e.grupos);
+  const enLista = new Set(lista.map((x) => x.cedula));
+  const aprobadas = e.registros.filter((r) => r.estado === 'aprobado');
+  const conRegistro = new Set(e.registros.map((r) => r.cedula).filter(Boolean));
+  return {
+    total: lista.length,
+    hechas: lista.length ? aprobadas.filter((r) => enLista.has(r.cedula)).length : aprobadas.length,
+    fuera: lista.length ? aprobadas.filter((r) => !enLista.has(r.cedula)).length : 0,
+    porTerminar: e.registros.length - aprobadas.length,
+    faltan: lista.filter((x) => !conRegistro.has(x.cedula)).length,
+  };
 }
 
 function pintarInicio() {
-  const lista = $('guardadas-lista');
-  lista.replaceChildren();
-  const claves = Object.keys(almacen.evaluaciones);
-  $('guardadas').hidden = !claves.length;
-  for (const k of claves) {
+  const n = Object.keys(almacen.evaluaciones).length;
+  $('inicio-guardadas').textContent = n ? `${plural(n, 'evaluación', 'evaluaciones')} en este teléfono.` : 'Todavía no hay ninguna.';
+  $('como').hidden = !!n;
+  pintarInstalacion();
+}
+
+function pintarGuardadas() {
+  const claves = Object.keys(almacen.evaluaciones).sort((a, b) => almacen.evaluaciones[b].guardada - almacen.evaluaciones[a].guardada);
+  $('guardadas-vacio').hidden = !!claves.length;
+  $('guardadas-lista').replaceChildren(...claves.map((k) => {
     const e = almacen.evaluaciones[k];
-    const detalle = `${plural(e.datos.ver.length, 'versión', 'versiones')} · ${plural(e.registros.length, 'calificada', 'calificadas')}`;
-    lista.append(crear('li', '', '', [crear('div', '', '', [crear('strong', '', e.datos.t || 'Evaluación'), crear('div', 'ayuda', detalle)]),
-      boton('Abrir', 'boton boton-principal abrir', () => abrirEvaluacion(k))]));
-  }
-  const grupos = $('grupos-lista');
-  grupos.replaceChildren();
-  $('grupos').hidden = !Object.keys(almacen.grupos).length;
-  for (const [k, g] of Object.entries(almacen.grupos)) {
+    const a = avanceDe(e);
+    const fecha = e.guardada ? new Date(e.guardada).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '';
+    const b = boton('', 'ficha', () => abrirEvaluacion(k));
+    b.append(crear('strong', '', e.datos.t || 'Evaluación'), icono('entrar'),
+      crear('span', 'ayuda', [nombresDeGrupos(e), a.total ? `${a.hechas} de ${a.total} con nota` : `${a.hechas} con nota`, fecha].filter(Boolean).join(' · ')));
+    if (a.total) b.append(Object.assign(crear('progress'), { max: a.total, value: a.hechas, ariaHidden: 'true' }));
+    return crear('li', '', '', [b]);
+  }));
+}
+
+function pintarEvaluacion() {
+  const e = evaluacion();
+  const a = avanceDe(e);
+  $('eval-titulo').textContent = e.datos.t || 'Evaluación';
+  $('eval-detalle').textContent = [nombresDeGrupos(e), e.datos.ver.length > 1 ? `${e.datos.ver.length} versiones` : ''].filter(Boolean).join(' · ');
+  $('eval-hechas').textContent = String(a.hechas);
+  $('eval-total').textContent = a.total ? `de ${a.total} con nota` : 'con nota';
+  $('eval-barra').hidden = !a.total;
+  $('eval-barra').max = a.total || 1;
+  $('eval-barra').value = a.hechas;
+  $('eval-resto').textContent = [a.porTerminar ? `${a.porTerminar} por terminar` : '', a.faltan ? `${a.faltan} sin escanear` : '',
+    a.fuera ? `${a.fuera} fuera de la lista` : ''].filter(Boolean).join(' · ');
+  const suyos = e.grupos.filter((k) => almacen.grupos[k]);
+  const incompletas = suyos.filter((k) => partesQueFaltan(almacen.grupos[k]).length)
+    .map((k) => `La lista de ${almacen.grupos[k].g} está incompleta: falta el código ${partesQueFaltan(almacen.grupos[k]).join(' y ')}.`);
+  $('eval-aviso').hidden = !!suyos.length && !incompletas.length;
+  $('eval-aviso-texto').textContent = incompletas.join(' ')
+    || 'Sin lista de estudiantes: las notas se guardan por cédula. Si Cátedra muestra más de un código, lee también el de la lista.';
+}
+
+function pintarAjustes() {
+  const tema = window.catedraTema.leer();
+  for (const radio of document.querySelectorAll('input[name="tema"]')) radio.checked = radio.value === tema;
+  const claves = Object.keys(almacen.grupos);
+  $('grupos-vacio').hidden = !!claves.length;
+  $('grupos-lista').replaceChildren(...claves.map((k) => {
+    const g = almacen.grupos[k];
     const n = estudiantesDe(almacen.grupos, [k]).length;
-    grupos.append(crear('li', '', '', [crear('div', '', '', [crear('strong', '', g.g), crear('div', 'ayuda', `${g.m} · ${plural(n, 'estudiante', 'estudiantes')}`)]),
-      boton('Borrar datos del grupo', 'boton boton-peligro-texto abrir', () => borrarGrupo(k))]));
-  }
+    const quitar = boton('Borrar', 'boton boton-peligro', () => borrarGrupo(k));
+    quitar.setAttribute('aria-label', `Borrar la lista y las notas del grupo ${g.g}`);
+    return crear('li', '', '', [crear('div', 'ficha', '', [crear('strong', '', g.g), crear('span', 'ayuda', `${g.m} · ${plural(n, 'estudiante', 'estudiantes')}`), quitar])]);
+  }));
+  pintarInstalacion();
 }
 
 /** Quita la lista de un grupo y las notas de sus estudiantes en todas las evaluaciones de este teléfono. */
@@ -119,28 +221,121 @@ function borrarGrupo(k) {
   if (!g || !confirm(`¿Borrar de este teléfono la lista y las notas del grupo ${g.g}? Si todavía no descargaste las notas, hazlo antes: no se pueden recuperar.`)) return;
   quitarGrupo(almacen, k);
   guardar();
-  pintarInicio();
+  pintarAjustes();
 }
 
-function abrirEvaluacion(k) {
+function abrirEvaluacion(k, poner = ir) {
   clave = k;
   almacen.ultima = k;
   guardar();
   actual = null;
   descongelar();
+  poner('evaluacion');
+}
+
+/** De la evaluación a la cámara de hojas. */
+function abrirCamara() {
+  actual = null;
+  descongelar();
   pintarCabecera();
   actualizarContador();
-  mostrar('camara');
+  ir('camara');
   const aMedias = evaluacion().registros.filter((r) => r.estado === 'curso');
-  if (aMedias.length) avisar(`Quedó a medias: ${aMedias.map(nombreDe).slice(0, 3).join(', ')}. Apunta a la hoja que falta o revisa la lista.`, true);
+  if (aMedias.length) avisar(`Quedó a medias: ${aMedias.map(nombreDe).slice(0, 3).join(', ')}. Apunta a la hoja que falta o revisa las notas.`, true);
 }
 
 function pintarCabecera() {
   const e = evaluacion();
   $('evaluacion-titulo').textContent = e.datos.t || 'Evaluación';
-  const grupos = e.grupos.filter((k) => almacen.grupos[k]).map((k) => almacen.grupos[k].g);
-  $('evaluacion-detalle').textContent = grupos.length ? grupos.join(', ') : 'Sin lista de estudiantes';
+  $('evaluacion-detalle').textContent = nombresDeGrupos(e) || 'Sin lista de estudiantes';
 }
+
+// ── Leer el código que muestra Cátedra ────────────────────────────────────────
+let paraEvaluacion = null;        // al pedir la lista desde una evaluación: a cuál se le pone
+let listasSueltas = [];           // listas leídas antes que el código de su evaluación
+
+function decirQr(texto, tono = '') {
+  const e = $('estado-qr');
+  e.textContent = texto;
+  e.className = `estado ${tono}`;
+}
+
+const escaner = crearEscaner({ video: $('video-qr'), decir: (t) => decirQr(t, 'mal'), alLeer: (texto) => abrirCodigo(texto, decirQr) });
+
+function pedirCodigo(deEvaluacion = null) {
+  paraEvaluacion = deEvaluacion;
+  listasSueltas = [];
+  $('qr-listo').hidden = true;
+  decirQr(deEvaluacion ? 'Apunta al código de la lista. Si no se ve, toca «Siguiente» en la computadora.'
+    : 'En la computadora abre Exportar → Corregir con el celular y apunta al código de la pantalla.');
+  ir('escanear');
+}
+
+/** Guarda lo que trae un código. Devuelve {k: la evaluación a la que fue, nuevos: listas recibidas} o null si no se pudo leer. */
+async function recibir(partes, destino) {
+  let datos = null;
+  const listas = [];
+  try {
+    for (const p of partes) {
+      if (p[0] === 'd') datos = await decodificar(p.slice(2));
+      else listas.push(await decodificarGrupo(p.slice(2)));
+    }
+  } catch { return null; }
+  almacen = leer();
+  for (const d of listas) almacen.grupos = ponerParte(almacen.grupos, d);
+  const nuevos = [...new Set(listas.map((d) => d.k))];
+  let k = destino;
+  if (datos) {
+    k = llaveDe(datos);
+    const previo = almacen.evaluaciones[k];
+    almacen.evaluaciones[k] = { datos, registros: previo?.registros || [], grupos: previo?.grupos || [], siguiente: previo?.siguiente || 1, guardada: Date.now(),
+      sobre: previo?.sobre || 100, columna: previo?.columna || '' };
+  }
+  const e = almacen.evaluaciones[k];
+  const todas = [...new Set([...listasSueltas, ...nuevos])];
+  if (e) e.grupos = [...new Set([...e.grupos, ...todas])];
+  listasSueltas = e ? [] : todas;
+  guardar();
+  return { k: e ? k : null, nuevos, conEvaluacion: !!datos };
+}
+
+/** Un código leído con la cámara, de una foto o pegado. true si ya no hace falta seguir leyendo. */
+async function abrirCodigo(texto, decir) {
+  const partes = partesDeCodigo(texto);
+  if (!partes) { decir('Ese código no es de Cátedra. Usa el que sale en «Corregir con el celular».', 'mal'); return false; }
+  const r = await recibir(partes, paraEvaluacion);
+  if (!r) { decir('No se pudo leer ese código. Vuelve a generarlo en Cátedra.', 'mal'); return false; }
+  const recibidas = r.nuevos.map((g) => almacen.grupos[g].g).join(', ');
+  if (r.conEvaluacion) {
+    cerrarVentanas();
+    if (r.k === paraEvaluacion) volver(); else abrirEvaluacion(r.k, vista === 'escanear' ? reemplazar : ir);
+    return true;
+  }
+  const faltan = r.nuevos.flatMap((g) => partesQueFaltan(almacen.grupos[g]));
+  if (!paraEvaluacion) { decir(`Lista recibida (${recibidas}). Ahora lee el código de la evaluación: es el número 1.`, 'bien'); return false; }
+  decir(faltan.length ? `Lista recibida en parte: falta el código ${faltan.join(' y ')}. Toca «Siguiente» en la computadora y apunta.`
+    : `Lista recibida: ${recibidas}. Si Cátedra muestra más códigos, apunta al siguiente.`, 'bien');
+  $('qr-listo').hidden = false;
+  return false;
+}
+
+// ── Instalarlo en el teléfono ─────────────────────────────────────────────────
+const instalacion = iniciarInstalacion({
+  alCambiar: () => pintarInstalacion(),
+  explicar: (cual) => {
+    const ventana = $('instalar-ventana');
+    for (const e of ventana.querySelectorAll('[data-para]')) e.hidden = e.dataset.para !== cual;
+    $('instalar-datos').hidden = cual !== 'apple' || !Object.values(almacen.evaluaciones).some((e) => e.registros.length);
+    ventana.showModal();
+  },
+});
+
+function pintarInstalacion() {
+  for (const b of document.querySelectorAll('[data-bloque-instalar]')) b.hidden = instalacion.instalada();
+}
+
+const PINTAR = { inicio: pintarInicio, guardadas: pintarGuardadas, evaluacion: pintarEvaluacion, camara: () => pintarCabecera(),
+  lista: () => pintarLista(), descargar: () => pintarDescarga(), ajustes: pintarAjustes };
 
 // ── Cámara ────────────────────────────────────────────────────────────────────
 let flujo = null, temporizador = 0, trabajo = null, previa = null, estables = 0, congelado = null;
@@ -640,7 +835,7 @@ async function copiarTabla() {
   })];
   const texto = filas.map((f) => f.map((x) => String(x).replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'No se pudo copiar'; }
-  setTimeout(() => { $('copiar').textContent = 'Copiar como tabla'; }, 1800);
+  setTimeout(() => { $('copiar').textContent = 'Copiar tabla'; }, 1800);
 }
 
 // ── Descargar las notas ───────────────────────────────────────────────────────
@@ -743,8 +938,7 @@ $('sobre').addEventListener('blur', () => $('sobre').toggleAttribute('aria-inval
 $('compartir').addEventListener('click', async () => {
   try { await navigator.share({ files: [ultimoArchivo] }); } catch { /* el docente cerró el menú de compartir */ }
 });
-$('ir-descargar').addEventListener('click', () => mostrar('descargar'));
-$('descargar-atras').addEventListener('click', () => mostrar('lista'));
+$('ir-descargar').addEventListener('click', () => ir('descargar'));
 
 // ── Una foto en vez de la cámara en vivo ──────────────────────────────────────
 $('archivo').addEventListener('change', async (ev) => {
@@ -770,9 +964,36 @@ function avisar(texto, bien = false) {
 // ── Eventos ───────────────────────────────────────────────────────────────────
 $('siguiente').addEventListener('click', siguiente);
 $('repetir').addEventListener('click', () => { actual = null; reanudar(); });
-$('atras').addEventListener('click', () => { actual = null; mostrar('inicio'); });
-$('ir-lista').addEventListener('click', () => mostrar('lista'));
-$('lista-atras').addEventListener('click', () => mostrar('camara'));
+for (const b of document.querySelectorAll('[data-volver]')) b.addEventListener('click', volver);
+for (const b of document.querySelectorAll('[data-nueva]')) b.addEventListener('click', () => pedirCodigo());
+for (const b of document.querySelectorAll('[data-instalar]')) b.addEventListener('click', () => instalacion.pedir());
+for (const b of document.querySelectorAll('[data-cerrar]')) b.addEventListener('click', () => b.closest('dialog').close());
+for (const r of document.querySelectorAll('input[name="tema"]')) r.addEventListener('change', () => window.catedraTema.elegir(r.value));
+$('ir-ajustes').addEventListener('click', () => ir('ajustes'));
+$('ir-guardadas').addEventListener('click', () => ir('guardadas'));
+$('escanear-hojas').addEventListener('click', abrirCamara);
+$('eval-notas').addEventListener('click', () => ir('lista'));
+$('eval-descargar').addEventListener('click', () => ir('descargar'));
+$('eval-leer-lista').addEventListener('click', () => pedirCodigo(clave));
+$('eval-lista').addEventListener('click', () => pedirCodigo(clave));
+$('ir-lista').addEventListener('click', () => ir('lista'));
+$('qr-listo').addEventListener('click', volver);
+$('archivo-qr').addEventListener('change', (ev) => {
+  const foto = ev.target.files?.[0];
+  ev.target.value = '';
+  if (foto) escaner.leerFoto(foto);
+});
+$('pegar').addEventListener('click', () => {
+  $('pegado').value = '';
+  $('pegar-estado').textContent = '';
+  $('pegar-ventana').showModal();
+});
+$('pegar-forma').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const decir = (texto, tono) => { $('pegar-estado').textContent = texto; $('pegar-estado').className = `estado ${tono}`; decirQr(texto, tono); };
+  if (await abrirCodigo($('pegado').value, decir)) return;
+  if (!$('pegar-estado').classList.contains('mal')) $('pegar-ventana').close();
+});
 $('copiar').addEventListener('click', copiarTabla);
 $('borrar').addEventListener('click', () => {
   if (!confirm('¿Borrar todas las calificaciones de esta evaluación en este teléfono? Si todavía no las descargaste, no se pueden recuperar.')) return;
@@ -781,65 +1002,45 @@ $('borrar').addEventListener('click', () => {
 });
 $('olvidar').addEventListener('click', () => {
   if (!confirm('¿Quitar esta evaluación y sus notas de este teléfono? Para volver a corregir tendrás que escanear su código QR otra vez.')) return;
-  delete almacen.evaluaciones[clave]; guardar(); clave = null; mostrar('inicio');
+  delete almacen.evaluaciones[clave]; guardar(); clave = null; volver();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) detenerCamara();
-  else if (!$('vista-camara').hidden) iniciarCamara();
+  if (document.hidden) { detenerCamara(); escaner.detener(); }
+  else if (vista === 'camara') iniciarCamara();
+  else if (vista === 'escanear') escaner.iniciar();
 });
 // El segundo código QR puede abrirse en otra pestaña: esta vuelve a leer lo guardado para no pisarlo.
 window.addEventListener('storage', (ev) => {
   if (ev.key !== ALMACEN) return;
   almacen = leer();
-  if (clave && !evaluacion()) { clave = null; mostrar('inicio'); return; }
-  if (!$('vista-inicio').hidden) pintarInicio();
-  if (clave) { pintarCabecera(); actualizarContador(); if (!$('vista-lista').hidden) pintarLista(); }
+  if (clave && !evaluacion()) { clave = null; if (DE_UNA_EVALUACION.includes(vista)) return reemplazar('inicio'); }
+  if (clave) actualizarContador();
+  if (vista !== 'camara' && vista !== 'descargar') PINTAR[vista]?.();
 });
 
-// ── Arranque: ¿viene un código QR en la dirección? ────────────────────────────
+// ── Arranque: ¿viene un código en la dirección (leído con la cámara del teléfono)? ──
 function errorDeEnlace() {
-  mostrar('inicio');
   const e = $('inicio-error');
   e.hidden = false;
   e.textContent = typeof DecompressionStream === 'undefined'
     ? 'El navegador de este teléfono es muy antiguo para abrir el código. Actualiza el teléfono o usa otro.'
-    : 'Ese código QR no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Corregir con el celular).';
+    : 'Ese código no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Corregir con el celular).';
 }
 
 async function arrancar() {
-  const partes = location.hash.slice(1).split('&').filter((x) => /^[dg]=/.test(x));
-  if (!partes.length) return mostrar('inicio');
-  history.replaceState(null, '', location.pathname);      // las claves y la lista no se quedan en la barra de direcciones
-  $('inicio-error').hidden = true;
-  let datos = null;
-  const listas = [];
-  try {
-    for (const p of partes) {
-      if (p[0] === 'd') datos = await decodificar(p.slice(2));
-      else listas.push(await decodificarGrupo(p.slice(2)));
-    }
-  } catch { return errorDeEnlace(); }
-  almacen = leer();
-  for (const d of listas) almacen.grupos = ponerParte(almacen.grupos, d);
-  const nuevos = [...new Set(listas.map((d) => d.k))];
-  let k = almacen.ultima;
-  if (datos) {
-    k = llaveDe(datos);
-    const previo = almacen.evaluaciones[k];
-    almacen.evaluaciones[k] = { datos, registros: previo?.registros || [], grupos: previo?.grupos || [], siguiente: previo?.siguiente || 1, guardada: Date.now() };
-  }
-  const e = almacen.evaluaciones[k];
-  if (e) e.grupos = [...new Set([...e.grupos, ...nuevos])];
-  guardar();
-  if (!e) return mostrar('inicio');
-  abrirEvaluacion(k);
-  if (listas.length) {
-    const faltan = nuevos.flatMap((g) => partesQueFaltan(almacen.grupos[g]));
-    avisar(faltan.length ? 'Lista recibida en parte: escanea el siguiente código.' : `Lista recibida: ${nuevos.map((g) => almacen.grupos[g].g).join(', ')}.`, true);
-  }
+  const conCodigo = /^#[dg]=/.test(location.hash);
+  const partes = conCodigo ? partesDeCodigo(location.hash) : null;
+  history.replaceState({ vista: 'inicio', n: 0 }, '', location.pathname);      // las claves y la lista no se quedan en la barra de direcciones
+  mostrar('inicio');
+  if (!conCodigo) return;
+  // Un código que solo trae listas, abierto desde la cámara del teléfono, es el segundo de la última evaluación.
+  const r = partes && await recibir(partes, almacen.ultima);
+  if (!r) return errorDeEnlace();
+  if (!r.k) return;
+  abrirEvaluacion(r.k);
 }
 
-// Un segundo código QR puede abrirse en esta misma pestaña: solo cambia lo que va tras el «#» y la página no se recarga.
-window.addEventListener('hashchange', () => { if (/^#[dg]=/.test(location.hash)) { cerrarNota(); arrancar(); } });
+// Un segundo código puede abrirse en esta misma pestaña: solo cambia lo que va tras el «#» y la página no se recarga.
+window.addEventListener('hashchange', () => { if (/^#[dg]=/.test(location.hash)) { cerrarVentanas(); arrancar(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 arrancar();
