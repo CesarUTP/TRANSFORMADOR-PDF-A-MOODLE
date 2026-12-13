@@ -4,6 +4,7 @@
 const PERIODO_MS = 160;
 const LADO_MAXIMO = 1080;           // el recorte central que se analiza
 const FOTO_MAXIMA = 1800;
+const PACIENCIA = 25;               // cuadros sin ver nada (unos segundos) antes de probar también el lector incluido
 
 function cargarJsQR() {
   if (self.jsQR) return Promise.resolve();
@@ -16,20 +17,36 @@ function cargarJsQR() {
   });
 }
 
-async function crearLector() {
-  if ('BarcodeDetector' in window) {
-    try {
-      if ((await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) {
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-        return async (lienzo) => (await detector.detect(lienzo))[0]?.rawValue || null;
-      }
-    } catch { /* el navegador lo anuncia pero no lo tiene: se usa jsQR */ }
-  }
+async function lectorIncluido() {
   await cargarJsQR();
   return async (lienzo) => {
     const { data, width, height } = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lienzo.width, lienzo.height);
     return self.jsQR(data, width, height, { inversionAttempts: 'dontInvert' })?.data || null;
   };
+}
+
+/**
+ * Lee un código de un lienzo. Con el lector del navegador, el incluido queda de respaldo: entra si el primero falla, si
+ * lleva un rato sin ver nada o si `insistir` (una foto, que solo tiene una oportunidad).
+ */
+async function crearLector() {
+  if ('BarcodeDetector' in window) {
+    try {
+      if ((await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) {
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        let respaldo = null, sinVer = 0;
+        return async (lienzo, insistir = false) => {
+          let texto = null, fallo = false;
+          try { texto = (await detector.detect(lienzo))[0]?.rawValue || null; } catch { fallo = true; }
+          if (texto) { sinVer = 0; return texto; }
+          if (!fallo && !insistir && ++sinVer < PACIENCIA) return null;
+          respaldo ||= await lectorIncluido();
+          return respaldo(lienzo);
+        };
+      }
+    } catch { /* el navegador lo anuncia pero no lo tiene: se usa el incluido */ }
+  }
+  return lectorIncluido();
 }
 
 /**
@@ -109,7 +126,7 @@ export function crearEscaner({ video, alLeer, decir }) {
       const bmp = await createImageBitmap(archivo);
       dibujar(bmp, 0, 0, bmp.width, bmp.height, FOTO_MAXIMA);
       bmp.close?.();
-      const texto = await lector(lienzo);
+      const texto = await lector(lienzo, true);
       if (!texto) return decir('No encontré un código en esa foto. Tómala de frente, con el código completo.');
       rechazado = '';
       if (await probar(texto)) detener();
