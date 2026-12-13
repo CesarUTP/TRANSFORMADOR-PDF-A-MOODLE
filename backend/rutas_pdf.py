@@ -17,6 +17,7 @@ rutas_pdf.py — el examen revisado como PDF imprimible (2.1).
 Es un documento de apoyo: no se guarda en el Historial ni cambia el XML.
 """
 
+import hashlib
 import io
 import json
 import logging
@@ -32,11 +33,13 @@ from pydantic import BaseModel, Field
 
 import exportar_docx
 import exportar_pdf
+import grupos
 import omr
 import pypdfium2 as pdfium
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 import versiones
-from database import MAX_ESTILOS, MAX_PERFILES, delete_estilo, delete_perfil, list_estilos, list_perfiles, rename_perfil, save_estilo, save_perfil
+from listas import clave_cedula, plano
+from database import MAX_ESTILOS, MAX_PERFILES, delete_estilo, delete_perfil, get_materia, list_estilos, list_perfiles, rename_perfil, save_estilo, save_perfil
 from estado_servidor import ERROR_LOG_PATH, _avisos_para_cabecera, _content_disposition, _detalle_tecnico, _nombre_base, _nombre_nfc
 from config import URL_CORREGIR
 from rutas_xml import validar_para_exportar
@@ -116,6 +119,7 @@ class DatosPortada(BaseModel):
     antes_extra: List[str] = Field(default_factory=list, max_length=exportar_pdf.MAX_EXTRA)
     clave_comentada: bool = False
     hoja_corregible: bool = False     # la hoja de respuestas con marcas y burbujas para corregir con el celular (solo con hoja aparte)
+    cedula_burbujas: bool = True      # esa hoja lleva la cuadrícula para que el estudiante rellene su cédula
 
 
 class ExportarPdfRequest(BaseModel):
@@ -184,7 +188,8 @@ def _datos_examen(d: DatosPortada, titulo_respaldo: str, version: str = "", hoja
         fondo_recuadros=d.fondo_recuadros, hoja_estilo=d.hoja_estilo, pie_texto=exportar_pdf.pie_desde_campos(d.pie_campos), pie_numero=d.pie_numero, pie_posicion=d.pie_posicion,
         antes_de_empezar=d.antes_de_empezar, antes_tiempo=d.antes_tiempo, antes_materiales=dict(d.antes_materiales),
         antes_extra=list(d.antes_extra),
-        clave_comentada=d.clave_comentada, hoja_corregible=d.hoja_corregible, hoja_version=hoja_version)
+        clave_comentada=d.clave_comentada, hoja_corregible=d.hoja_corregible, hoja_version=hoja_version,
+        cedula_burbujas=d.cedula_burbujas)
 
 
 def _exportar_sync(req: ExportarPdfRequest, clave: Dict[int, Any]):
@@ -369,6 +374,7 @@ class CorregirEnlaceRequest(BaseModel):
     answer_key: Dict[str, Any]
     datos: DatosPortada = DatosPortada()
     versiones: List[VersionPdf] = Field(default_factory=list, max_length=versiones.MAX_VERSIONES)
+    grupos: List[int] = Field(default_factory=list, max_length=grupos.MAX_GRUPOS)   # sus listas van al teléfono
 
 
 # Un código QR de versión 40 con corrección baja lleva ~2 950 bytes; más allá no se lee bien desde una pantalla.
@@ -413,8 +419,45 @@ def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> 
         avisos += [f"Versión {etiqueta}: {a}" if etiqueta else a for a in plan.avisos if "a mano" in a]
     titulo = " · ".join(x for x in (d.materia, d.actividad) if x) or stem
     paq = omr.empaquetar_enlace(titulo, d.papel if d.papel in omr.PAPELES_MM else "carta", salida)
-    return {"url": f"{URL_CORREGIR}#d={paq['datos']}", "bytes": paq["bytes"], "cabe_en_qr": paq["bytes"] <= LIMITE_QR,
-            "versiones": resumen, "avisos": avisos}
+    listas, partes_de_lista = _listas_para_el_telefono(req.grupos)
+    url = f"{URL_CORREGIR}#d={paq['datos']}"
+    largo = paq["bytes"] + sum(len(p) + 3 for p in partes_de_lista)
+    if largo <= LIMITE_QR:                        # todo en un código: un solo escaneo
+        url += "".join(f"&g={p}" for p in partes_de_lista)
+        codigos = [{"url": url, "lista": bool(partes_de_lista), "clave": True}]
+    else:                                         # primero la evaluación y después las listas, juntando las que quepan
+        codigos = [{"url": url, "lista": False, "clave": True}]
+        pendientes, actual = list(partes_de_lista), []
+        while pendientes:
+            actual.append(pendientes.pop(0))
+            if not pendientes or sum(len(p) + 3 for p in actual + pendientes[:1]) > LIMITE_QR:
+                codigos.append({"url": f"{URL_CORREGIR}#g=" + "&g=".join(actual), "lista": True, "clave": False})
+                actual = []
+    return {"url": codigos[0]["url"], "bytes": paq["bytes"], "cabe_en_qr": paq["bytes"] <= LIMITE_QR,
+            "codigos": codigos, "listas": listas, "versiones": resumen, "avisos": avisos}
+
+
+def _listas_para_el_telefono(ids: List[int]):
+    """([{grupo, estudiantes}], [los textos «g=» ya comprimidos, partidos para que cada uno quepa en un código])."""
+    resumen, textos = [], []
+    for gid in dict.fromkeys(ids):
+        g = grupos.leer(gid)
+        if g is None:
+            raise HTTPException(status_code=422, detail="Uno de los grupos elegidos ya no existe: vuelve a abrir esta ventana.")
+        materia = (get_materia(g["materia_id"]) or {}).get("nombre", "")
+        estudiantes = [(clave_cedula(e["cedula"]), ", ".join(x for x in (e["apellidos"], e["nombres"]) if x), e["correo"] or "")
+                       for e in g["lista"] if not e["retirado"]]
+        clave = hashlib.sha256(f"{plano(materia)}|{plano(g['nombre'])}|{plano(g['horario'] or '')}".encode("utf-8")).hexdigest()[:10]
+        nombre = " · ".join(x for x in (g["nombre"], g["horario"]) if x)
+        for partes in range(1, len(estudiantes) + 2):
+            tam = -(-len(estudiantes) // partes) or 1
+            trozos = [estudiantes[i:i + tam] for i in range(0, len(estudiantes), tam)] or [[]]
+            paquetes = [omr.empaquetar_grupo(nombre, materia, clave, t, i, len(trozos)) for i, t in enumerate(trozos, 1)]
+            if all(p["bytes"] <= LIMITE_QR - 100 for p in paquetes):
+                break
+        textos += [p["datos"] for p in paquetes]
+        resumen.append({"grupo": nombre, "estudiantes": len(estudiantes)})
+    return resumen, textos
 
 
 @router.post("/api/corregir_enlace")

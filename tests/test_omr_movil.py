@@ -260,7 +260,7 @@ pdf = res.pdf
 ok(res.posiciones == pos, "las posiciones de lo que se imprime son las mismas que se midieron para el enlace")
 doc = pdfium.PdfDocument(pdf)
 ok(len(doc) >= 1 and abs(doc[0].get_width() - 612) < 1 and abs(doc[0].get_height() - 792) < 1, "la hoja es una página carta completa")
-texto = doc[0].get_textpage().get_text_range().upper()
+texto = " ".join(doc[i].get_textpage().get_text_range() for i in range(len(doc))).upper()
 ok("UNIVERSIDAD DE PRUEBA" in texto and "ING. EJEMPLO" in texto and "NOMBRE" in texto and "HOJA DE RESPUESTAS" in texto,
    "lleva el encabezado de siempre: institución, docente, datos del estudiante y título")
 ok("I PARTE" in texto and "EMPAREJAMIENTO" in texto and "RELLENE POR COMPLETO LA BURBUJA DE LA LETRA" in texto, "y las partes, con su indicación (el emparejamiento ahora es de burbujas)")
@@ -371,7 +371,9 @@ if NODE:
             esperados_pts += omr.puntaje_de_fila(list(fi[1]), e, fi[2] / 100)
         puntos_ok += abs(esperados_pts - r["puntos"]) < 0.02
         if r["nombre"] in ("f0", "f9"):
-            ok(r["examen"] == h.examen and r["version"] == 0 and r["hoja"] == 0 and len(r["filas"]) == 14, f"{r['nombre']}: reconoce evaluación, versión y hoja y lee sus 14 filas")
+            primera = sum(1 for f in filas_a if f[5] == 0)
+            ok(r["examen"] == h.examen and r["version"] == 0 and r["hoja"] == 0 and len(r["filas"]) == primera,
+               f"{r['nombre']}: reconoce evaluación, versión y hoja y lee las {primera} filas de esa página")
     total_filas = sum(len(r["filas"]) for r in leidas if r["ok"])
     ok(silenciosos == 0, f"ningún error de lectura pasa en silencio ({mal} de {total_filas} filas mal leídas, todas marcadas «dudosa»)")
     ok(mal <= max(2, total_filas // 100), f"a lo más 1 % de filas mal leídas ({mal} de {total_filas})")
@@ -413,22 +415,31 @@ if NODE:
     ok(pos_b != pos, "con otros márgenes las burbujas caen en otros lugares")
     ok(plan_b.corregible.examen != h.examen, "y el identificador de la hoja cambia con el diseño (un enlace viejo no sirve para la hoja nueva)")
     una_version = {**datos_a, "ver": [datos_a["ver"][0]]}
-    pag2, _e = foto_de(pdf, 1, filas_a, random.Random(8), 0.5, 4, "pagina2") if paginas > 1 else (None, None)
+    # una evaluación cuya segunda página solo tiene respuestas escritas
+    escritas, cl_escritas = [], {}
+    for n in range(1, 7):
+        tipo = "multichoice" if n <= 4 else "essay"
+        data = {"stem": f"Pregunta {n}", "options": {"A": "a", "B": "b"}} if n <= 4 else {"stem": "Explique."}
+        escritas.append({"num": n, "type": tipo, "data": data, "points": 1})
+        cl_escritas[n] = {"type": tipo, "answer": "A" if n <= 4 else ""}
+    plan_e, pos_e = preparar(escritas, cl_escritas, 6.0)
+    pdf_e = exportar_pdf.generar_pdf(escritas, cl_escritas, 6.0, datos()).pdf
+    datos_e, _ = enlace_de(plan_e, pos_e)
+    ok({f[5] for f in datos_e["ver"][0]["f"]} == {0} and len(pdfium.PdfDocument(pdf_e)) == 2, "burbujas solo en la primera de sus dos páginas")
+    pag2, _e = foto_de(pdf_e, 1, datos_e["ver"][0]["f"], random.Random(8), 0.5, 4, "pagina2")
     pedidos = [
         {"nombre": "otra", "gris": str(ruta), "w": W, "h": H, "datos": otra_eval},
         {"nombre": "vacia", "gris": str(TMP / "vacia.gray"), "w": W, "h": H, "datos": datos_a},
         {"nombre": "igual", "gris": str(ruta), "w": W, "h": H, "datos": una_version},
         {"nombre": "diseno", "gris": str(ruta), "w": W, "h": H, "datos": otro_diseno},
     ]
-    if pag2:
-        pedidos.append({**pag2, "datos": datos_a})
+    pedidos.append({**pag2, "datos": datos_e})
     res = {r["nombre"]: r for r in node("omr_leer.mjs", pedidos)}
     ok(not res["otra"]["ok"] and res["otra"]["motivo"] == "otra", f"una hoja de otra evaluación se rechaza (dice: {res['otra'].get('motivo')})")
     ok(not res["diseno"]["ok"] and res["diseno"]["motivo"] == "otra", f"una hoja impresa con otro diseño que el del enlace se rechaza (dice: {res['diseno'].get('motivo')})")
     ok(not res["vacia"]["ok"] and res["vacia"]["motivo"] == "marcas", f"una foto sin hoja pide encuadrarla (dice: {res['vacia'].get('motivo')})")
     ok(res["igual"]["ok"], "la misma hoja con los datos correctos sí se lee")
-    if pag2:
-        ok(not res["pagina2"]["ok"] and res["pagina2"]["motivo"] == "sinburbujas", f"la página de lo escrito a mano no tiene burbujas: lo dice (dice: {res['pagina2'].get('motivo')})")
+    ok(not res["pagina2"]["ok"] and res["pagina2"]["motivo"] == "sinburbujas", f"la página de lo escrito a mano no tiene burbujas: lo dice (dice: {res['pagina2'].get('motivo')})")
 
 # ── 4b. Lo que dice la tira es lo IMPRESO ───────────────────────────────────
 print("4b. El identificador sale de lo impreso: ni de la clave ni de los puntos")
@@ -632,6 +643,92 @@ if NODE:
         n_, mal = atacar(*largas, papel=papel, veces=16)
         ok(mal == 0 and n_ >= 14, f"papel {papel} con dos filas: {mal} mal sin aviso ({n_} de 16 leídas; antes la legal se leía como carta)")
 
+QS_C, CLAVE_C = [], {}
+for i in range(1, 71):
+    QS_C.append({"num": i, "type": "multichoice", "data": {"stem": f"Pregunta {i}", "options": {"A": "a", "B": "b", "C": "c", "D": "d"}}, "points": 1})
+    CLAVE_C[i] = {"type": "multichoice", "answer": "ABCD"[i % 4]}
+# ── 4c. La cédula: la cuadrícula se lee y nunca en silencio mal ─────────────
+print("4c. La cédula del estudiante")
+
+
+def puntos_de_cedula(rejilla, letra, campos, az):
+    """Dónde rellena el estudiante: en la primera hoja, letra y cifras; en las siguientes, las 4 últimas del asiento."""
+    _hoja, vertical, paso, *p = rejilla
+    lineas = [(p[2 * i] / 10, p[2 * i + 1] / 10) for i in range(len(p) // 2)]
+    salida = []
+
+    def en(linea, k):
+        x, y = lineas[linea]
+        d = k * paso / 100
+        salida.append((x, y + d, az.uniform(0.7, 1.0)) if vertical else (x + d, y, az.uniform(0.7, 1.0)))
+
+    if not vertical:
+        for fila, cifra in enumerate(campos[2][-4:].zfill(4)):
+            en(fila, int(cifra))
+        return salida
+    if letra:
+        en(0, ["PE", "E", "N", "AV", "PI"].index(letra))
+    columna = 1
+    for texto, ancho in zip(campos, omr.CED_CAMPOS):
+        hueco = ancho - len(texto) if az.random() < 0.5 else 0          # alineado a un lado o al otro
+        for j, cifra in enumerate(texto):
+            en(columna + hueco + j, int(cifra))
+        columna += ancho
+    return salida
+
+
+def cedula_al_azar(az):
+    letra = az.choice(["", "", "", "", "PE", "E", "N", "AV", "PI"])
+    provincia = "" if letra in ("PE", "E", "N") else str(az.choice([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20]))
+    return letra, (provincia, str(az.randint(1, 9999)), str(az.randint(1, 999999)))
+
+
+plan_c, pos_c = preparar(QS_C, CLAVE_C, len(QS_C))
+pdf_c = exportar_pdf.generar_pdf(QS_C, CLAVE_C, len(QS_C), datos()).pdf
+datos_c, bytes_c = enlace_de(plan_c, pos_c)
+rejillas = datos_c["ver"][0]["c"]
+ok([r[:2] for r in rejillas] == [[0, 1], [1, 0]] and [len(r) for r in rejillas] == [3 + 26, 3 + 8],
+   "la primera hoja lleva la cédula entera y la segunda, las 4 últimas cifras")
+ok(plan_c.corregible.examen != preparar(QS_C, CLAVE_C, len(QS_C), cedula_burbujas=False)[0].corregible.examen,
+   "con y sin cuadrícula son hojas distintas (identificador distinto)")
+sin_ = preparar(QS_C, CLAVE_C, len(QS_C), cedula_burbujas=False)
+ok("c" not in enlace_de(sin_[0], sin_[1])[0]["ver"][0], "sin cuadrícula el enlace no la menciona")
+ok(tira_de(omr_foto.pagina_en_grises(pdf_c, 1, 5), 5) == omr.codigo(plan_c.corregible.examen, 0, 1), "la tira de la segunda hoja")
+if NODE:
+    filas_c = datos_c["ver"][0]["f"]
+    casos, esperado = [], {}
+    for k, (dif, ppm) in enumerate([(0, 5), (0.5, 4), (1, 4), (1, 3), (1.5, 5), (1.5, 4), (2, 5), (0.5, 3)] * 4):
+        az = random.Random(4200 + k)
+        pagina = k % 2
+        letra, campos = cedula_al_azar(az)
+        rejilla = next(r for r in rejillas if r[0] == pagina)
+        marcas = {(i, f[0].index(f[1][0])): 0.9 for i, f in enumerate(filas_c) if f[5] == pagina and az.random() < 0.8}
+        base = omr_foto.pagina_en_grises(pdf_c, pagina, ppm)
+        img = omr_foto.rellenar(base, [{"letras": f[0], "pos": f[5:]} for f in filas_c], pagina, marcas, ppm, az,
+                                sueltas=puntos_de_cedula(rejilla, letra, campos, az))
+        W, H = int(215.9 * ppm * 1.12), int(279.4 * ppm * 1.12)
+        ruta = TMP / f"ced{k}.gray"
+        ruta.write_bytes(omr_foto.poner_en_mesa(img, (W, H), az, dif).tobytes())
+        casos.append({"nombre": f"ced{k}", "gris": str(ruta), "w": W, "h": H, "datos": datos_c})
+        esperado[f"ced{k}"] = ({"completa": True, "letra": letra, "provincia": campos[0], "tomo": campos[1], "asiento": campos[2]} if pagina == 0
+                               else {"completa": False, "ultimas": campos[2][-4:].zfill(4)})
+    leidas = node("omr_leer.mjs", casos)
+    leidas_ok = [r for r in leidas if r["ok"]]
+    iguales = [r for r in leidas_ok if all(r["cedula"][k] == v for k, v in esperado[r["nombre"]].items())]
+    mudos = [r["nombre"] for r in leidas_ok if r not in iguales and not r["cedula"]["dudosa"]]
+    ok(len(leidas_ok) >= 30, f"se encontró la hoja en {len(leidas_ok)} de {len(casos)} fotos")
+    ok(len(iguales) >= len(leidas_ok) - 1, f"cédula leída igual en {len(iguales)} de {len(leidas_ok)}")
+    ok(not mudos, f"ninguna cédula mal leída sin avisar ({mudos})")
+    ok(all(not r["cedula"]["vacia"] for r in leidas_ok), "ninguna sale vacía")
+    # sin rellenar: se sabe que está vacía, no se inventa
+    az = random.Random(5)
+    base = omr_foto.pagina_en_grises(pdf_c, 0, 5)
+    ruta = TMP / "vacia.gray"
+    foto = omr_foto.poner_en_mesa(base, (int(215.9 * 5 * 1.12), int(279.4 * 5 * 1.12)), az, 1)
+    ruta.write_bytes(foto.tobytes())
+    r = node("omr_leer.mjs", [{"nombre": "v", "gris": str(ruta), "w": foto.width, "h": foto.height, "datos": datos_c}])[0]
+    ok(r["ok"] and r["cedula"]["vacia"] and r["cedula"]["asiento"] == "" and not r["cedula"]["dudosa"], "una cuadrícula en blanco sale vacía")
+
 # ── 5. Versiones: cada una con su código ────────────────────────────────────
 print("5. Versiones")
 pv = [preparar(hoja_version=i) for i in (0, 1)]
@@ -658,6 +755,36 @@ ok(dec["v"] == 3 and dec["t"] == "Programación · Parcial 1" and dec["pp"] == "
 ok(dec["ver"][0]["m"] == round(h.manual * 100), "y lo que se califica a mano (en centésimas)")
 ok(all(len(f) == 9 for f in dec["ver"][0]["f"]) and [f[5:] for f in dec["ver"][0]["f"]] == [pos[f[3]] for f in dec["ver"][0]["f"]],
    "cada fila lleva su lugar, el mismo que se midió al dibujar")
+ok(dec["ver"][0]["w"] == [["12", 500], ["13", 500], ["14", 500]], "las preguntas escritas, una por una, para anotar sus puntos")
+ok(len(j["codigos"]) == 1 and j["codigos"][0]["clave"] and not j["codigos"][0]["lista"] and j["listas"] == [], "sin grupos, un solo código")
+# con la lista de un grupo (datos inventados)
+m = cli.post("/api/materias", json={"nombre": "Programación"}, headers=H).json()["id"]
+import grupos  # noqa: E402
+lista = [{"cedula": f"08-{i:04d}-{i * 7:06d}", "apellidos": f"APELLIDO{i} SEGUNDO", "nombres": f"NOMBRE{i}", "retirado": i == 3} for i in range(1, 41)]
+gid = grupos.guardar_lista(m, "1AB123", "4567", "II SEMESTRE", lista)
+grupos.guardar_correos(gid, {e["id"]: f"estudiante.{e['id']}@correo.example" for e in grupos.leer(gid)["lista"]})
+r1 = cli.post("/api/corregir_enlace", json={**cuerpo, "grupos": [gid]}, headers=H).json()
+ok(r1["listas"] == [{"grupo": "1AB123 · 4567", "estudiantes": 39}], "resumen de la lista, sin el retirado")
+partes = [x for u in r1["codigos"] for x in u["url"].split("#")[1].split("&") if x.startswith("g=")]
+listas_dec = [omr.desempaquetar_enlace(x[2:]) for x in partes]
+filas_l = [f for d in listas_dec for f in d["e"]]
+ok(len(filas_l) == 39 and filas_l[0][:2] == ["-8-1-7", "APELLIDO1 SEGUNDO, NOMBRE1"] and filas_l[0][3] == 0
+   and listas_dec[0]["d"] == ["correo.example"] and len({d["k"] for d in listas_dec}) == 1, "la lista viaja con cédula canónica, nombre y correo")
+ok(all(len(u["url"].split("#")[1]) <= 1900 for u in r1["codigos"]), f"cada código cabe en un QR ({len(r1['codigos'])} códigos)")
+nombres_al_azar = random.Random(77)
+
+
+def palabra():
+    return "".join(nombres_al_azar.choice("ABCDEFGHIJLMNOPRSTUVZ") for _ in range(nombres_al_azar.randint(5, 10)))
+
+
+g2 = grupos.guardar_lista(m, "2CD456", "4568", "II SEMESTRE", [
+    {"cedula": f"{nombres_al_azar.randint(1, 13)}-{nombres_al_azar.randint(1, 9999)}-{nombres_al_azar.randint(1, 999999)}",
+     "apellidos": f"{palabra()} {palabra()}", "nombres": f"{palabra()} {palabra()}", "retirado": False} for _ in range(60)])
+r2 = cli.post("/api/corregir_enlace", json={**cuerpo, "grupos": [gid, g2]}, headers=H).json()
+ok(len(r2["codigos"]) >= 2 and r2["codigos"][0]["clave"] and all(u["lista"] and not u["clave"] for u in r2["codigos"][1:])
+   and all(len(u["url"].split("#")[1]) <= 1900 for u in r2["codigos"]), f"con dos grupos: la evaluación y después las listas ({len(r2['codigos'])} códigos)")
+ok(cli.post("/api/corregir_enlace", json={**cuerpo, "grupos": [99999]}, headers=H).status_code == 422, "un grupo que no existe: 422")
 ex = {**cuerpo, "datos": {**cuerpo["datos"], "formato": "pdf", "documento": "hoja", "hoja_corregible": True}}
 res = cli.post("/api/exportar_examen", json=ex, headers=H)
 ok(res.status_code == 200 and res.content[:4] == b"%PDF", f"exportar la hoja corregible da un PDF ({res.status_code})")

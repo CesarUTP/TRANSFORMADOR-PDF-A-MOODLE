@@ -263,6 +263,9 @@ RUTAS_ESPERADAS = {
     ("GET", "/api/original/{original_id}/pagina/{pagina}"),
     ("GET", "/api/api-key"), ("POST", "/api/api-key"), ("DELETE", "/api/api-key"),
     ("GET", "/api/consumo"), ("DELETE", "/api/consumo"),
+    ("GET", "/api/grupos"), ("GET", "/api/materias/{materia_id}/grupos"), ("POST", "/api/materias/{materia_id}/grupos/lista"),
+    ("POST", "/api/materias/{materia_id}/grupos/borrar"), ("GET", "/api/grupos/{grupo_id}"),
+    ("POST", "/api/grupos/{grupo_id}/moodle"), ("DELETE", "/api/grupos/{grupo_id}/moodle"),
 }
 MONTAJES_ESPERADOS = {"/static", "/css", "/js", "/img", "/fonts", "/legal"}
 
@@ -290,7 +293,7 @@ ok(_montajes == MONTAJES_ESPERADOS, "los montajes estáticos son los mismos")
 
 _CON_TOKEN_SIN_PELIGRO = {"/api/acerca"}  # los demás GET/DELETE harían red o borrarían datos
 for _metodo, _ruta in sorted(_rutas):
-    _url = _ruta.replace("{record_id}", "1").replace("{materia_id}", "1").replace("{original_id}", "a" * 32).replace("{pagina}", "1").replace("{nombre}", "x")
+    _url = _ruta.replace("{record_id}", "1").replace("{materia_id}", "1").replace("{grupo_id}", "1").replace("{original_id}", "a" * 32).replace("{pagina}", "1").replace("{nombre}", "x")
     _x = f"{_metodo} {_ruta}"
     _pide = lambda **kw: c.request(_metodo, _url, content=b"" if _metodo in ("POST", "DELETE") else None, **kw)  # noqa: E731
     # Host ajeno y Origin ajeno: se rechazan en TODA ruta (con o sin token).

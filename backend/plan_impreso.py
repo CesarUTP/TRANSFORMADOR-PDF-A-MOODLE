@@ -184,6 +184,7 @@ class DatosExamen:
     # de código y burbujas también para el emparejamiento y «Completar». `hoja_version` va en la tira.
     hoja_corregible: bool = False
     hoja_version: int = 0
+    cedula_burbujas: bool = True             # la hoja corregible lleva la cuadrícula de cédula (3.20)
 
 
 class PuntosNoEnteros(ValueError):
@@ -448,6 +449,26 @@ class HojaCorregible:
     version: int
     total: float                      # lo que vale lo que se corrige con la cámara
     manual: float                     # lo que se contesta a mano
+    cedula: bool = False              # lleva la cuadrícula de cédula
+    rejillas: List[List[int]] = field(default_factory=list)   # dónde quedó, por hoja (se llena al medir; ver omr.py)
+    escritas: List[Tuple[int, float]] = field(default_factory=list)   # (número, puntos) de lo que se califica a mano
+
+
+# La cuadrícula de la cédula: sus rótulos y lo que se le pide al estudiante (los dibuja `exportar_pdf`).
+TITULO_CEDULA = "CÉDULA"
+COLUMNAS_CEDULA = ("Letra", "Provincia", "Tomo", "Asiento")
+AYUDA_CEDULA = ("Una cifra en cada casilla y, debajo, su burbuja. Deje en blanco las columnas que le sobren.",
+                "Ej.: 8-123-456 es provincia 8, tomo 123 y asiento 456.",
+                "Si su cédula tiene PE, E, N, AV o PI, márquelo en la columna «Letra». Con cédula provisional, escríbala igual.")
+CEDULA_CORTA = ("Repita las 4 últimas", "cifras de su cédula")                            # arriba de las hojas siguientes
+CEDULA_CORTA_AYUDA = ("Una cifra por fila.", "Si tiene menos, ponga", "ceros delante.")
+
+
+@dataclass
+class RejillaCedula:
+    """La cuadrícula donde el estudiante escribe y rellena su cédula (primera hoja corregible). `lado` va a su derecha:
+    cómo llenarla."""
+    lado: List[Any] = field(default_factory=list)
 
 
 @dataclass
@@ -1434,8 +1455,9 @@ class _Armador:
     def _hoja_corregible(self, filas: List[FilaCorregible], a_mano: list) -> HojaCorregible:
         d = self.datos
         return HojaCorregible(
-            filas=filas, papel=d.papel, examen=0, version=d.hoja_version,
-            total=round(sum(f.pts for f in filas), 2), manual=round(sum(pts for _n, _p, pts in a_mano), 2))
+            filas=filas, papel=d.papel, examen=0, version=d.hoja_version, cedula=d.cedula_burbujas,
+            total=round(sum(f.pts for f in filas), 2), manual=round(sum(pts for _n, _p, pts in a_mano), 2),
+            escritas=[(n, pts) for n, _p, pts in a_mano])
 
     # ---- partes del examen ----
     def partes(self) -> List[Tuple[Optional[str], List[Tuple[Pregunta, float]]]]:
@@ -1934,9 +1956,12 @@ class _Armador:
                 instruccion = ("Escriba aquí sus respuestas; no escriba en la hoja de preguntas." if not corregible else
                                "Rellene por completo la burbuja de su respuesta (○ una sola respuesta, □ puede haber varias) y no escriba en la hoja de "
                                "preguntas. No doble ni manche las marcas negras de las orillas.")
-                hoja.bloques = (self.cabecera(total, modo="hoja")
-                                + [self._p("HOJA DE RESPUESTAS", "titulo"), self._p(instruccion, "datos")]
-                                + self.hoja_respuestas(False, por_pregunta))
+                encima = [self._p("HOJA DE RESPUESTAS", "titulo"), self._p(instruccion, "datos")]
+                if corregible and d.cedula_burbujas:
+                    izq = lambda estilo: replace(self.est[estilo], alinear=0)
+                    lado = [Espacio(20), self._p("Escriba y rellene su cédula", "rotulo"), Espacio(4)]
+                    encima += [Espacio(2), RejillaCedula(lado + [Parrafo(replace(izq("datos"), despues=4), t) for t in AYUDA_CEDULA]), Espacio(4)]
+                hoja.bloques = self.cabecera(total, modo="hoja") + encima + self.hoja_respuestas(False, por_pregunta)
             if "clave" in pedidos:
                 clave.bloques = (self.cabecera(total, clave=True, modo="hoja")
                                  + [self._p("CLAVE DE RESPUESTAS", "titulo"),

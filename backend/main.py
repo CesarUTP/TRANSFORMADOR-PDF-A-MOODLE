@@ -11,6 +11,7 @@ Los endpoints están por tema (cada uno es un APIRouter sin prefijo):
   rutas_pdf.py         /api/exportar_pdf
   rutas_historial.py   /api/history*
   rutas_materias.py    /api/materias*
+  rutas_grupos.py      /api/materias/{id}/grupos, /api/grupos/*
   rutas_perfil.py      /api/yo
   rutas_ayuda.py       /api/retroalimentacion, /api/mejorar_enunciado
   rutas_clave.py       /api/salud, /api/actualizacion, /api/acerca, /api/api-key
@@ -51,6 +52,7 @@ import rutas_asistente
 import rutas_ayuda
 import rutas_clave
 import rutas_convertir
+import rutas_grupos
 import rutas_historial
 import rutas_materias
 import rutas_original
@@ -128,6 +130,7 @@ app.include_router(rutas_perfil.router)      # /api/yo
 app.include_router(rutas_ayuda.router)       # /api/retroalimentacion, /api/mejorar_enunciado, /api/sugerir_respuesta
 app.include_router(rutas_asistente.router)   # /api/asistente/* (Cato, 3.6)
 app.include_router(rutas_original.router)    # /api/original/{id}/pagina/{n}
+app.include_router(rutas_grupos.router)      # /api/materias/{id}/grupos, /api/grupos/* (3.20)
 
 # ── Serve frontend static files ─────────────────────────────────────────────
 # Works both in development (relative path) and inside a PyInstaller bundle.

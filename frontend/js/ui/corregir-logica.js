@@ -14,3 +14,19 @@ export function resumenDeEnlace(datos) {
   const versiones = una ? '' : ` Hay ${vs.length} versiones (${vs.map((x) => x.etiqueta).join(', ')}): el teléfono reconoce cuál es cada hoja.`;
   return `${base}${mano}${hojas}.${versiones}`;
 }
+
+/** Las casillas de grupos: [{id, rotulo, marcado}], primero los de la materia de la evaluación, que salen marcados. */
+export function gruposDeEntrada(todos, materiaId) {
+  const suyos = (g) => materiaId != null && g.materia_id === Number(materiaId);
+  return [...(todos || [])].sort((a, b) => suyos(b) - suyos(a)).map((g) => ({
+    id: g.id, marcado: suyos(g),
+    rotulo: [g.materia, [g.nombre, g.horario].filter(Boolean).join(' · '), `${g.estudiantes} estudiante${g.estudiantes === 1 ? '' : 's'}`].filter(Boolean).join(' — '),
+  }));
+}
+
+/** «Código 2 de 3: lista de estudiantes», cuando no todo cabe en uno. */
+export function rotuloDeCodigo(codigos, i) {
+  if (!codigos || codigos.length < 2) return '';
+  const que = codigos[i].clave ? 'la evaluación' : 'lista de estudiantes';
+  return `Código ${i + 1} de ${codigos.length}: ${que}`;
+}

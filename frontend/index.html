@@ -642,7 +642,7 @@
                 <li><strong>Ordenar todo por materia</strong> en <em>Mis materias</em>: cada materia es un espacio con todas sus evaluaciones, que puedes reabrir, descargar en XML, exportar en PDF o Word o duplicar como punto de partida de una nueva.</li>
                 <li><strong>Escribir tus datos una sola vez</strong> en <em>Mi perfil</em>: tu nombre y tus perfiles de encabezado (institución, logos, formato) se aplican solos en cada PDF o Word.</li>
                 <li><strong>Ver cuánto consume la IA</strong> en <em>Acerca de → Clave de Gemini</em>: una gráfica y el detalle de cada uso, con sus tokens y su costo aproximado. Sale de lo que Cátedra hizo en este equipo, a los precios publicados por Google: no es tu factura, no cuenta lo que uses con la misma clave en otro sitio y no dice tu saldo (eso se ve en Google AI Studio).</li>
-                <li><strong>Trabajar en privado.</strong> Todo vive en tu equipo: sin cuenta, sin cookies y sin enviar tus archivos a ningún servidor propio. A la IA solo va el texto necesario para ordenar las preguntas.</li>
+                <li><strong>Trabajar en privado.</strong> Todo vive en tu equipo: sin cuenta, sin cookies y sin enviar tus archivos a ningún servidor propio. A la IA solo va el texto necesario para ordenar las preguntas. Las notas pasan por un servidor de Cátedra solo si pides el reporte por correo desde el celular.</li>
               </ul>
             </section>
 
@@ -776,7 +776,9 @@
               <p>Con el XML generado, el botón <strong>Exportar evaluación</strong> (también el botón <em>Exportar</em> de cada evaluación en Mis materias) abre una pantalla con las opciones a la izquierda, en cuatro pestañas (<em>Evaluación</em>, <em>Encabezado</em>, <em>Diseño</em> y <em>Preguntas</em>), y la <strong>vista previa</strong> a la derecha, que se rehace al cambiar cualquier dato. <em>Ampliar</em> la pone a todo el ancho. Es un documento de apoyo para papel y archivo: sale de las mismas preguntas y la misma clave que el XML, y lo que se importa a Moodle sigue siendo el XML.</p>
               <ul class="guia-lista">
                 <li><strong>¿Cómo contestan los estudiantes?</strong> <em>En la misma evaluación</em> (cada pregunta con su espacio) o <em>en una hoja de respuestas aparte</em>: una hoja de preguntas sin espacios para escribir, una hoja para que el estudiante conteste y la clave, que es esa misma hoja ya llena.</li>
-                <li><strong>Hoja que corrige el celular</strong> (con hoja de respuestas aparte): la hoja sale con tu encabezado, tu logo y sus partes de siempre, y lleva marcas negras en las orillas (cuatro en las esquinas y dos chicas en los costados) y una tira de código para que la cámara del teléfono la lea. Haz clic en <em>Corregir con el celular</em>, escanea el código QR con el teléfono y apunta a cada hoja: el puntaje sale en la pantalla y tú lo anotas en la hoja. Se califican la selección múltiple, verdadero o falso, el emparejamiento y «Completar» con opciones; en las de varias correctas, cada marca de más o cada correcta que falta resta una parte. Lo escrito a mano (respuesta corta, numérica, desarrollo) sale en la misma hoja, con su raya o su recuadro, y lo calificas tú. Todo se calcula en el teléfono: las fotos no se guardan ni se envían, y las claves viajan en el enlace, nunca a un servidor. Si después de imprimir corriges solo la clave o los puntos, vuelve a generar y escanear el código: las hojas impresas sirven. Si cambias las preguntas, las opciones, su orden o el diseño, el teléfono avisa que la hoja no coincide: hay que imprimirla otra vez. Vale para las versiones (cada hoja lleva la suya) y también en Word; no en modo folleto.</li>
+                <li><strong>Hoja que corrige el celular</strong> (con hoja de respuestas aparte): la hoja sale con tu encabezado, tu logo y sus partes de siempre, y lleva marcas negras en las orillas (cuatro en las esquinas y dos chicas en los costados) y una tira de código para que la cámara del teléfono la lea. Haz clic en <em>Corregir con el celular</em>, escanea el código QR con el teléfono y apunta a cada hoja: el puntaje sale en la pantalla y, al aprobarlo, queda guardado en el teléfono. Se califican la selección múltiple, verdadero o falso, el emparejamiento y «Completar» con opciones; en las de varias correctas, cada marca de más o cada correcta que falta resta una parte. Lo escrito a mano (respuesta corta, numérica, desarrollo) sale en la misma hoja, con su raya o su recuadro, y lo calificas tú: anotas sus puntos en el teléfono. Las fotos se leen en el teléfono y no se guardan ni se envían; las claves viajan en el enlace, nunca a un servidor. Si después de imprimir corriges solo la clave o los puntos, vuelve a generar y escanear el código: las hojas impresas sirven. Si cambias las preguntas, las opciones, su orden o el diseño, el teléfono avisa que la hoja no coincide: hay que imprimirla otra vez. Vale para las versiones (cada hoja lleva la suya) y también en Word; no en modo folleto.</li>
+                <li><strong>De quién es cada hoja:</strong> la hoja trae una cuadrícula donde el estudiante rellena su cédula (en las hojas siguientes, sus 4 últimas cifras). Si subiste la lista del grupo en <em>Mis materias</em>, déjala marcada al abrir <em>Corregir con el celular</em>: el teléfono muestra el nombre, tú confirmas y apruebas la nota, y al final ves quién falta. Sin lista, la nota queda con la cédula. Si no cabe en un solo código QR, salen varios: escanéalos todos.</li>
+                <li><strong>Descargar y enviar las notas</strong> (en el teléfono): PDF, Excel y el archivo para Moodle, que se importa en <em>Calificaciones → Importar → Archivo CSV</em> y necesita los correos. También puedes enviártelas a tu correo; la primera vez se confirma la dirección con un código. El correo llega con los archivos adjuntos y un botón <em>Descargar reporte</em>.</li>
                 <li><strong>Qué imprimir:</strong> al hacer clic en <em>Exportar</em> eliges un documento (evaluación u hoja de preguntas, hoja de respuestas o clave), ves cómo queda y lo descargas; la ventana sigue abierta para el siguiente. Vale igual para el Word.</li>
                 <li><strong>Modo folleto (solo PDF):</strong> pone dos páginas en cada cara de la hoja, en el orden correcto para imprimir a <strong>doble cara volteando por el borde corto</strong>, apilar y doblar por la mitad: queda un librito y ahorra papel. Tiene su propio tamaño de letra (8,5 pt de fábrica). El Word sale siempre normal.</li>
                 <li><strong>Formato del archivo:</strong> <em>PDF</em> (listo para imprimir), <em>Word</em> (un .docx editable, con estilos de párrafo con nombre, tablas y «Página X de Y») o <em>PDF y Word</em> en un ZIP. Los dos salen del mismo plan: mismas preguntas, mismo orden de las opciones, misma clave y mismo formato; en Word la paginación puede variar un poco. La vista previa es la del PDF.</li>
@@ -822,9 +824,10 @@
               <ul class="guia-lista">
                 <li><strong>Elige la materia al empezar</strong> (al cargar el archivo o en los datos de una evaluación nueva), con un tipo de actividad opcional como «Parcial 1». Puedes cambiarla al terminar, en la pantalla final.</li>
                 <li><strong>Dentro de una materia:</strong> busca, <em>Reabrir</em> en el editor, descarga el XML, <em>Exportar</em> en PDF o Word, y con <em>Organizar</em> cambia su materia o su tipo de actividad, o bórrala. <strong>Nueva evaluación en esta materia</strong> vuelve a la primera pantalla con ella elegida.</li>
+                <li><strong>Grupos:</strong> dentro de una materia, <em>Subir lista de un grupo</em> (la lista oficial en Excel, OpenDocument o texto, con las columnas CEDULA y NOMBRE). <em>Cargar correos de Moodle</em> toma los correos de la exportación del libro de calificaciones. Al terminar el semestre, marca los grupos y bórralos: se van sus listas y correos; la materia y sus evaluaciones se quedan.</li>
                 <li><strong>Valores predeterminados:</strong> cada materia puede traer su perfil de encabezado, su docente y su grupo; la pantalla de exportar los usa al exportar.</li>
                 <li><strong>Sin materia y Todas las evaluaciones</strong> completan la pantalla. Con <em>Elegir todas</em> puedes mover o borrar muchas de una vez. Un <strong>asistente</strong> propone la materia de las evaluaciones viejas según su categoría y su nombre; tú decides qué se mueve.</li>
-                <li><strong>Espacio:</strong> se guardan hasta 300 evaluaciones (400 MB). Al llenarse se borran primero las que <em>no tienen materia</em>, las más antiguas antes; Cátedra avisa al acercarse y muestra cuánto espacio usas. Borrar o archivar una materia no borra sus evaluaciones.</li>
+                <li><strong>Espacio:</strong> se guardan hasta 300 evaluaciones (400 MB). Al llenarse se borran primero las que <em>no tienen materia</em>, las más antiguas antes; Cátedra avisa al acercarse y muestra cuánto espacio usas. Borrar o archivar una materia no borra sus evaluaciones; borrarla sí borra sus grupos.</li>
               </ul>
             </section>
 
@@ -1236,18 +1239,28 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <p class="field-error" id="corregir-error" role="alert" hidden></p>
         <p class="vpdf-nota" id="corregir-cargando" role="status">Preparando el código…</p>
         <div id="corregir-listo" hidden>
+          <fieldset class="corregir-grupos" id="corregir-grupos" hidden>
+            <legend>Lista de estudiantes para el teléfono</legend>
+            <p class="vpdf-nota">Con la lista, el teléfono reconoce a cada estudiante por su cédula.</p>
+            <div class="corregir-grupos-lista" id="corregir-grupos-lista"></div>
+          </fieldset>
+          <div class="corregir-pasador" id="corregir-pasador" hidden>
+            <button type="button" id="btn-corregir-antes" class="btn btn-ghost" aria-label="Código anterior"><i data-lucide="chevron-left" class="ico-18"></i>Anterior</button>
+            <p id="corregir-cual" role="status"></p>
+            <button type="button" id="btn-corregir-despues" class="btn btn-ghost" aria-label="Código siguiente">Siguiente<i data-lucide="chevron-right" class="ico-18"></i></button>
+          </div>
           <div class="corregir-qr" id="corregir-qr" role="img" aria-label="Código QR para abrir el corrector en el teléfono"></div>
           <p class="vpdf-nota corregir-aviso" id="corregir-largo" hidden>El enlace es demasiado largo para un código QR legible. Copia el enlace y envíatelo al teléfono (por mensaje o correo).</p>
           <ol class="corregir-pasos">
             <li>Imprime la <strong>hoja de respuestas</strong> (la que tiene las marcas negras en las orillas). Si después cambias el diseño, las preguntas o el orden de las opciones, imprímela otra vez; si solo corriges la clave o los puntos, basta con escanear el código de nuevo.</li>
-            <li>Escanea este código con la cámara del teléfono.</li>
-            <li>Apunta a cada hoja y anota en ella el puntaje que sale en la pantalla.</li>
+            <li>Escanea este código con la cámara del teléfono (si hay varios, todos y en orden).</li>
+            <li>Apunta a cada hoja, confirma quién es y aprueba su nota.</li>
           </ol>
           <p class="vpdf-nota" id="corregir-resumen"></p>
           <ul class="corregir-avisos" id="corregir-avisos"></ul>
           <details class="vpdf-aviso">
             <summary>Cómo se cuidan los datos</summary>
-            <p>Las respuestas correctas viajan dentro del enlace, después del «#»: el navegador no las envía a ningún servidor. Las fotos se analizan en el teléfono y no se guardan. Quien tenga el código puede ver las claves: no lo compartas con estudiantes.</p>
+            <p>Las respuestas correctas viajan dentro del enlace, después del «#»: el navegador no las envía a ningún servidor. Las fotos se analizan en el teléfono y no se guardan. Si incluyes una lista, los nombres, cédulas y correos viajan de la misma manera y quedan guardados en el teléfono hasta que los borres. Quien vea el código ve las claves y la lista: no lo proyectes ni lo compartas.</p>
           </details>
         </div>
       </div>
@@ -2084,7 +2097,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y, en el editor, crea la evaluación o le agrega las preguntas que le faltan, desde tu material o un tema. Te pregunta una cosa a la vez (cuántas preguntas y de qué tipos, contando los ítems; cómo es cada una; qué tan exigente), te muestra el resumen de tus decisiones, comprueba cada dato contra tu material y deja marcado lo dudoso para que lo revises.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Evaluaciones escritas desde cero</strong> en el mismo editor, y <strong>edición de un XML que ya tienes</strong>, sin IA.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="printer"></i></span><span><strong>Evaluación en PDF o Word para imprimir,</strong> con su clave y, si quieres, hoja de respuestas aparte; cada documento por separado (el PDF, también en modo folleto); con tus logos, opciones mezcladas, partes, cuadro de puntos, fórmulas dibujadas, tamaño y posición de las imágenes, márgenes y tipo de letra a elección, y vista previa.</span></li>
-                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="smartphone"></i></span><span><strong>Corregir con el celular:</strong> la cámara del teléfono lee la hoja de respuestas y muestra el puntaje; lo escrito a mano lo anotas tú.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="smartphone"></i></span><span><strong>Corregir con el celular:</strong> la cámara del teléfono lee la hoja de respuestas, reconoce al estudiante por su cédula y muestra el puntaje; lo escrito a mano lo anotas tú. Las notas se descargan en PDF, Excel o archivo para Moodle.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="shuffle"></i></span><span><strong>Varias versiones de una evaluación:</strong> sortea parciales distintos a partir de una evaluación grande, al azar o por tipo de pregunta, cada uno con su clave y con los puntos que quieras.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="library"></i></span><span><strong>Mis materias:</strong> tus evaluaciones ordenadas por materia, para reabrirlas, descargarlas o reutilizarlas.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="user-round"></i></span><span><strong>Mi perfil:</strong> tu nombre y tus encabezados guardados, para no escribirlos en cada evaluación.</span></li>
@@ -2149,6 +2162,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <h3>Lo que se guarda en tu equipo</h3>
           <ul class="acerca-lista">
             <li><strong>Mis materias, tus datos y tus evaluaciones</strong> (tus materias, tu nombre, tus perfiles de encabezado con sus logos y las evaluaciones convertidas con sus respuestas), para descargarlas, reabrirlas o exportarlas: <code id="acerca-ruta-historial">—</code></li>
+            <li><strong>Las listas de tus grupos</strong> (cédula, nombre y correo), en el mismo lugar. Se borran desde <em>Mis materias</em>; no se guardan los archivos que subes.</li>
             <li><strong>Tu clave de Gemini</strong>, cifrada; solo se puede descifrar en este equipo y con tu usuario: <code id="acerca-ruta-clave">—</code></li>
             <li><strong>El consumo de la IA:</strong> fecha, qué se hizo, el nombre de la evaluación, los tokens y el costo aproximado, con los 4 últimos caracteres de la clave. Sin el contenido ni la clave; se borra desde «Clave de Gemini».</li>
             <li><strong>Registro de errores</strong>, sin el contenido de tus evaluaciones: <code id="acerca-ruta-registro">—</code></li>
@@ -2161,7 +2175,8 @@ Ahora convierte el examen adjunto a este formato.</pre>
                 <h3>Lo que sale de tu equipo</h3>
           <ul class="acerca-lista">
             <li><strong>A Google (API de Gemini), con tu clave:</strong> el texto de tu evaluación y, cuando hace falta, imágenes de algunas páginas, para ordenar las preguntas; con Cato, el texto de tu material (o el tema) y tus respuestas a sus preguntas, para escribir las preguntas y comprobarlas; y, al guardar tu clave, una consulta para comprobar que Google la acepta. Nada más se envía a Google.</li>
-            <li><strong>Al corregir con el celular,</strong> nada de tus estudiantes: el teléfono abre la página del corrector y lee las fotos sin enviarlas. Las respuestas correctas van en la parte del enlace que no llega a ningún servidor; quien tenga ese código puede verlas.</li>
+            <li><strong>Al corregir con el celular,</strong> las fotos se leen en el teléfono sin enviarse. Las respuestas correctas y las listas de estudiantes van en la parte del enlace (el código QR) que no llega a ningún servidor; quien tenga ese código puede verlas, así que no lo proyectes. Las notas quedan en el teléfono hasta que las borres.</li>
+            <li><strong>Solo si pides el reporte por correo</strong> desde el teléfono, las notas, los nombres, las cédulas y los correos pasan por el servidor de Cátedra y por Gmail. El servidor no los guarda, pero queda una copia del mensaje en la cuenta de Cátedra que lo envía.</li>
             <li><strong>A GitHub, al abrir Cátedra:</strong> una consulta para saber si hay versión nueva. No lleva ningún dato tuyo; GitHub solo ve lo que ve de cualquier visita (tu dirección IP).</li>
           </ul>
           <div class="callout is-warning acerca-aviso">
@@ -2352,6 +2367,24 @@ Ahora convierte el examen adjunto a este formato.</pre>
        Diálogo propio en vez de window.confirm(): en la ventana de
        escritorio (pywebview) el confirm nativo no se muestra igual en
        todos los sistemas. Se rellena en ui/confirmar.js. -->
+  <!-- Grupos de una materia (3.20): vista previa de la lista o de la exportación, y ver la lista -->
+  <input type="file" id="grupo-archivo" accept=".xlsx,.ods,.csv,.txt" hidden aria-hidden="true" tabindex="-1">
+  <div id="modal-grupo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gr-modal-titulo">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2 class="modal-title" id="gr-modal-titulo"></h2>
+        <button type="button" id="btn-gr-cerrar" class="btn btn-icon" aria-label="Cerrar" title="Cerrar">
+          <i data-lucide="x" class="ico-18"></i>
+        </button>
+      </div>
+      <div class="modal-body gr-cuerpo" id="gr-modal-cuerpo"></div>
+      <div class="modal-footer">
+        <button type="button" id="btn-gr-cancelar" class="btn btn-ghost">Cancelar</button>
+        <button type="button" id="btn-gr-guardar" class="btn btn-primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-confirm" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
     <div class="modal-box modal-sm">
       <div class="modal-header" style="border-bottom:none;padding-bottom:4px;">

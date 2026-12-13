@@ -20,6 +20,7 @@ import {
   planDelAsistente, sugerirMaterias, textoUso, variableDeColor,
 } from './materias-logica.js';
 import { resetAll } from './navegacion.js';
+import { cargarGrupos, seccionDeGrupos } from './grupos.js';
 import { confirmar } from './ui/confirmar.js';
 import { abrirModal, cerrarModal } from './ui/modales.js';
 import { showToast } from './ui/toast.js';
@@ -299,7 +300,7 @@ function pintarMateria() {
     sub: `<ul class="vm-datos">${datos.filter(([, t]) => t).map(([icono, t]) => `<li><i data-lucide="${icono}" aria-hidden="true"></i>${esc_html(t)}</li>`).join('')}</ul>`,
     acciones: `<button type="button" class="btn btn-primary btn-sm" data-accion="nuevoExamenEnMateria" data-arg-n="${m.id}" title="Vuelve al inicio con esta materia ya elegida"><i data-lucide="plus" class="ico-14"></i> Nueva evaluación en esta materia</button>
       <button type="button" class="btn btn-ghost btn-sm" data-accion="editarMateria" data-arg-n="${m.id}"><i data-lucide="settings-2" class="ico-14"></i> Editar materia</button>`,
-  }) + pintarLista(`Evaluaciones de ${m.nombre}`);
+  }) + seccionDeGrupos(m.id) + '<h3 class="gr-titulo gr-titulo-evaluaciones">Evaluaciones</h3>' + pintarLista(`Evaluaciones de ${m.nombre}`);
 }
 
 function pintarSin() {
@@ -343,6 +344,7 @@ function pintar() {
     });
   }
   crearIconos(cuerpo);
+  if (sitio.nivel === 'materia') cargarGrupos(sitio.materiaId);
 }
 
 /** Solo la lista de exámenes (al buscar o cambiar algo): así el cursor no se sale del buscador. */

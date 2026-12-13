@@ -84,6 +84,35 @@ def _connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+# Grupos de una materia (3.20): la lista oficial y los correos de Moodle.
+# No dependen del Historial: podarlo no borra ninguna lista.
+_ESQUEMAS_GRUPOS = (
+    '''
+    CREATE TABLE IF NOT EXISTS grupos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        materia_id INTEGER NOT NULL,
+        nombre TEXT NOT NULL,
+        horario TEXT,
+        periodo TEXT,
+        creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS estudiantes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        grupo_id INTEGER NOT NULL,
+        cedula TEXT NOT NULL,
+        apellidos TEXT NOT NULL,
+        nombres TEXT NOT NULL,
+        correo TEXT,
+        retirado INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+    'CREATE INDEX IF NOT EXISTS idx_grupos_materia ON grupos(materia_id)',
+    'CREATE INDEX IF NOT EXISTS idx_estudiantes_grupo ON estudiantes(grupo_id)',
+)
+
 _ESQUEMA = '''
     CREATE TABLE IF NOT EXISTS history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -214,6 +243,8 @@ def _crear_o_migrar() -> None:
         conn.execute(_ESQUEMA_ESTILOS)
         conn.execute(_ESQUEMA_AJUSTES)
         conn.execute(_ESQUEMA_CONSUMO)
+        for esquema in _ESQUEMAS_GRUPOS:   # grupos y estudiantes (3.20; las funciones, en grupos.py)
+            conn.execute(esquema)
         conn.commit()
 
 
@@ -558,6 +589,10 @@ def delete_materia(materia_id: int) -> Optional[int]:
             if not conn.execute('SELECT 1 FROM materias WHERE id = ?', (materia_id,)).fetchone():
                 return None
             movidos = conn.execute('UPDATE history SET materia_id = NULL WHERE materia_id = ?', (materia_id,)).rowcount
+            # Sus grupos (lista y correos) sí se borran: sin la materia no hay desde dónde verlos.
+            conn.execute('PRAGMA secure_delete = ON')   # que los datos de los estudiantes no queden en el archivo
+            conn.execute('DELETE FROM estudiantes WHERE grupo_id IN (SELECT id FROM grupos WHERE materia_id = ?)', (materia_id,))
+            conn.execute('DELETE FROM grupos WHERE materia_id = ?', (materia_id,))
             conn.execute('DELETE FROM materias WHERE id = ?', (materia_id,))
             conn.commit()
             return movidos

@@ -921,6 +921,39 @@ select.form-input {
 .vm-tarjeta-editar { position: absolute; top: 20px; right: 16px; }
 .vm-tarjeta-sin .vm-tarjeta-boton { border-style: dashed; background: transparent; }
 .vm-archivadas { margin: 8px 0 20px; }
+
+/* Grupos de una materia (3.20) */
+.gr { margin-bottom: 28px; }
+.gr-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.gr-titulo { margin: 0; font-family: var(--font-heading); font-size: var(--text-section); font-weight: 800; }
+.gr-titulo-evaluaciones { margin-bottom: 12px; }
+.gr-vacio { margin: 0; padding: 18px; font-size: var(--text-md); line-height: 1.55; color: var(--color-text-muted); border: 1.5px dashed var(--color-border); border-radius: var(--radius-lg); }
+.gr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.gr-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 14px 16px; background: var(--color-surface-card); border: 1.5px solid var(--color-border); border-radius: var(--radius-lg); }
+.gr-fila:has(.gr-casilla:checked) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface-card)); }
+.gr-marca { display: flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; cursor: pointer; }
+.gr-casilla { width: 18px; height: 18px; accent-color: var(--color-primary); cursor: pointer; }
+.gr-datos { flex: 1 1 240px; min-width: 0; }
+.gr-nombre { margin: 0; font-weight: 800; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.gr-nombre span { font-weight: 500; font-size: var(--text-md); color: var(--color-text-muted); }
+.gr-detalle { margin: 4px 0 0; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.gr-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.gr-pie { margin-top: 12px; }
+.gr-pie[hidden] { display: none; }
+.gr-cuerpo { display: flex; flex-direction: column; gap: 12px; }
+.gr-cuerpo .form-group { margin: 0; }
+#modal-grupo .modal-footer .btn[hidden] { display: none; }
+.gr-nota { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--color-text-muted); }
+.gr-nota strong { color: var(--color-text); }
+.gr-cifra { margin: 0; font-size: var(--text-md); line-height: 1.55; }
+.gr-nombres { margin: 0; padding-left: 20px; font-size: var(--text-sm); line-height: 1.6; color: var(--color-text-muted); max-height: 150px; overflow-y: auto; overflow-wrap: anywhere; }
+.gr-tabla-marco { max-height: 46vh; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.gr-tabla { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.gr-tabla th, .gr-tabla td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border-subtle); }
+.gr-tabla thead th { position: sticky; top: 0; background: var(--color-surface-card); font-weight: 700; }
+.gr-tabla tbody th { font-weight: 600; }
+.gr-tabla td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.gr-retirado th, .gr-retirado td { color: var(--color-text-subtle); }
 .vm-archivadas summary { cursor: pointer; color: var(--color-text-muted); font-weight: 700; font-size: var(--text-sm); padding: 6px 0; margin-bottom: 10px; }
 .vm-uso { margin-top: 28px; max-width: 360px; }
 .vm-uso p { margin: 8px 0 0; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
@@ -1986,4 +2019,13 @@ strong.txt-fuerte { color: var(--color-text); }
 .corregir-qr svg { display: block; inline-size: 100%; block-size: 100%; }
 .corregir-avisos { display: grid; gap: 4px; padding-left: 18px; font-size: var(--text-sm); color: var(--color-text-muted); }
 .corregir-aviso { color: var(--color-warning); }
+.corregir-grupos { border: 0; border-bottom: 1px solid var(--color-border); padding: 0 0 12px; min-width: 0; }
+.corregir-grupos legend { font-weight: 700; font-size: var(--text-md); margin-bottom: 4px; }
+.corregir-grupos-lista { display: grid; gap: 2px; max-height: 132px; overflow-y: auto; }
+.corregir-grupo { display: flex; align-items: center; gap: 10px; padding: 5px 2px; font-size: var(--text-md); cursor: pointer; }
+.corregir-grupo input { width: 18px; height: 18px; accent-color: var(--color-accent); flex: none; }
+.corregir-pasador { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; text-align: center; }
+.corregir-pasador[hidden] { display: none; }
+/* Con listas o varios códigos el QR se achica un poco: tiene que verse entero para poder escanearlo. */
+#corregir-listo:has(.corregir-grupos:not([hidden])) .corregir-qr { inline-size: min(100%, 420px, max(240px, 40vh)); }
 #btn-pdf-corregir { justify-self: start; }

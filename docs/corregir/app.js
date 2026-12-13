@@ -1,10 +1,16 @@
 // app.js — el corrector del celular: cámara en vivo, lectura de la hoja y lista de lo corregido.
-// Todo ocurre en este aparato: las imágenes no se guardan y nada se envía (la página ni siquiera puede: ver su CSP).
+// La cámara y la lectura ocurren en este aparato: las imágenes no se guardan ni salen de él. Lo único que se envía son
+// las notas, y solo si el docente pide el reporte por correo (ver correo.js y la CSP: nada fuera de esta misma página).
 
 import { decodificar, validar } from './enlace.js';
 import { conCambio, corregirImagen, totales } from './calificar.js';
 import { desdeRGBA, proyectar, homografiaEn } from './omr.js';
 import { RADIO_BURBUJA } from './disposicion.js';
+import { buscarEstudiante, claveDeLectura, claveDeTexto, decodificarGrupo, estudiantesDe, formatoCedula, partesQueFaltan, ponerParte, quitarGrupo, terminaEn } from './grupo.js';
+import { desdeHojaVieja, escritasDe, notaDe, nuevoRegistro, ponerPagina } from './registro.js';
+import { armarInforme, paraMoodle } from './informe.js';
+import { crearArchivo } from './archivos.js';
+import { iniciarCorreo } from './correo.js';
 
 const $ = (id) => document.getElementById(id);
 const ALMACEN = 'catedra.corregir.v1';
@@ -12,46 +18,78 @@ const MAX_LADO = 1600;            // la imagen que se analiza (el video puede se
 const PERIODO_MS = 260;           // cada cuánto se mira un cuadro del video
 const ESTABLE = 3;                // cuántas lecturas iguales seguidas hacen falta para dar la hoja por leída
 
+const formato = (n) => (Math.round(n * 100) / 100).toLocaleString('es', { maximumFractionDigits: 2 });
+const plural = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
+/** Un elemento con su clase, su texto y sus hijos (nunca se arma HTML con datos de la lista). */
+function crear(etiqueta, clase, texto, hijos = []) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined && texto !== '') e.textContent = texto;
+  e.append(...hijos);
+  return e;
+}
+function boton(texto, clase, alPulsar) {
+  const b = crear('button', clase, texto);
+  b.type = 'button';
+  b.addEventListener('click', alPulsar);
+  return b;
+}
+
 // ── Lo guardado en este teléfono ──────────────────────────────────────────────
 function leer() {
-  const vacio = { evaluaciones: {} };
+  const vacio = { evaluaciones: {}, grupos: {}, ultima: '', correo: null };
   try {
     const guardado = JSON.parse(localStorage.getItem(ALMACEN));
     if (!guardado || typeof guardado.evaluaciones !== 'object') return vacio;
     const buenas = {};
     for (const [k, e] of Object.entries(guardado.evaluaciones)) {
       try {
-        buenas[k] = { datos: validar(e.datos), hojas: (Array.isArray(e.hojas) ? e.hojas : []).filter((h) => h && typeof h === 'object'),
-          pendiente: pendienteValido(e.pendiente), guardada: e.guardada || 0 };
+        const datos = validar(e.datos);
+        const objetos = (x) => (Array.isArray(x) ? x : []).filter((r) => r && typeof r === 'object');
+        const registros = Array.isArray(e.registros) ? objetos(e.registros).filter((r) => r.paginas && r.manual && datos.ver[r.version])
+          : objetos(e.hojas).map((hoja) => desdeHojaVieja(hoja, datos.ver));       // lo guardado por el corrector de antes
+        buenas[k] = { datos, registros, grupos: (Array.isArray(e.grupos) ? e.grupos : []).map(String),
+          siguiente: Number(e.siguiente) || registros.length + 1, guardada: e.guardada || 0,
+          sobre: Number(e.sobre) > 0 ? Number(e.sobre) : 100, columna: typeof e.columna === 'string' ? e.columna.slice(0, 80) : '' };
       } catch { /* una evaluación dañada se descarta sola */ }
     }
-    return { evaluaciones: buenas };
+    const grupos = guardado.grupos && typeof guardado.grupos === 'object' ? guardado.grupos : {};
+    const correo = typeof guardado.correo?.correo === 'string' && typeof guardado.correo?.permiso === 'string' ? guardado.correo : null;
+    return { evaluaciones: buenas, grupos, ultima: String(guardado.ultima || ''), correo };
   } catch { return vacio; }
 }
 function guardar() {
-  try { localStorage.setItem(ALMACEN, JSON.stringify(almacen)); } catch { /* sin espacio o modo privado: se sigue sin guardar */ }
+  try { localStorage.setItem(ALMACEN, JSON.stringify(almacen)); } catch { avisar('No se pudo guardar en este teléfono (¿sin espacio o en modo privado?).'); }
 }
 let almacen = leer();
 let clave = null;                 // la llave de la evaluación abierta (almacen.evaluaciones[clave])
 
 const evaluacion = () => (clave ? almacen.evaluaciones[clave] : null);
+const versionDe = (reg) => evaluacion().datos.ver[reg.version];
+const estudiantes = () => estudiantesDe(almacen.grupos, evaluacion()?.grupos);
 // El mismo papel impreso y el mismo título: la misma evaluación (aunque después se corrija la clave).
 const llaveDe = (datos) => `${datos.ver.map((v) => v.i).join('.')}:${datos.t}`;
+const nombreDe = (reg) => reg.nombre || (reg.cedula ? formatoCedula(reg.cedula) : 'Sin nombre');
 
-/** Lo que quedó de un estudiante a medias (su hoja tiene más de una página), si es legible. */
-function pendienteValido(p) {
-  if (!p || !Number.isInteger(p.version) || !p.paginas || typeof p.paginas !== 'object') return null;
-  const numero = (x) => typeof x === 'number' && Number.isFinite(x);
-  const paginas = Object.entries(p.paginas).filter(([, x]) => x && numero(x.puntos) && numero(x.de) && numero(x.dudosas));
-  return paginas.length ? { version: p.version, paginas: Object.fromEntries(paginas) } : null;
+/** Guarda (o reemplaza) el registro de un estudiante: hay uno solo por cédula. */
+function guardarRegistro(reg, estado) {
+  const e = evaluacion();
+  const copia = { ...reg, estado, hora: Date.now() };
+  const i = e.registros.findIndex((r) => r.id === copia.id);
+  if (i >= 0) e.registros[i] = copia; else { e.registros.push(copia); e.siguiente++; }
+  if (copia.cedula) e.registros = e.registros.filter((r) => r.id === copia.id || r.cedula !== copia.cedula);
+  guardar();
+  actualizarContador();
 }
+const idNuevo = () => `r${evaluacion().siguiente}-${Date.now().toString(36)}`;
 
 // ── Vistas ────────────────────────────────────────────────────────────────────
 function mostrar(nombre) {
-  for (const v of ['inicio', 'camara', 'lista']) $(`vista-${v}`).hidden = v !== nombre;
+  for (const v of ['inicio', 'camara', 'lista', 'descargar']) $(`vista-${v}`).hidden = v !== nombre;
   if (nombre === 'camara') iniciarCamara(); else detenerCamara();
   if (nombre === 'inicio') pintarInicio();
   if (nombre === 'lista') pintarLista();
+  if (nombre === 'descargar') pintarDescarga();
 }
 
 function pintarInicio() {
@@ -61,32 +99,47 @@ function pintarInicio() {
   $('guardadas').hidden = !claves.length;
   for (const k of claves) {
     const e = almacen.evaluaciones[k];
-    const li = document.createElement('li');
-    const texto = document.createElement('div');
-    const t = document.createElement('strong');
-    t.textContent = e.datos.t || 'Evaluación';
-    const d = document.createElement('div');
-    d.className = 'nota ayuda';
-    d.textContent = `${e.datos.ver.length} versión${e.datos.ver.length === 1 ? '' : 'es'} · ${e.hojas.length} hoja${e.hojas.length === 1 ? '' : 's'} corregida${e.hojas.length === 1 ? '' : 's'}`;
-    texto.append(t, d);
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'boton boton-principal abrir'; b.textContent = 'Abrir';
-    b.addEventListener('click', () => abrirEvaluacion(k));
-    li.append(texto, b);
-    lista.append(li);
+    const detalle = `${plural(e.datos.ver.length, 'versión', 'versiones')} · ${plural(e.registros.length, 'calificada', 'calificadas')}`;
+    lista.append(crear('li', '', '', [crear('div', '', '', [crear('strong', '', e.datos.t || 'Evaluación'), crear('div', 'ayuda', detalle)]),
+      boton('Abrir', 'boton boton-principal abrir', () => abrirEvaluacion(k))]));
   }
+  const grupos = $('grupos-lista');
+  grupos.replaceChildren();
+  $('grupos').hidden = !Object.keys(almacen.grupos).length;
+  for (const [k, g] of Object.entries(almacen.grupos)) {
+    const n = estudiantesDe(almacen.grupos, [k]).length;
+    grupos.append(crear('li', '', '', [crear('div', '', '', [crear('strong', '', g.g), crear('div', 'ayuda', `${g.m} · ${plural(n, 'estudiante', 'estudiantes')}`)]),
+      boton('Borrar datos del grupo', 'boton boton-peligro-texto abrir', () => borrarGrupo(k))]));
+  }
+}
+
+/** Quita la lista de un grupo y las notas de sus estudiantes en todas las evaluaciones de este teléfono. */
+function borrarGrupo(k) {
+  const g = almacen.grupos[k];
+  if (!g || !confirm(`¿Borrar de este teléfono la lista y las notas del grupo ${g.g}? Si todavía no descargaste las notas, hazlo antes: no se pueden recuperar.`)) return;
+  quitarGrupo(almacen, k);
+  guardar();
+  pintarInicio();
 }
 
 function abrirEvaluacion(k) {
   clave = k;
-  estudiante = evaluacion().pendiente || null;
+  almacen.ultima = k;
+  guardar();
+  actual = null;
   descongelar();
-  const e = evaluacion().datos;
-  $('evaluacion-titulo').textContent = e.t || 'Evaluación';
-  $('evaluacion-detalle').textContent = e.ver.length > 1 ? `${e.ver.length} versiones` : 'Lista para corregir';
+  pintarCabecera();
   actualizarContador();
   mostrar('camara');
-  if (estudiante) avisar('Quedó un estudiante a medias: apunta a la hoja que le falta (o vuelve al inicio para cerrarlo así).', true);
+  const aMedias = evaluacion().registros.filter((r) => r.estado === 'curso');
+  if (aMedias.length) avisar(`Quedó a medias: ${aMedias.map(nombreDe).slice(0, 3).join(', ')}. Apunta a la hoja que falta o revisa la lista.`, true);
+}
+
+function pintarCabecera() {
+  const e = evaluacion();
+  $('evaluacion-titulo').textContent = e.datos.t || 'Evaluación';
+  const grupos = e.grupos.filter((k) => almacen.grupos[k]).map((k) => almacen.grupos[k].g);
+  $('evaluacion-detalle').textContent = grupos.length ? grupos.join(', ') : 'Sin lista de estudiantes';
 }
 
 // ── Cámara ────────────────────────────────────────────────────────────────────
@@ -210,7 +263,7 @@ const MOTIVOS = {
 };
 
 // ── Resultado congelado ───────────────────────────────────────────────────────
-let estudiante = null;            // las hojas ya leídas del estudiante en curso (si su hoja tiene más de una página)
+let actual = null;                // la hoja recién leída: {reg, aviso}
 
 function congelar(r, ctx, w, h) {
   clearTimeout(temporizador);
@@ -221,7 +274,48 @@ function congelar(r, ctx, w, h) {
   $('video').hidden = true; foto.hidden = false; $('guia').hidden = true;
   $('acciones-vivo').hidden = true; $('resultado').hidden = false;
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(40);      // sin un toque previo el navegador lo bloquea
+  const { quien, aviso } = identificar(r);
+  actual = { reg: borradorDe(quien, r), aviso };
   pintarResultado();
+  if (!notaDe(actual.reg, versionDe(actual.reg)).faltanPaginas.length) abrirNota(actual.reg, true);
+}
+
+/** De quién es la hoja: por la cédula de la primera, por las 4 últimas cifras de las siguientes. */
+function identificar(r) {
+  const lista = estudiantes();
+  const aMedias = evaluacion().registros.filter((x) => x.estado === 'curso' && x.version === r.version && !x.paginas[r.hoja]);
+  const c = r.cedula;
+  if (c?.completa) {
+    const leida = claveDeLectura(c);
+    if (c.vacia) return { quien: null, aviso: 'La cédula está en blanco: elige quién es.' };
+    const m = buscarEstudiante(lista, leida);
+    if (m.tipo === 'exacta') return { quien: m.estudiante, aviso: c.dudosa ? 'La cédula se leyó con dudas: confirma que es.' : '' };
+    if (m.tipo === 'cercana') return { quien: m.estudiante, aviso: `En la hoja se lee ${formatoCedula(leida)}: confirma que es.` };
+    if (leida && !leida.includes('?')) {
+      return { quien: { cedula: leida }, aviso: lista.length ? 'Esta cédula no está en la lista.' : c.dudosa ? 'Revisa la cédula: se leyó con dudas.' : '' };
+    }
+    return { quien: null, aviso: 'No se pudo leer la cédula: elige quién es.' };
+  }
+  if (c && !c.vacia) {
+    let candidatos = aMedias.filter((x) => terminaEn(x.cedula, c.ultimas));
+    if (!candidatos.length) candidatos = lista.filter((x) => terminaEn(x.cedula, c.ultimas));
+    if (candidatos.length === 1) return { quien: candidatos[0], aviso: '' };
+    return { quien: null, aviso: candidatos.length ? 'Varios estudiantes terminan así: elige quién es.' : 'No encuentro a quién pertenecen esas cifras: elige quién es.' };
+  }
+  // sin cuadrícula (o en blanco): la única que está a medias
+  if (aMedias.length === 1 && r.hoja > 0) return { quien: aMedias[0], aviso: c ? 'No rellenó las 4 cifras: confirma que es del mismo estudiante.' : '' };
+  return { quien: null, aviso: c ? 'No rellenó las 4 cifras: elige quién es.' : '' };
+}
+
+/** El registro que queda si se acepta esta hoja: el que ya había de ese estudiante, con ella puesta. */
+function borradorDe(quien, r) {
+  const e = evaluacion();
+  const previo = quien?.id ? e.registros.find((x) => x.id === quien.id)
+    : quien?.cedula ? e.registros.find((x) => x.cedula === quien.cedula) : null;
+  const base = previo && previo.version === r.version
+    ? { ...previo, nombre: quien.nombre || previo.nombre, correo: quien.correo || previo.correo, grupo: quien.grupo || previo.grupo }
+    : { ...nuevoRegistro(previo?.id || idNuevo(), r.version, quien || previo || {}) };
+  return ponerPagina(base, r);
 }
 
 /** Vuelve a la cámara en vivo (después de guardar una hoja o de «Volver a leer»). */
@@ -269,19 +363,18 @@ function pintarResultado() {
   r.puntos = t.puntos;
   $('puntos').textContent = formato(t.puntos);
   $('de').textContent = formato(t.de);
-  const ver = evaluacion().datos.ver[r.version];
-  const partes = [];
-  if (ver?.m) partes.push(`A mano en la hoja: <b>${formato(ver.m / 100)} pts</b>`);
-  if (r.hojas > 1) partes.push(`Hoja ${r.hoja + 1} de ${r.hojas}`);
-  if (ver && evaluacion().datos.ver.length > 1) partes.push(`Versión <b>${esc(ver.e)}</b>`);
-  const dudosas = t.dudosas ? `<span class="dudosas">${t.dudosas} para revisar (en amarillo)</span>` : '';
-  const sin = t.sinMarca ? `${t.sinMarca} sin marcar` : '';
-  $('detalle').innerHTML = [...partes, dudosas, sin].filter(Boolean).join(' · ');
-  estado(t.dudosas ? 'Revisa las burbujas en amarillo.' : 'Listo.', !t.dudosas);
+  const ver = versionDe(actual.reg);
+  const faltan = notaDe(actual.reg, ver).faltanPaginas;
+  $('quien-nombre').textContent = nombreDe(actual.reg);
+  $('quien-detalle').textContent = [r.hojas > 1 ? `Hoja ${r.hoja + 1} de ${r.hojas}` : '', actual.reg.nombre && actual.reg.cedula ? formatoCedula(actual.reg.cedula) : '',
+    evaluacion().datos.ver.length > 1 ? `Versión ${ver.e}` : ''].filter(Boolean).join(' · ');
+  $('quien-aviso').textContent = actual.aviso;
+  $('quien-aviso').hidden = !actual.aviso;
+  const dudosas = t.dudosas ? `${plural(t.dudosas, 'burbuja', 'burbujas')} para revisar (en amarillo)` : '';
+  $('detalle').textContent = [dudosas, t.sinMarca ? `${t.sinMarca} sin marcar` : ''].filter(Boolean).join(' · ');
+  $('siguiente').textContent = faltan.length ? 'Siguiente hoja' : 'Ver calificación';
+  estado(t.dudosas ? 'Revisa las burbujas en amarillo.' : faltan.length ? `Falta ${plural(faltan.length, 'hoja', 'hojas')} de este estudiante.` : 'Listo.', !t.dudosas);
 }
-
-const formato = (n) => (Math.round(n * 100) / 100).toLocaleString('es', { maximumFractionDigits: 2 });
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 $('foto').addEventListener('click', (ev) => {
   if (!congelado) return;
@@ -301,80 +394,357 @@ $('foto').addEventListener('click', (ev) => {
   if (!mejor) return;
   const i = congelado.r.filas.indexOf(mejor.f);
   congelado.r.filas[i] = conCambio(mejor.f, mejor.letra);
+  actual.reg = ponerPagina(actual.reg, congelado.r);
   pintarResultado();
 });
 
-// ── Guardar la hoja y seguir con la siguiente ─────────────────────────────────
-function cerrarEstudiante(incompleto) {
-  if (!estudiante || !evaluacion()) { estudiante = null; return; }
-  const paginas = Object.values(estudiante.paginas);
-  const ver = evaluacion().datos.ver[estudiante.version];
-  evaluacion().hojas.push({
-    n: evaluacion().hojas.length + 1, version: ver?.e || '', puntos: Math.round(paginas.reduce((a, p) => a + p.puntos, 0) * 100) / 100,
-    de: Math.round(paginas.reduce((a, p) => a + p.de, 0) * 100) / 100, aMano: (ver?.m || 0) / 100,
-    dudosas: paginas.reduce((a, p) => a + p.dudosas, 0), incompleta: !!incompleto, hora: Date.now(),
-  });
-  estudiante = null;
-  evaluacion().pendiente = null;
-  guardar();
-  actualizarContador();
+// ── La ventana de la calificación ─────────────────────────────────────────────
+let enVentana = null;             // {reg, escaneando}
+
+/** Abre la calificación de un estudiante: recién escaneada (`escaneando`) o desde la lista. */
+function abrirNota(reg, escaneando) {
+  enVentana = { reg: { ...reg, manual: { ...reg.manual } }, escaneando };
+  pintarNota(true);
+  if (!$('nota').open) $('nota').showModal();
 }
 
+function pintarNota(todo) {
+  const { reg, escaneando } = enVentana;
+  const ver = versionDe(reg);
+  const n = notaDe(reg, ver);
+  $('nota-titulo').textContent = reg.nombre || 'Sin nombre';
+  $('nota-cedula').textContent = reg.cedula ? `Cédula ${formatoCedula(reg.cedula)}` : 'Sin cédula';
+  $('nota-puntos').textContent = formato(n.puntos);
+  $('nota-de').textContent = formato(n.de);
+  $('nota-desglose').textContent = [escritasDe(ver).length ? `Burbujas ${formato(n.burbujas)} · a mano ${formato(n.mano)}` : '',
+    evaluacion().datos.ver.length > 1 ? `Versión ${ver.e}` : ''].filter(Boolean).join(' · ');
+  const avisos = [];
+  if (escaneando && actual?.aviso) avisos.push(actual.aviso);
+  // al escanear, también la propia; desde la lista, solo la de OTRO registro con esa cédula
+  const previo = evaluacion().registros.find((x) => x.estado === 'aprobado'
+    && ((escaneando && x.id === reg.id) || (reg.cedula && x.id !== reg.id && x.cedula === reg.cedula)));
+  if (previo) avisos.push(`Ya tenía ${formato(notaDe(previo, versionDe(previo)).puntos)} aprobada: al guardar, se reemplaza.`);
+  if (n.faltanPaginas.length) avisos.push(`Falta escanear ${n.faltanPaginas.map((p) => `la hoja ${p + 1}`).join(' y ')}.`);
+  if (n.dudosas) avisos.push(`${plural(n.dudosas, 'burbuja dudosa', 'burbujas dudosas')}: revísalas en la foto.`);
+  if (n.faltanMano.length) avisos.push(`Falta anotar ${plural(n.faltanMano.length, 'puntaje', 'puntajes')} a mano.`);
+  $('nota-avisos').replaceChildren(...avisos.map((a) => crear('li', '', a)));
+  $('nota-aprobar').classList.toggle('falta', !!(n.faltanMano.length || n.faltanPaginas.length));
+  $('nota-repetir').hidden = !escaneando;
+  $('nota-borrar').hidden = escaneando;
+  $('nota-pendiente').textContent = n.faltanPaginas.length && escaneando ? 'Seguir después' : 'Dejar pendiente';
+  if (todo) pintarEscritas(ver);
+}
+
+/** Una fila por pregunta escrita: 0, la mitad, completo, o el valor exacto. */
+function pintarEscritas(ver) {
+  const escritas = escritasDe(ver);
+  $('nota-mano').hidden = !escritas.length;
+  $('nota-escritas').replaceChildren(...escritas.map(({ etiqueta, de }, i) => {
+    const campo = crear('input', 'campo');
+    Object.assign(campo, { type: 'text', inputMode: 'decimal', autocomplete: 'off', id: `mano-${i}`, size: 5 });
+    const valor = enVentana.reg.manual[etiqueta];
+    if (Number.isFinite(valor)) campo.value = formato(valor);
+    const rapidos = crear('div', 'rapidos', '', [0, de / 2, de].map((v) => boton(formato(v), 'boton boton-rapido', () => {
+      campo.value = formato(v);
+      poner(v);
+    })));
+    const marcar = () => [...rapidos.children].forEach((b, j) => b.setAttribute('aria-pressed', String(enVentana.reg.manual[etiqueta] === [0, de / 2, de][j])));
+    const poner = (v) => {
+      if (v === null) delete enVentana.reg.manual[etiqueta]; else enVentana.reg.manual[etiqueta] = v;
+      marcar();
+      pintarNota(false);
+    };
+    const escrito = () => {
+      const texto = campo.value.trim().replace(',', '.');
+      const v = /^\d+(\.\d{1,2})?$|^\.\d{1,2}$/.test(texto) ? Number(texto) : null;
+      return { texto, v: v !== null && v <= de ? v : null };
+    };
+    campo.addEventListener('input', () => {
+      const { texto, v } = escrito();
+      if (v !== null || !texto) campo.removeAttribute('aria-invalid');
+      poner(v);
+    });
+    campo.addEventListener('blur', () => {
+      const { texto, v } = escrito();
+      campo.toggleAttribute('aria-invalid', !!texto && v === null);
+      if (campo.hasAttribute('aria-invalid')) campo.setAttribute('aria-invalid', 'true');
+    });
+    const rotulo = crear('label', '', etiqueta ? `Pregunta ${etiqueta}` : 'Parte escrita', [crear('span', 'ayuda', ` de ${formato(de)}`)]);
+    rotulo.htmlFor = campo.id;
+    marcar();
+    return crear('li', '', '', [rotulo, rapidos, campo]);
+  }));
+}
+
+function cerrarNota() {
+  if ($('nota').open) $('nota').close();
+  enVentana = null;
+}
+
+function decidir(estadoNuevo) {
+  const { reg, escaneando } = enVentana;
+  const falta = notaDe(reg, versionDe(reg)).faltanPaginas.length;
+  guardarRegistro(reg, falta && estadoNuevo === 'pendiente' && escaneando ? 'curso' : estadoNuevo);
+  const quien = nombreDe(reg);
+  cerrarNota();
+  if (escaneando) {
+    actual = null;
+    reanudar();
+    avisar(estadoNuevo === 'aprobado' ? `Guardada la nota de ${quien}. Apunta a la siguiente.` : `${quien} quedó pendiente. Apunta a la siguiente.`, true);
+  } else pintarLista();
+}
+
+$('nota-aprobar').addEventListener('click', () => {
+  const n = notaDe(enVentana.reg, versionDe(enVentana.reg));
+  if (!n.faltanMano.length && !n.faltanPaginas.length) return decidir('aprobado');
+  // Falta algo: se lleva la vista a lo primero que falta.
+  const campo = [...$('nota-escritas').querySelectorAll('input')].find((c) => !c.value.trim() || c.getAttribute('aria-invalid') === 'true');
+  if (campo) campo.focus(); else $('nota-avisos').scrollIntoView({ block: 'nearest' });
+});
+$('nota-pendiente').addEventListener('click', () => decidir('pendiente'));
+$('nota-repetir').addEventListener('click', () => { cerrarNota(); actual = null; reanudar(); });
+$('nota-borrar').addEventListener('click', () => {
+  const { reg } = enVentana;
+  if (!confirm(`¿Borrar la calificación de ${nombreDe(reg)} de este teléfono?`)) return;
+  evaluacion().registros = evaluacion().registros.filter((x) => x.id !== reg.id);
+  guardar(); actualizarContador(); cerrarNota(); pintarLista();
+});
+$('nota-cerrar').addEventListener('click', cerrarNota);
+$('nota').addEventListener('close', () => { if (!$('nota').open) enVentana = null; });
+
+// ── Elegir a mano quién es ────────────────────────────────────────────────────
+let alElegir = null;
+
+function elegirEstudiante(hecho) {
+  alElegir = hecho;
+  $('buscar').value = '';
+  pintarEleccion();
+  $('elegir').showModal();
+}
+
+function pintarEleccion() {
+  const texto = $('buscar').value.trim();
+  const llano = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const buscado = llano(texto).split(/\s+/).filter(Boolean);
+  const conNota = new Set(evaluacion().registros.filter((r) => r.estado === 'aprobado').map((r) => r.cedula));
+  const hallados = estudiantes().filter((e) => {
+    const donde = `${llano(e.nombre)} ${formatoCedula(e.cedula).toLowerCase()}`;
+    return buscado.every((p) => donde.includes(p));
+  }).sort((a, b) => conNota.has(a.cedula) - conNota.has(b.cedula)).slice(0, 60);
+  const items = hallados.map((e) => boton('', 'opcion', () => elegido(e)));
+  items.forEach((b, i) => b.append(crear('strong', '', hallados[i].nombre),
+    crear('span', 'ayuda', `${formatoCedula(hallados[i].cedula)}${conNota.has(hallados[i].cedula) ? ' · ya tiene nota' : ''}`)));
+  const escrita = claveDeTexto(texto);
+  if (escrita && !hallados.some((e) => e.cedula === escrita)) items.push(boton(`Usar la cédula ${formatoCedula(escrita)}`, 'opcion', () => elegido({ cedula: escrita })));
+  items.push(boton('Dejar sin nombre', 'opcion', () => elegido({})));
+  $('elegir-lista').replaceChildren(...items.map((b) => crear('li', '', '', [b])));
+}
+
+function elegido(quien) {
+  $('elegir').close();
+  alElegir?.(quien);
+}
+
+/** Cambia de quién es la hoja que se está viendo (o el registro abierto en la ventana). */
+function cambiarEstudiante() {
+  const desdeVentana = !!enVentana;
+  elegirEstudiante((quien) => {
+    const reg = desdeVentana ? enVentana.reg : actual.reg;
+    const otro = quien.cedula ? evaluacion().registros.find((x) => x.cedula === quien.cedula && x.id !== reg.id) : null;
+    // si ese estudiante ya tenía hojas (de la misma versión), se juntan; lo recién leído manda
+    const base = otro && otro.version === reg.version ? { ...otro, paginas: { ...otro.paginas, ...reg.paginas }, manual: { ...otro.manual, ...reg.manual } } : { ...reg };
+    const nuevo = { ...base, cedula: quien.cedula || '', nombre: quien.nombre || '', correo: quien.correo || '', grupo: quien.grupo || '' };
+    if (desdeVentana) {
+      const escaneando = enVentana.escaneando;
+      if (escaneando) { actual = { reg: nuevo, aviso: '' }; pintarResultado(); }
+      abrirNota(nuevo, escaneando);
+    } else {
+      actual = { reg: nuevo, aviso: '' };
+      pintarResultado();
+    }
+  });
+}
+
+$('no-es').addEventListener('click', cambiarEstudiante);
+$('nota-cambiar').addEventListener('click', cambiarEstudiante);
+$('buscar').addEventListener('input', pintarEleccion);
+$('elegir-cerrar').addEventListener('click', () => $('elegir').close());
+
+// ── Seguir con la siguiente ───────────────────────────────────────────────────
 function siguiente() {
-  if (!congelado) return;
-  const { r } = congelado;
-  const t = totales(r.filas);
-  if (!estudiante || estudiante.version !== r.version || estudiante.paginas[r.hoja]) {
-    cerrarEstudiante(true);                       // la hoja anterior quedó a medias
-    estudiante = { version: r.version, paginas: {} };
-  }
-  estudiante.paginas[r.hoja] = { puntos: t.puntos, de: t.de, dudosas: t.dudosas };
-  const faltan = r.paginas.filter((p) => !estudiante.paginas[p]).length;
-  if (!faltan) cerrarEstudiante(false);
-  else { evaluacion().pendiente = estudiante; guardar(); }
+  if (!congelado || !actual) return;
+  const faltan = notaDe(actual.reg, versionDe(actual.reg)).faltanPaginas;
+  if (!faltan.length) return abrirNota(actual.reg, true);
+  guardarRegistro(actual.reg, 'curso');
+  const quien = nombreDe(actual.reg);
+  actual = null;
   reanudar();
-  avisar(faltan ? `Falta ${faltan === 1 ? '1 hoja' : `${faltan} hojas`} de este estudiante: apunta a la siguiente.` : 'Guardada. Apunta a la siguiente hoja.', true);
+  avisar(`Falta ${plural(faltan.length, 'hoja', 'hojas')} de ${quien}: apunta a la siguiente.`, true);
 }
 
 function actualizarContador() {
-  const n = evaluacion()?.hojas.length || 0;
+  const n = evaluacion()?.registros.length || 0;
   $('contador').hidden = !n;
   $('contador').textContent = String(n);
 }
 
 // ── Lista ─────────────────────────────────────────────────────────────────────
+const ETIQUETA_ESTADO = { curso: 'faltan hojas', pendiente: 'pendiente', aprobado: '' };
+
+function ordenados() {
+  return [...evaluacion().registros].sort((a, b) => !a.nombre - !b.nombre || nombreDe(a).localeCompare(nombreDe(b), 'es'));
+}
+
 function pintarLista() {
   const e = evaluacion();
-  const ol = $('lista-hojas');
-  ol.replaceChildren();
-  $('lista-vacia').hidden = !!e.hojas.length;
+  const registros = ordenados();
+  const lista = estudiantes();
+  const calificadas = registros.filter((r) => r.estado === 'aprobado');
+  const conRegistro = new Set(registros.map((r) => r.cedula).filter(Boolean));
+  const faltan = lista.filter((x) => !conRegistro.has(x.cedula)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   $('lista-detalle').textContent = e.datos.t || '';
-  for (const h of e.hojas) {
-    const li = document.createElement('li');
-    const izq = document.createElement('div');
-    const nombre = document.createElement('div');
-    nombre.className = 'nombre';
-    nombre.textContent = `Hoja ${h.n}${h.version && e.datos.ver.length > 1 ? ` · versión ${h.version}` : ''}`;
-    const nota = document.createElement('div');
-    nota.className = 'nota';
-    nota.textContent = [h.aMano ? `${formato(h.aMano)} pts a mano` : '', h.dudosas ? `${h.dudosas} dudosa${h.dudosas === 1 ? '' : 's'}` : '', h.incompleta ? 'faltó una hoja' : '',
-      h.claveAnterior ? 'con la clave anterior: vuelve a pasarla' : ''].filter(Boolean).join(' · ') || 'sin dudas';
-    izq.append(nombre, nota);
-    const cifra = document.createElement('div');
-    cifra.className = 'cifra';
-    cifra.textContent = `${formato(h.puntos)} / ${formato(h.de)}`;
-    li.append(izq, cifra);
-    ol.append(li);
-  }
+  $('lista-resumen').textContent = [plural(calificadas.length, 'con nota', 'con nota'),
+    registros.length - calificadas.length ? `${registros.length - calificadas.length} por terminar` : '', lista.length ? `faltan ${faltan.length}` : ''].filter(Boolean).join(' · ');
+  $('lista-vacia').hidden = !!registros.length;
+  $('lista-hojas').replaceChildren(...registros.map((r) => {
+    const n = notaDe(r, versionDe(r));
+    const nota = [r.nombre && r.cedula ? formatoCedula(r.cedula) : '', ETIQUETA_ESTADO[r.estado], e.datos.ver.length > 1 ? `versión ${versionDe(r).e}` : '',
+      n.dudosas ? plural(n.dudosas, 'dudosa', 'dudosas') : ''].filter(Boolean).join(' · ');
+    const b = boton('', `fila ${r.estado === 'aprobado' ? '' : 'sin-terminar'}`, () => abrirNota(r, false));
+    b.append(crear('span', '', '', [crear('span', 'nombre', nombreDe(r)), crear('span', 'nota', nota || 'aprobada')]), crear('span', 'cifra', `${formato(n.puntos)} / ${formato(n.de)}`));
+    return crear('li', '', '', [b]);
+  }));
+  $('faltan').hidden = !faltan.length;
+  $('faltan-titulo').textContent = `Faltan ${faltan.length} por escanear`;
+  $('faltan-lista').replaceChildren(...faltan.map((x) => crear('li', '', `${x.nombre} · ${formatoCedula(x.cedula)}`)));
+  const claves = Object.keys(almacen.grupos);
+  $('grupos-de-esta').hidden = !claves.length;
+  $('grupos-opciones').replaceChildren(...claves.map((k) => {
+    const casilla = crear('input');
+    casilla.type = 'checkbox';
+    casilla.checked = e.grupos.includes(k);
+    casilla.addEventListener('change', () => {
+      e.grupos = casilla.checked ? [...e.grupos, k] : e.grupos.filter((x) => x !== k);
+      guardar(); pintarCabecera(); pintarLista();
+    });
+    const sin = partesQueFaltan(almacen.grupos[k]);
+    return crear('label', 'casilla', '', [casilla, crear('span', '', `${almacen.grupos[k].g} · ${almacen.grupos[k].m}${sin.length ? ' (incompleta: falta un código)' : ''}`)]);
+  }));
+  $('sin-lista').hidden = !!claves.length;
 }
 
 async function copiarTabla() {
-  const e = evaluacion();
-  const filas = [['Hoja', 'Versión', 'Puntos (burbujas)', 'De', 'Puntos a mano', 'Dudosas'], ...e.hojas.map((h) => [h.n, h.version, h.puntos, h.de, h.aMano, h.dudosas])];
-  const texto = filas.map((f) => f.join('\t')).join('\n');
+  const filas = [['Cédula', 'Nombre', 'Burbujas', 'A mano', 'Total', 'De', 'Estado'], ...ordenados().map((r) => {
+    const n = notaDe(r, versionDe(r));
+    return [r.cedula ? formatoCedula(r.cedula) : '', r.nombre, n.burbujas, n.mano, n.puntos, n.de, ETIQUETA_ESTADO[r.estado] || 'aprobada'];
+  })];
+  const texto = filas.map((f) => f.map((x) => String(x).replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'No se pudo copiar'; }
   setTimeout(() => { $('copiar').textContent = 'Copiar como tabla'; }, 1800);
 }
+
+// ── Descargar las notas ───────────────────────────────────────────────────────
+let ultimoArchivo = null;         // el File recién descargado, para «Compartir»
+
+const escala = () => {
+  const texto = $('sobre').value.trim().replace(',', '.');
+  const n = /^\d+(\.\d{1,2})?$/.test(texto) ? Number(texto) : 0;
+  return n > 0 && n <= 1000 ? n : null;
+};
+const grupoElegido = () => new FormData($('descarga')).get('grupo') || '';
+
+function informeElegido() {
+  const e = evaluacion();
+  const grupo = grupoElegido();
+  return armarInforme(e, estudiantes(), {
+    grupo, sobre: escala() || e.sobre || 100, formato: formatoCedula,
+    nombreDeGrupo: (grupo ? [grupo] : e.grupos).filter((k) => almacen.grupos[k]).map((k) => almacen.grupos[k].g).join(', '),
+    fecha: new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }),
+  });
+}
+
+function pintarDescarga() {
+  const e = evaluacion();
+  $('descargar-detalle').textContent = e.datos.t || '';
+  $('sobre').value = formato(e.sobre || 100);
+  $('sobre').removeAttribute('aria-invalid');
+  $('columna').value = e.columna || e.datos.t || 'Evaluación';
+  $('descarga-estado').textContent = '';
+  $('compartir').hidden = true;
+  const claves = e.grupos.filter((k) => almacen.grupos[k]);
+  $('descarga-grupos').hidden = claves.length < 2;
+  $('descarga-grupos-opciones').replaceChildren(...['', ...(claves.length > 1 ? claves : [])].map((k) => {
+    const radio = crear('input');
+    Object.assign(radio, { type: 'radio', name: 'grupo', value: k, checked: !k });
+    return crear('label', 'casilla', '', [radio, crear('span', '', k ? almacen.grupos[k].g : 'Todas')]);
+  }));
+  resumirDescarga();
+  correo.pintar();
+}
+
+const correo = iniciarCorreo({
+  cuenta: () => almacen.correo,
+  recordar: (c) => { almacen.correo = c; guardar(); },
+  pedido: () => {
+    if (!evaluacion()) return null;
+    if (!escala()) { $('sobre').setAttribute('aria-invalid', 'true'); $('sobre').focus(); return null; }
+    const informe = informeElegido();
+    return { informe, columna: $('columna').value.trim(), hayCorreos: paraMoodle(informe).van.length > 0 };
+  },
+});
+
+function resumirDescarga() {
+  const informe = informeElegido();
+  const cuenta = (estado) => informe.filas.filter((f) => f.estado === estado).length;
+  $('descarga-resumen').textContent = [`${cuenta('aprobada')} con nota`, cuenta('pendiente') ? `${cuenta('pendiente')} pendientes` : '',
+    cuenta('faltan hojas') ? `${cuenta('faltan hojas')} con hojas sin escanear` : '', cuenta('sin escanear') ? `${cuenta('sin escanear')} sin escanear` : ''].filter(Boolean).join(' · ');
+  const m = paraMoodle(informe);
+  const sin = m.sinCorreo.length;
+  $('moodle-quienes').textContent = !estudiantes().some((x) => x.correo)
+    ? 'Para Moodle hacen falta los correos: en Cátedra, carga en el grupo la exportación de calificaciones del curso y escanea el código de nuevo.'
+    : [m.van.length === 1 ? 'Va 1 estudiante con nota aprobada.' : `Van ${m.van.length} estudiantes con nota aprobada.`,
+      sin ? `Sin correo, fuera del archivo (${sin}): ${m.sinCorreo.slice(0, 5).map((f) => f.nombre || f.cedula || 'sin nombre').join('; ')}${sin > 5 ? '…' : ''}.` : '',
+      m.sinNota.length ? `Los que no tienen nota aprobada quedan fuera.` : ''].filter(Boolean).join(' ');
+  $('moodle-opciones').hidden = !m.van.length;
+}
+
+function guardarArchivo({ nombre, mime, bytes }) {
+  const archivo = new File([bytes], nombre, { type: mime });
+  const url = URL.createObjectURL(archivo);
+  const enlace = Object.assign(crear('a'), { href: url, download: nombre });
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  ultimoArchivo = archivo;
+  $('compartir').hidden = !navigator.canShare?.({ files: [archivo] });
+  $('descarga-estado').textContent = `Se descargó «${nombre}».`;
+}
+
+$('descarga').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const tipo = ev.submitter?.value;
+  if (!tipo) return;
+  if (!escala()) {
+    $('sobre').setAttribute('aria-invalid', 'true');
+    $('sobre').focus();
+    $('descarga-estado').textContent = '';
+    return;
+  }
+  const e = evaluacion();
+  e.sobre = escala();
+  e.columna = $('columna').value.trim();
+  guardar();
+  guardarArchivo(crearArchivo(tipo, informeElegido(), e.columna || e.datos.t));
+});
+$('descarga').addEventListener('change', resumirDescarga);
+$('sobre').addEventListener('input', () => { if (escala()) { $('sobre').removeAttribute('aria-invalid'); resumirDescarga(); } });
+$('sobre').addEventListener('blur', () => $('sobre').toggleAttribute('aria-invalid', !escala()));
+$('compartir').addEventListener('click', async () => {
+  try { await navigator.share({ files: [ultimoArchivo] }); } catch { /* el docente cerró el menú de compartir */ }
+});
+$('ir-descargar').addEventListener('click', () => mostrar('descargar'));
+$('descargar-atras').addEventListener('click', () => mostrar('lista'));
 
 // ── Una foto en vez de la cámara en vivo ──────────────────────────────────────
 $('archivo').addEventListener('change', async (ev) => {
@@ -399,61 +769,77 @@ function avisar(texto, bien = false) {
 
 // ── Eventos ───────────────────────────────────────────────────────────────────
 $('siguiente').addEventListener('click', siguiente);
-$('repetir').addEventListener('click', reanudar);
-$('atras').addEventListener('click', () => { cerrarEstudiante(true); mostrar('inicio'); });
+$('repetir').addEventListener('click', () => { actual = null; reanudar(); });
+$('atras').addEventListener('click', () => { actual = null; mostrar('inicio'); });
 $('ir-lista').addEventListener('click', () => mostrar('lista'));
 $('lista-atras').addEventListener('click', () => mostrar('camara'));
 $('copiar').addEventListener('click', copiarTabla);
 $('borrar').addEventListener('click', () => {
-  if (!confirm('¿Borrar la lista de hojas corregidas de esta evaluación?')) return;
-  estudiante = null;
-  evaluacion().hojas = []; evaluacion().pendiente = null;
+  if (!confirm('¿Borrar todas las calificaciones de esta evaluación en este teléfono? Si todavía no las descargaste, no se pueden recuperar.')) return;
+  evaluacion().registros = [];
   guardar(); actualizarContador(); pintarLista();
 });
 $('olvidar').addEventListener('click', () => {
-  if (!confirm('¿Quitar esta evaluación y sus puntajes de este teléfono? Para volver a corregir tendrás que escanear su código QR otra vez.')) return;
-  estudiante = null;
+  if (!confirm('¿Quitar esta evaluación y sus notas de este teléfono? Para volver a corregir tendrás que escanear su código QR otra vez.')) return;
   delete almacen.evaluaciones[clave]; guardar(); clave = null; mostrar('inicio');
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) detenerCamara();
   else if (!$('vista-camara').hidden) iniciarCamara();
 });
+// El segundo código QR puede abrirse en otra pestaña: esta vuelve a leer lo guardado para no pisarlo.
+window.addEventListener('storage', (ev) => {
+  if (ev.key !== ALMACEN) return;
+  almacen = leer();
+  if (clave && !evaluacion()) { clave = null; mostrar('inicio'); return; }
+  if (!$('vista-inicio').hidden) pintarInicio();
+  if (clave) { pintarCabecera(); actualizarContador(); if (!$('vista-lista').hidden) pintarLista(); }
+});
 
 // ── Arranque: ¿viene un código QR en la dirección? ────────────────────────────
-async function arrancar() {
-  const hash = location.hash;
-  if (/^#d=/.test(hash)) {
-    $('inicio-error').hidden = true;
-    try {
-      const datos = await decodificar(hash.slice(3));
-      const k = llaveDe(datos);
-      const previo = almacen.evaluaciones[k];
-      let hojas = previo?.hojas || [], pendiente = previo?.pendiente || null;
-      // el mismo papel con otra clave u otros puntos: lo ya corregido se calificó con la de antes
-      if (previo && JSON.stringify(previo.datos.ver) !== JSON.stringify(datos.ver)) {
-        hojas = hojas.map((h) => ({ ...h, claveAnterior: true }));
-        pendiente = null;
-      }
-      almacen.evaluaciones[k] = { datos, hojas, pendiente, guardada: Date.now() };
-      guardar();
-      history.replaceState(null, '', location.pathname);   // las claves no se quedan en la barra de direcciones
-      return abrirEvaluacion(k);
-    } catch {
-      history.replaceState(null, '', location.pathname);
-      mostrar('inicio');
-      const e = $('inicio-error');
-      e.hidden = false;
-      e.textContent = typeof DecompressionStream === 'undefined'
-        ? 'El navegador de este teléfono es muy antiguo para abrir el código. Actualiza el teléfono o usa otro.'
-        : 'Ese código QR no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Corregir con el celular).';
-      return;
-    }
-  }
+function errorDeEnlace() {
   mostrar('inicio');
+  const e = $('inicio-error');
+  e.hidden = false;
+  e.textContent = typeof DecompressionStream === 'undefined'
+    ? 'El navegador de este teléfono es muy antiguo para abrir el código. Actualiza el teléfono o usa otro.'
+    : 'Ese código QR no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Corregir con el celular).';
+}
+
+async function arrancar() {
+  const partes = location.hash.slice(1).split('&').filter((x) => /^[dg]=/.test(x));
+  if (!partes.length) return mostrar('inicio');
+  history.replaceState(null, '', location.pathname);      // las claves y la lista no se quedan en la barra de direcciones
+  $('inicio-error').hidden = true;
+  let datos = null;
+  const listas = [];
+  try {
+    for (const p of partes) {
+      if (p[0] === 'd') datos = await decodificar(p.slice(2));
+      else listas.push(await decodificarGrupo(p.slice(2)));
+    }
+  } catch { return errorDeEnlace(); }
+  almacen = leer();
+  for (const d of listas) almacen.grupos = ponerParte(almacen.grupos, d);
+  const nuevos = [...new Set(listas.map((d) => d.k))];
+  let k = almacen.ultima;
+  if (datos) {
+    k = llaveDe(datos);
+    const previo = almacen.evaluaciones[k];
+    almacen.evaluaciones[k] = { datos, registros: previo?.registros || [], grupos: previo?.grupos || [], siguiente: previo?.siguiente || 1, guardada: Date.now() };
+  }
+  const e = almacen.evaluaciones[k];
+  if (e) e.grupos = [...new Set([...e.grupos, ...nuevos])];
+  guardar();
+  if (!e) return mostrar('inicio');
+  abrirEvaluacion(k);
+  if (listas.length) {
+    const faltan = nuevos.flatMap((g) => partesQueFaltan(almacen.grupos[g]));
+    avisar(faltan.length ? 'Lista recibida en parte: escanea el siguiente código.' : `Lista recibida: ${nuevos.map((g) => almacen.grupos[g].g).join(', ')}.`, true);
+  }
 }
 
 // Un segundo código QR puede abrirse en esta misma pestaña: solo cambia lo que va tras el «#» y la página no se recarga.
-window.addEventListener('hashchange', () => { if (/^#d=/.test(location.hash)) { arrancar(); } });
+window.addEventListener('hashchange', () => { if (/^#[dg]=/.test(location.hash)) { cerrarNota(); arrancar(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 arrancar();

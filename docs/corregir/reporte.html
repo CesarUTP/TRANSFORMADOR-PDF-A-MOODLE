@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1e3a5f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Reporte de notas · Cátedra</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main class="vista">
+  <header class="barra">
+    <img src="logo-correo.png" alt="" width="40" height="40">
+    <div class="barra-texto"><strong>Reporte de notas</strong><span>Cátedra</span></div>
+  </header>
+  <div class="cuerpo">
+    <section class="bloque" id="reporte" hidden aria-labelledby="titulo">
+      <h1 id="titulo"></h1>
+      <p class="ayuda" id="detalle"></p>
+      <p class="resumen" id="resumen"></p>
+      <div class="acciones">
+        <button type="button" class="boton boton-principal" data-tipo="pdf">Descargar PDF</button>
+        <button type="button" class="boton" data-tipo="xlsx">Descargar Excel</button>
+        <button type="button" class="boton" data-tipo="moodle" id="para-moodle" hidden>Archivo para Moodle</button>
+      </div>
+      <p class="ayuda" id="como-moodle" hidden>El archivo para Moodle se sube en el curso: Calificaciones → Importar → Archivo CSV.</p>
+      <p class="ayuda">Los archivos se arman en este equipo con las notas que trae el enlace.</p>
+    </section>
+    <p class="estado" id="estado" role="status">Abriendo el reporte…</p>
+  </div>
+</main>
+<script type="module" src="reporte.js"></script>
+</body>
+</html>

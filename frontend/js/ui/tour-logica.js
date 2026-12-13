@@ -113,6 +113,7 @@ export const TOURS = {
       { el: '#vm-cuerpo .vm-cab', titulo: 'Las evaluaciones de esta lista', texto: 'Aquí están las evaluaciones guardadas. Con <b>Mis materias</b> (arriba a la izquierda) vuelves a tus materias.', lado: 'bottom' },
       { el: '#vm-cuerpo .vm-cab-acciones [data-accion="nuevoExamenEnMateria"]', titulo: 'Nueva evaluación en esta materia', texto: 'Vuelve al inicio con esta materia ya elegida.', lado: 'bottom' },
       { el: '#vm-cuerpo .vm-cab-acciones [data-accion="editarMateria"]', titulo: 'Editar materia', texto: 'Cambia su nombre y color, ponle perfil de encabezado, docente y grupo predeterminados, archívala o bórrala.', lado: 'bottom' },
+      { el: '#vm-cuerpo #vm-grupos', titulo: 'Grupos', texto: 'Sube la <b>lista oficial</b> de cada grupo para que, al corregir con el celular, cada hoja salga con el nombre de su estudiante. Al terminar el semestre se borran desde aquí.', lado: 'bottom' },
       { el: '#vm-cuerpo .vm-cab-acciones [data-accion="abrirAsistente"]', titulo: 'Ordenar con ayuda', texto: 'Propone a qué materia pertenece cada evaluación según su categoría y su nombre. <b>Tú decides</b> qué se mueve.', lado: 'bottom' },
       { el: '#vm-cuerpo .vm-aviso', titulo: 'Aviso de espacio', texto: 'Aparece cuando el espacio se está llenando (300 evaluaciones o 400 MB).', lado: 'bottom' },
       { el: '#vm-cuerpo .vm-buscar', titulo: 'Buscar', texto: 'Por nombre del archivo, categoría, tipo de actividad o fecha. No distingue mayúsculas ni tildes.', lado: 'bottom' },

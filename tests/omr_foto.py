@@ -30,16 +30,15 @@ def pagina_en_grises(pdf_bytes: bytes, pagina: int, px_por_mm: float) -> Image.I
 
 
 def rellenar(img: Image.Image, filas: List[dict], hoja: int, marcas: Dict[Tuple[int, int], float],
-             px_por_mm: float, azar: random.Random, tonos: Tuple[int, int] = (15, 95)) -> Image.Image:
+             px_por_mm: float, azar: random.Random, tonos: Tuple[int, int] = (15, 95),
+             sueltas: List[Tuple[float, float, float]] = ()) -> Image.Image:
     """`filas` = las filas del enlace ({letras, pos}); `marcas` = {(fila, j): cobertura 0-1}: la burbuja se rellena con
     tinta (cobertura = qué parte del disco queda negra)."""
     img = img.copy()
     dib = ImageDraw.Draw(img)
-    for (fila, j), cobertura in marcas.items():
-        pos = filas[fila]["pos"]
-        if pos[0] != hoja:
-            continue
-        x, y = omr.centro_de_burbuja(pos, j)
+    lugares = [(*omr.centro_de_burbuja(filas[fila]["pos"], j), cobertura)
+               for (fila, j), cobertura in marcas.items() if filas[fila]["pos"][0] == hoja]
+    for x, y, cobertura in [*lugares, *sueltas]:                      # `sueltas` = (x, y, cobertura) en mm de esta hoja
         tono = azar.randint(*tonos)                                   # lápiz o bolígrafo
         r = omr.RADIO_BURBUJA * px_por_mm
         cx, cy = x * px_por_mm, y * px_por_mm

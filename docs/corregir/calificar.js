@@ -2,6 +2,7 @@
 
 import { clasificar, encontrarHoja, medirBurbujas, AJUSTES } from './omr.js';
 import { centroDeBurbuja } from './disposicion.js';
+import { leerCedula } from './cedula.js';
 
 /** Una correcta: todo o nada (dos marcas = 0). Varias: cada marca de más y cada correcta que falta restan una de las
  *  `k` partes; no baja de 0. Es la misma regla que backend/omr.py `puntaje_de_fila`. */
@@ -49,7 +50,8 @@ export function corregirImagen(img, datos, ajustes = AJUSTES) {
       motivo: doble ? 'doble' : l.marcadas.length ? (l.dudosa ? 'debil' : '') : (l.dudosa ? 'debil' : 'vacia') };
   });
   const suma = (k) => Math.round(filas.reduce((a, f) => a + f[k], 0) * 100) / 100;
-  return { ok: true, examen, version, hoja, hojas, paginas, hallazgo, lugar: (fila, j) => centroDeBurbuja(filasDatos[fila], j), filas, puntos: suma('puntos'), de: suma('de'),
+  const cedula = leerCedula(img, hallazgo, ver.c, hoja, ajustes);
+  return { ok: true, examen, version, hoja, hojas, paginas, hallazgo, cedula, lugar: (fila, j) => centroDeBurbuja(filasDatos[fila], j), filas, puntos: suma('puntos'), de: suma('de'),
     dudosas: filas.filter((f) => f.dudosa).length, sinMarca: filas.filter((f) => !f.marcadas.length).length };
 }
 

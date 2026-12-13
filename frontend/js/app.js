@@ -32,6 +32,7 @@ import { bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta }
 import { abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarElegidos, borrarExamenDeLista, descargarExamen, editarMateria, elegirTodos, escapeEnBiblioteca, guardarOrganizar, iniciarBiblioteca, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen } from './biblioteca.js';
 import { exportarPdfHistorial } from './historial.js';
 import { iniciarMaterias } from './materias.js';
+import { borrarGrupos, iniciarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo } from './grupos.js';
 import { iniciarAsistente } from './ui/asistente.js';
 import { hayTourActivo, iniciarTour } from './ui/tour.js';
 import { borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, iniciarPerfil, nuevoPerfilEnc, predeterminadoPerfilEnc } from './perfil.js';
@@ -66,7 +67,7 @@ suscribir(() => {
 // ACCIONES[nombre] con: data-arg (texto), data-arg-n (número), data-este (el
 // propio elemento) o nada. Solo las funciones de esta lista: un atributo
 // inyectado no puede llamar a otra cosa.
-const ACCIONES = { abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
+const ACCIONES = { borrarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo, abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
 
 function _ejecutarAccion(el, nombre) {
   if (!Object.hasOwn(ACCIONES, nombre)) return;
@@ -358,6 +359,7 @@ iniciarDatosExamen({
 // Mis materias (la biblioteca) y el selector de materia del paso 1.
 iniciarMaterias();
 iniciarBiblioteca();
+iniciarGrupos();
 // Mi perfil: tus datos y tus perfiles de encabezado (el ícono de la cabecera).
 iniciarPerfil();
 // El profe de la esquina: ofrece el recorrido guiado de cada pantalla (ui/asistente.js).

@@ -38,6 +38,15 @@ MAX_HOJAS = 8
 MAX_ID = 4096
 VERSION_ENLACE = 3
 
+# ── Cuadrícula de la cédula (3.20) ────────────────────────────────────────────
+# En la primera hoja, columnas verticales: una de letras y las cifras de provincia, tomo y asiento. En las
+# siguientes, cuatro filas horizontales con las 4 últimas cifras del asiento, para no mezclar estudiantes.
+# Los mismos valores están en `docs/corregir/disposicion.js`.
+CED_LETRAS = ("PE", "E", "N", "AV", "PI")
+CED_CAMPOS = (2, 4, 6)              # cifras de provincia, tomo y asiento
+CED_ULTIMAS = 4
+CED_PASO_PT = 15.5                  # entre burbujas, en las dos direcciones (deja sitio para medir el papel)
+
 PAPELES_MM = {"carta": (215.9, 279.4), "legal": (215.9, 355.6), "a4": (210.0, 297.0)}
 
 
@@ -92,13 +101,15 @@ def _cent(x: float) -> int:
     return int(round(x * 100))
 
 
-def id_de_papel(papel: str, filas: Sequence[Any], posiciones: Dict[str, List[int]]) -> int:
+def id_de_papel(papel: str, filas: Sequence[Any], posiciones: Dict[str, List[int]], rejillas: Sequence[Sequence[int]] = ()) -> int:
     """El identificador de UNA versión impresa (0 a 4095): sale solo de lo que quedó EN EL PAPEL —cada fila de burbujas
     con sus letras, lo que se lee junto a ellas (`huella`: enunciado y opciones en el orden impreso) y dónde cayó—. Si
     después de imprimir cambia cualquiera de esas cosas, deja de coincidir y el celular avisa en vez de calificar mal.
     La clave y los puntos NO entran: corregir una respuesta equivocada en Cátedra y volver a escanear el código sirve
     para las hojas ya impresas."""
     lo_impreso = [papel, [[f.etiqueta, "".join(f.letras), bool(f.multiple), f.huella, posiciones[f.etiqueta]] for f in filas]]
+    if rejillas:                    # sin cuadrícula de cédula el identificador es el de siempre: las hojas viejas valen
+        lo_impreso.append(list(rejillas))
     crudo = json.dumps(lo_impreso, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "replace")
     return int.from_bytes(hashlib.sha256(crudo).digest()[:2], "big") % MAX_ID
 
@@ -111,13 +122,35 @@ def empaquetar_enlace(titulo: str, papel: str, versiones: List[Dict[str, Any]]) 
         "v": VERSION_ENLACE, "t": titulo[:80], "pp": papel,
         "ver": [{"e": v["etiqueta"][:20], "i": v["id"],
                  "f": [[f["letras"], f["correctas"], _cent(f["pts"]), f["etiqueta"], 1 if f["multiple"] else 0, *f["pos"]] for f in v["filas"]],
-                 "m": _cent(v.get("manual", 0.0))} for v in versiones],
+                 "m": _cent(v.get("manual", 0.0)),
+                 **({"c": v["cedula"]} if v.get("cedula") else {}),
+                 **({"w": [[str(n), _cent(p)] for n, p in v["escritas"]]} if v.get("escritas") else {})} for v in versiones],
     }
+    return _comprimir(cuerpo)
+
+
+def _comprimir(cuerpo: Dict[str, Any]) -> Dict[str, Any]:
     crudo = json.dumps(cuerpo, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     comp = zlib.compressobj(9, zlib.DEFLATED, -15)
     zip_ = comp.compress(crudo) + comp.flush()
     texto = base64.urlsafe_b64encode(zip_).decode("ascii").rstrip("=")
     return {"datos": texto, "bytes": len(texto)}
+
+
+def empaquetar_grupo(grupo: str, materia: str, clave: str, estudiantes: Sequence[Tuple[str, str, str]],
+                     parte: int = 1, partes: int = 1) -> Dict[str, Any]:
+    """La lista de un grupo para el teléfono (otro «#g=» en la dirección). `estudiantes`: (cédula canónica, «APELLIDOS,
+    NOMBRES», correo o ""). Los dominios de los correos van una sola vez. Una lista que no cabe en un código va en
+    `partes`: el teléfono las junta por `clave`."""
+    dominios: List[str] = []
+    filas = []
+    for cedula, nombre, correo in estudiantes:
+        usuario, _, dominio = correo.partition("@")
+        if dominio and dominio not in dominios:
+            dominios.append(dominio)
+        filas.append([cedula, nombre[:120], usuario[:80], dominios.index(dominio) if dominio else -1])
+    return _comprimir({"v": 1, "g": grupo[:80], "m": materia[:80], "k": clave, "i": parte, "n": partes,
+                       "d": dominios, "e": filas})
 
 
 def desempaquetar_enlace(texto: str) -> Dict[str, Any]:
@@ -129,7 +162,7 @@ def desempaquetar_enlace(texto: str) -> Dict[str, Any]:
 def version_de_hoja(hoja: Any, etiqueta: str, posiciones: Dict[str, List[int]]) -> Dict[str, Any]:
     """Lo que el enlace lleva de una versión: sus filas (letras, correctas, puntos, dónde están) y lo que se califica a
     mano. `hoja` es la `HojaCorregible` del plan y `posiciones` lo que midió el dibujante."""
-    return {"etiqueta": etiqueta, "id": hoja.examen, "manual": hoja.manual,
+    return {"etiqueta": etiqueta, "id": hoja.examen, "manual": hoja.manual, "cedula": hoja.rejillas, "escritas": hoja.escritas,
             "filas": [{"letras": "".join(f.letras), "correctas": "".join(f.correctas), "pts": f.pts,
                        "etiqueta": f.etiqueta, "multiple": f.multiple, "pos": posiciones[f.etiqueta]} for f in hoja.filas]}
 

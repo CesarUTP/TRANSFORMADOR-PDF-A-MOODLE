@@ -732,7 +732,7 @@ function abrirCorregirConElCelular() {
   if (falla) { señalar(falla); return; }
   if (versiones.activa() && !versiones.listas()) { mostrarError('Sortea las versiones antes de generar el código para corregirlas.'); return; }
   const cuerpo = versiones.activa() ? versiones.cuerpoExportar(datos) : cuerpoNormal(datos);
-  abrirCorregir(cuerpo, detalleDeError);
+  abrirCorregir(cuerpo, detalleDeError, valorDeSelect($('pdf-materia-sel')));
 }
 
 /** La página entera a la vista, o a todo el ancho para leerla de cerca. */

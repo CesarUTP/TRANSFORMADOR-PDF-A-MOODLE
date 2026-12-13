@@ -18,6 +18,9 @@ export function validar(datos) {
   if (!Array.isArray(datos.ver) || datos.ver.length < 1 || datos.ver.length > 12) malo('versiones');
   for (const v of datos.ver) {
     if (!v || !esTexto(v.e, 20) || !esNumero(v.m, 1e8) || !entero(v.i, 4095) || !Array.isArray(v.f) || v.f.length < 1 || v.f.length > 650) malo('versión');
+    if (v.c !== undefined) validarRejillas(v.c, malo);
+    if (v.w !== undefined && (!Array.isArray(v.w) || v.w.length > 300
+      || v.w.some((x) => !Array.isArray(x) || !esTexto(x[0], 8) || !esNumero(x[1], 1e8)))) malo('escritas');
     for (const f of v.f) {
       if (!Array.isArray(f) || f.length !== 9) malo('fila');
       const [letras, correctas, cent, etiqueta, multiple, hoja, x, y, paso] = f;
@@ -31,9 +34,20 @@ export function validar(datos) {
   return datos;
 }
 
-export async function decodificar(texto) {
-  const limpio = String(texto).replace(/^#?(d=)?/, '');
-  if (!limpio || limpio.length > MAX_TEXTO || /[^A-Za-z0-9_=-]/.test(limpio)) throw new Error('enlace no válido: texto');
+/** La cuadrícula de la cédula: por hoja, [hoja, vertical, paso, x1, y1, …] (13 columnas en la primera, 4 filas en las demás). */
+function validarRejillas(c, malo) {
+  if (!Array.isArray(c) || c.length > 8) malo('cédula');
+  for (const r of c) {
+    if (!Array.isArray(r) || (r[1] !== 0 && r[1] !== 1) || r.length !== 3 + 2 * (r[1] ? 13 : 4)) malo('cédula');
+    if (!entero(r[0], 7) || !entero(r[2], 1500) || r[2] < 1 || r.slice(3).some((x) => !entero(x, 4000))) malo('cédula');
+  }
+}
+
+export const decodificar = async (texto) => validar(await descomprimir(String(texto).replace(/^#?(d=)?/, '')));
+
+/** El JSON que va comprimido en una parte del enlace, sin validar su forma. */
+export async function descomprimir(limpio, maxTexto = MAX_TEXTO, maxBytes = MAX_DESCOMPRIMIDO) {
+  if (!limpio || limpio.length > maxTexto || /[^A-Za-z0-9_=-]/.test(limpio)) throw new Error('enlace no válido: texto');
   const b64 = limpio.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -44,11 +58,11 @@ export async function decodificar(texto) {
     const { done, value } = await lector.read();
     if (done) break;
     total += value.length;
-    if (total > MAX_DESCOMPRIMIDO) { await lector.cancel(); throw new Error('enlace no válido: demasiado grande'); }
+    if (total > maxBytes) { await lector.cancel(); throw new Error('enlace no válido: demasiado grande'); }
     trozos.push(value);
   }
   const todo = new Uint8Array(total);
   let pos = 0;
   for (const t of trozos) { todo.set(t, pos); pos += t.length; }
-  return validar(JSON.parse(new TextDecoder().decode(todo)));
+  return JSON.parse(new TextDecoder().decode(todo));
 }

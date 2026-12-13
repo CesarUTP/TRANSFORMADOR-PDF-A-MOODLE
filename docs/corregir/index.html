@@ -28,12 +28,16 @@
     <ol class="pasos" id="inicio-pasos">
       <li>En Cátedra abre <b>Exportar</b> y elige <b>Corregir con el celular</b>.</li>
       <li>Escanea el código QR con la cámara de este teléfono.</li>
-      <li>Apunta a cada hoja de respuestas y anota el puntaje en ella.</li>
+      <li>Apunta a cada hoja de respuestas, confirma quién es y aprueba su nota.</li>
     </ol>
     <p class="aviso" id="inicio-error" role="alert" hidden></p>
     <section id="guardadas" aria-labelledby="guardadas-titulo" hidden>
       <h2 id="guardadas-titulo">Evaluaciones en este teléfono</h2>
       <ul class="lista" id="guardadas-lista"></ul>
+    </section>
+    <section id="grupos" aria-labelledby="grupos-titulo" hidden>
+      <h2 id="grupos-titulo">Listas de estudiantes en este teléfono</h2>
+      <ul class="lista" id="grupos-lista"></ul>
     </section>
   </div>
 </main>
@@ -45,7 +49,7 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <div class="barra-texto"><strong id="evaluacion-titulo">Evaluación</strong><span id="evaluacion-detalle"></span></div>
-    <button type="button" class="boton-icono" id="ir-lista" aria-label="Ver las hojas corregidas">
+    <button type="button" class="boton-icono" id="ir-lista" aria-label="Ver las calificaciones">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
       <span class="contador" id="contador" hidden>0</span>
     </button>
@@ -60,6 +64,11 @@
   <div class="panel" id="panel">
     <p class="estado" id="estado" role="status" aria-live="polite">Encuadra la hoja completa: que se vean todas las marcas negras (esquinas y costados).</p>
     <div class="resultado" id="resultado" hidden>
+      <div class="quien">
+        <div class="quien-texto"><strong id="quien-nombre"></strong><span class="ayuda" id="quien-detalle"></span></div>
+        <button type="button" class="boton" id="no-es">No es</button>
+      </div>
+      <p class="quien-aviso" id="quien-aviso" hidden></p>
       <div class="puntaje"><output id="puntos">0</output><span> / <span id="de">0</span> pts</span></div>
       <p class="detalle" id="detalle"></p>
       <p class="ayuda" id="toque">Toca una burbuja para corregirla.</p>
@@ -82,19 +91,140 @@
     <button type="button" class="boton-icono" id="lista-atras" aria-label="Volver a la cámara">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
-    <div class="barra-texto"><strong>Hojas corregidas</strong><span id="lista-detalle"></span></div>
+    <div class="barra-texto"><strong>Calificaciones</strong><span id="lista-detalle"></span></div>
   </header>
   <div class="cuerpo">
+    <p class="resumen" id="lista-resumen"></p>
     <p class="ayuda" id="lista-vacia">Todavía no corregiste ninguna hoja.</p>
     <ol class="lista lista-hojas" id="lista-hojas"></ol>
+    <details class="faltan" id="faltan" hidden><summary id="faltan-titulo"></summary><ul id="faltan-lista"></ul></details>
+    <fieldset class="grupos-de-esta" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
+    <p class="ayuda" id="sin-lista">Sin lista de estudiantes, las hojas se guardan por cédula. Para ver los nombres, en Cátedra elige el grupo en «Corregir con el celular» y escanea el código.</p>
+    <button type="button" class="boton boton-principal" id="ir-descargar">Descargar o enviar las notas</button>
     <div class="acciones">
       <button type="button" class="boton" id="copiar">Copiar como tabla</button>
-      <button type="button" class="boton boton-peligro" id="borrar">Borrar esta lista</button>
+      <button type="button" class="boton boton-peligro" id="borrar">Borrar las calificaciones</button>
     </div>
-    <p class="ayuda">Los puntajes viven solo en este teléfono. El puntaje es el de las burbujas: suma lo que corrijas a mano en la hoja.</p>
+    <p class="ayuda">Las notas y las listas viven solo en este teléfono.</p>
     <button type="button" class="boton boton-peligro-texto" id="olvidar">Quitar la evaluación de este teléfono</button>
   </div>
 </main>
+
+<!-- Descargar las notas: los archivos se arman en el teléfono, sin internet -->
+<main id="vista-descargar" class="vista" hidden>
+  <header class="barra">
+    <button type="button" class="boton-icono" id="descargar-atras" aria-label="Volver a las calificaciones">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="barra-texto"><strong>Descargar y enviar</strong><span id="descargar-detalle"></span></div>
+  </header>
+  <div class="cuerpo">
+  <form class="bloque" id="descarga" novalidate>
+    <fieldset class="grupos-de-esta" id="descarga-grupos" hidden><legend>Qué notas</legend><div id="descarga-grupos-opciones"></div></fieldset>
+    <div class="dato">
+      <label for="sobre">¿Sobre cuánto va la nota?</label>
+      <input type="text" class="campo" id="sobre" name="sobre" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="sobre-ayuda">
+      <span class="ayuda" id="sobre-ayuda">Ej.: 100. Los puntos de la hoja se convierten a esa escala.</span>
+    </div>
+    <p class="resumen" id="descarga-resumen"></p>
+    <section aria-labelledby="archivo-titulo">
+      <h2 id="archivo-titulo">Para archivar</h2>
+      <div class="acciones">
+        <button type="submit" class="boton boton-principal" name="tipo" value="pdf">Descargar PDF</button>
+        <button type="submit" class="boton" name="tipo" value="xlsx">Descargar Excel</button>
+      </div>
+    </section>
+    <section aria-labelledby="moodle-titulo">
+      <h2 id="moodle-titulo">Para Moodle</h2>
+      <p class="ayuda" id="moodle-quienes"></p>
+      <div id="moodle-opciones">
+      <div class="dato">
+        <label for="columna">Nombre de la columna</label>
+        <input type="text" class="campo ancho" id="columna" name="columna" autocomplete="off" maxlength="80" enterkeyhint="done">
+      </div>
+      <button type="submit" class="boton boton-principal" name="tipo" value="moodle" id="descargar-moodle">Descargar para Moodle</button>
+      <details class="faltan">
+        <summary>Cómo se sube a Moodle</summary>
+        <ol class="pasos">
+          <li>En el curso: Calificaciones → Importar → Archivo CSV.</li>
+          <li>Sube el archivo y empareja «Dirección de correo» con «Dirección de correo».</li>
+          <li>La otra columna va a «Nuevo ítem de calificación» o a una tarea que ya exista. La nota máxima de ese ítem tiene que ser la escala de arriba.</li>
+        </ol>
+      </details>
+      </div>
+    </section>
+    <p class="estado bien" id="descarga-estado" role="status"></p>
+    <button type="button" class="boton" id="compartir" hidden>Compartir el archivo</button>
+    <p class="ayuda">Los archivos que descargas se arman en este teléfono: no hace falta internet.</p>
+  </form>
+  <form class="bloque" id="correo-form" novalidate aria-labelledby="correo-titulo">
+    <h2 id="correo-titulo">Enviar por correo</h2>
+    <div class="dato" id="correo-paso-direccion">
+      <label for="correo">Tu correo</label>
+      <input type="email" class="campo ancho" id="correo" name="correo" autocomplete="email" maxlength="254" enterkeyhint="send" aria-describedby="correo-ayuda">
+      <span class="ayuda" id="correo-ayuda">La primera vez te llega un código para confirmar que es tuyo.</span>
+      <button type="submit" class="boton boton-principal">Enviarme el código</button>
+    </div>
+    <div class="dato" id="correo-paso-codigo" hidden>
+      <label for="codigo">Código que llegó a <span id="correo-destino"></span></label>
+      <input type="text" class="campo" id="codigo" name="codigo" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" enterkeyhint="done">
+      <div class="acciones"><button type="submit" class="boton boton-principal">Confirmar</button><button type="button" class="boton" id="correo-otro">Cambiar el correo</button></div>
+    </div>
+    <div class="dato" id="correo-paso-enviar" hidden>
+      <p>Se envía a <strong id="correo-confirmado"></strong></p>
+      <button type="button" class="enlace" id="correo-cambiar">Usar otro correo</button>
+      <fieldset class="grupos-de-esta adjuntos"><legend>Qué se adjunta</legend>
+        <label class="casilla"><input type="checkbox" name="formato" value="pdf" checked><span>PDF</span></label>
+        <label class="casilla"><input type="checkbox" name="formato" value="xlsx" checked><span>Excel</span></label>
+        <label class="casilla" id="correo-con-moodle"><input type="checkbox" name="formato" value="moodle"><span>Archivo para Moodle</span></label>
+      </fieldset>
+      <button type="submit" class="boton boton-principal">Enviar el reporte</button>
+    </div>
+    <p class="estado" id="correo-estado" role="status"></p>
+    <p class="ayuda">Al enviar, las notas, los nombres, las cédulas y los correos pasan por el servidor de Cátedra y por Gmail. El servidor no los guarda, pero queda una copia del mensaje en la cuenta de Cátedra que lo envía.</p>
+  </form>
+  </div>
+</main>
+
+<!-- La calificación de un estudiante: se confirma antes de guardarla -->
+<dialog id="nota" class="ventana" aria-labelledby="nota-titulo">
+  <div class="ventana-cab">
+    <div class="barra-texto"><h1 id="nota-titulo"></h1><span class="ayuda" id="nota-cedula"></span></div>
+    <button type="button" class="boton-icono" id="nota-cerrar" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="ventana-cuerpo">
+    <button type="button" class="enlace" id="nota-cambiar">No es este estudiante</button>
+    <div class="puntaje grande" aria-live="polite"><output id="nota-puntos">0</output><span> / <span id="nota-de">0</span> pts</span></div>
+    <p class="ayuda" id="nota-desglose"></p>
+    <ul class="avisos" id="nota-avisos"></ul>
+    <section id="nota-mano" aria-labelledby="nota-mano-titulo" hidden>
+      <h2 id="nota-mano-titulo">Puntos a mano</h2>
+      <ul class="escritas" id="nota-escritas"></ul>
+    </section>
+  </div>
+  <div class="ventana-pie">
+    <button type="button" class="boton boton-principal" id="nota-aprobar">Aprobar</button>
+    <button type="button" class="boton" id="nota-pendiente">Dejar pendiente</button>
+    <button type="button" class="boton" id="nota-repetir">Volver a escanear</button>
+    <button type="button" class="boton boton-peligro" id="nota-borrar">Borrar calificación</button>
+  </div>
+</dialog>
+
+<dialog id="elegir" class="ventana" aria-labelledby="elegir-titulo">
+  <div class="ventana-cab">
+    <div class="barra-texto"><h1 id="elegir-titulo">¿De quién es la hoja?</h1></div>
+    <button type="button" class="boton-icono" id="elegir-cerrar" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="ventana-cuerpo">
+    <label class="ayuda" for="buscar">Busca por nombre o cédula, o escribe la cédula</label>
+    <input type="search" class="campo ancho" id="buscar" autocomplete="off" autofocus>
+    <ul class="opciones" id="elegir-lista"></ul>
+  </div>
+</dialog>
 
 <script type="module" src="app.js"></script>
 </body>

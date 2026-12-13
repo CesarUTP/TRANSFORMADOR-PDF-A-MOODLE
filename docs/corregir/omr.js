@@ -358,14 +358,14 @@ function papelCercano(img, H, x, y, radio, respaldo) {
 
 /** Cuánta tinta hay en cada burbuja de la hoja `hoja` (0 papel, 1 negro): [{fila, d: [de cada letra]}]. Las posiciones
  *  salen de las filas del enlace (`fila.pos`), no de una cuenta: la hoja tiene el diseño que el docente eligió. */
-export function medirBurbujas(img, hallazgo, filasDatos, hoja, ajustes = AJUSTES) {
+export function medirBurbujas(img, hallazgo, filasDatos, hoja, ajustes = AJUSTES, centro = centroDeBurbuja) {
   const { negro, papeles, ancho, alto } = hallazgo;
   const filas = [];
   filasDatos.forEach((f, i) => {
     if (f.pos[0] !== hoja) return;
     const fila = [];
     for (let j = 0; j < f.letras.length; j++) {
-      const [x, y] = centroDeBurbuja(f, j);
+      const [x, y] = centro(f, j);                 // en mm; la cuadrícula de la cédula va de arriba abajo (cedula.js)
       const H = homografiaEn(hallazgo, y);
       const v = promedioEn(img, H, disco(x, y, ajustes.radioMuestra));
       // la luz de las esquinas, interpolada: de ella sale cuánto más oscuro que el papel es el negro impreso

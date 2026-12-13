@@ -141,5 +141,219 @@ console.log('\nAcciones que reciben el botón (data-este):');
   if (fallas === 0) ok(`${revisadas} botones de ${conBoton.size} acciones`);
 }
 
+// ── 5. El corrector del celular: la lista del grupo y las notas ─────────
+console.log('\nCorrector del celular (lista y notas):');
+{
+  const corregir = (n) => import(pathToFileURL(join(RAIZ, 'docs', 'corregir', n)).href);
+  const G = await corregir('grupo.js');
+  const R = await corregir('registro.js');
+  const escritorio = await import(pathToFileURL(join(JS, 'ui', 'corregir-logica.js')).href);
+  const igual = (real, esperado, t) => (JSON.stringify(real) === JSON.stringify(esperado) ? ok(t) : falla(t, `salió ${JSON.stringify(real)}`));
+
+  const parte = (i, e) => ({ v: 1, g: '1AB', m: 'Materia', k: 'abc', i, n: 2, d: ['u.example'], e });
+  let grupos = G.ponerParte({}, G.validarGrupo(parte(2, [['-4-222-1111', 'DOS, BETO', '', -1]])));
+  igual(G.partesQueFaltan(grupos.abc), [1], 'una lista en dos códigos dice cuál falta');
+  grupos = G.ponerParte(grupos, G.validarGrupo(parte(1, [['-8-123-456', 'UNO, ANA', 'ana', 0]])));
+  const lista = G.estudiantesDe(grupos, ['abc', 'no-existe']);
+  igual([G.partesQueFaltan(grupos.abc), lista.length, lista[0].correo], [[], 2, 'ana@u.example'], 'las dos partes se juntan, con el correo armado');
+  let rechazos = 0;
+  for (const mala of [null, {}, parte(3, []), parte(1, [['1', 2, 3, 0]]), { ...parte(1, []), k: '' }]) {
+    try { G.validarGrupo(mala); } catch { rechazos++; }
+  }
+  igual(rechazos, 5, 'un código de lista mal formado se rechaza');
+
+  igual(G.claveDeLectura({ completa: true, letra: '', provincia: '8', tomo: '0123', asiento: '00456' }), '-8-123-456', 'la cédula leída, sin ceros de relleno');
+  igual(G.claveDeTexto('pe 12 345'), 'PE--12-345', 'la cédula escrita a mano (PE)');
+  igual(G.claveDeTexto('20-14-6063'), '-20-14-6063', 'la cédula provisional de la universidad');
+  igual([G.claveDeTexto('beto'), G.claveDeTexto('8 123 456')], [null, '-8-123-456'], 'un nombre no es una cédula; con espacios sí');
+  igual([G.formatoCedula('-8-123-456'), G.formatoCedula('PE--12-345'), G.formatoCedula('AV-8-12-345')], ['8-123-456', 'PE-12-345', '8-AV-12-345'], 'como se escribe en la cédula');
+  igual(G.buscarEstudiante(lista, '-8-123-456').tipo, 'exacta', 'cédula de la lista');
+  igual(G.buscarEstudiante(lista, '-4-222-1112').tipo, 'cercana', 'una cifra distinta: se propone, pero hay que confirmar');
+  igual(G.buscarEstudiante(lista, '-9-999-999').tipo, 'ninguna', 'no está en la lista');
+  igual(G.buscarEstudiante([{ cedula: '-1-1-11' }, { cedula: '-1-1-12' }], '-1-1-13').tipo, 'ninguna', 'con dos parecidas no se adivina');
+  igual([G.terminaEn('-8-123-456', '0456'), G.terminaEn('-8-123-456', '0465')], [true, false], 'las 4 últimas cifras de la segunda hoja');
+
+  const ver = { f: [['ABCD', 'B', 100, '1', false, 0, 1, 1, 1], ['ABCD', 'AC', 200, '2', true, 0, 1, 2, 1], ['VF', 'V', 100, '3', false, 1, 1, 3, 1]], w: [['4', 500]] };
+  const lectura = (hoja, marcas) => ({ hoja, filas: marcas.map(([fila, m, dudosa]) => ({ fila, marcadas: m.split(''), dudosa: !!dudosa })) });
+  let reg = R.nuevoRegistro('r1', 0, { cedula: '-8-123-456', nombre: 'UNO, ANA' });
+  reg = R.ponerPagina(reg, lectura(0, [[0, 'B'], [1, 'A', true]]));
+  let n = R.notaDe(reg, ver);
+  igual([n.burbujas, n.de, n.dudosas, n.faltanPaginas, n.faltanMano], [2, 9, 1, [1], ['4']], 'una hoja de dos: media respuesta en la de varias y lo que falta');
+  reg = R.ponerPagina(reg, lectura(1, [[2, 'F']]));
+  reg = { ...reg, manual: { 4: 4.5 } };
+  n = R.notaDe(reg, ver);
+  igual([n.puntos, n.mano, n.faltanPaginas, n.faltanMano], [6.5, 4.5, [], []], 'las dos hojas y lo escrito suman');
+  igual(R.notaDe(reg, { ...ver, f: [ver.f[0], ver.f[1], ['VF', 'F', 100, '3', false, 1, 1, 3, 1]] }).puntos, 7.5, 'con la clave corregida, la nota se recalcula sin volver a escanear');
+  const vieja = R.desdeHojaVieja({ version: 0, puntos: 3, de: 9, marcas: [[0, 'B'], [1, 'AC']], dudosas: 0, hora: 1 }, [ver]);
+  igual([vieja.estado, R.notaDe(vieja, ver).burbujas], ['aprobado', 3], 'lo que guardaba el corrector anterior se conserva');
+
+  // borrar un grupo al terminar el semestre: quien está además en otra materia conserva aquellas notas
+  const doble = { cedula: '-8-123-456', grupo: '' };
+  const almacen = {
+    grupos: { g1: { n: 1, partes: { 1: [['-8-123-456', 'UNO, ANA', ''], ['-4-222-1111', 'DOS, BETO', '']] } }, g2: { n: 1, partes: { 1: [['-8-123-456', 'UNO, ANA', '']] } } },
+    evaluaciones: {
+      progra: { grupos: ['g1'], registros: [{ ...doble, grupo: 'g1' }, { cedula: '-4-222-1111', grupo: 'g1' }, { cedula: '', grupo: '' }] },
+      redes: { grupos: ['g2'], registros: [{ ...doble, grupo: 'g2' }] },
+      ambas: { grupos: ['g1', 'g2'], registros: [doble, { cedula: '-4-222-1111', grupo: '' }] },
+      sinLista: { grupos: [], registros: [{ cedula: '-4-222-1111', grupo: '' }] },
+    },
+  };
+  G.quitarGrupo(almacen, 'g1');
+  igual(Object.values(almacen.evaluaciones).map((e) => e.registros.map((r) => r.cedula)), [[''], ['-8-123-456'], ['-8-123-456'], []],
+    'borrar un grupo quita las notas de sus estudiantes, no las de otra materia');
+  igual([Object.keys(almacen.grupos), almacen.evaluaciones.ambas.grupos], [['g2'], ['g2']], 'y su lista');
+
+  const todos = [{ id: 1, materia_id: 2, materia: 'A', nombre: '1AB', horario: '10', estudiantes: 1 }, { id: 2, materia_id: 3, materia: 'B', nombre: '1CD', horario: '', estudiantes: 30 }];
+  igual(escritorio.gruposDeEntrada(todos, 3).map((g) => [g.id, g.marcado, g.rotulo]),
+    [[2, true, 'B — 1CD — 30 estudiantes'], [1, false, 'A — 1AB · 10 — 1 estudiante']], 'primero y marcados, los grupos de la materia');
+  igual([escritorio.rotuloDeCodigo([{ clave: true }], 0), escritorio.rotuloDeCodigo([{ clave: true }, { clave: false }], 1)],
+    ['', 'Código 2 de 2: lista de estudiantes'], 'cada código dice qué lleva');
+
+  // las descargas: lo que va al PDF, al Excel y a Moodle
+  const I = await corregir('informe.js');
+  const A = await corregir('archivos.js');
+  const datos = { t: 'Programación · Parcial “1”', ver: [ver] };
+  const aprobada = { ...reg, estado: 'aprobado' };
+  const fuera = { ...R.nuevoRegistro('r9', 0, { cedula: '-3-1-1' }), estado: 'pendiente' };
+  const gente = [{ cedula: '-8-123-456', nombre: 'UNO, ANA', correo: 'ana@u.example', grupo: 'abc' }, { cedula: '-4-222-1111', nombre: 'DOS, BETO', correo: '', grupo: 'abc' }];
+  const informe = I.armarInforme({ datos, registros: [aprobada, fuera] }, gente, { sobre: 20, formato: G.formatoCedula });
+  igual(informe.filas.map((f) => [f.cedula, f.estado, f.nota]),
+    [['4-222-1111', 'sin escanear', null], ['8-123-456', 'aprobada', 14.44], ['3-1-1', 'pendiente', null]], 'toda la lista y quien no está en ella, con la nota en la escala pedida');
+  igual(I.armarInforme({ datos, registros: [aprobada, fuera] }, gente, { grupo: 'abc' }).filas.length, 2, 'un solo grupo deja fuera a quien no está en su lista');
+  const largo = I.armarInforme({ datos: { ...datos, t: 'T'.repeat(200) }, registros: [] }, gente, { nombreDeGrupo: '1AB123 · 4567, '.repeat(20) });
+  igual([largo.titulo.length, largo.grupo.length], [160, 200], 'con muchos grupos el informe no pasa de lo que admite el envío');
+  const texto = (b) => new TextDecoder().decode(b);
+  igual(texto(A.csvDeMoodle(informe, '=Parcial, "1"')), 'Dirección de correo,"Parcial, ""1"""\r\nana@u.example,14.44\r\n', 'Moodle: solo notas aprobadas con correo, sin fórmulas en el encabezado');
+  igual([I.paraMoodle(informe).van.length, I.paraMoodle(informe).sinCorreo.length, I.paraMoodle(informe).sinNota.length], [1, 0, 2], 'quién entra en el archivo de Moodle');
+  const libro = A.xlsx(informe);
+  const vista = new DataView(libro.buffer);
+  const fin = libro.length - 22;
+  igual([vista.getUint32(0, true), vista.getUint32(fin, true), vista.getUint16(fin + 10, true)], [0x04034b50, 0x06054b50, 6], 'el Excel es un ZIP con sus seis partes');
+  igual([texto(libro).includes('<c r="H6" s="0"><v>14.44</v></c>'), texto(libro).includes('Parcial “1”')], [true, true], 'las notas van como números y el título se conserva');
+  const hoja = texto(A.pdf(I.armarInforme({ datos, registros: [] }, Array.from({ length: 60 }, (_, i) => ({ cedula: `-8-1-${i}`, nombre: `ÑÚ (${i})`, correo: '' })), {})));
+  const tabla = Number(/startxref\n(\d+)/.exec(hoja)[1]);
+  const posiciones = [...hoja.slice(tabla).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+  igual([hoja.startsWith('%PDF-1.4'), hoja.includes('/Count 3'), posiciones.every((x, i) => hoja.startsWith(`${i + 1} 0 obj`, x)), /[^\x00-\x7f]/.test(hoja)],
+    [true, true, true, false], 'el PDF pagina solo, con su índice correcto y las tildes escapadas');
+  igual(A.crearArchivo('moodle', informe, 'Parcial').nombre, 'Notas - Programacion Parcial 1 - Moodle.csv', 'nombre de archivo sin signos raros');
+}
+
+// ── 6. El envío del reporte (docs/api): sin correo real ─────────────────
+console.log('\nEnvío del reporte por correo:');
+{
+  const api = (n) => import(pathToFileURL(join(RAIZ, 'docs', 'api', n)).href);
+  const { crearManejador, ALFABETO } = await api('_reporte.js');
+  const { armarMensaje, entregar, palabra } = await api('_smtp.js');
+  const igual = (real, esperado, t) => (JSON.stringify(real) === JSON.stringify(esperado) ? ok(t) : falla(t, `salió ${JSON.stringify(real)}`));
+  const env = { CATEDRA_CORREO: 'catedra@prueba.example', CATEDRA_CORREO_CLAVE: 'abcd efgh ijkl mnop' };
+  const enviados = [];
+  let reloj = 1_000_000;
+  const manejar = crearManejador({ env, ahora: () => reloj, enviar: async (m) => { enviados.push(m); } });
+  const cuerpoDe = (mensaje, tipo = 'text/plain') => Buffer.from(mensaje.split(`Content-Type: ${tipo};`)[1].split('\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
+  const informe = { titulo: 'Parcial 1\r\nBcc: otro@mal.example', grupo: '1AB', fecha: 'hoy', sobre: 100, filas: [{ cedula: '8-1-1', nombre: 'UNO, ANA', correo: 'ana@u.example', burbujas: 3, mano: 0, total: 3, de: 4, nota: 75, estado: 'aprobada' }] };
+
+  igual((await crearManejador({ env: {} })({ accion: 'codigo', correo: 'a@b.example' })).estado, 503, 'sin la cuenta de correo configurada, lo dice');
+  for (const correo of ['', 'sin-arroba', 'a@b.example\r\nRCPT TO:<x@y.example>', 'a@b.example, c@d.example']) {
+    igual((await manejar({ accion: 'codigo', correo }, '1')).estado, 400, `dirección rechazada: ${JSON.stringify(correo)}`);
+  }
+  const pedido = await manejar({ accion: 'codigo', correo: ' Profe@Prueba.Example ' }, '1');
+  const codigo = cuerpoDe(enviados[0].mensaje).match(new RegExp(`[${ALFABETO}]{6}`))[0];
+  igual([pedido.estado, enviados[0].para, typeof pedido.datos.ficha, JSON.stringify(pedido.datos).includes(codigo)], [200, 'profe@prueba.example', 'string', false], 'el código va por correo y no en la respuesta');
+  const verificar = (c, ficha = pedido.datos.ficha, correo = 'profe@prueba.example') => manejar({ accion: 'verificar', correo, codigo: c, ficha }, '1');
+  igual((await verificar('AAAAAA')).estado, 400, 'un código equivocado no vale');
+  igual((await verificar(codigo, pedido.datos.ficha, 'otro@prueba.example')).estado, 400, 'ni el de otra dirección');
+  reloj += 16 * 60000;
+  igual((await verificar(codigo)).estado, 400, 'ni después de 15 minutos');
+  reloj -= 16 * 60000;
+  const bueno = await verificar(codigo.toLowerCase());
+  const permiso = bueno.datos.permiso;
+  igual([bueno.estado, typeof permiso], [200, 'string'], 'el código correcto da el permiso');
+  const mandar = (extra) => manejar({ accion: 'enviar', correo: 'profe@prueba.example', permiso, formatos: ['pdf', 'xlsx', 'moodle'], informe, columna: 'P1', ...extra }, '1');
+  igual((await mandar({ permiso: `${permiso}x` })).estado, 401, 'un permiso tocado no vale');
+  igual((await mandar({ correo: 'tercero@prueba.example' })).estado, 401, 'el permiso solo sirve para su dirección');
+  igual((await mandar({ informe: { ...informe, filas: [] } })).estado, 400, 'sin notas no se envía');
+  igual((await mandar({ informe: { ...informe, filas: [{ ...informe.filas[0], estado: 'otra' }] } })).estado, 400, 'una fila inventada se rechaza');
+  igual((await mandar({ formatos: ['exe'] })).estado, 400, 'solo PDF, Excel o Moodle');
+  const muchas = await mandar({ informe: { ...informe, filas: Array(1501).fill(informe.filas[0]) } });
+  igual([muchas.estado, muchas.datos.error.includes('por grupos')], [400, true], 'demasiados estudiantes: dice qué hacer');
+  const antes = enviados.length;
+  igual((await mandar({ archivos: [{ nombre: 'x.exe' }] })).estado, 200, 'se envía el reporte');
+  const m = enviados[antes].mensaje;
+  const cabeceras = m.split('\r\n\r\n')[0];
+  igual([(m.match(/Content-Disposition: attachment/g) || []).length, m.includes('x.exe'), /\r\nBcc:/i.test(cabeceras), enviados[antes].para],
+    [3, false, false, 'profe@prueba.example'], 'tres adjuntos armados aquí, sin lo que venga de más y sin encabezados colados');
+  // El cuerpo con diseño y su botón: las notas van en el «#» del enlace.
+  const html = cuerpoDe(m, 'text/html');
+  const enlace = html.match(/href="([^"]+)"[^>]*>Descargar reporte</)?.[1] || '';
+  igual([m.includes('multipart/alternative'), enlace.startsWith('https://catedra-edu.vercel.app/corregir/reporte.html#r='), cuerpoDe(m).includes(enlace)], [true, true, true],
+    'el correo lleva diseño, el botón «Descargar reporte» y el mismo enlace en el texto');
+  const corregir = (n) => import(pathToFileURL(join(RAIZ, 'docs', 'corregir', n)).href);
+  const { descomprimir } = await corregir('enlace.js');
+  const { expandir, InformeNoValido, validarInforme } = await corregir('informe.js');
+  const abierto = expandir(await descomprimir(enlace.split('#r=')[1], 60000, 1500000));
+  igual([abierto.informe, abierto.columna], [validarInforme(informe), 'P1'], 'la página del botón recibe las mismas notas');
+  for (const [que, dato] of [['nada', null], ['otra versión', { v: 2, x: [] }], ['una fila corta', { v: 1, t: '', g: '', f: '', s: 100, c: '', x: [['8']] }],
+    ['un estado que no existe', { v: 1, t: '', g: '', f: '', s: 100, c: '', x: [['1', 'A', '', 9, 0, 0, 0, 0, 0]] }]]) {
+    let rechazado = false;
+    try { expandir(dato); } catch (e) { rechazado = e instanceof InformeNoValido; }
+    igual(rechazado, true, `un enlace con ${que} se rechaza`);
+  }
+  await mandar({ informe: { ...informe, titulo: '<img src=x onerror=alert(1)>', grupo: '"><a href="https://mal.example">' } });
+  const hostil = cuerpoDe(enviados.at(-1).mensaje, 'text/html');
+  igual([hostil.includes('<img src=x'), hostil.includes('href="https://mal.example'), hostil.includes('&#60;img src=x')], [false, false, true], 'el título y el grupo no se leen como HTML');
+  const grande = Array.from({ length: 1500 }, (_, i) => ({ ...informe.filas[0], cedula: `8-${i}-${(i * 7919) % 9973}`, nombre: `${Math.sin(i).toString(36).slice(2, 14)} ${i}`, correo: `${Math.cos(i).toString(36).slice(2, 12)}@u.example` }));
+  await mandar({ informe: { ...informe, filas: grande } });
+  const sinBoton = cuerpoDe(enviados.at(-1).mensaje, 'text/html');
+  igual([sinBoton.includes('Descargar reporte</a>'), sinBoton.includes('van adjuntos')], [false, true], 'si el enlace sale demasiado largo, van solo los adjuntos');
+  igual(cuerpoDe(enviados[0].mensaje, 'text/html').includes(codigo), true, 'el correo del código también tiene diseño');
+  let estados = [];
+  for (let i = 0; i < 5; i++) estados.push((await manejar({ accion: 'codigo', correo: 'lluvia@prueba.example' }, '9')).estado);
+  igual(estados, [200, 200, 200, 429, 429], 'no se puede pedir códigos sin fin a una dirección');
+  const falla502 = crearManejador({ env, enviar: async () => { throw new Error('smtp: 535 en el paso 2'); } });
+  const avisos = console.error;
+  console.error = () => {};
+  igual((await falla502({ accion: 'codigo', correo: 'a@b.example' }, '1')).estado, 502, 'si Gmail no acepta, se dice sin detalles');
+  console.error = avisos;
+
+  igual([palabra('Notas'), palabra('Cátedra\r\nBcc: x').includes('\r\nBcc')], ['Notas', false], 'un encabezado con tildes se codifica y no abre renglones');
+  // La conversación SMTP contra un servidor falso.
+  const red = await import('node:net');
+  const conversar = async (respuestas) => {
+    const oido = [];
+    const servidor = red.createServer((s) => {
+      let i = 0, enDatos = false, pendiente = '';
+      s.setEncoding('utf8');
+      s.write('220 falso\r\n');
+      s.on('data', (t) => {
+        pendiente += t;
+        let fin;
+        while ((fin = pendiente.indexOf('\r\n')) >= 0) {
+          const renglon = pendiente.slice(0, fin);
+          pendiente = pendiente.slice(fin + 2);
+          oido.push(renglon);
+          if (enDatos && renglon !== '.') continue;
+          enDatos = renglon === 'DATA';
+          s.write(`${respuestas[i++]}\r\n`);
+        }
+      });
+      s.on('error', () => {});
+    });
+    await new Promise((z) => servidor.listen(0, '127.0.0.1', z));
+    let error = '';
+    try {
+      await entregar({ usuario: 'u@x.example', clave: 'c', para: 'p@x.example', mensaje: 'Subject: a\r\n\r\n.punto\r\nfin' },
+        () => red.connect(servidor.address().port, '127.0.0.1'));
+    } catch (e) { error = e.message; }
+    servidor.close();
+    return { oido, error };
+  };
+  const bien = await conversar(['250-hola\r\n250 AUTH', '235 ok', '250 ok', '250 ok', '354 venga', '250 recibido', '221 adiós']);
+  igual([bien.error, bien.oido.filter((r) => /^(EHLO|AUTH|MAIL|RCPT|DATA)/.test(r)).map((r) => r.split(/[ :]/)[0]), bien.oido.includes('..punto')],
+    ['', ['EHLO', 'AUTH', 'MAIL', 'RCPT', 'DATA'], true], 'la conversación completa, con el punto inicial escapado');
+  const mal = await conversar(['250 hola', '535 clave mala']);
+  igual(mal.error, 'smtp: 535 en el paso 2', 'una clave mala se reconoce y no se sigue');
+  igual(armarMensaje({ de: 'a@b.example', para: 'c@d.example', asunto: 'x', texto: 'y'.repeat(500) }).split('\r\n').every((r) => r.length <= 998), true, 'ningún renglón pasa del tope del correo');
+}
+
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

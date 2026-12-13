@@ -11,7 +11,7 @@ const salida = casos.map((c) => {
   const ms = Math.round(performance.now() - t0);
   if (!r.ok) return { nombre: c.nombre, ok: false, motivo: r.motivo, ms };
   return {
-    nombre: c.nombre, ok: true, ms, examen: r.examen, version: r.version, hoja: r.hoja, hojas: r.hojas, puntos: r.puntos, de: r.de, dudosas: r.dudosas,
+    nombre: c.nombre, ok: true, ms, examen: r.examen, version: r.version, hoja: r.hoja, hojas: r.hojas, puntos: r.puntos, de: r.de, dudosas: r.dudosas, cedula: r.cedula,
     filas: r.filas.map((f) => ({ fila: f.fila, marcadas: f.marcadas, puntos: f.puntos, dudosa: f.dudosa, motivo: f.motivo })),
   };
 });

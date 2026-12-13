@@ -237,9 +237,10 @@ async function borrarDesdeFormulario() {
   const n = (materiaPorId(materia.id) || materia).examenes || 0;
   const ok = await confirmar({
     titulo: '¿Borrar esta materia?',
-    mensaje: n
+    mensaje: (n
       ? `Se borrará la materia «${materia.nombre}». Sus ${plural(n, 'evaluación', 'evaluaciones')} NO se borran: pasan a «Sin materia», y ahí son las primeras que se borran cuando se llena el espacio.`
-      : `Se borrará la materia «${materia.nombre}». No tiene evaluaciones.`,
+      : `Se borrará la materia «${materia.nombre}». No tiene evaluaciones.`)
+      + ' Sus grupos se borran con sus listas y correos.',
     confirmar: 'Borrar la materia',
     cancelar: 'Conservarla',
   });
