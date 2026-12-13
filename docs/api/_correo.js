@@ -1,12 +1,13 @@
 // El cuerpo de los correos: versión de texto y versión con diseño. Los correos no leen hojas de estilo aparte ni
 // variables de CSS: todo va en tablas con estilos en línea, con los colores de Cátedra.
+import { LOGO_CID } from './_logo.js';
 
 const MARINO = '#1e3a5f', PRIMARIO = '#0369a1', FONDO = '#f1f5f9', BORDE = '#cbd5e1', TINTA = '#0f172a', SUAVE = '#475569';
 const FUENTE = "'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const parrafo = (contenido, tam = 15, color = SUAVE, margen = '0 0 16px') => `<p style="margin:${margen};font-family:${FUENTE};font-size:${tam}px;line-height:1.55;color:${color};">${contenido}</p>`;
 
-function marco({ sitio, avance, cuerpo, pie }) {
+function marco({ avance, cuerpo, pie }) {
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -24,7 +25,7 @@ function marco({ sitio, avance, cuerpo, pie }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid ${BORDE};border-radius:14px;border-collapse:separate;overflow:hidden;">
 <tr><td class="lado" bgcolor="${MARINO}" style="padding:18px 32px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="padding-right:12px;"><img src="${esc(sitio)}/corregir/logo-correo.png" width="40" height="40" alt="" style="display:block;border:0;"></td>
+<td style="padding-right:12px;"><img src="cid:${LOGO_CID}" width="40" height="40" alt="" style="display:block;border:0;"></td>
 <td style="font-family:${FUENTE};font-size:19px;font-weight:700;color:#ffffff;">Cátedra</td>
 </tr></table>
 </td></tr>
@@ -52,7 +53,7 @@ const cifra = (valor, rotulo) => `<td width="33%" align="center" valign="top" st
 <div class="cifra" style="font-family:${FUENTE};font-size:24px;line-height:1.2;font-weight:700;color:${MARINO};">${valor}</div>
 <div style="margin-top:3px;font-family:${FUENTE};font-size:12px;line-height:1.35;color:${SUAVE};">${rotulo}</div></td>`;
 
-export function correoDeReporte({ informe, adjuntos, enlace, sitio }) {
+export function correoDeReporte({ informe, adjuntos, enlace }) {
   const conNota = informe.filas.filter((f) => f.estado === 'aprobada' && f.nota !== null);
   const total = informe.filas.length;
   const sinNota = total - conNota.length;
@@ -70,7 +71,6 @@ export function correoDeReporte({ informe, adjuntos, enlace, sitio }) {
   ].join('\n\n');
 
   const html = marco({
-    sitio,
     avance: `${conNota.length} de ${total} con nota · promedio ${promedio} sobre ${informe.sobre}`,
     cuerpo: [
       parrafo('REPORTE DE NOTAS', 12, PRIMARIO, '0 0 6px;font-weight:700;letter-spacing:1px'),
@@ -89,10 +89,9 @@ ${cifra(sinNota, 'sin nota todavía')}
   return { texto, html };
 }
 
-export function correoDeCodigo(codigo, sitio) {
+export function correoDeCodigo(codigo) {
   const texto = `Tu código para recibir las notas es: ${codigo}\n\nVale 15 minutos. Si no lo pediste, ignora este mensaje.`;
   const html = marco({
-    sitio,
     avance: 'Vale 15 minutos.',
     cuerpo: [
       titulo('Confirma tu correo'),

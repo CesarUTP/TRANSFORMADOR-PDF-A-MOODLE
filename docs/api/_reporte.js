@@ -6,6 +6,7 @@ import { deflateRawSync } from 'node:zlib';
 import { crearArchivo, TIPOS } from '../corregir/archivos.js';
 import { compactar, InformeNoValido, validarInforme } from '../corregir/informe.js';
 import { correoDeCodigo, correoDeReporte } from './_correo.js';
+import { LOGO } from './_logo.js';
 import { armarMensaje, entregar } from './_smtp.js';
 
 export const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // sin 0/O ni 1/I/L: se copia a mano
@@ -64,7 +65,7 @@ export function crearManejador({ env = process.env, enviar = entregar, ahora = D
       const mandar = async (asunto, { texto: plano, html }, adjuntos) => {
         permitir('dia', 300, 24 * 60 * MINUTO);
         try {
-          await enviar({ usuario, clave, para: correo, mensaje: armarMensaje({ de: usuario, para: correo, asunto, texto: plano, html, adjuntos, fecha: new Date(ahora()) }) });
+          await enviar({ usuario, clave, para: correo, mensaje: armarMensaje({ de: usuario, para: correo, asunto, texto: plano, html, imagenes: [LOGO], adjuntos, fecha: new Date(ahora()) }) });
         } catch (e) {
           console.error('reporte:', e?.message || 'fallo de envío');     // solo el código del servidor de correo, sin datos
           throw new Rechazo(502, 'No se pudo enviar el correo. Inténtalo más tarde o descarga los archivos.');
@@ -75,7 +76,7 @@ export function crearManejador({ env = process.env, enviar = entregar, ahora = D
         permitir(`c ${correo}`, 3, 10 * MINUTO);
         permitir(`i ${ip}`, 8, 60 * MINUTO);
         const codigo = Array.from({ length: 6 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
-        await mandar(`${codigo} es tu código de Cátedra`, correoDeCodigo(codigo, sitio), []);
+        await mandar(`${codigo} es tu código de Cátedra`, correoDeCodigo(codigo), []);
         return { estado: 200, datos: { ficha: sellado(ahora() + VIDA_CODIGO, 'codigo', correo, codigo) } };
       }
       if (cuerpo.accion === 'verificar') {
@@ -95,7 +96,7 @@ export function crearManejador({ env = process.env, enviar = entregar, ahora = D
         if (!formatos.length) malo('Elige qué adjuntar.');
         const adjuntos = formatos.map((f) => crearArchivo(f, informe, columna));
         const enlace = enlaceDeDescarga(informe, columna, sitio);
-        await mandar(`Notas: ${informe.titulo}`, correoDeReporte({ informe, adjuntos, enlace, sitio }), adjuntos);
+        await mandar(`Notas: ${informe.titulo}`, correoDeReporte({ informe, adjuntos, enlace }), adjuntos);
         return { estado: 200, datos: { enviado: true } };
       }
       return malo();

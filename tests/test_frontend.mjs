@@ -306,6 +306,14 @@ console.log('\nEnvío del reporte por correo:');
   const sinBoton = cuerpoDe(enviados.at(-1).mensaje, 'text/html');
   igual([sinBoton.includes('Descargar reporte</a>'), sinBoton.includes('van adjuntos')], [false, true], 'si el enlace sale demasiado largo, van solo los adjuntos');
   igual(cuerpoDe(enviados[0].mensaje, 'text/html').includes(codigo), true, 'el correo del código también tiene diseño');
+  // Lo que hacía que la universidad no lo dejara entrar (un identificador sin dominio) y el logo que Outlook bloqueaba.
+  for (const [cual, envio] of [['código', enviados[0]], ['reporte', enviados[antes]]]) {
+    const texto_ = envio.mensaje;
+    const cid = texto_.match(/Content-ID: <([^>]+)>/)?.[1];
+    const dentro = cuerpoDe(texto_, 'text/html');
+    igual([/^(Message-ID|Auto-Submitted):/mi.test(texto_), texto_.includes('multipart/related'), !!cid && dentro.includes(`src="cid:${cid}"`), /<img[^>]+src="https?:/.test(dentro)],
+      [false, true, true, false], `correo del ${cual}: sin encabezados propios raros y con el logo dentro`);
+  }
   let estados = [];
   for (let i = 0; i < 5; i++) estados.push((await manejar({ accion: 'codigo', correo: 'lluvia@prueba.example' }, '9')).estado);
   igual(estados, [200, 200, 200, 429, 429], 'no se puede pedir códigos sin fin a una dirección');
