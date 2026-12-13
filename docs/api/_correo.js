@@ -84,7 +84,7 @@ ${cifra(sinNota, 'sin nota todavía')}
       enlace ? boton(enlace, 'Descargar reporte') : parrafo(sinBoton),
       parrafo(`También van adjuntos:<br>${nombres.map((n) => esc(n)).join('<br>')}`, 13, SUAVE, '0'),
     ].join('\n'),
-    pie: `Recibes este correo porque pediste el reporte desde el corrector de Cátedra. El servidor no guarda las notas. ${enlace ? 'El botón y los adjuntos las llevan: reenvía este correo solo a quien deba verlas.' : 'Los adjuntos las llevan: reenvía este correo solo a quien deba verlas.'}`,
+    pie: `Recibes este correo porque pediste el reporte desde el corrector de Cátedra. El servidor no las guarda; queda una copia de este mensaje en la cuenta de Cátedra que lo envía. ${enlace ? 'El botón y los adjuntos las llevan: reenvía este correo solo a quien deba verlas.' : 'Los adjuntos las llevan: reenvía este correo solo a quien deba verlas.'}`,
   });
   return { texto, html };
 }
