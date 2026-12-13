@@ -49,6 +49,7 @@ from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y p
     LineaEstudiante, LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, TablaHuecos,
     HojaCorregible, SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
     CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA, EJEMPLO_CEDULA,
+    BLOQUES_HOJA, COLUMNAS_HOJA, MEDIDAS_HOJA,
     COLUMNAS_VALIDAS, DENSIDADES, ESTILOS_DISENO, ESTILOS_HOJA, FONDOS_RECUADRO, LIMITE_EXTRA, LIMITE_PIE, LIMITE_TIEMPO, MATERIALES, MAX_EXTRA, PIE_CAMPOS, POSICIONES_PIE, pie_desde_campos, PASO_CUADRICULA, PASO_RENGLONES,
 )
 
@@ -181,6 +182,19 @@ class _Lienzo(canvas.Canvas):
                     self.drawRightString(der, y, renglon)
             super().showPage()
         super().save()
+
+
+class _ConAltoDe(Paragraph):
+    """Un párrafo que ocupa el alto de otro: en la clave que se escanea nada puede correrse respecto a la hoja."""
+
+    def __init__(self, texto: str, estilo: ParagraphStyle, modelo: str):
+        super().__init__(texto, estilo)
+        self._modelo = Paragraph(modelo, estilo)
+
+    def wrap(self, aw, ah):
+        ancho, alto = super().wrap(aw, ah)
+        self.height = max(alto, self._modelo.wrap(aw, ah)[1])
+        return ancho, self.height
 
 
 class _LineaEstudiante(Flowable):
@@ -543,7 +557,8 @@ class _Dibujante:
         self._en_celda = False                 # dentro de una columna: las preguntas van en celdas de una tabla
         self._anotando = False                 # ¿la sección que se arma es la hoja corregible? (sus burbujas anotan dónde caen)
         self._hoja_actual = 0                  # página (desde 0) de la hoja corregible que se está dibujando
-        self.paginas_omr = 0
+        self.paginas_omr = 0                   # las de la sección más larga con marcas (la hoja y su clave son iguales)
+        self._paginas_de: Dict[str, int] = {}  # sección → cuántas van dibujadas
         self._reg: Dict[str, Dict[int, Tuple[int, float, float]]] = {}   # etiqueta → {burbuja: (página, x mm, y mm)}
         self._ced: Dict[Tuple[int, int], Dict[int, Dict[int, Tuple[float, float]]]] = {}   # (página, vertical) → columna → burbuja → (x, y) mm
 
@@ -562,6 +577,8 @@ class _Dibujante:
 
     def _p(self, p: Parrafo) -> Paragraph:
         estilo = self._estilo(p.estilo)
+        if p.alto_de is not None:
+            return _ConAltoDe(p.marcado, estilo, p.alto_de)
         if "<img " not in p.marcado:
             return Paragraph(p.marcado, estilo, bulletText=p.vineta)
         estilo = ParagraphStyle(estilo.name + "f", parent=estilo, autoLeading="max")   # la línea crece con la fórmula
@@ -643,7 +660,7 @@ class _Dibujante:
             registro = self._anotar if self._anotando else None
             celdas = [[_Burbujas(x.num, x.letras, x.redonda, x.marcadas, fp, b.caja, x.rotulo, x.clave, registro, b.sangria, b.paso, b.alto_fila) if x is not None else ""
                        for x in fila] for fila in b.celdas]
-            tabla = Table(celdas, colWidths=list(b.anchos or [g.ancho / b.columnas] * b.columnas), hAlign="LEFT" if b.anchos else "CENTER")
+            tabla = Table(celdas, colWidths=[g.ancho / b.columnas] * b.columnas, hAlign="CENTER")
             tabla.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                                        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
             return [tabla]
@@ -815,11 +832,12 @@ class _Dibujante:
         def preparar(c, doc):
             c._seccion = sec.id                      # para «Página X de Y» dentro de su sección (ver _Lienzo)
             if marcas is not None:                   # la hoja que corrige el celular: marcas y tira en el margen de cada página
-                self._hoja_actual = self.paginas_omr
+                self._hoja_actual = self._paginas_de.get(sec.id, 0)
                 dibujar_marcas_y_tira(c, marcas, self._hoja_actual)
                 if siguiente and marcas.cedula:      # en las hojas siguientes, las 4 últimas cifras arriba
                     dibujar_cedula_corta(c, g.m_izq, g.papel[1] - g.m_sup, self.nombres["p"], self._anotar_cedula)
-                self.paginas_omr += 1
+                self._paginas_de[sec.id] = self._hoja_actual + 1
+                self.paginas_omr = max(self.paginas_omr, self._hoja_actual + 1)
             c._margen_der = g.m_der                  # el pie va dentro del margen inferior, a la altura que quepa
             c._pie_y = max(0.45 * cm, g.m_inf - 0.8 * cm)
             c._fuente_pie = fe
@@ -855,6 +873,45 @@ class _Dibujante:
         return buf.getvalue(), doc.page
 
 
+def _elegir_diseno(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], total_points: float,
+                   datos: DatosExamen):
+    """(diseño, páginas, posiciones, rejillas de cédula) de la hoja corregible que mejor aprovecha el papel. Se arma y se
+    dibuja SOLO la hoja con cada medida y cada tope de columnas. Gana, en este orden: menos páginas; que la primera no se
+    quede sin preguntas; menos páginas con burbujas (una foto menos por estudiante); menos renglones de burbujas (no dejar
+    media hoja en blanco al lado de una columna larga); bloques enteros; la medida más holgada; y más columnas. La clave
+    usa el mismo diseño (es la misma hoja rellena)."""
+    sola = replace(datos, documento="hoja")
+    mejor, vistos, fallo = None, set(), None
+    for corto, por_bloque in enumerate(BLOQUES_HOJA):
+        for nivel, (paso, alto_fila) in enumerate(MEDIDAS_HOJA):
+            for menos, tope in enumerate(COLUMNAS_HOJA):
+                diseno = (paso, alto_fila, por_bloque, tope)
+                prueba = construir_plan(questions, answer_key, total_points, replace(sola, diseno_hoja=diseno))
+                sec = next(s for s in prueba.secciones if s.omr)
+                firma = tuple((r.columnas, r.paso, r.alto_fila, r.celdas)
+                              for g in sec.bloques if isinstance(g, Grupo) for r in g.hijos if isinstance(r, RejillaBurbujas))
+                if repr(firma) in vistos:      # el mismo dibujo que otro ya medido
+                    continue
+                vistos.add(repr(firma))
+                medidor = _Dibujante(replace(prueba, secciones=[sec]))
+                try:
+                    medidor.construir()
+                    posiciones = medidor.posiciones({f.etiqueta: len(f.letras) for f in prueba.corregible.filas})
+                except (LayoutError, ValueError) as exc:
+                    fallo = exc
+                    continue
+                renglones = sum(len(celdas) for _, _, _, celdas in firma)
+                marca = (medidor.paginas_omr, all(p[0] != 0 for p in posiciones.values()), len({p[0] for p in posiciones.values()}),
+                         renglones, corto, nivel, menos)
+                if mejor is None or marca < mejor[0]:
+                    mejor = (marca, diseno, medidor.paginas_omr, posiciones, medidor.rejillas_de_cedula())
+                if mejor[2] == 1:
+                    return mejor[1:]
+    if mejor is None:
+        raise fallo or ValueError("no hay ningún diseño que quepa")
+    return mejor[1:]
+
+
 def preparar_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], total_points: float,
                   datos: DatosExamen) -> Tuple[Plan, Optional[Dict[str, List[int]]]]:
     """El plan listo para dibujar y, si lleva la hoja que corrige el celular, dónde quedó cada fila de burbujas.
@@ -863,23 +920,22 @@ def preparar_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[st
     páginas o alguna fila no se puede dibujar entera, el plan vuelve a la hoja de siempre, con su aviso."""
     plan = construir_plan(questions, answer_key, total_points, datos)
     h = plan.corregible
-    sec = next((s for s in plan.secciones if s.omr), None)
-    if h is None or sec is None:
+    if h is None:
         return plan, None
     motivo = ""
     try:
-        medidor = _Dibujante(replace(plan, secciones=[sec]))
-        medidor.construir()
-        posiciones = medidor.posiciones({f.etiqueta: len(f.letras) for f in h.filas})
-        h.rejillas = medidor.rejillas_de_cedula()
-        if medidor.paginas_omr > omr.MAX_HOJAS:
-            motivo = f"La hoja corregible necesitaría {medidor.paginas_omr} páginas y el máximo es {omr.MAX_HOJAS}"
+        diseno, paginas, posiciones, rejillas = _elegir_diseno(questions, answer_key, total_points, datos)
+        if paginas > omr.MAX_HOJAS:
+            motivo = f"La hoja corregible necesitaría {paginas} páginas y el máximo es {omr.MAX_HOJAS}"
     except (LayoutError, ValueError) as exc:
         motivo = f"La hoja corregible no se pudo armar ({exc})"
     if motivo:
         plan = construir_plan(questions, answer_key, total_points, replace(datos, hoja_corregible=False))
         plan.avisos.append(f"{motivo}: la hoja de respuestas sale como siempre.")
         return plan, None
+    plan = construir_plan(questions, answer_key, total_points, replace(datos, diseno_hoja=diseno))
+    h = plan.corregible
+    h.rejillas = rejillas
     h.examen = omr.id_de_papel(h.papel, h.filas, posiciones, h.rejillas)
     return plan, posiciones
 

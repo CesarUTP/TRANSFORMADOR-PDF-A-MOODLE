@@ -126,6 +126,14 @@ def tira_de(gris, ppm):
     return [1 if px[int((x0 + (k + 0.5) * omr.CELDA) * ppm), y] < 100 else 0 for k in range(omr.CELDAS)]
 
 
+def tira_de_alto(pdf_, pagina, ppm=4):
+    """La tira de código de una página, en cualquier papel (la tira va centrada a lo ancho, arriba)."""
+    gris = omr_foto.pagina_en_grises(pdf_, pagina, ppm)
+    px = gris.load()
+    x0 = omr.tira_x0(gris.width / ppm)
+    return [1 if px[int((x0 + (k + 0.5) * omr.CELDA) * ppm), int(omr.TIRA_Y * ppm)] < 100 else 0 for k in range(omr.CELDAS)]
+
+
 def id_de_tira(bits):
     return sum(b << (11 - k) for k, b in enumerate(bits[3:15]))
 
@@ -852,35 +860,39 @@ largas = [{"num": i, "type": "multichoice", "data": {"stem": f"P {i}", "options"
 cl_largas = {i: {"type": "multichoice", "answer": "Op A"} for i in range(1, 106)}
 plan_l, pos_l = preparar(qs=largas, clave=cl_largas, total=105.0)
 xs = sorted({p[1] for p in pos_l.values()})
-ok(len(xs) == 3 and abs((xs[1] - xs[0]) - (xs[2] - xs[1])) <= 1,
-   f"las 105 filas caen en 3 columnas exactas y parejas, también de la 100 en adelante (x en décimas de mm: {xs})")
+paginas_l = max(p[0] for p in pos_l.values()) + 1
+ok(len(xs) == 4 and max(abs((xs[k + 1] - xs[k]) - (xs[1] - xs[0])) for k in range(3)) <= 1 and paginas_l == 2,
+   f"las 105 filas caben en 2 hojas, en 4 columnas exactas y parejas, también de la 100 en adelante (hojas: {paginas_l}, x: {xs})")
 
 
-mixtas = largas[:20] + [{"num": i, "type": "truefalse", "data": {"stem": f"A {i}"}, "points": 1} for i in range(21, 31)]
+def parejas_a_lo_ancho(plan_, pos_):
+    """Cada bloque reparte su ancho en columnas iguales: todas las filas empiezan en «margen + j/k del ancho» (k de 1 a 4)."""
+    x0, ancho_ = min(p[1] for p in pos_.values()), plan_.geo.ancho / 72 * 254       # décimas de mm
+    return all(any(abs(p[1] - x0 - ancho_ * j / k) <= 1.5 for k in (1, 2, 3, 4) for j in range(k)) for p in pos_.values())
+
+
+ocho = [{**q, "data": {**q["data"], "options": {k: f"Op {k}" for k in "ABCDEFGH"}}} for q in largas[:20]]
+mixtas = ocho + [{"num": i, "type": "truefalse", "data": {"stem": f"A {i}"}, "points": 1} for i in range(21, 31)]
 cl_mixtas = {**{i: cl_largas[i] for i in range(1, 21)}, **{i: {"type": "truefalse", "answer": "Falso"} for i in range(21, 31)}}
-_p, pos_x = preparar(qs=mixtas, clave=cl_mixtas, total=30.0)
-xs = sorted({p[1] for p in pos_x.values()})
-ok(len(xs) == 3, f"las partes comparten columnas: selección múltiple y verdadero o falso quedan a plomo ({xs})")
+p_x, pos_x = preparar(qs=mixtas, clave=cl_mixtas, total=30.0, partes=True)
+sm = {p[1] for k, p in pos_x.items() if int(k) <= 20}
+vf = {p[1] for k, p in pos_x.items() if int(k) > 20}
+ok(len(vf) > len(sm) and min(vf) == min(sm) and parejas_a_lo_ancho(p_x, pos_x),
+   f"cada parte usa las columnas que le caben: verdadero o falso, más que la selección múltiple ({sorted(sm)} y {sorted(vf)})")
 
 
 pareo = largas[:12] + [{"num": 13, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "a", "2": "b", "3": "c", "4": "d"},
                                                      "col_b": {"a": "w", "b": "x", "c": "y", "d": "z"}}, "points": 4}]
 cl_pareo = {**{i: cl_largas[i] for i in range(1, 13)}, 13: {"type": "matching", "answer": "1-a; 2-b; 3-c; 4-d", "pairs": {"1": "a", "2": "b", "3": "c", "4": "d"}}}
-_p, pos_m = preparar(qs=pareo, clave=cl_pareo, total=16.0)
-xs = sorted({p[1] for p in pos_m.values()})
-ok(len(xs) == 3, f"los ítems de un emparejamiento caen en las mismas columnas que las demás preguntas ({xs})")
-for opciones_b in (3, 8, 10):                   # emparejamientos más y menos anchos: siempre las mismas columnas en toda la hoja
-    letras = "abcdefghij"[:opciones_b]
+for opciones_b in (3, 8, 11):                   # un emparejamiento angosto o ancho no cambia las columnas de las demás
+    letras = "abcdefghijk"[:opciones_b]
     ancho = largas[:12] + [{"num": 13, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "a", "2": "b", "3": "c"},
-                                                          "col_b": {c: f"v{c}" for c in letras}}, "points": 3},
-                           {"num": 14, "type": "truefalse", "data": {"stem": "V"}, "points": 1}]
-    cl_ancho = {**{i: cl_largas[i] for i in range(1, 13)}, 13: {"type": "matching", "answer": "1-a; 2-b; 3-c", "pairs": {"1": "a", "2": "b", "3": "c"}},
-                14: {"type": "truefalse", "answer": "Falso"}}
-    _p, pos_w = preparar(qs=ancho, clave=cl_ancho, total=16.0)
-    columnas_items = {p[1] for k, p in pos_w.items() if "." in k}
+                                                          "col_b": {c: f"v{c}" for c in letras}}, "points": 3}]
+    cl_ancho = {**{i: cl_largas[i] for i in range(1, 13)}, 13: {"type": "matching", "answer": "1-a; 2-b; 3-c", "pairs": {"1": "a", "2": "b", "3": "c"}}}
+    p_w, pos_w = preparar(qs=ancho, clave=cl_ancho, total=15.0)
     columnas_resto = {p[1] for k, p in pos_w.items() if "." not in k}
-    ok(columnas_items <= columnas_resto and len(columnas_resto) <= 3,
-       f"con {opciones_b} opciones en la columna B, los ítems caen en columnas de la hoja ({sorted(columnas_items)} en {sorted(columnas_resto)})")
+    ok(len(columnas_resto) >= 3 and parejas_a_lo_ancho(p_w, pos_w),
+       f"con {opciones_b} opciones en la columna B, la selección múltiple conserva sus columnas y todo empieza parejo ({sorted(columnas_resto)})")
 
 
 def columnas_de_rayas(estilo_n):
@@ -904,14 +916,58 @@ if NODE:
     filas_l = datos_l["ver"][0]["f"]
     pdf_l = exportar_pdf.generar_pdf(largas, cl_largas, 105.0, datos()).pdf
     casos, esperado = [], {}
-    for pagina in range(3):
+    for pagina in range(paginas_l):
         c, e = foto_de(pdf_l, pagina, filas_l, random.Random(40 + pagina), 0.5, 4, f"col{pagina}")
         casos.append({**c, "datos": datos_l})
         esperado[c["nombre"]] = e
     leidas = node("omr_leer.mjs", casos)
     mal = [(r["nombre"], f["fila"] + 1) for r in leidas if r["ok"] for f in r["filas"] if sorted(f["marcadas"]) != esperado[r["nombre"]].get(f["fila"], [])]
     leidas_n = sum(len(r["filas"]) for r in leidas if r["ok"])
-    ok(all(r["ok"] for r in leidas) and leidas_n == 105 and not mal, f"las 3 hojas se leen sin errores en las tres columnas ({leidas_n} filas, mal: {mal})")
+    ok(all(r["ok"] for r in leidas) and leidas_n == 105 and not mal, f"las {paginas_l} hojas se leen sin errores en sus cuatro columnas ({leidas_n} filas, mal: {mal})")
+
+# ── 7. La hoja se autoajusta y la clave se escanea ──────────────────────────
+print("7. El reparto aprovecha la hoja y la clave es la misma hoja rellena")
+ancha, c_ancha = [], {}
+
+
+def otra(tipo, data, respuesta):
+    n = len(ancha) + 1
+    ancha.append({"num": n, "type": tipo, "data": data, "points": 1})
+    c_ancha[n] = {"type": tipo, "answer": respuesta}
+
+
+for i in range(50):
+    otra("multichoice", {"stem": f"Pregunta {i}", "options": {L: f"opción {L}" for L in "ABCDEF"}}, "B")
+for _ in range(2):
+    otra("matching", {"stem": "Relacione", "col_a": {str(k): f"concepto {k}" for k in range(1, 11)},
+                      "col_b": {L: f"definición {L}" for L in "abcdefghijk"}}, "; ".join(f"{k}-{'abcdefghij'[k - 1]}" for k in range(1, 11)))
+    c_ancha[len(ancha)]["pairs"] = {str(k): "abcdefghij"[k - 1] for k in range(1, 11)}
+for _ in range(2):
+    otra("cloze", {"text": " ".join(f"parte [{L}: uno / dos / tres]" for L in "ABCDEFGHIJ")}, "; ".join(f"{L}. uno" for L in "ABCDEFGHIJ"))
+otra("shortanswer", {"stem": "Capital de Panamá"}, "una respuesta muy larga que no cabe en la raya de la hoja de respuestas ni con la letra chica " * 2)
+otra("essay", {"stem": "Explique."}, "")
+largo = datos(papel="legal", partes=True, clave_comentada=True)
+p_h, pos_h = exportar_pdf.preparar_plan(ancha, c_ancha, 100.0, replace(largo, documento="hoja"))
+n_hojas = max(v[0] for v in pos_h.values()) + 1
+ok(n_hojas == 2 and len(pos_h) == 90,
+   f"50 de seis opciones, dos pareos de once letras y dos de completar (90 filas) caben en 2 hojas de oficio (salen {n_hojas}, {len(pos_h)} filas; con una sola columna eran 5)")
+columnas = {f"{n} opciones": len({pos_h[f.etiqueta][1] for f in p_h.corregible.filas if len(f.letras) == n}) for n in (6, 11, 3)}
+ok(0 < columnas["11 opciones"] < columnas["3 opciones"] and parejas_a_lo_ancho(p_h, pos_h), f"cada bloque usa las columnas que le caben, repartidas parejo ({columnas})")
+p_c, pos_c = exportar_pdf.preparar_plan(ancha, c_ancha, 100.0, replace(largo, documento="clave"))
+sec_c = next(s for s in p_c.secciones if s.omr)
+med = exportar_pdf._Dibujante(replace(p_c, secciones=[sec_c]))
+med.construir()
+reales = med.posiciones({f.etiqueta: len(f.letras) for f in p_c.corregible.filas})
+ok(pos_c == pos_h and reales == pos_h and med.rejillas_de_cedula() == p_h.corregible.rejillas,
+   "en la clave cada burbuja y cada casilla de cédula cae exactamente donde en la hoja, aun con respuestas largas y desarrollo")
+ok(p_c.corregible.examen == p_h.corregible.examen and med.paginas_omr == n_hojas, "y lleva la misma tira de código y las mismas páginas")
+pdf_c = exportar_pdf.generar_pdf(ancha, c_ancha, 100.0, replace(largo, documento="clave")).pdf
+ok(all(tira_de_alto(pdf_c, k) == omr.codigo(p_h.corregible.examen, 0, k) for k in range(n_hojas)), "cada página de la clave sale con sus marcas y su tira")
+ok(any(not s.omr and s.bloques for s in p_c.secciones) and len(pdfium.PdfDocument(pdf_c)) > n_hojas,
+   "la respuesta que no cabe y los comentarios van después, en páginas sin marcas")
+todo = exportar_pdf.preparar_plan(ancha, c_ancha, 100.0, replace(largo, documento=""))[0]
+ok([s.id for s in todo.secciones if s.omr] == ["hoja", "clave"] and todo.corregible.examen == p_h.corregible.examen,
+   "pidiendo todo junto, hoja y clave salen con las mismas marcas y el mismo identificador")
 
 print()
 if fallas:

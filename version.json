@@ -1,5 +1,5 @@
 {
-  "version": "3.21",
+  "version": "3.22",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.21: el asistente del celular es nuevo: lee el código QR, guarda tus evaluaciones, se instala y tiene modo claro y oscuro. La hoja de respuestas sale más clara y con las columnas alineadas, y el editor tiene «Volver»."
+  "notas": "Versión 3.22: la hoja para corregir con el celular se acomoda sola y gasta menos páginas, también con muchas opciones o emparejamientos largos. La clave sale como la misma hoja rellena, con sus marcas."
 }

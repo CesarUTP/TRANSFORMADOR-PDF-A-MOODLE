@@ -98,12 +98,17 @@ PASO_CORREGIBLE = 21                    # en la hoja que corrige el celular van 
 ALTO_FILA_CORREGIBLE = 23               # … y sus renglones también (en la hoja de siempre miden 19)
 FILAS_POR_BLOQUE = 5                    # hoja corregible: una parte larga va en bloques de tantas filas: se leen mejor y llenan la página
 FILAS_POR_PREGUNTA = 10                 # hoja corregible: alto máximo de un emparejamiento o «Completar» antes de seguir en otra columna
+# La hoja corregible se autoajusta: `exportar_pdf.preparar_plan` prueba estas medidas (paso entre burbujas, alto del renglón;
+# de la más holgada a la más junta) y se queda con la que gasta menos páginas. Cada bloque usa las columnas que le caben.
+MEDIDAS_HOJA = ((PASO_CORREGIBLE, ALTO_FILA_CORREGIBLE), (19, 23), (19, 21), (18, 20))
+AIRE_COLUMNAS = 14                      # lo menos que separa la última burbuja de una columna de donde empieza la siguiente
+COLUMNAS_HOJA = (4, 3, 2)               # tope de columnas a probar: con menos, a veces un bloque se parte mejor entre hojas
+BLOQUES_HOJA = (FILAS_POR_BLOQUE, 3)    # renglones por bloque: los cortos solo si así la primera página no se queda sin preguntas
 DIAMETRO_BURBUJA = 13.2
 # Los números de la hoja de respuestas van alineados por el punto: estos son los huecos hasta lo que sigue.
 HUECO_NUMERO = 7                        # del número a su primera burbuja
 HUECO_NUMERO_RAYA = 10                  # del número de una pregunta escrita a su primera raya
 HUECO_ETIQUETA = 4                      # de «1.» (o «3.») a su raya
-SEPARACION_COLUMNAS = 14                # entre dos emparejamientos puestos lado a lado, para que no se confundan
 PASO_HUECOS = 24                        # alto de cada línea de «Huecos» de la hoja de respuestas
 PASO_RENGLONES = 22                     # el alto del recuadro de desarrollo se pide en «renglones» de esta medida
 GROSOR_RECUADRO = 0.8                   # el marco del recuadro de desarrollo
@@ -191,6 +196,9 @@ class DatosExamen:
     hoja_corregible: bool = False
     hoja_version: int = 0
     cedula_burbujas: bool = True             # la hoja corregible lleva la cuadrícula de cédula (3.20)
+    # (paso entre burbujas, alto del renglón, renglones por bloque, tope de columnas) de la hoja corregible; lo elige
+    # `preparar_plan` midiendo
+    diseno_hoja: Optional[Tuple[float, float, int, int]] = None
 
 
 class PuntosNoEnteros(ValueError):
@@ -277,6 +285,7 @@ class Parrafo:
     estilo: Estilo
     marcado: str
     vineta: Optional[str] = None      # «3.», «a)», «•»
+    alto_de: Optional[str] = None     # ocupa el alto de este otro texto: la clave que se escanea no corre ninguna burbuja
 
 
 @dataclass
@@ -348,7 +357,6 @@ class RejillaBurbujas:
     columnas: int
     caja: bool = False                       # True: cada opción es una casilla cuadrada pegada a las otras (hoja «casillas»)
     sangria: float = 0.0                     # dónde empieza la primera burbuja (0 = lo usual): así «51.1» y «51.10» quedan a plomo
-    anchos: Optional[Tuple[float, ...]] = None   # ancho de cada columna (None = iguales)
     paso: float = PASO_BURBUJAS              # de una burbuja a la siguiente
     alto_fila: float = 19                    # de cada renglón
 
@@ -1227,7 +1235,7 @@ class _Armador:
         lineas.append(fila)
         return Huecos(num, lineas, tam)
 
-    def _rayas(self, n: int, items) -> list:
+    def _rayas(self, n: int, items, fijo: bool = False) -> list:
         """Las rayas de una pregunta. Si alguna respuesta de la clave es tan larga que no cabe en la suya ni con la
         letra más chica, esa pregunta se escribe como texto, que pasa de renglón (antes se salía de la hoja)."""
         huecos = self._huecos(n, items)
@@ -1235,32 +1243,40 @@ class _Armador:
                     for fila in huecos.lineas for _x, _et, valor, _we, largo, tam in fila)
         if caben:
             return [huecos]
+        if fijo:            # la clave que se escanea: las rayas quedan donde en la hoja y lo que no cabe se escribe después
+            self._aparte.append((n, "; ".join(f"{e} {v}" if e else v for e, v, _l in items if v)))
+            return [self._huecos(n, [(e, None, largo) for e, _v, largo in items])]
         texto = "<br/>".join((f"<b>{self.txt.marcado(etiqueta)}</b>\u00a0 " if etiqueta else "")
                              + f"<b>{self.txt.marcado(valor or '—')}</b>" for etiqueta, valor, _largo in items)
         return [Parrafo(self.est["clave"], texto, vineta=f"{n}." if n else None)]
 
-    def _fila_hoja(self, n: int, p: Pregunta, llena: bool) -> list:
-        """Lo que escribe el estudiante para una pregunta que no es de burbujas (con `llena`, la respuesta)."""
+    def _fila_hoja(self, n: int, p: Pregunta, llena: bool, fijo: bool = False) -> list:
+        """Lo que escribe el estudiante para una pregunta que no es de burbujas (con `llena`, la respuesta). Con `fijo`
+        (la clave que se escanea) ocupa exactamente lo mismo que en blanco."""
         if isinstance(p, PreguntaMatching):
             a_claves, _b, de_a = self._pareo(p)
             items = [(f"{self.txt.plano(k)}.", (self.txt.plano(de_a.get(k) or "") if llena else None), 1.5 * cm) for k in a_claves]
-            return self._rayas(n, items)
+            return self._rayas(n, items, fijo)
         if isinstance(p, PreguntaCloze):
             items = []
             for k, h in enumerate(p.huecos(), 1):
                 con_opciones = len(h.opciones) >= 2
                 items.append((f"{k}.", self.txt.plano(self._valor_cloze(p, h)) if llena else None, 1.7 * cm if con_opciones else 5.5 * cm))
-            return self._rayas(n, items)
+            return self._rayas(n, items, fijo)
         # en la clave no hay recuadro: solo la respuesta
         recuadro = ([Sangrado([Espacio(2)] + self._procedimiento() + [Espacio(6)], self.sangria)]
-                    if not llena and self._con_procedimiento(p.tipo) else [])
+                    if (not llena or fijo) and self._con_procedimiento(p.tipo) else [])
         if isinstance(p, PreguntaNumerical):
             v = (p.valor_numerico() or p.respuesta_texto.strip()) if llena and not p.sin_respuesta else None
-            return self._rayas(n, [("", self.txt.plano(v) if v else None, 5 * cm)]) + recuadro
+            return self._rayas(n, [("", self.txt.plano(v) if v else None, 5 * cm)], fijo) + recuadro
         if isinstance(p, PreguntaShortanswer):
             v = p.respuesta_texto.strip() if llena and not p.sin_respuesta else None
-            return self._rayas(n, [("", self.txt.plano(v) if v else None, None)]) + recuadro
+            return self._rayas(n, [("", self.txt.plano(v) if v else None, None)], fijo) + recuadro
         if isinstance(p, PreguntaEssay):
+            if llena and fijo:
+                orientacion = (p.feedback or "").strip()
+                self._aparte.append((n, "Respuesta abierta: se califica a mano." + (f" Orientación: {orientacion}" if orientacion else "")))
+                return self._fila_hoja(n, p, False)
             if llena:
                 texto = f"<b>{n}.</b> <i>Respuesta abierta: se califica a mano.</i>"
                 if (p.feedback or "").strip():
@@ -1293,23 +1309,17 @@ class _Armador:
         for _tipo, grupo in self.partes():
             for p, _pts_ in grupo:
                 k += 1
-                if corregibles is not None and k in corregibles:
-                    opciones += [len(f.letras) for f in corregibles[k] if "." not in f.etiqueta]
-                elif corregibles is None and isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)):
+                if corregibles is None and isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)):
                     opciones.append(len(self._burbujas(k, p, llena).letras))
         mas_opciones = max(opciones)
-        # La hoja que corrige el celular tiene UN número de columnas, el que le sirve a su fila más ancha: preguntas, ítems
-        # de emparejamiento y espacios de «Completar» quedan así en las mismas columnas.
-        columnas_hoja = 0
-        if corregibles is not None:
-            tope_hoja, caben = self._tope_letras(), [4]
-            if mas_opciones:
-                caben.append(int(self.ancho // (max(36, sangria + 4) + min(mas_opciones, tope_hoja) * PASO_CORREGIBLE + 8)))
-            items = [len(f.letras) for filas in corregibles.values() for f in filas if "." in f.etiqueta]
-            if items:
-                natural = sangria + (min(max(items), tope_hoja) - 1) * PASO_CORREGIBLE + DIAMETRO_BURBUJA
-                caben.append(int((self.ancho + SEPARACION_COLUMNAS) // (natural + SEPARACION_COLUMNAS)))
-            columnas_hoja = max(1, min(caben))
+        # En la hoja que corrige el celular cada bloque usa las columnas que le caben (un emparejamiento ancho no obliga a
+        # poner todo en una). El teléfono no depende de que coincidan: cada fila lleva su posición en el código QR.
+        paso_hoja, alto_hoja, por_bloque, tope_columnas = self.datos.diseno_hoja or (PASO_CORREGIBLE, ALTO_FILA_CORREGIBLE,
+                                                                                   FILAS_POR_BLOQUE, COLUMNAS_HOJA[0])
+
+        def columnas_para(letras: int) -> int:
+            fila = sangria + (letras - 1) * paso_hoja + DIAMETRO_BURBUJA + AIRE_COLUMNAS     # lo que mide de verdad, con su aire
+            return max(1, min(tope_columnas, int(self.ancho // fila)))
         for i, (tipo, grupo) in enumerate(self.partes()):
             titulo = self._titulo_parte(i, tipo, grupo, True, hoja=True) if tipo is not None else []
             corrida: List[Burbujas] = []
@@ -1328,7 +1338,7 @@ class _Armador:
                     corrida.clear()
                     return
                 tope = max(2, int((self.ancho - 32) // PASO_BURBUJAS)) if corregibles is None else self._tope_letras()
-                comun = min(mas_opciones, tope)
+                comun = min(mas_opciones, tope)          # en la hoja corregible es 0: cada bloque mide lo suyo
                 if any(len(b.letras) > tope for b in corrida):
                     # Más opciones de las que caben a lo ancho: siguen en otro renglón (sin repetir el número).
                     corrida[:] = [replace(b, num=b.num if k == 0 else 0, letras=b.letras[k:k + tope])
@@ -1337,8 +1347,11 @@ class _Armador:
                     # Con ítems («51.3»): cada pregunta va en sus propias columnas; las demás, como siempre.
                     for con_items, tramo in itertools.groupby(list(corrida), key=lambda b: bool(b.rotulo)):
                         if con_items:
-                            for rejilla in self._rejillas_por_pregunta(list(tramo), sangria, columnas_hoja):
-                                emitir([Espacio(2), rejilla, Espacio(4)])
+                            # Seguidas las preguntas que usan las mismas columnas (p. ej. dos pareos; luego dos «Completar»).
+                            preguntas = [list(g) for _, g in itertools.groupby(tramo, key=lambda b: b.clave.split(".")[0])]
+                            for cols, juntas in itertools.groupby(preguntas, key=lambda q: columnas_para(max(len(b.letras) for b in q))):
+                                for rejilla in self._rejillas_por_pregunta([b for q in juntas for b in q], sangria, cols, paso_hoja, alto_hoja, por_bloque):
+                                    emitir([Espacio(2), rejilla, Espacio(4)])
                         else:
                             corrida[:] = list(tramo)
                             en_columnas(comun)
@@ -1349,11 +1362,14 @@ class _Armador:
             def en_columnas(comun: int):
                 maximo = max(comun, max(len(b.letras) for b in corrida))
                 rotulo = max(28 if corregibles is None else 36, sangria + 4)     # los rótulos «12.3» de la hoja corregible son más anchos
-                paso, alto_fila = (PASO_BURBUJAS, 19) if corregibles is None else (PASO_CORREGIBLE, ALTO_FILA_CORREGIBLE)
-                cols = columnas_hoja or max(1, min(4, int(self.ancho // (rotulo + maximo * paso + 8))))
+                if corregibles is None:
+                    paso, alto_fila = PASO_BURBUJAS, 19
+                    cols = max(1, min(4, int(self.ancho // (rotulo + maximo * paso + 8))))
+                else:
+                    paso, alto_fila, cols = paso_hoja, alto_hoja, columnas_para(maximo)
                 # Una parte larga va entera junto con su título; si no cabe en lo que queda de la página salta a la siguiente y
                 # deja la anterior casi vacía. En la hoja corregible eso dejaría una página sin burbujas: ahí se parte en bloques.
-                tam_bloque = len(corrida) if corregibles is None else cols * FILAS_POR_BLOQUE
+                tam_bloque = len(corrida) if corregibles is None else cols * por_bloque
                 for ini in range(0, len(corrida), tam_bloque):
                     parte = corrida[ini:ini + tam_bloque]
                     filas = -(-len(parte) // cols)
@@ -1372,24 +1388,20 @@ class _Armador:
                     corrida.append(self._burbujas(n, p, llena))
                 else:
                     vaciar()
-                    emitir(self._fila_hoja(n, p, llena))
+                    emitir(self._fila_hoja(n, p, llena, fijo=corregibles is not None))
             vaciar()
         return salida
 
     # ---- hoja que se corrige con la cámara del celular ----
-    def _rejillas_por_pregunta(self, filas: List[Burbujas], sangria: float, cols: int) -> List[RejillaBurbujas]:
+    def _rejillas_por_pregunta(self, filas: List[Burbujas], sangria: float, cols: int, paso: float, alto_fila: float,
+                              por_bloque: int) -> List[RejillaBurbujas]:
         """Emparejamiento y «Completar»: cada pregunta empieza en una columna y no se corta a la mitad de la página.
         Caben lado a lado mientras ninguna pase de `FILAS_POR_PREGUNTA` de alto."""
         preguntas = [list(g) for _, g in itertools.groupby(filas, key=lambda b: b.clave.split(".")[0])]
-        maximo = max(len(b.letras) for b in filas)
-        natural = sangria + (maximo - 1) * PASO_CORREGIBLE + DIAMETRO_BURBUJA      # lo que mide de verdad la fila más larga
-        anchos = None
-        if natural + 8 > self.ancho / cols:                                     # columnas iguales no alcanzan: a su medida
-            anchos = (natural + SEPARACION_COLUMNAS,) * (cols - 1) + (natural + 8,)
 
         def rejilla(columnas, alto: int) -> RejillaBurbujas:
             celdas = [[columnas[c][r] if c < len(columnas) and r < len(columnas[c]) else None for c in range(cols)] for r in range(alto)]
-            return RejillaBurbujas(celdas, cols, sangria=sangria, anchos=anchos, paso=PASO_CORREGIBLE, alto_fila=ALTO_FILA_CORREGIBLE)
+            return RejillaBurbujas(celdas, cols, sangria=sangria, paso=paso, alto_fila=alto_fila)
 
         def alto(banda) -> Optional[int]:
             return next((h for h in range(1, FILAS_POR_PREGUNTA + 1) if sum(-(-len(q) // h) for q in banda) <= cols), None)
@@ -1397,7 +1409,7 @@ class _Armador:
         if cols == 1:
             # Una debajo de otra: entera si es corta; una larga sigue en trozos, para que la página no quede a medio llenar.
             return [rejilla([t], len(t)) for q in preguntas
-                    for t in ([q] if len(q) <= FILAS_POR_PREGUNTA else [q[i:i + FILAS_POR_BLOQUE] for i in range(0, len(q), FILAS_POR_BLOQUE)])]
+                    for t in ([q] if len(q) <= FILAS_POR_PREGUNTA else [q[i:i + por_bloque] for i in range(0, len(q), por_bloque)])]
 
         bandas: List[List[List[Burbujas]]] = []
         for q in preguntas:
@@ -1408,7 +1420,7 @@ class _Armador:
         altos = [alto(b) or -(-len(b[0]) // cols) for b in bandas]              # sin `alto`: una sola pregunta muy larga
         if sum(altos) > -(-len(filas) // cols):
             # Quedarían columnas a medio llenar (preguntas de largos muy distintos): juntas, como el resto de la hoja.
-            bloques = [filas[i:i + cols * FILAS_POR_BLOQUE] for i in range(0, len(filas), cols * FILAS_POR_BLOQUE)]
+            bloques = [filas[i:i + cols * por_bloque] for i in range(0, len(filas), cols * por_bloque)]
             return [rejilla([b[c:c + n] for c in range(0, len(b), n)], n) for b in bloques for n in [-(-len(b) // cols)]]
         return [rejilla([q[i:i + n] for q in banda for i in range(0, len(q), n)], n) for banda, n in zip(bandas, altos)]
 
@@ -1905,7 +1917,7 @@ class _Armador:
     def secciones(self) -> List[Seccion]:
         d = self.datos
         total = sum(self.puntos)
-        examen, hoja, clave = Seccion("examen"), Seccion("hoja"), Seccion("clave")
+        examen, hoja, clave, notas = Seccion("examen"), Seccion("hoja"), Seccion("clave"), Seccion("notas")
         c = d.contenido
 
         def partes_del_examen(folleto: bool) -> list:
@@ -2010,30 +2022,52 @@ class _Armador:
                 if a_mano:
                     self.avisos_hoja.append(f"{len(a_mano)} pregunta{'s' if len(a_mano) != 1 else ''} se contesta{'n' if len(a_mano) != 1 else ''} "
                                             "a mano (respuesta escrita): salen en la misma hoja, con su raya o su recuadro, y el celular no las califica.")
-            if "hoja" in pedidos:
-                hoja.omr = corregible
-                instruccion = ("Escriba aquí sus respuestas; no escriba en la hoja de preguntas." if not corregible else
-                               "Rellene por completo la burbuja de su respuesta (○ una sola respuesta, □ puede haber varias) y no escriba en la hoja de "
+            def hoja_corregida(llena: bool) -> list:
+                """La hoja que lee el celular. La clave es la MISMA hoja rellena (mismo encabezado y mismos altos): así
+                lleva las marcas y la tira, cada burbuja cae en el mismo sitio y se puede escanear para comprobarla."""
+                instruccion = ("Rellene por completo la burbuja de su respuesta (○ una sola respuesta, □ puede haber varias) y no escriba en la hoja de "
                                "preguntas. No doble ni manche las marcas negras de las orillas.")
-                encima = [self._p("HOJA DE RESPUESTAS", "titulo"), self._p(instruccion, "datos")]
-                if corregible and d.cedula_burbujas:
+                texto = self._p(instruccion, "datos")
+                if llena:
+                    texto = replace(self._p(self.txt.marcado("Documento para el docente: no se entrega a los estudiantes."), "datos"), alto_de=instruccion)
+                encima = [self._p("CLAVE DE RESPUESTAS" if llena else "HOJA DE RESPUESTAS", "titulo"), texto]
+                if d.cedula_burbujas:
                     izq = lambda estilo: replace(self.est[estilo], alinear=0)
                     lado = [Espacio(20), self._p("Escriba y rellene su cédula", "rotulo"), Espacio(4)]
                     ayuda = lambda t: Parrafo(replace(izq("datos"), despues=4), t)
                     encima += [Espacio(2), RejillaCedula(lado + [ayuda(t) for t in AYUDA_CEDULA], [ayuda(AYUDA_CEDULA_LETRA)]), Espacio(4)]
-                # Con la cédula abajo, arriba bastan el nombre y el grupo; la fecha pasa al pie.
-                linea = corregible and d.cedula_burbujas
-                if linea and d.campos_estudiante:
-                    hoja.pie = self.pie(con_fecha=True)
-                hoja.bloques = self.cabecera(total, modo="hoja", linea=linea) + encima + self.hoja_respuestas(False, por_pregunta)
+                # Con la cédula abajo, arriba bastan el nombre y el grupo.
+                return self.cabecera(total, modo="hoja", linea=d.cedula_burbujas) + encima + self.hoja_respuestas(llena, por_pregunta)
+
+            # Con la cédula abajo la fecha pasa al pie (en la hoja y en su clave).
+            pie_hoja = self.pie(con_fecha=True) if corregible and d.cedula_burbujas and d.campos_estudiante else None
+            if "hoja" in pedidos:
+                if corregible:
+                    hoja.omr, hoja.pie, hoja.bloques = True, pie_hoja, hoja_corregida(False)
+                else:
+                    hoja.bloques = (self.cabecera(total, modo="hoja")
+                                    + [self._p("HOJA DE RESPUESTAS", "titulo"),
+                                       self._p("Escriba aquí sus respuestas; no escriba en la hoja de preguntas.", "datos")]
+                                    + self.hoja_respuestas(False))
             if "clave" in pedidos:
-                clave.bloques = (self.cabecera(total, clave=True, modo="hoja")
-                                 + [self._p("CLAVE DE RESPUESTAS", "titulo"),
-                                    self._p(self.txt.marcado("Es la hoja de respuestas llena. Documento para el docente: no se entrega a los estudiantes."), "datos")]
-                                 + self.hoja_respuestas(True, por_pregunta) + self._comentarios_de_clave())
+                if corregible:
+                    self._aparte = []
+                    clave.omr, clave.pie, clave.bloques = True, pie_hoja, hoja_corregida(True)
+                    # Lo que no cabe en la hoja (respuestas largas, comentarios) va después, en páginas sin marcas.
+                    escritas = [self._p(f"<b>{n}.</b> {self.txt.marcado(t)}", "pequeno") for n, t in self._aparte]
+                    if escritas:
+                        escritas = [self._p("RESPUESTAS QUE SE CALIFICAN A MANO", "rotulo"), Espacio(2)] + escritas
+                    notas.bloques = escritas + self._comentarios_de_clave()
+                else:
+                    clave.bloques = (self.cabecera(total, clave=True, modo="hoja")
+                                     + [self._p("CLAVE DE RESPUESTAS", "titulo"),
+                                        self._p(self.txt.marcado("Es la hoja de respuestas llena. Documento para el docente: no se entrega a los estudiantes."), "datos")]
+                                     + self.hoja_respuestas(True) + self._comentarios_de_clave())
         salida = []
         for x in pedidos:
             salida.append({"examen": examen, "hoja": hoja, "clave": clave}[x])
+        if notas.bloques:
+            salida.append(notas)
         return salida
 
     def avisos(self) -> List[str]:
