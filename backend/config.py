@@ -10,6 +10,7 @@ import os
 import sys
 import logging
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 _logger = logging.getLogger(__name__)
 
@@ -138,7 +139,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.23"
+APP_VERSION: str = "3.24"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.
@@ -148,6 +149,14 @@ URL_ACTUALIZACIONES: str = "https://raw.githubusercontent.com/CesarUTP/TRANSFORM
 # El enlace de descarga del aviso solo puede apuntar aquí (lo abre el
 # navegador del sistema; ver launcher.open_url).
 PREFIJO_DESCARGAS: str = "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/"
+
+
+def direccion_permitida(url, prefijos) -> bool:
+    """¿La dirección está bajo uno de esos prefijos (todos terminan en «/»)? Comparar solo el comienzo no basta:
+    «…/repositorio/../../otro» empieza bien y el navegador lo convierte en otra página."""
+    if not isinstance(url, str) or not url.startswith(tuple(prefijos)) or "\\" in url or any(c <= " " for c in url):
+        return False
+    return not {".", ".."} & set(unquote(urlsplit(url).path).split("/"))
 
 # ── Servidor ────────────────────────────────────────────────────────────────
 SERVER_HOST: str = "127.0.0.1"

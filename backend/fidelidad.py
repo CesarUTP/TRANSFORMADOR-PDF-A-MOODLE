@@ -18,6 +18,8 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Set
 
+from patrones import entre_corchetes, entre_parentesis
+
 MAX_AJENAS = 4                 # más que esto: columnas intercaladas o texto de una imagen; no se puede juzgar
 MAX_PROPORCION = 0.3           # ídem si no se encuentra más de esta parte de las palabras
 AVISO = "Tiene palabras que no están así en tu documento ({palabras}): compárala con el original"
@@ -27,8 +29,8 @@ AVISO = "Tiene palabras que no están así en tu documento ({palabras}): compár
 # PDF y no se puede comprobar (medido con Gemini real: 16 de 30 preguntas de un examen con código en imágenes se
 # marcaban). Las frases se siguen comparando: ahí estaban las palabras cambiadas («in Python»).
 _LINEA_DE_CODIGO = re.compile(r"[=;{}]|\w\(|^\s{2,}\S|:\s*$|\b(print|console|return|def|for|while|let|var|const|import|elif|else)\b")
-_LATEX = re.compile(r"\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]")
-_CORTE = re.compile(r"\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\[[A-Z](?::[^\]]*)?\]|\{\d+:[A-Z]+:[^}]*\}|_{2,}|\.{4,}")
+_LATEX = re.compile(entre_parentesis() + "|" + entre_corchetes())
+_CORTE = re.compile(_LATEX.pattern + r"|\[[A-Z](?::(?:(?!\[[A-Z])[^\]])*)?\]|\{\d+:[A-Z]+:[^{}]*\}|_{2,}|\.{4,}")
 
 
 def _norm(texto: str) -> str:

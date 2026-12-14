@@ -147,7 +147,7 @@ BACKEND_DIR = os.path.join(BUNDLE_DIR, "backend")
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from config import APP_VERSION, PREFIJO_DESCARGAS, SERVER_HOST
+from config import APP_VERSION, PREFIJO_DESCARGAS, SERVER_HOST, direccion_permitida
 import seguridad
 
 HOST = SERVER_HOST
@@ -260,7 +260,10 @@ def save_xml_file(filename: str, b64_content: str) -> dict:
 
         # Asegurar la extension del archivo
         if not save_path.lower().endswith("." + ext):
-            save_path += "." + ext
+            # El diálogo preguntó por el nombre sin extensión: con ella puesta no se pisa otro archivo sin preguntar.
+            base, save_path, n = save_path, f"{save_path}.{ext}", 2
+            while os.path.exists(save_path):
+                save_path, n = f"{base} ({n}).{ext}", n + 1
 
         content_bytes = base64.b64decode(b64_content)
         with open(save_path, "wb") as f:
@@ -329,7 +332,7 @@ def _color_nativo(hexa: str):
 
 
 def open_url(url: str) -> bool:
-    if not isinstance(url, str) or not url.startswith(_URLS_PERMITIDAS):
+    if not direccion_permitida(url, _URLS_PERMITIDAS):
         return False
     return _abrir_en_navegador(url)
 
@@ -343,13 +346,23 @@ _abrir_en_navegador = webbrowser.open
 
 
 def _abrir_solo_permitidas(url, new=0, autoraise=True):
-    if isinstance(url, str) and url.startswith(_URLS_PERMITIDAS):
+    if direccion_permitida(url, _URLS_PERMITIDAS):
         return _abrir_en_navegador(url, new, autoraise)
     _log(f"Enlace externo bloqueado: {str(url)[:200]}")
     return False
 
 
 webbrowser.open = _abrir_solo_permitidas
+
+
+def _volver_si_salio(window, inicio: str) -> None:
+    """La ventana es solo para Cátedra: la página que se carga en ella puede llamar a las funciones de Python. Si
+    terminó en otra dirección (un enlace soltado encima, por ejemplo), se vuelve a la app. La apertura y la pantalla
+    de error son texto propio, sin dirección."""
+    actual = str(window.get_current_url() or "")
+    if actual.lower().startswith(("http://", "https://", "file:", "ftp:")) and not actual.startswith(URL + "/"):
+        _log(f"La ventana salió de la app y se devolvió: {actual[:200]}")
+        window.load_url(inicio)
 
 
 # ── Splash Screen HTML ──────────────────────────────────────────────────────
@@ -772,6 +785,11 @@ def main():
     # Lo único que el JS de la ventana puede llamar en Python (ver arriba).
     _VENTANA = window
     window.expose(save_xml_file, open_url, guardar_tema)
+    # El token va en el fragmento (#): el navegador no lo envía al servidor ni queda en registros; la página lo lee
+    # y lo manda en cada petición a /api/ (ver frontend/js/api.js). El tema va en la dirección (?tema=): la app abre
+    # en el mismo modo que el arranque.
+    inicio = f"{URL}/?tema={tema}#t={seguridad.TOKEN}"
+    window.events.loaded += lambda: _volver_si_salio(window, inicio)
     if sys.platform == "darwin":
         # before_show corre en el hilo principal, con la ventana ya creada y antes de mostrarla.
         window.events.before_show += lambda: _apariencia_de_ventana(window, tema)
@@ -806,14 +824,10 @@ def main():
                 time.sleep(remaining)
 
             if server_ready:
-                # El token va en el fragmento (#): el navegador no lo envía al
-                # servidor ni queda en registros; la página lo lee y lo manda
-                # en cada petición a /api/ (ver frontend/js/api.js).
-                # El tema va en la dirección (?tema=): la app abre en el mismo modo que el arranque.
-                window.load_url(f"{URL}/?tema={tema}#t={seguridad.TOKEN}")
+                window.load_url(inicio)
             else:
                 _log("El backend no respondio dentro del timeout.")
-                window.load_html(_error_html(LOG_PATH, _SERVIDOR_CAUSA, tema))
+                window.load_html(_error_html(LOG_PATH, _SERVIDOR_CAUSA, tema), "")   # sin dirección: ver _volver_si_salio
         except Exception:
             _log("EXCEPCION en _start_backend:\n" + traceback.format_exc())
 

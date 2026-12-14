@@ -79,6 +79,8 @@ def _connection() -> Iterator[sqlite3.Connection]:
     """
     conn = sqlite3.connect(get_db_path())
     try:
+        # Lo borrado se sobrescribe: en la base hay cédulas, nombres y correos de estudiantes.
+        conn.execute('PRAGMA secure_delete = ON')
         yield conn
     finally:
         conn.close()

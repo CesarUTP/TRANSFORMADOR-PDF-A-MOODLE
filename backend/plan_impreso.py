@@ -41,11 +41,13 @@ import formulas
 import latex_texto
 import omr
 from config import DEFAULT_MATCHING_STEM
+from imagenes import MAX_PIXELES_ENTRADA
 from modelo import (
     Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
     PreguntaNumerical, PreguntaShortanswer, PreguntaTruefalse, preguntas_desde_dicts,
     tramos_compartidos, imagenes_compartidas,
 )
+from patrones import entre_corchetes, entre_parentesis
 from xml_builder import compute_grades
 
 CONTENIDOS = ("examen_y_clave", "solo_examen", "solo_clave", "folleto_hoja_clave")
@@ -545,7 +547,7 @@ class Plan:
 
 # ── Texto: de lo que escribió el docente al marcado de un párrafo ───────────
 
-_FORMULA_PAPEL = re.compile(r"\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]")
+_FORMULA_PAPEL = re.compile(entre_parentesis("+", grupo=True) + "|" + entre_corchetes("+", grupo=True))
 
 class Texto:
     """Convierte textos del examen en marcado seguro y cuenta lo que no se pudo escribir tal cual (para avisarlo)."""
@@ -656,10 +658,10 @@ def imagen_desde_b64(b64: Optional[str], mime: Optional[str], ancho_max: float, 
     try:
         crudo = base64.b64decode(b64 or "", validate=False)
         with PILImage.open(io.BytesIO(crudo)) as origen:
-            origen.load()
             ancho_px, alto_px = origen.size
-            if ancho_px < 1 or alto_px < 1:
+            if ancho_px < 1 or alto_px < 1 or ancho_px * alto_px > MAX_PIXELES_ENTRADA:
                 return None
+            origen.load()
             if origen.mode in ("RGBA", "LA", "P"):
                 rgba = origen.convert("RGBA")
                 fondo = PILImage.new("RGB", rgba.size, "white")

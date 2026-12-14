@@ -15,6 +15,7 @@ actualización, límites de PDF y los algoritmos que eran cuadráticos.
 """
 
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -413,8 +414,66 @@ with _tmp.TemporaryDirectory() as _carpeta:
             ok(_r.get("saved") is True and _r.get("path") == _destino and os.path.isfile(_destino),
                f"guardar «{_nombre}» deja un .{_ext} (no «.{_ext}.xml»): {os.path.basename(_r.get('path', ''))}")
             ok(f"*.{_ext}" in launcher._VENTANA.pedido[1][0], f"el filtro del diálogo para «{_nombre}» es *.{_ext}")
+            if os.path.isfile(_destino):
+                os.remove(_destino)     # «examen» y «EXAMEN» son el mismo archivo en macOS y Windows
     finally:
         launcher._VENTANA = _real
+
+# ── 3.24: direcciones con «..», guardar sin pisar, la ventana no sale de la app, imágenes enormes y borrado seguro ──
+import base64 as _b64b, io as _io  # noqa: E402
+from PIL import Image as _PIL  # noqa: E402
+import database as _db, importar_xml as _ix, plan_impreso as _plan  # noqa: E402
+
+_REL = "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/tag/v9.9"
+ok(launcher.open_url(_REL) is True, "la página de descargas sí se abre")
+for _mala in ("/../../otro/repo", "/%2e%2e/%2E%2E/otro", "/releases/..%2f..%2f..%2fotro", "/x\\..\\y", "/con espacio", "/con\nsalto"):
+    _url = "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE" + _mala
+    ok(launcher.open_url(_url) is False and webbrowser.open(_url) is False, f"no se abre {_mala!r} bajo la dirección permitida")
+
+with _tmp.TemporaryDirectory() as _carpeta:
+    _viejo = os.path.join(_carpeta, "examen.pdf")
+    with open(_viejo, "wb") as _f:
+        _f.write(b"lo de antes")
+    _real, launcher._VENTANA = launcher._VENTANA, _VentanaFalsa(_carpeta)     # el diálogo devuelve el nombre sin extensión
+    try:
+        _r = launcher.save_xml_file("examen.pdf", _b64b.b64encode(b"lo nuevo").decode())
+    finally:
+        launcher._VENTANA = _real
+    with open(_viejo, "rb") as _f:
+        ok(_f.read() == b"lo de antes" and _r.get("path") == os.path.join(_carpeta, "examen (2).pdf"),
+           f"al añadir la extensión no se pisa un archivo sin preguntar: {os.path.basename(_r.get('path', ''))}")
+
+
+class _VentanaQueSeFue:
+    def __init__(self, actual): self.actual, self.cargada = actual, None
+    def get_current_url(self): return self.actual
+    def load_url(self, url): self.cargada = url
+
+
+for _donde, _vuelve in ((None, False), ("about:blank", False), (launcher.URL + "/?tema=claro#t=x", False),
+                        ("https://malo.example/", True), ("file:///tmp/x.html", True), (launcher.URL + ".malo.example/", True)):
+    _v = _VentanaQueSeFue(_donde)
+    launcher._volver_si_salio(_v, "INICIO")
+    ok((_v.cargada == "INICIO") is _vuelve, f"la ventana {'vuelve a la app' if _vuelve else 'se queda'} en {_donde}")
+
+_grande = _io.BytesIO()
+_PIL.new("1", (6000, 5000)).save(_grande, "PNG")     # 30 MP en pocos KB
+_grande = _b64b.b64encode(_grande.getvalue()).decode()
+ok(_plan.imagen_desde_b64(_grande, "image/png", 400, 400) is None, "al exportar no se decodifica una imagen de 30 megapíxeles")
+_xml = ('<?xml version="1.0"?><quiz><question type="essay"><name><text>p</text></name><questiontext format="html">'
+        '<text><![CDATA[<p>Mira</p><img src="@@PLUGINFILE@@/g.png">]]></text>'
+        f'<file name="g.png" encoding="base64">{_grande}</file></questiontext></question></quiz>').encode()
+_imp = _ix.importar_xml(_xml)
+ok("demasiado grande" in json.dumps(_imp, ensure_ascii=False) and _grande[:60] not in json.dumps(_imp),
+   "al abrir un XML, una imagen enorme no entra y se dice")
+
+with _tmp.TemporaryDirectory() as _carpeta:
+    _ruta_real, _db.get_db_path = _db.get_db_path, lambda: pathlib.Path(_carpeta) / "base.db"
+    try:
+        with _db._connection() as _c:
+            ok(_c.execute("PRAGMA secure_delete").fetchone()[0] == 1, "la base sobrescribe lo que se borra")
+    finally:
+        _db.get_db_path = _ruta_real
 
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")

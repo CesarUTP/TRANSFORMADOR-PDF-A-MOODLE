@@ -28,6 +28,7 @@ from typing import Any, Dict, List
 
 from fastapi import HTTPException
 
+from patrones import entre_parentesis
 import ia_reintentos
 from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR, PROMPT_ESPERADA  # noqa: F401 — los textos viven en ia_prompts.py
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen_b64, parte_texto
@@ -172,7 +173,7 @@ def generar(q: Dict[str, Any], respuesta: Any) -> str:
 MAX_ENUNCIADO = 6000
 
 
-_FORMULA = re.compile(r"\\\(.*?\\\)", re.S)
+_FORMULA = re.compile(entre_parentesis())
 _NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
 _CODIGO = re.compile(r"[=(){}\[\];<>]|^\s{2,}\S|\b(?:print|def|return|if|else|for|while|import|class|console|int|float|var|let|const)\b")
 # Operadores de código: "==" vs "=", "2**3" vs "2*3", "<" vs ">"… cambian el
@@ -421,8 +422,8 @@ def mejorar_enunciado(q: Dict[str, Any]) -> Dict[str, Any]:
 
 # ── «Sugerir respuesta» (IA asistida, 2.0) ───────────────────────────────
 
-_RESPUESTA = re.compile(r"^\s*RESPUESTA\s*:\s*(.*?)\s*$", re.I | re.M)
-_MOTIVO = re.compile(r"^\s*MOTIVO\s*:\s*(.*?)\s*$", re.I | re.M)
+_RESPUESTA = re.compile(r"^[^\S\n]*RESPUESTA\s*:\s*((?:.*\S)?)\s*$", re.I | re.M)
+_MOTIVO = re.compile(r"^[^\S\n]*MOTIVO\s*:\s*((?:.*\S)?)\s*$", re.I | re.M)
 _NUMERO_SOLO = re.compile(r"^[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?$")
 _VERDADERO = {"verdadero", "cierto", "true", "v", "si", "sí"}
 _FALSO = {"falso", "false", "f", "no"}
@@ -533,7 +534,7 @@ def interpretar_sugerencia(texto: str, q: Dict[str, Any], respuesta: Any = None)
         izq = {k: k for k in col_a}
         der = {k.lower(): k.lower() for k in col_b}
         pares: Dict[str, str] = {}
-        for n, letra in re.findall(r"(\d+)\s*[-=:→>]+\s*([A-Za-z])\b", bruto):
+        for n, letra in re.findall(r"(?<!\d)(\d+)\s*[-=:→>]+\s*([A-Za-z])\b", bruto):
             if n not in izq or letra.lower() not in der or n in pares or letra.lower() in pares.values():
                 raise ValueError("pareja inválida o repetida")
             pares[n] = letra.lower()

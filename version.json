@@ -1,5 +1,5 @@
 {
-  "version": "3.23",
+  "version": "3.24",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.23: la vista previa al exportar responde al instante, muestra por separado preguntas, respuestas y clave, deja escribir el número de página y ya no cambia de página sola. El código para corregir con el celular vuelve a salir enseguida."
+  "notas": "Versión 3.24: mejoras de seguridad y estabilidad en la conversión de documentos, la ventana de la app, la corrección con el celular y el envío de reportes. Se recomienda actualizar."
 }

@@ -31,6 +31,14 @@ export function ponerParte(grupos, d) {
   return { ...grupos, [d.k]: { g: d.g, m: d.m, n: d.n, partes } };
 }
 
+/** ¿Esta parte cambia una lista que ya estaba guardada? Recibir una parte que faltaba, o la misma otra vez, no. */
+export function cambiaLista(grupos, d) {
+  const antes = grupos[d.k];
+  if (!antes) return false;
+  const nueva = ponerParte(grupos, d)[d.k];
+  return antes.n !== d.n || (!!antes.partes[d.i] && JSON.stringify(antes.partes[d.i]) !== JSON.stringify(nueva.partes[d.i]));
+}
+
 export const partesQueFaltan = (grupo) => Array.from({ length: grupo.n }, (_, i) => i + 1).filter((i) => !grupo.partes[i]);
 
 /** Los estudiantes de los grupos `claves`, con su grupo. */

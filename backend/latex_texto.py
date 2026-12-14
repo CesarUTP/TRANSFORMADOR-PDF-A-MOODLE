@@ -18,7 +18,9 @@ tests/test_exportar_pdf.py lo comprueba contra el archivo de la fuente.
 import re
 from typing import Callable, List, Optional, Tuple
 
-_FORMULA = re.compile(r"\\\(([\s\S]+?)\\\)")
+from patrones import entre_parentesis
+
+_FORMULA = re.compile(entre_parentesis("+", grupo=True))
 
 
 class _NoConvertible(Exception):

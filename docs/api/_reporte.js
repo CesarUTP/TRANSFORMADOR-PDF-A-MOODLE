@@ -14,6 +14,8 @@ const CORREO = /^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,185}\.[a-z]{2,24}$/;
 const MINUTO = 60000;
 const VIDA_CODIGO = 15 * MINUTO;
 const VIDA_PERMISO = 180 * 24 * 60 * MINUTO;                     // un semestre
+const DIA = 24 * 60 * MINUTO;
+export const MAX_LLAVES = 5000;                                  // cuántas direcciones recuerda cada freno
 
 class Rechazo extends Error {
   constructor(estado, mensaje) { super(mensaje); this.estado = estado; }
@@ -30,17 +32,38 @@ export function enlaceDeDescarga(informe, columna, sitio = SITIO) {
   return url.length <= MAX_ENLACE ? url : '';
 }
 
-export function crearManejador({ env = process.env, enviar = entregar, ahora = Date.now } = {}) {
-  // Frenos en memoria: cada copia de la función lleva su cuenta. El tope de Gmail es el freno de fondo.
+/**
+ * Un freno en memoria: cuántas veces se usó cada llave en su ventana. Al llenarse nunca se borra todo (así se
+ * saltaban los topes): salen primero las vencidas y después las menos usadas, que es lo que deja una avalancha.
+ */
+function crearFreno(ahora) {
   const usos = new Map();
-  const permitir = (llave, maximo, ventana) => {
+  const hacerSitio = (t) => {
+    for (const [llave, u] of usos) if (u.hasta <= t) usos.delete(llave);
+    const meta = MAX_LLAVES * 0.8;
+    for (let n = 1; usos.size > meta; n++) {
+      for (const [llave, u] of usos) {
+        if (usos.size <= meta) break;
+        if (u.cuando.length <= n && llave !== 'dia') usos.delete(llave);
+      }
+    }
+  };
+  return (llave, maximo, ventana) => {
     const t = ahora();
-    const previos = (usos.get(llave) || []).filter((x) => t - x < ventana);
+    const previos = (usos.get(llave)?.cuando || []).filter((x) => t - x < ventana);
     if (previos.length >= maximo) throw new Rechazo(429, 'Demasiados intentos. Espera unos minutos.');
     previos.push(t);
-    if (usos.size > 5000) usos.clear();
-    usos.set(llave, previos);
+    usos.set(llave, { cuando: previos, hasta: t + ventana });
+    if (usos.size > MAX_LLAVES) hacerSitio(t);
   };
+}
+
+export function crearManejador({ env = process.env, enviar = entregar, ahora = Date.now } = {}) {
+  // Frenos en memoria: cada copia de la función lleva su cuenta. El tope de Gmail es el freno de fondo.
+  // Lo que cuesta un correo y los intentos con un código van aparte: probar códigos es gratis y no debe poder
+  // empujar fuera los topes de envío.
+  const permitir = crearFreno(ahora);
+  const intentar = crearFreno(ahora);
 
   return async function manejar(cuerpo, ip = '') {
     try {
@@ -63,7 +86,7 @@ export function crearManejador({ env = process.env, enviar = entregar, ahora = D
       const correo = String(cuerpo.correo || '').trim().toLowerCase();
       if (!CORREO.test(correo)) malo('Revisa el correo.');
       const mandar = async (asunto, { texto: plano, html }, adjuntos) => {
-        permitir('dia', 300, 24 * 60 * MINUTO);
+        permitir('dia', 300, DIA);
         try {
           await enviar({ usuario, clave, para: correo, mensaje: armarMensaje({ de: usuario, para: correo, asunto, texto: plano, html, imagenes: [LOGO], adjuntos, fecha: new Date(ahora()) }) });
         } catch (e) {
@@ -73,14 +96,15 @@ export function crearManejador({ env = process.env, enviar = entregar, ahora = D
       };
 
       if (cuerpo.accion === 'codigo') {
+        permitir(`i ${ip}`, 8, 60 * MINUTO);               // primero quién pide: una IP frenada no deja rastro por correo
         permitir(`c ${correo}`, 3, 10 * MINUTO);
-        permitir(`i ${ip}`, 8, 60 * MINUTO);
+        permitir('dia-codigos', 200, DIA);                 // de los 300 del día, 100 quedan siempre para los reportes
         const codigo = Array.from({ length: 6 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
         await mandar(`${codigo} es tu código de Cátedra`, correoDeCodigo(codigo), []);
         return { estado: 200, datos: { ficha: sellado(ahora() + VIDA_CODIGO, 'codigo', correo, codigo) } };
       }
       if (cuerpo.accion === 'verificar') {
-        permitir(`v ${correo}`, 8, 15 * MINUTO);
+        intentar(`v ${correo}`, 8, 15 * MINUTO);
         const codigo = String(cuerpo.codigo || '').trim().toUpperCase();
         if (!vale(cuerpo.ficha, 'codigo', correo, codigo)) malo('El código no coincide o ya venció.');
         return { estado: 200, datos: { permiso: sellado(ahora() + VIDA_PERMISO, 'permiso', correo) } };

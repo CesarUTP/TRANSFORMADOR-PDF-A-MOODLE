@@ -65,6 +65,7 @@ from PIL import Image
 from extractor import (MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_de_membrete, imagen_diminuta,
                        juntar_exponentes)
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
+from patrones import entre_parentesis
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,9 @@ MAX_POR_PREGUNTA = 5
 LADO_MAX = 1000               # px del lado mayor al guardarla
 MAX_BYTES_PNG = 350 * 1024    # por encima, se guarda como JPEG
 MAX_BYTES_IMAGEN = 2 * 1024 * 1024
+# Una imagen de un solo color de 13 000 × 13 000 pesa medio MB y al decodificarla ocupa cientos: se mira el tamaño
+# antes de abrirla. 25 MP deja pasar las fotos de un teléfono.
+MAX_PIXELES_ENTRADA = 25_000_000
 # Cada imagen del documento se guarda en memoria hasta la asignación (hasta
 # MAX_IMAGENES a la vez): se reduce a ~2 MP al cargarla. Más que de sobra:
 # al guardarla se reduce a LADO_MAX (1000 px) y a la IA le basta esto.
@@ -85,7 +89,7 @@ _NUMERADA = re.compile(r"^\s*(?:pregunta\s*)?(\d{1,3})\s*[.):-]", re.IGNORECASE)
 _LETRA_LISTA = re.compile(r"^\s*[a-zA-Z]\s*[.):-]")  # "a.", "b)": columna de un emparejamiento
 # Un número suelto ("14."): la numeración de Word puso una imagen en su
 # propio punto de la lista.
-_SOLO_NUMERO = re.compile(r"^\s*\d{1,3}\s*[.)]?\s*$")
+_SOLO_NUMERO = re.compile(r"^\s*\d{1,3}\s*(?:[.)]\s*)?$")
 
 Posicion = Tuple[float, ...]   # PDF: (página, altura); Word: (n.º de párrafo,)
 
@@ -218,14 +222,14 @@ def extraer_imagenes_pdf(raw: bytes) -> Ubicaciones:
 
 def _normalizar(texto: str) -> str:
     t = re.sub(r"⟦/?[^⟧]*⟧", "", texto or "")
-    t = re.sub(r"\\\(.*?\\\)", " ", t)                       # fórmulas LaTeX
+    t = re.sub(entre_parentesis(), " ", t)                       # fórmulas LaTeX
     t = unicodedata.normalize("NFKD", t.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]?\s*", "", t)  # "12." / "Pregunta 12:"
     t = " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
     # "… imprime 17 ( ) Verdadero ( ) Falso": las opciones de un V/F suelen
     # venir en la misma línea del enunciado y no son parte de él.
-    return re.sub(r"\s+(?:verdadero|cierto|v)\s+(?:falso|f)$", "", t)
+    return re.sub(r"(?<!\s)\s+(?:verdadero|cierto|v)\s+(?:falso|f)$", "", t)
 
 
 def _empieza(linea: str, enunciado: str) -> bool:
@@ -383,9 +387,9 @@ def codificar(img: Image.Image) -> Dict[str, str]:
 # es de la pregunta de arriba (caso del usuario, 5-dic-2026: el dibujo de la parte del wireframe se pegaba a la
 # última pregunta de selección múltiple).
 _SECCION = re.compile(
-    r"^\s*(?:(?:[IVXLC]{1,6}|\d{1,2}|primera|segunda|tercera|cuarta|quinta|sexta)\s*[.\-–]?\s*(?:parte|secci[oó]n)\b"
+    r"^\s*(?:(?:[IVXLC]{1,6}|\d{1,2}|primera|segunda|tercera|cuarta|quinta|sexta)\s*(?:[.\-–]\s*)?(?:parte|secci[oó]n)\b"
     r"|(?:parte|secci[oó]n)\s+(?:[IVXLC]{1,6}|\d{1,2}|[A-H])\b)"
-    r"|\bvalor\s*:?\s*\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\b", re.I)
+    r"|\bvalor\s*(?::\s*)?\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\b", re.I)
 
 
 def es_titulo_de_seccion(texto: str) -> bool:
@@ -528,8 +532,8 @@ def _enunciado_omitido(lineas: List[Linea], img: ImagenUbicada, ubicadas, questi
     texto = re.sub(r"^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*", "", " ".join(bloque), flags=re.I).strip()
     texto = re.sub(r"⟦/?[^⟧]*⟧", "", texto)
     # Un título de parte como enunciado: sin «II PARTE:» delante ni «VALOR 25 PTS.» detrás.
-    texto = re.sub(r"^\s*(?:[IVXLC]{1,6}|\d{1,2})\s*[.\-–]?\s*parte\s*[:.\-–]\s*", "", texto, flags=re.I)
-    texto = re.sub(r"[\s.,;:]*\bvalor\s*:?\s*\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\.?\s*$", "", texto, flags=re.I).strip()
+    texto = re.sub(r"^\s*(?:[IVXLC]{1,6}|\d{1,2})\s*(?:[.\-–]\s*)?parte\s*[:.\-–]\s*", "", texto, flags=re.I)
+    texto = re.sub(r"(?<![\s.,;:])[\s.,;:]*\bvalor\s*(?::\s*)?\d+(?:[.,]\d+)?\s*(?:pts?|puntos)\.?\s*$", "", texto, flags=re.I).strip()
     if len(_normalizar(texto)) < 12:
         return None
     ya = {_normalizar(_enunciado(q)) for q in questions}

@@ -64,8 +64,8 @@ def is_truncated_answer_match(target: str, option: str) -> bool:
 # pedazos o se perdía (medido en tests/eval_results/RESULTADOS.md, x08). Ahora el
 # separador es el carácter CON espacios a ambos lados: "|" solo, "km/h" o
 # "la barra (|)" son texto, no separador.
-_ANSWER_SEP = re.compile(r"\s+\|\s+")
-_OPTION_SEP = re.compile(r"\s+/\s+")
+_ANSWER_SEP = re.compile(r"(?<!\s)\s+\|\s+")
+_OPTION_SEP = re.compile(r"(?<!\s)\s+/\s+")
 
 
 def split_answers(text: str) -> List[str]:
@@ -98,8 +98,8 @@ OPCION_POSICIONAL = re.compile(
     r"(?<!\w)(?:"
     r"(?:todas|todos|ninguna|ninguno)\s+(?:de\s+)?(?:las|los)\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\s+arriba)"
     r"|(?:las|los)\s+(?:dos\s+|tres\s+)?anteriores"
-    r"|(?:la|el)\s+anterior\s*\.?\s*$"
-    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*\.?\s*$|\s+(?:son|est[aá]n)\s+(?:{_VERDAD})\b|\s+(?:{_A_OPCIONES})\b)"
+    r"|(?:la|el)\s+anterior\s*(?:\.\s*)?$"
+    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*(?:\.\s*)?$|\s+(?:son|est[aá]n)\s+(?:{_VERDAD})\b|\s+(?:{_A_OPCIONES})\b)"
     rf"|(?:ambas|ambos|las\s+dos|los\s+dos)\s+(?:{_A_OPCIONES})"
     r"|(?:opci[oó]n|incisos?|literal(?:es)?)\s+[A-J]"
     r")(?!\w)|\b[A-J]\s*,\s*[A-J]\b|\b[A-J]\s+(?:y|e|o)\s+[A-J]\b", re.I)

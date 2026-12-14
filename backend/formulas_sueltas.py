@@ -18,8 +18,10 @@ una conversión, el contenido del documento no se cambia.
 import re
 from typing import List, Optional, Tuple
 
+from patrones import entre_corchetes, entre_parentesis
+
 # Lo que ya está en LaTeX se deja como está.
-_YA_LATEX = re.compile(r"\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]")
+_YA_LATEX = re.compile(entre_parentesis("+") + "|" + entre_corchetes("+"))
 _FUNCIONES = ("sin", "cos", "tan", "sen", "cot", "sec", "csc", "ln", "log", "exp", "sqrt")
 # Un trozo (entre espacios) que puede ser parte de una fórmula: letras sueltas, números, operadores, paréntesis.
 _TROZO_MATEMATICO = re.compile(r"[A-Za-z0-9_^'()+\-−*/=.,|{}]+")

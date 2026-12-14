@@ -55,6 +55,7 @@ import pdfplumber
 from pdfplumber.utils import cluster_objects
 
 from extractor import MAX_PAGINAS, juntar_exponentes
+from patrones import entre_parentesis
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +91,7 @@ def _norm(texto: str) -> str:
     """Forma comparable: sin etiquetas de marca, fórmulas LaTeX, tildes, signos
     ni el número de pregunta del comienzo."""
     t = re.sub(r"⟦/?[^⟧]*⟧", "", texto or "")
-    t = re.sub(r"\\\(.*?\\\)", " ", t)
+    t = re.sub(entre_parentesis(), " ", t)
     t = unicodedata.normalize("NFKD", t.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]?\s*", "", t)
@@ -100,7 +101,7 @@ def _norm(texto: str) -> str:
     t = " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
     # «… es 18. ( ) Verdadero ( ) Falso»: las opciones de un V/F van en el
     # mismo renglón del enunciado y no son parte de él.
-    return re.sub(r"\s+(?:verdadero|cierto|v)\s+(?:falso|f)$", "", t)
+    return re.sub(r"(?<!\s)\s+(?:verdadero|cierto|v)\s+(?:falso|f)$", "", t)
 
 
 def _norm_sin_numero(texto: str) -> str:

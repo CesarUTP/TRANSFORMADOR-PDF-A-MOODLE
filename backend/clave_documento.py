@@ -26,19 +26,19 @@ _TF = {"v": "Verdadero", "verdadero": "Verdadero", "cierto": "Verdadero", "c": "
        "f": "Falso", "falso": "Falso"}
 
 _RESPUESTA_DEBAJO = re.compile(
-    r"^\s*(?:respuesta(?:\s+correcta)?|resp\.?|r|clave|soluci[oó]n)\s*[:=\-–]\s*(?P<v>\S.*?)\s*$", re.IGNORECASE)
+    r"^\s*(?:respuesta(?:\s+correcta)?|resp\.?|r|clave|soluci[oó]n)\s*[:=\-–]\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
 _TITULO_CLAVE = re.compile(
     r"^\s*(?:clave(?:\s+de\s+respuestas?)?|respuestas(?:\s+correctas)?|hoja\s+de\s+respuestas|solucionario"
-    r"|soluci[oó]n(?:es)?)\b\s*:?\s*(?P<resto>.*)$", re.IGNORECASE)
+    r"|soluci[oó]n(?:es)?)\b(?:\s*:)?\s*(?P<resto>(?:(?!\s).*)?)$", re.IGNORECASE)
 # «1-B», «1. b», «1) (c)», «1: V», «1 B» (separado solo por espacios: así sale una tabla de un PDF).
 _ENTRADA = re.compile(
-    r"(?<![\d\w])(?P<n>\d{1,3})\s*(?:[-.):=–]\s*|\s+)(?P<v>\(?[A-Ha-h]\)?(?![\w])|verdadero|falso|cierto|[VFvf](?![\w]))",
+    r"(?<![\d\w])(?P<n>\d{1,3})\s*(?:[-.):=–]\s*|(?<=\s))(?P<v>\(?[A-Ha-h]\)?(?![\w])|verdadero|falso|cierto|[VFvf](?![\w]))",
     re.IGNORECASE)
 _PAR = re.compile(r"(\d{1,2})\s*(?:[-–:=.)]|→|->|=>|⇒)?\s*([A-Za-z])(?![\w])")
 # Un renglón de la clave con un valor libre: «12. Evaporación», «Pregunta 30: 90».
-_ENTRADA_RENGLON = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*[.):\-–]\s*(?P<v>\S.*?)\s*$", re.IGNORECASE)
+_ENTRADA_RENGLON = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*[.):\-–]\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
 # El renglón de un pareo en la clave: «5. 1-c, 2-a» o, copiado de una tabla, «5<tab>1-c 2-a» (sin signo detrás del 5).
-_ENTRADA_PAREO = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*(?:[.):\-–]\s*|\s+)(?P<v>\S.*?)\s*$", re.IGNORECASE)
+_ENTRADA_PAREO = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*(?:[.):\-–]\s*|(?<=\s))(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
 _ABIERTA = re.compile(r"respuesta\s+abierta|r[uú]brica|se\s+califica", re.IGNORECASE)
 _NUMERO = re.compile(r"[-−]?\d+(?:[.,]\d+)?")
 
@@ -71,7 +71,7 @@ def _opciones(q: Dict[str, Any], valor: str) -> Optional[Tuple[int, ...]]:
     una = _opcion(q, valor)
     if una is not None:
         return (una,)
-    partes = [p for p in re.split(r"\s*(?:/|,|;|\||\by\b)\s*", _valor(valor)) if p.strip()]
+    partes = [p for p in re.split(r"(?:(?<!\s)\s+)?(?:/|,|;|\||\by\b)\s*", _valor(valor)) if p.strip()]
     if len(partes) < 2:
         return None
     idx = [_opcion(q, p) for p in partes]

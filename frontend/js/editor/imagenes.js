@@ -21,6 +21,7 @@
  */
 
 import { notificar } from '../estado.js';
+import { sacariaDeLaApp } from './arrastre-logica.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, scrollBehavior } from '../util.js';
 
@@ -429,17 +430,22 @@ function _hayArchivos(e) {
   return Array.from(e.dataTransfer?.types || []).includes('Files');
 }
 
+function _sacariaDeLaApp(e) {
+  const donde = e.target?.closest ? e.target : e.target?.parentElement;
+  return sacariaDeLaApp(e.dataTransfer?.types, !!donde?.closest('input, textarea, [contenteditable="true"]'));
+}
+
 export function iniciarArrastreImagenes(container) {
   const llenar = e => { if (e.target.matches?.('.q-image-mover')) _llenarDestinos(e.target); };
   container.addEventListener('pointerdown', llenar);
   container.addEventListener('focusin', llenar);
 
-  // Un archivo soltado fuera de una tarjeta (o de la zona de subida) haría
+  // Un archivo o un enlace soltado fuera de una tarjeta (o de la zona de subida) haría
   // que la ventana lo abra y se perdería la revisión en curso.
   window.addEventListener('dragover', e => {
-    if (!e.defaultPrevented && _hayArchivos(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; }
+    if (!e.defaultPrevented && _sacariaDeLaApp(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; }
   });
-  window.addEventListener('drop', e => { if (_hayArchivos(e)) e.preventDefault(); });
+  window.addEventListener('drop', e => { if (_sacariaDeLaApp(e)) e.preventDefault(); });
 
   container.addEventListener('dragstart', e => {
     const fig = e.target.closest?.('.q-image');

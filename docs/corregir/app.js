@@ -6,7 +6,7 @@ import { decodificar, validar } from './enlace.js';
 import { conCambio, corregirImagen, totales } from './calificar.js';
 import { desdeRGBA, proyectar, homografiaEn } from './omr.js';
 import { RADIO_BURBUJA } from './disposicion.js';
-import { buscarEstudiante, claveDeLectura, claveDeTexto, decodificarGrupo, estudiantesDe, formatoCedula, partesQueFaltan, ponerParte, quitarGrupo, terminaEn } from './grupo.js';
+import { buscarEstudiante, cambiaLista, claveDeLectura, claveDeTexto, decodificarGrupo, estudiantesDe, formatoCedula, partesQueFaltan, ponerParte, quitarGrupo, terminaEn } from './grupo.js';
 import { desdeHojaVieja, escritasDe, notaDe, nuevoRegistro, ponerPagina } from './registro.js';
 import { armarInforme, paraMoodle } from './informe.js';
 import { crearArchivo } from './archivos.js';
@@ -271,7 +271,9 @@ function pedirCodigo(deEvaluacion = null) {
   ir('escanear');
 }
 
-/** Guarda lo que trae un código. Devuelve {k: la evaluación a la que fue, nuevos: listas recibidas} o null si no se pudo leer. */
+/** Guarda lo que trae un código. Devuelve {k: la evaluación a la que fue, nuevos: listas recibidas}, {cancelado: true}
+ *  si no se quiso reemplazar lo que ya estaba, o null si no se pudo leer. El código puede venir de cualquiera (un
+ *  enlace enviado por otra persona): cambiar la clave o una lista guardada se pregunta. */
 async function recibir(partes, destino) {
   let datos = null;
   const listas = [];
@@ -282,7 +284,19 @@ async function recibir(partes, destino) {
     }
   } catch { return null; }
   almacen = leer();
-  for (const d of listas) almacen.grupos = ponerParte(almacen.grupos, d);
+  const anterior = datos && almacen.evaluaciones[llaveDe(datos)];
+  if (anterior && JSON.stringify(anterior.datos) !== JSON.stringify(datos)) {
+    const n = anterior.registros.length;
+    const calificadas = n === 1 ? ' Ya tiene 1 hoja calificada.' : n ? ` Ya tiene ${n} hojas calificadas.` : '';
+    if (!confirm(`Este código cambia la clave o los puntos de «${datos.t}».${calificadas} ¿Usar los del código? Acepta solo si lo generaste tú.`)) return { cancelado: true };
+  }
+  const cambiadas = listas.filter((d) => cambiaLista(almacen.grupos, d)).map((d) => d.g);
+  let conservar = [];                                  // las partes que no se quiso reemplazar
+  if (cambiadas.length && !confirm(`Este código cambia la lista guardada del grupo ${[...new Set(cambiadas)].join(', ')}. ¿Reemplazarla? Acepta solo si lo generaste tú.`)) {
+    if (!datos) return { cancelado: true };
+    conservar = listas.filter((d) => cambiaLista(almacen.grupos, d));   // la evaluación se guarda con la lista de antes
+  }
+  for (const d of listas) if (!conservar.includes(d)) almacen.grupos = ponerParte(almacen.grupos, d);
   const nuevos = [...new Set(listas.map((d) => d.k))];
   let k = destino;
   if (datos) {
@@ -305,6 +319,7 @@ async function abrirCodigo(texto, decir) {
   if (!partes) { decir('Ese código no es de Cátedra. Usa el que sale en «Corregir con el celular».', 'mal'); return false; }
   const r = await recibir(partes, paraEvaluacion);
   if (!r) { decir('No se pudo leer ese código. Vuelve a generarlo en Cátedra.', 'mal'); return false; }
+  if (r.cancelado) { decir('No se cambió nada: sigue lo que ya tenías.', 'mal'); return false; }
   const recibidas = r.nuevos.map((g) => almacen.grupos[g].g).join(', ');
   if (r.conEvaluacion) {
     cerrarVentanas();
@@ -1036,7 +1051,7 @@ async function arrancar() {
   // Un código que solo trae listas, abierto desde la cámara del teléfono, es el segundo de la última evaluación.
   const r = partes && await recibir(partes, almacen.ultima);
   if (!r) return errorDeEnlace();
-  if (!r.k) return;
+  if (r.cancelado || !r.k) return;
   abrirEvaluacion(r.k);
 }
 

@@ -28,6 +28,7 @@ import logging
 import re
 from typing import Any, Dict, List, Tuple
 
+from patrones import entre_parentesis
 from config import TRANSCRIPTION_FAILED_MARKER
 from answer_matching import split_answers
 from modelo import SIN_RESPUESTA, Clave, HuecoClave, Pregunta, preguntas_a_dicts
@@ -57,7 +58,7 @@ _SLOT = re.compile(r"\[\s*([A-Za-z])\s*\]")
 # (\theta, \rightarrow, \neq…), para no tocar tabulaciones ni saltos reales.
 _CTRL_SIEMPRE = {"\x0c": "\\f", "\x08": "\\b"}
 _CTRL_FORMULA = re.compile(r"[\t\r\n](?=[A-Za-z])")
-_FORMULA = re.compile(r"\\\(.*?\\\)", re.S)
+_FORMULA = re.compile(entre_parentesis())
 
 
 def _latex(s: str) -> str:
@@ -104,7 +105,7 @@ _QNUM_PREFIX = re.compile(r"^\s*\d{1,3}\s*[.)]\s+(?=\S)")
 # («Ensayo», «Completar el…») no se toca. Antes, con la fila completa, la opción múltiple no se resolvía por la
 # clave del documento y la respuesta corta quedaba como «21 respuestacorta Ruido» con confianza alta.
 _TABLA_PREFIX = re.compile(
-    r"^\s*\d{1,3}\s+(?:m[úu]ltiple|multichoice|verdadero\s*/?\s*falso|verdaderofalso|ciertofalso|truefalse|"
+    r"^\s*\d{1,3}\s+(?:m[úu]ltiple|multichoice|verdadero\s*(?:/\s*)?falso|verdaderofalso|ciertofalso|truefalse|"
     r"emparejamiento|matching|completar|cloze|ensayo|essay|respuesta\s*corta|respuestacorta|shortanswer|"
     r"num[ée]rico|numerical)\b[ \t]*", re.I)
 
@@ -116,13 +117,13 @@ def _sin_prefijo_de_tabla(texto: Any) -> str:
 # («1 $\\rightarrow$ a», típico de lo que sale de un chat de IA). Todas se leen
 # como «-» antes de buscar los pares; sin esto una clave en LaTeX no se
 # reconocía y la respuesta se contaba como «interpretada por la IA».
-_FLECHAS = re.compile(r"\$?\s*\\(?:long)?(?:right|to|mapsto)(?:arrow)?\b\s*\$?|-+>|=+>|[→⇒⟶–—]")
+_FLECHAS = re.compile(r"(?:\$\s*|(?<![\s$])\s+)?\\(?:long)?(?:right|to|mapsto)(?:arrow)?\b\s*\$?|(?<!-)-+>|(?<!=)=+>|[→⇒⟶–—]")
 
 
 def _pares_de_clave(clave_texto: Any) -> List[Tuple[str, str]]:
     """«1-b, 2-a» / «1 → b» / «1 $\\rightarrow$ b» → [("1", "b"), ("2", "a")]."""
     texto = _FLECHAS.sub("-", _sin_prefijo_de_tabla(clave_texto))
-    return re.findall(r"(\d+)\s*[-.:]\s*([A-Za-z])\b", texto)
+    return re.findall(r"(?<!\d)(\d+)\s*[-.:]\s*([A-Za-z])\b", texto)
 
 
 def _clave(q: dict) -> str:
@@ -162,7 +163,7 @@ def _resolve_mc_from_key(clave: str, opts: List[dict]) -> List[int]:
             return idxs
     else:
         # "C. Rusia" / "c) Ambas": rótulo + texto → vale si ambos coinciden.
-        m = re.match(r"^\s*([A-Za-z]|\d{1,2})\s*[.)\-:]\s*(.+)$", clave)
+        m = re.match(r"^\s*([A-Za-z]|\d{1,2})\s*[.)\-:]\s*(\S.*)$", clave)
         if m:
             idx = _index_for_label(m.group(1).lower(), labels, len(opts))
             if idx is not None and _norm(opts[idx].get("texto")) == _norm(m.group(2)):

@@ -24,6 +24,7 @@ import re
 import unicodedata
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
+from patrones import entre_parentesis
 
 # Nombre de la "marca" cuando cada pregunta usa la suya (ver resolve_answer_marks).
 MIXED_MARKS = "mixta"
@@ -40,17 +41,18 @@ _LABEL_LETRA = re.compile(r"^\s*[A-Za-z]\s*[.)\-]\s+")
 # Una «X» suelta al final solo cuenta con dos espacios o un tabulador delante: «Eje X» es una opción, no una marca.
 # «(x)» pegado a una palabra es «f(x)», no una casilla.
 MARCA_TEXTO = "marca escrita"
+_FORMULA = re.compile(entre_parentesis(grupo=True))
 _MARCA_DELANTE = re.compile(r"^\s*(?:\*+|[xX✓✔☑☒►➔→]|[\(\[]\s*[xX✓✔]\s*[\)\]])\s*(?=[A-Za-z]\s*[.)\-]\s)")
 _MARCA_DETRAS = re.compile(
-    r"(?:\s{2,}[xX]|\s+X|\s*[✓✔☑\uf0fc\uf0fe]|(?<=[^\W\d_]|[.)»\"'])\*+|\s+(?:←+|<-+|<=+)"
-    r"|\s+[\(\[]\s*(?:correct[ao]|respuesta(?:\s+correcta)?|x|✓|✔)\s*[\)\]])\s*$", re.IGNORECASE)
+    r"(?:(?<!\s)(?:\s{2,}[xX]|\s+X|\s*[✓✔☑\uf0fc\uf0fe]|\s+(?:←+|<-+|<=+)"
+    r"|\s+[\(\[]\s*(?:correct[ao]|respuesta(?:\s+correcta)?|x|✓|✔)\s*[\)\]])|(?<=[^\W\d_]|[.)»\"'])\*+)\s*$", re.IGNORECASE)
 # La letra de la opción sola, marcada: «⟦negrita⟧b)⟦/negrita⟧ Júpiter».
 # Lo que al final puede ser parte de la opción: una «X» («Eje X», «Generación X»), un «*» («char*», «a**») o un
 # «(x)» («h (x)»). Solo es marca si la opción que leyó la IA no lo trae (ver _candidates), y nunca se le quita al
 # texto de la opción.
-_FINAL_AMBIGUO = re.compile(r"(?:\s+[xX]|(?<=[^\W\d_]|[.)»\"'])\*+|\s+[\(\[]\s*[xX]\s*[\)\]])\s*$")
+_FINAL_AMBIGUO = re.compile(r"(?:(?<!\s)(?:\s+[xX]|\s+[\(\[]\s*[xX]\s*[\)\]])|(?<=[^\W\d_]|[.)»\"'])\*+)\s*$")
 _SOLO_ROTULO = re.compile(r"^\s*(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s*")
-_LETRA_MARCADA = re.compile(r"^\s*⟦([a-záéíóú]+)⟧\s*[A-Za-z]\s*[.)\-]?\s*⟦/\1⟧")
+_LETRA_MARCADA = re.compile(r"^\s*⟦([a-záéíóú]+)⟧\s*[A-Za-z]\s*(?:[.)\-]\s*)?⟦/\1⟧")
 
 
 def quitar_marca_texto(texto: str) -> Tuple[str, bool]:
@@ -66,7 +68,7 @@ def _norm(s: Any) -> str:
     # (el documento trae \frac{{x}^{2}}{2} y la IA \frac{x^2}{2}): sin
     # llaves ni espacios ambas quedan iguales, y una opción que es solo una
     # fórmula se sigue pudiendo ubicar.
-    s = re.sub(r"\\\((.*?)\\\)", lambda m: " " + re.sub(r"[{}\s]", "", m.group(1)) + " ", str(s or ""))
+    s = _FORMULA.sub(lambda m: " " + re.sub(r"[{}\s]", "", m.group(1)) + " ", str(s or ""))
     s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     s = s.replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
@@ -519,10 +521,10 @@ def resolve_code_matching(questions: List[Dict[str, Any]], answer_key: Dict[int,
 # ── Pareo con la letra escrita en el renglón de cada ítem ────────────────────
 # «1. Capital de Francia ( c )», «__c__ 1. Capital de Francia», «1. Capital de Francia ___C___» (ataque al motor,
 # 5-dic-2026: sin una tabla, la letra que escribió el docente se perdía si la IA no la copiaba).
-_CODIGO_EN_ESPACIO = re.compile(r"[\(\[]\s*_*\s*([A-Za-z]{1,4})\s*_*\s*[\)\]]|_+\s*([A-Za-z]{1,4})\s*_+|^\s*([A-Za-z]{1,4})\s+(?=\d{1,2}\s*[.)\-]\s)")
+_CODIGO_EN_ESPACIO = re.compile(r"[\(\[]\s*(?:_+\s*)?([A-Za-z]{1,4})\s*(?:_+\s*)?[\)\]]|(?<!_)_+\s*([A-Za-z]{1,4})\s*_+|^\s*([A-Za-z]{1,4})\s+(?=\d{1,2}\s*[.)\-]\s)")
 
 
-_ETIQUETA_EN_RENGLON = re.compile(r"(?:^|(?<=\s))[\(\[]?\s*([A-Za-z]{1,4}|\d{1,2})\s*[.)\]:\-]\s+")
+_ETIQUETA_EN_RENGLON = re.compile(r"(?:^|(?<=\s))(?:[\(\[]\s*)?([A-Za-z]{1,4}|\d{1,2})\s*[.)\]:\-]\s+")
 
 
 def etiquetas_en_documento(lines: List[_Line], items: Dict[str, str], desde: int = 0) -> Optional[Dict[str, str]]:
@@ -702,11 +704,11 @@ def _tf_mark(raw_lines: List[str]) -> Optional[str]:
 # final «… nivel del mar. (V)». Una V o F suelta solo en MAYÚSCULA (una «v» minúscula puede ser parte del texto); al
 # final, siempre dentro de paréntesis, corchetes o rayas.
 _TF_ESCRITA_DELANTE = re.compile(
-    r"^\s*(?:(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*)?(?:_+\s*)?(?:[\(\[]\s*_*\s*)?(?P<v>verdadero|falso|cierto|V|F)"
-    r"(?:\s*_*\s*[\)\]])?(?:\s*_+)?\s+(?P<resto>\S.*)$")
+    r"^\s*(?:(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*)?(?:_+\s*)?(?:[\(\[]\s*(?:_+\s*)?)?(?P<v>verdadero|falso|cierto|V|F)"
+    r"(?:\s*(?:_+\s*)?[\)\]])?(?:\s*_+)?\s+(?P<resto>\S.*)$")
 _TF_ESCRITA_DETRAS = re.compile(
-    r"^(?P<resto>.*\S)\s*(?:[\(\[]\s*_*\s*(?P<v1>verdadero|falso|cierto|[VFvf])\s*_*\s*[\)\]]"
-    r"|_+\s*(?P<v2>verdadero|falso|cierto|[VFvf])\s*_+)\s*$", re.IGNORECASE)
+    r"^(?P<resto>.*\S)\s*(?:[\(\[]\s*(?:_+\s*)?(?P<v1>verdadero|falso|cierto|[VFvf])\s*(?:_+\s*)?[\)\]]"
+    r"|_\s*(?P<v2>verdadero|falso|cierto|[VFvf])\s*_+)\s*$", re.IGNORECASE)
 
 
 def _tf_escrita(lineas: List[_Line], enunciado: str) -> Optional[str]:

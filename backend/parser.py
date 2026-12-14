@@ -26,7 +26,7 @@ def parse_matching_pairs(raw: str) -> Dict[str, str]:
     of silently building wrong subquestion/answer pairs.
     """
     pairs: Dict[str, str] = {}
-    for m in re.finditer(r'(\d+)\s*[-.→:]\s*([A-Za-z])\b', raw):
+    for m in re.finditer(r'(?<!\d)(\d+)\s*[-.→:]\s*([A-Za-z])\b', raw):
         pairs[m.group(1)] = m.group(2).lower()
     return pairs
 
@@ -43,7 +43,7 @@ def parse_answer_key(full_text: str) -> Dict[int, dict]:
     key_section = full_text[key_start:] if key_start >= 0 else ""
 
     # Clean recurring column-header noise
-    clean_key = re.sub(r'\s*Nº\s+Tipo\s+Respuesta\s+correcta\s*\n?\s*', '\n', key_section)
+    clean_key = re.sub(r'(?:(?<!\s)\s+)?Nº\s+Tipo\s+Respuesta\s+correcta\s*\n?\s*', '\n', key_section)
     clean_key = re.sub(r'^RESPUESTAS\s*\n?', '', clean_key).strip()
 
     answer_key: Dict[int, dict] = {}
@@ -266,7 +266,7 @@ def parse_matching(q_text: str) -> Optional[dict]:
         # Lookahead al siguiente número (o fin de texto) en vez de '$' con
         # MULTILINE: un elemento envuelto en 2+ líneas ya no se trunca en
         # la primera línea.
-        for m in re.finditer(r'(\d+)\.\s+(.*?)(?=\n\d+\.\s|$)', col_a_text, re.DOTALL):
+        for m in re.finditer(r'(?<!\d)(\d+)\.\s+(.*?)(?=\n\d+\.\s|$)', col_a_text, re.DOTALL):
             item = re.sub(r'\n\s*', ' ', m.group(2).strip())
             col_a_items[m.group(1)] = item
 

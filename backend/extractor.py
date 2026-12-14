@@ -256,7 +256,7 @@ def _es_pagina_completa(page, im: dict) -> bool:
 
 
 # Comienzo de una pregunta o de algo que la anuncia: lo que va DESPUÉS ya es contenido del examen.
-_INICIO_DE_CONTENIDO = re.compile(r"(?m)^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*\S|\?|\b(?:imagen|figura|gr[aá]fic[oa]|diagrama)\b",
+_INICIO_DE_CONTENIDO = re.compile(r"(?m)^[^\S\n]*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*\S|\?|\b(?:imagen|figura|gr[aá]fic[oa]|diagrama)\b",
                                   re.I)
 
 

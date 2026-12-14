@@ -755,7 +755,7 @@ def _ajustar_total(filas: List[Dict[str, Any]], total: int, reparto: Dict[str, i
 
 _FORMA_CON_NUMERO = re.compile(r"\b(parej|espacio|opcion|concept|distract|huec|definicion)")
 _REPARTO_PEDIDO = re.compile(r"nivel(es)? cognitiv|proporci|segun lo (solicitad|pedid)|como se (solicit|pidi)|solicitad[oa]s?$"
-                             r"|para cumplir|\d+ ?por ciento|exigencia (pedida|solicitada|del encargo)")
+                             r"|para cumplir|(?<!\d)\d+ ?por ciento|exigencia (pedida|solicitada|del encargo)")
 # Sin material: la aplicación ya lo avisa (AVISO_SIN_MATERIAL); la IA no lo repite en el resumen.
 _SIN_MATERIAL = re.compile(r"(sin|no (adjuntaste|hay|dispon\w* de|tengo|tienes|cuento con)|al no (tener|disponer de|haber)) (un |el |de |ningun )?material")
 
@@ -767,7 +767,7 @@ def repite_el_encargo(nota: str, sin_material: bool = False) -> bool:
     n = _norm(nota)
     # El porcentaje se busca en el texto original: _norm quita el «%».
     return bool((re.search(r"\d", n) and _FORMA_CON_NUMERO.search(n)) or _REPARTO_PEDIDO.search(n)
-                or re.search(r"\d+\s?%", nota or "") or (sin_material and _SIN_MATERIAL.search(n)))
+                or re.search(r"(?<!\d)\d+\s?%", nota or "") or (sin_material and _SIN_MATERIAL.search(n)))
 
 
 def armar_resumen(datos: Dict[str, Any], enc: Dict[str, Any], reparto: Dict[str, int], aviso_material: Optional[str] = None) -> Dict[str, Any]:
@@ -928,7 +928,7 @@ class Fuentes:
         if self._contiene(cita):
             return True
         # La IA a veces agrega una aclaración suya entre paréntesis o corchetes («… (Experimental Puro)»).
-        sin = re.sub(r"\s*[(\[][^)\]]{0,80}[)\]]", " ", cita or "")
+        sin = re.sub(r"(?:(?<!\s)\s+)?[(\[][^)\]]{0,80}[)\]]", " ", cita or "")
         return sin != cita and self._contiene(sin)
 
     def _contiene(self, cita: str) -> bool:

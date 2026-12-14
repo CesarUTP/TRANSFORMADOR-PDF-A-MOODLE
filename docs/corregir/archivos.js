@@ -20,7 +20,7 @@ const filaDeTabla = (f, i) => [i + 1, f.cedula, f.nombre || 'Sin nombre', f.burb
 export function csvDeMoodle(informe, columna) {
   const celda = (x) => (/[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
   // Una hoja de cálculo tomaría por fórmula un nombre que empiece por = + - @.
-  const nombre = String(columna).replace(/[\r\n\t]+/g, ' ').trim().replace(/^[=+\-@]+/, '').trim() || 'Evaluación';
+  const nombre = String(columna).replace(/[\r\n\t]+/g, ' ').replace(/^[\s=+\-@]+/, '').trim() || 'Evaluación';
   const filas = [['Dirección de correo', nombre], ...paraMoodle(informe).van.map((f) => [f.correo, String(f.nota)])];
   return utf8.encode(filas.map((f) => f.map((x) => celda(String(x))).join(',')).join('\r\n') + '\r\n');
 }

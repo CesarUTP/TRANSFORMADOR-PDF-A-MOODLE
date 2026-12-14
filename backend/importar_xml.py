@@ -38,6 +38,7 @@ import confianza
 import imagenes
 from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
 from extractor import escribir_exponente
+from patrones import entre_parentesis
 from schema_adapter import adapt
 from validator import partition_questions
 from xml_builder import strip_accents, CLASE_CONTEXTO, plural
@@ -88,20 +89,20 @@ def _formato_de(nodo, ruta: str) -> str:
 
 # ── HTML de Moodle → texto del editor ───────────────────────────────────────
 _BR = re.compile(r"<br\s*/?>", re.I)
-_PARRAFO_FIN_INICIO = re.compile(r"</p\s*>\s*<p\b[^>]*>", re.I)
-_BLOQUE = re.compile(r"</?(?:p|div|li|tr|h[1-6]|pre)\b[^>]*>", re.I)
-_ETIQUETA = re.compile(r"<[^>]+>")
-_PLUGINFILE = re.compile(r"""<img\b[^>]*?src\s*=\s*["']@@PLUGINFILE@@/([^"']+)["'][^>]*>""", re.I)
-_IMAGEN_AJENA = re.compile(r"""<img\b(?![^>]*@@PLUGINFILE@@)[^>]*>""", re.I)   # enlazada o incrustada: no se importa
-_EXPONENTE = re.compile(r"<(sup|sub)\b[^>]*>(.*?)</\1\s*>", re.I | re.S)
-_CELDA = re.compile(r"</t[dh]\s*>\s*<t[dh]\b[^>]*>", re.I)
-_PREFORMATEADO = re.compile(r"(<pre\b.*?</pre\s*>)", re.I | re.S)
-_FORMULA = re.compile(r"\\\(.*?\\\)", re.S)
+_PARRAFO_FIN_INICIO = re.compile(r"</p\s*>\s*<p\b[^<>]*>", re.I)
+_BLOQUE = re.compile(r"</?(?:p|div|li|tr|h[1-6]|pre)\b[^<>]*>", re.I)
+_ETIQUETA = re.compile(r"<[^<>]+>")
+_PLUGINFILE = re.compile(r"""<img\b[^<>]*?src\s*=\s*["']@@PLUGINFILE@@/([^"'<>]+)["'][^<>]*>""", re.I)
+_IMAGEN_AJENA = re.compile(r"""<img\b(?![^<>]*@@PLUGINFILE@@)[^<>]*>""", re.I)   # enlazada o incrustada: no se importa
+_EXPONENTE = re.compile(r"<(sup|sub)\b[^<>]*>((?:(?!<\1\b).)*?)</\1\s*>", re.I | re.S)
+_CELDA = re.compile(r"</t[dh]\s*>\s*<t[dh]\b[^<>]*>", re.I)
+_PREFORMATEADO = re.compile(r"(<pre\b(?:(?!<pre\b).)*?</pre\s*>)", re.I | re.S)
+_FORMULA = re.compile(entre_parentesis())
 
 
 def _formulas_en_una_linea(s: str) -> str:
     """Un tabulador o un salto dentro de \\( … \\) es un espacio: si no, se toma por LaTeX dañado y sale «\\t»."""
-    return _FORMULA.sub(lambda m: re.sub(r"[ \t]*[\t\r\n]+[ \t]*", " ", m.group(0)), s)
+    return _FORMULA.sub(lambda m: re.sub(r"(?<![ \t])[ \t]+[\t\r\n]+[ \t]*|[\t\r\n]+[ \t]*", " ", m.group(0)), s)
 
 
 def html_a_texto(s: str, formato: str = "html") -> str:
@@ -114,7 +115,7 @@ def html_a_texto(s: str, formato: str = "html") -> str:
     # Como lo muestra un navegador: fuera de <pre>, un salto de línea del código HTML es un espacio.
     # (En «moodle_auto_format» no: ahí Moodle sí muestra cada salto de línea.)
     if formato == "html":
-        s = "".join(t if i % 2 else re.sub(r"[ \t]*\r?\n[ \t]*", " ", t) for i, t in enumerate(_PREFORMATEADO.split(s)))
+        s = "".join(t if i % 2 else re.sub(r"(?<![ \t])[ \t]+\r?\n[ \t]*|\r?\n[ \t]*", " ", t) for i, t in enumerate(_PREFORMATEADO.split(s)))
     # «10<sup>6</sup>» es 10⁶: quitar solo la etiqueta dejaba «106».
     s = _EXPONENTE.sub(lambda m: html.escape(escribir_exponente(html.unescape(_ETIQUETA.sub("", m.group(2))), m.group(1).lower() == "sup"),
                                              quote=False), s)
@@ -161,7 +162,11 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
             avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» {motivo} y no se importó.")
             continue
         try:
-            Image.open(io.BytesIO(datos)).verify()
+            with Image.open(io.BytesIO(datos)) as im:
+                if im.width * im.height > imagenes.MAX_PIXELES_ENTRADA:
+                    avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» es demasiado grande y no se importó.")
+                    continue
+                im.verify()
         except Exception:  # noqa: BLE001 — una imagen rara no debe romper la importación
             avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» no se pudo leer y no se importó.")
             continue
@@ -176,7 +181,8 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
 
 
 # ── «Completar» (multianswer): los huecos {n:MULTICHOICE:=a~b#feedback} ─────
-_HUECO = re.compile(r"\{(\d*):([A-Za-z_]+):((?:[^}\\]|\\.)*)\}")
+_ABRE_HUECO = r"\{\d*:[A-Za-z_]+:"          # un hueco no sigue más allá de donde empieza otro
+_HUECO = re.compile(rf"\{{(\d*):([A-Za-z_]+):((?:(?!{_ABRE_HUECO})[^}}\\]|\\(?!{_ABRE_HUECO}).)*)\}}")
 
 
 def _delimitador_vale(previo: str) -> bool:
@@ -198,7 +204,7 @@ def _partir_hueco(cuerpo: str, retro: Optional[List[bool]] = None) -> List[Tuple
             actual += ch
     salida: List[Tuple[str, bool]] = []
     for o in opciones:
-        corte = next((i for i, c in enumerate(o) if c == "#" and _delimitador_vale(o[:i])), None)
+        corte = next((i for i, c in enumerate(o) if c == "#" and _delimitador_vale(o[max(0, i - 5):i])), None)
         if corte is not None:
             if retro is not None and o[corte + 1:].strip():
                 retro.append(True)

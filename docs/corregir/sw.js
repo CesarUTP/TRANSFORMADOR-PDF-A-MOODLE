@@ -1,5 +1,5 @@
 // sw.js — deja el corrector funcionando sin internet después de la primera vez (solo guarda los archivos de esta página).
-const VERSION = 'corregir-6';
+const VERSION = 'corregir-7';
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'app.js', 'omr.js', 'calificar.js', 'disposicion.js', 'enlace.js', 'cedula.js', 'grupo.js', 'registro.js', 'informe.js', 'archivos.js', 'correo.js', 'reporte.html', 'reporte.js', 'logo-correo.png', 'manifest.webmanifest',
   'tema.js', 'codigo.js', 'escaner.js', 'instalar.js', 'vendor/jsQR.js', 'logo-claro.svg', 'logo-oscuro.svg',
   'icono.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png', 'icono-maskable-512.png', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-wght-normal.woff2'];

@@ -448,10 +448,10 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     )
 
 
-_ENCABEZADO_PREGUNTA = re.compile(r"^\s*Pregunta\s+(\d+)\s*:", re.M | re.I)
+_ENCABEZADO_PREGUNTA = re.compile(r"^[^\S\n]*Pregunta\s+(\d+)\s*:", re.M | re.I)
 
 
-_OPCION_MAYUSCULA = re.compile(r"^\s*[A-Z][.)]\s+\S", re.M)
+_OPCION_MAYUSCULA = re.compile(r"^[^\S\n]*[A-Z][.)]\s+\S", re.M)
 
 
 def _formas_coinciden(full_text: str, clave: Dict[int, dict]) -> bool:

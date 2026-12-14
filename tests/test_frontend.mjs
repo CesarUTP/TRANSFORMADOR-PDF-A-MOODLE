@@ -156,6 +156,11 @@ console.log('\nCorrector del celular (lista y notas):');
   grupos = G.ponerParte(grupos, G.validarGrupo(parte(1, [['-8-123-456', 'UNO, ANA', 'ana', 0]])));
   const lista = G.estudiantesDe(grupos, ['abc', 'no-existe']);
   igual([G.partesQueFaltan(grupos.abc), lista.length, lista[0].correo], [[], 2, 'ana@u.example'], 'las dos partes se juntan, con el correo armado');
+  // Un código ajeno no puede reemplazar una lista guardada sin que se pregunte (ver app.js, recibir).
+  const uno = G.validarGrupo(parte(1, [['-8-123-456', 'UNO, ANA', 'ana', 0]]));
+  igual([G.cambiaLista({}, uno), G.cambiaLista(grupos, uno), G.cambiaLista({ abc: { ...grupos.abc, partes: { 2: grupos.abc.partes[2] } } }, uno),
+    G.cambiaLista(grupos, G.validarGrupo(parte(1, [['-8-123-456', 'OTRA, PERSONA', 'x', 0]]))), G.cambiaLista(grupos, { ...uno, n: 1 })],
+    [false, false, false, true, true], 'solo cambia una lista lo que de verdad la reemplaza');
   const { codigosDelGrupo } = await import('../frontend/js/grupos-logica.js');
   igual([codigosDelGrupo({ codigo_materia: '0756', horario: '2686' }), codigosDelGrupo({ horario: '2686' }), codigosDelGrupo({})],
     ['cód. de asignatura 0756 · cód. de hora 2686', 'cód. de hora 2686', ''], 'los códigos de asignatura y de hora del grupo');
@@ -234,6 +239,7 @@ console.log('\nCorrector del celular (lista y notas):');
   igual([largo.titulo.length, largo.grupo.length], [160, 200], 'con muchos grupos el informe no pasa de lo que admite el envío');
   const texto = (b) => new TextDecoder().decode(b);
   igual(texto(A.csvDeMoodle(informe, '=Parcial, "1"')), 'Dirección de correo,"Parcial, ""1"""\r\nana@u.example,14.44\r\n', 'Moodle: solo notas aprobadas con correo, sin fórmulas en el encabezado');
+  igual(texto(A.csvDeMoodle(informe, ' = =1+1')).split('\r\n')[0], 'Dirección de correo,1+1', 'ni con espacios entre los signos');
   igual([I.paraMoodle(informe).van.length, I.paraMoodle(informe).sinCorreo.length, I.paraMoodle(informe).sinNota.length], [1, 0, 2], 'quién entra en el archivo de Moodle');
   const libro = A.xlsx(informe);
   const vista = new DataView(libro.buffer);
@@ -327,6 +333,19 @@ console.log('\nEnvío del reporte por correo:');
   let estados = [];
   for (let i = 0; i < 5; i++) estados.push((await manejar({ accion: 'codigo', correo: 'lluvia@prueba.example' }, '9')).estado);
   igual(estados, [200, 200, 200, 429, 429], 'no se puede pedir códigos sin fin a una dirección');
+  // Una avalancha de intentos o de direcciones inventadas no borra los topes (antes vaciaba todas las cuentas).
+  const { MAX_LLAVES } = await api('_reporte.js');
+  for (let i = 0; i < MAX_LLAVES + 10; i++) await manejar({ accion: 'verificar', correo: `inventado${i}@prueba.example`, codigo: 'AAAAAA' }, '9');
+  igual((await manejar({ accion: 'codigo', correo: 'lluvia@prueba.example' }, '10')).estado, 429, 'miles de intentos de código no reabren los envíos');
+  for (let i = 0; i < 6; i++) await verificar('AAAAAA');
+  for (let i = 0; i < MAX_LLAVES + 10; i++) await manejar({ accion: 'verificar', correo: `otro${i}@prueba.example`, codigo: 'AAAAAA' }, '9');
+  let frenado = 0;
+  for (let i = 0; i < 3 && !frenado; i++) if ((await verificar('AAAAAA')).estado === 429) frenado = 1;
+  igual(frenado, 1, 'ni dejan probar más códigos de una dirección ya frenada');
+  const nuevos = [];
+  const tope = crearManejador({ env, ahora: () => reloj, enviar: async (m) => { nuevos.push(m); } });
+  for (let i = 0; i < 230; i++) await tope({ accion: 'codigo', correo: `d${i}@prueba.example` }, `ip${i}`);
+  igual(nuevos.length, 200, 'los códigos tienen su propio tope diario y dejan sitio a los reportes');
   const falla502 = crearManejador({ env, enviar: async () => { throw new Error('smtp: 535 en el paso 2'); } });
   const avisos = console.error;
   console.error = () => {};
@@ -371,6 +390,14 @@ console.log('\nEnvío del reporte por correo:');
   const mal = await conversar(['250 hola', '535 clave mala']);
   igual(mal.error, 'smtp: 535 en el paso 2', 'una clave mala se reconoce y no se sigue');
   igual(armarMensaje({ de: 'a@b.example', para: 'c@d.example', asunto: 'x', texto: 'y'.repeat(500) }).split('\r\n').every((r) => r.length <= 998), true, 'ningún renglón pasa del tope del correo');
+}
+
+{
+  const { sacariaDeLaApp } = await import('../frontend/js/editor/arrastre-logica.js');
+  const real = JSON.stringify([sacariaDeLaApp(['Files'], true), sacariaDeLaApp(['text/uri-list', 'text/plain'], false),
+    sacariaDeLaApp(['text/uri-list'], true), sacariaDeLaApp(['text/plain'], false), sacariaDeLaApp(undefined, false)]);
+  const t = 'un archivo o un enlace soltado no saca la ventana de Cátedra';
+  if (real === JSON.stringify([true, true, false, false, false])) ok(t); else falla(t, `salió ${real}`);
 }
 
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);

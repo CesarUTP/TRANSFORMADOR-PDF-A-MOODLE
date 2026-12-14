@@ -19,7 +19,7 @@ import re
 
 import requests
 
-from config import APP_VERSION, PREFIJO_DESCARGAS, URL_ACTUALIZACIONES
+from config import APP_VERSION, PREFIJO_DESCARGAS, URL_ACTUALIZACIONES, direccion_permitida
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def _consultar() -> dict:
     if not isinstance(datos, dict):
         return error("respuesta")
     version, url = str(datos.get("version", "")), str(datos.get("url", ""))
-    if not _VERSION.fullmatch(version) or not url.startswith(PREFIJO_DESCARGAS) or len(url) > 300:
+    if not _VERSION.fullmatch(version) or not direccion_permitida(url, (PREFIJO_DESCARGAS,)) or len(url) > 300:
         return error("respuesta")
     if _tupla(version) <= _tupla(APP_VERSION):
         return {"estado": "al_dia", "hay": False, "actual": APP_VERSION}

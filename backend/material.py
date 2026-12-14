@@ -17,7 +17,7 @@ from validator import estimate_expected_questions
 PALABRAS_LARGO = 2500          # por debajo no se juzga: decide la IA
 PALABRAS_POR_PREGUNTA = 300
 
-_ISBN = re.compile(r"\bISBN(?:-1[03])?\s*:?\s*(?:97[89][-\s]?)?\d[-\s\d]{8,}[\dXx]\b")
+_ISBN = re.compile(r"\bISBN(?:-1[03])?\s*(?::\s*)?(?:97[89][-\s]?)?\d[-\s\d]{8,}[\dXx]\b")
 
 
 def motivo_de_material(texto: str) -> Optional[str]:
