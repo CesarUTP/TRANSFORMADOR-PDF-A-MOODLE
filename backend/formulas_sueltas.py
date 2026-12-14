@@ -179,7 +179,8 @@ def envolver(texto: Optional[str]) -> Optional[str]:
 # Lo que no se toca: los corchetes («[0, 3]», «[A]» de completar) y un texto entre comillas simples («'Mayor que
 # 10'»: la comilla de cierre no es una prima; caso real de una grabación). Una prima va pegada a su letra («f'(x)»),
 # así que la comilla que abre (sin letra delante) no se confunde con ella.
-_INTOCABLE = re.compile(r"(\[[^\]]*\]|(?<![\w)])'[^'\n]*'(?![\w(]))")
+# El tope de los corchetes: sin él, cada «[» que no se cierra recorre todo el resto del texto.
+_INTOCABLE = re.compile(r"(\[[^\]]{0,500}\]|(?<![\w)])'[^'\n]*'(?![\w(]))")
 
 
 def _por_corchetes(texto: str) -> str:
