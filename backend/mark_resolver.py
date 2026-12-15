@@ -31,16 +31,19 @@ MIXED_MARKS = "mixta"
 
 _TAG = re.compile(r"⟦/?([a-záéíóú]+)⟧")
 _OPEN = re.compile(r"⟦([a-záéíóú]+)⟧")
-_LABEL = re.compile(r"^\s*(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s+")
+_LABEL = re.compile(r"^\s*\(?(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s+")
 # Opción con LETRA: un renglón «1. …» en negrita es casi siempre un ENUNCIADO numerado, no una respuesta marcada
 # (caso del usuario, 5-dic-2026: un examen sin resolver con los enunciados en negrita gastaba un reintento de la IA).
-_LABEL_LETRA = re.compile(r"^\s*[A-Za-z]\s*[.)\-]\s+")
+_LABEL_LETRA = re.compile(r"^\s*\(?[A-Za-z]\s*[.)\-]\s+")
 
 # Marcas ESCRITAS junto a la opción (ataque al motor, 5-dic-2026: con una IA que no las ve, ninguna se resolvía):
 # delante de la letra («X b) …», «*b) …», «(x) b) …») o al final («… ✓», «… (correcta)», «…   X», «… *»).
 # Una «X» suelta al final solo cuenta con dos espacios o un tabulador delante: «Eje X» es una opción, no una marca.
 # «(x)» pegado a una palabra es «f(x)», no una casilla.
 MARCA_TEXTO = "marca escrita"
+# La cursiva es la marca más débil (se usa para términos, nombres de obras, palabras extranjeras): solo cuenta cuando el
+# documento no usa ninguna otra y en casi todas las preguntas hay UNA opción en cursiva (ver resolve_answer_marks).
+CURSIVA = "cursiva"
 _FORMULA = re.compile(entre_parentesis(grupo=True))
 _MARCA_DELANTE = re.compile(r"^\s*(?:\*+|[xX✓✔☑☒►➔→]|[\(\[]\s*[xX✓✔]\s*[\)\]])\s*(?=[A-Za-z]\s*[.)\-]\s)")
 _MARCA_DETRAS = re.compile(
@@ -51,8 +54,8 @@ _MARCA_DETRAS = re.compile(
 # «(x)» («h (x)»). Solo es marca si la opción que leyó la IA no lo trae (ver _candidates), y nunca se le quita al
 # texto de la opción.
 _FINAL_AMBIGUO = re.compile(r"(?:(?<!\s)(?:\s+[xX]|\s+[\(\[]\s*[xX]\s*[\)\]])|(?<=[^\W\d_]|[.)»\"'])\*+)\s*$")
-_SOLO_ROTULO = re.compile(r"^\s*(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s*")
-_LETRA_MARCADA = re.compile(r"^\s*⟦([a-záéíóú]+)⟧\s*[A-Za-z]\s*(?:[.)\-]\s*)?⟦/\1⟧")
+_SOLO_ROTULO = re.compile(r"^\s*\(?(?:[A-Za-z]|\d{1,2})\s*[.)\-]\s*")
+_LETRA_MARCADA = re.compile(r"^\s*⟦([a-záéíóú]+)⟧\s*\(?[A-Za-z]\s*(?:[.)\-]\s*)?⟦/\1⟧")
 
 
 def quitar_marca_texto(texto: str) -> Tuple[str, bool]:
@@ -115,17 +118,80 @@ class _Line:
                 self.colors = MARCA_TEXTO
 
 
-def _lines(pages: List[str]) -> List[_Line]:
+# Opciones escritas en un mismo renglón («a) Marte    b) Júpiter    c) Venus») o en las celdas de una tabla: para decidir qué
+# opción lleva la marca, cada una es su propio renglón.
+_ROTULO_EN_LINEA = re.compile(r"(?:(?<=^)|(?<=\s))\(?([A-Ha-h])[.)]\s")
+_ETIQUETA = re.compile(r"(⟦/?[a-záéíóú]+⟧)")
+_CELDA_CON_ROTULO = re.compile(r"^\s*(?:⟦[a-záéíóú]+⟧)?\(?[A-Za-z]\s*[.)]\s")
+
+
+def _partir_opciones(raw: str) -> List[str]:
+    """Un renglón con varias opciones en línea («a) … b) … c) …», rótulos seguidos desde la «a») pasa a ser un renglón por
+    opción (más el enunciado que haya delante). Las marcas (⟦negrita⟧…⟦/negrita⟧) se cierran donde se corta y se vuelven a
+    abrir en el pedazo siguiente. Si no son al menos dos rótulos seguidos, el renglón queda igual."""
+    trozos = _ETIQUETA.split(raw)
+    plano = "".join(t for t in trozos if not _ETIQUETA.fullmatch(t))
+    cortes = [m for m in _ROTULO_EN_LINEA.finditer(plano)]
+    if len(cortes) < 2:
+        return [raw]
+    letras = [m.group(1).lower() for m in cortes]
+    if any(ord(b) - ord(a) != 1 for a, b in zip(letras, letras[1:])):
+        return [raw]
+    if letras[0] != "a" and plano[:cortes[0].start()].strip():
+        return [raw]                      # «c) … d) …» solo si la línea EMPIEZA con el rótulo (dos columnas)
+    puntos = [m.start() for m in cortes]
+    salida: List[str] = []
+    actual: List[str] = []
+    abierta: Optional[str] = None
+    pos = 0
+    siguiente = 0
+    for t in trozos:
+        if _ETIQUETA.fullmatch(t):
+            actual.append(t)
+            abierta = None if t.startswith("⟦/") else t[1:-1]
+            continue
+        while t:
+            if siguiente < len(puntos) and pos <= puntos[siguiente] < pos + len(t):
+                k = puntos[siguiente] - pos
+                actual.append(t[:k])
+                if abierta:
+                    actual.append(f"⟦/{abierta}⟧")
+                salida.append("".join(actual))
+                actual = [f"⟦{abierta}⟧"] if abierta else []
+                t, pos, siguiente = t[k:], pos + k, siguiente + 1
+                continue
+            actual.append(t)
+            pos += len(t)
+            t = ""
+    salida.append("".join(actual))
+    limpias = (re.sub(r"⟦([a-záéíóú]+)⟧\s*⟦/\1⟧", "", y).strip() for y in salida)
+    return [x for x in limpias if re.sub(r"⟦/?[a-záéíóú]+⟧", "", x).strip()]
+
+
+def _lines(pages: List[str], ampliar: bool = False) -> List[_Line]:
+    """Los renglones del documento. Con `ampliar` (para leer las marcas de las opciones), también los de las tablas de
+    opciones —cada celda es un renglón— y las opciones que van varias en un mismo renglón, una por renglón."""
     out: List[_Line] = []
     for page in pages:
         in_table = False
+        celdas: List[str] = []
         for raw in page.splitlines():
             if raw.startswith("[Tabla]"):
                 in_table = True
-            if not in_table and raw.strip():
-                out.append(_Line(raw))
-            if raw.startswith("[/Tabla]"):
+                celdas = []
+            elif in_table and raw.startswith("[/Tabla]"):
                 in_table = False
+                if ampliar and (sum(1 for c in celdas if _CELDA_CON_ROTULO.match(c)) >= 2
+                                or any(len(_ROTULO_EN_LINEA.findall(_ETIQUETA.sub("", c))) >= 2 for c in celdas)):
+                    for c in celdas:
+                        for parte in _partir_opciones(c):
+                            out.append(_Line(parte))
+                celdas = []
+            elif in_table:
+                celdas += [c.strip() for c in raw.strip().strip("|").split("|") if c.strip()]
+            elif raw.strip():
+                for parte in (_partir_opciones(raw) if ampliar else [raw]):
+                    out.append(_Line(parte))
     return out
 
 
@@ -136,7 +202,7 @@ def _mark_color(lines: List[_Line]) -> Optional[str]:
     en ":"/"?")."""
     counts = Counter(
         ln.colors for ln in lines
-        if ln.colors and len(ln.plain) <= 140 and not ln.plain.rstrip().endswith(("?", ":"))
+        if ln.colors and ln.colors != CURSIVA and len(ln.plain) <= 140 and not ln.plain.rstrip().endswith(("?", ":"))
     )
     if not counts:
         return None
@@ -151,8 +217,8 @@ def detectar_marca(pages: List[str]) -> Optional[str]:
     señalan ninguna respuesta. Lo usa el pipeline para decidir si vale la
     pena el reintento de calidad de la IA (hasta 3 llamadas completas)."""
     counts = Counter(
-        ln.colors for ln in _lines(pages)
-        if ln.colors and len(ln.plain) <= 140 and not ln.plain.rstrip().endswith(("?", ":"))
+        ln.colors for ln in _lines(pages, ampliar=True)
+        if ln.colors and ln.colors != CURSIVA and len(ln.plain) <= 140 and not ln.plain.rstrip().endswith(("?", ":"))
         and (ln.colors != "negrita" or _LABEL_LETRA.match(ln.plain))
     )
     if not counts:
@@ -240,6 +306,8 @@ def _candidates(questions: List[Dict[str, Any]], lines: List[_Line], anchors: Li
         located += 1
         marks = {L: (None if lines[i].colors == MARCA_TEXTO and lines[i].final_ambiguo
                      and _FINAL_AMBIGUO.search(options[L] or "") else lines[i].colors) for L, i in sorted(found.items())}
+        if only != CURSIVA:
+            marks = {L: (None if m == CURSIVA else m) for L, m in marks.items()}
         if only is not None:
             letters = [L for L, m in marks.items() if m == only]
         else:
@@ -285,7 +353,7 @@ def resolve_answer_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, 
     lo que dijo el modelo}.
     """
     result = {"mark": None, "applied": 0, "changed": 0}
-    lines = _lines(pages)
+    lines = _lines(pages, ampliar=True)
     anchors = _anchors(questions, lines)
     dominant = _mark_color(lines)
 
@@ -297,6 +365,12 @@ def resolve_answer_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, 
         if len(candidates) >= 2 and len(candidates) >= 0.3 * located:
             result["mark"], chosen = mark, candidates
             break
+    if not chosen and not any(ln.colors and ln.colors != CURSIVA for ln in lines if _LABEL_LETRA.match(ln.plain)):
+        # Cursiva: solo si NINGUNA opción del documento lleva otra marca y casi todas las preguntas (70 %, al menos 3)
+        # tienen exactamente una opción en cursiva. Un nombre científico en cursiva no es una respuesta.
+        located, candidates = _candidates(questions, lines, anchors, CURSIVA)
+        if len(candidates) >= 3 and len(candidates) >= 0.7 * located:
+            result["mark"], chosen = CURSIVA, candidates
     if not chosen:
         return result
 
@@ -664,7 +738,8 @@ _TF_WORD_RX = r"\b(verdadero|falso|cierto|v(?![\(\[])|f(?![\(\[]))\b"
 # PRIMER token: si empieza con una caja, cada caja se empareja con la
 # palabra que la sigue; si empieza con una palabra, con la que la precede.
 _TF_TOKEN = re.compile(rf"(?P<box>{_TF_BOX_X}|{_TF_BOX_EMPTY})|(?P<word>{_TF_WORD_RX})", re.IGNORECASE)
-_TF_MARKED_WORD = re.compile(r"⟦([a-záéíóú]+)⟧\s*(verdadero|falso|cierto|v|f)\s*⟦/\1⟧", re.IGNORECASE)
+# (La cursiva no cuenta: es la marca más débil y solo se usa en las opciones de selección múltiple.)
+_TF_MARKED_WORD = re.compile(r"⟦(?!cursiva⟧)([a-záéíóú]+)⟧\s*(verdadero|falso|cierto|v|f)\s*⟦/\1⟧", re.IGNORECASE)
 
 
 def _tf_mark(raw_lines: List[str]) -> Optional[str]:

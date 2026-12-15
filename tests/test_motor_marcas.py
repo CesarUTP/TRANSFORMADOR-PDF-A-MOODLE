@@ -322,16 +322,31 @@ trampa("verdadero o falso que empieza con V o F",
        [{**VACIA, "orden": k, "tipo": "truefalse", "enunciado": e} for k, e in (
            (1, "F es la fuerza que actúa sobre un cuerpo en movimiento."),
            (2, "V representa el voltaje en la ley de Ohm aplicada."), (3, "El sol es una estrella."))])
-trampa("partes que reinician la numeración (la clave sería ambigua)",
-       "I PARTE\n1. ¿Cuál es el planeta más grande del sistema solar?\na) Marte\nb) Júpiter\nc) Venus\n"
-       "2. ¿Qué gas absorben las plantas en la fotosíntesis?\na) Oxígeno\nb) Nitrógeno\nc) Dióxido de carbono\n"
-       "II PARTE\n1. ¿Cuántos lados tiene un hexágono regular?\na) Seis\nb) Cinco\nc) Ocho\n"
-       "2. ¿Qué órgano bombea la sangre en el cuerpo humano?\na) Pulmón\nb) Corazón\nc) Riñón\n"
-       "CLAVE\nI parte: 1-B, 2-C\nII parte: 1-A, 2-B\n",
-       [mc(k, e, ops) for k, (e, ops) in enumerate([(MC[0][0], ["Marte", "Júpiter", "Venus"]),
-                                                    (MC[1][0], ["Oxígeno", "Nitrógeno", "Dióxido de carbono"]),
-                                                    (MC[2][0], ["Seis", "Cinco", "Ocho"]),
-                                                    (MC[3][0], ["Pulmón", "Corazón", "Riñón"])], 1)])
+def _docx_de_texto(texto):
+    d = docx.Document()
+    for linea in texto.splitlines():
+        d.add_paragraph(linea)
+    b = io.BytesIO()
+    d.save(b)
+    return b.getvalue()
+
+
+# Partes que reinician la numeración: desde la 3.27 la clave rotulada por partes SE LEE (era una limitación: el motor no
+# tocaba nada y todo salía «deducido por la IA»). Mismo documento de antes; ahora cada respuesta sale de su parte.
+_p = [mc(k, e, ops) for k, (e, ops) in enumerate([(MC[0][0], ["Marte", "Júpiter", "Venus"]),
+                                                  (MC[1][0], ["Oxígeno", "Nitrógeno", "Dióxido de carbono"]),
+                                                  (MC[2][0], ["Seis", "Cinco", "Ocho"]),
+                                                  (MC[3][0], ["Pulmón", "Corazón", "Riñón"])], 1)]
+_t = ("I PARTE\n1. ¿Cuál es el planeta más grande del sistema solar?\na) Marte\nb) Júpiter\nc) Venus\n"
+      "2. ¿Qué gas absorben las plantas en la fotosíntesis?\na) Oxígeno\nb) Nitrógeno\nc) Dióxido de carbono\n"
+      "II PARTE\n1. ¿Cuántos lados tiene un hexágono regular?\na) Seis\nb) Cinco\nc) Ocho\n"
+      "2. ¿Qué órgano bombea la sangre en el cuerpo humano?\na) Pulmón\nb) Corazón\nc) Riñón\n"
+      "CLAVE\nI parte: 1-B, 2-C\nII parte: 1-A, 2-B\n")
+for _fmt in ("txt", "docx"):
+    _raw = _t.encode() if _fmt == "txt" else _docx_de_texto(_t)
+    _r = respuestas(convertir(_raw, f"t.{_fmt}", {"es_examen": True, "preguntas": _p}))
+    ok(_r == {"1": "Júpiter", "2": "Dióxido de carbono", "3": "Seis", "4": "Corazón"},
+       f"partes que reinician la numeración: la clave por partes se lee ({_fmt}): {_r}")
 trampa("opciones con «f(x)», «h (x)», «x», «*» y «**»",
        "1. ¿Cuál es la derivada de x^2 respecto de x?\na) f(x)\nb) 2x (x)\nc) x\n"
        "2. ¿Cuál función es lineal en su dominio real?\na) g(x)\nb) h (x)\nc) k(x)\n"

@@ -1,5 +1,5 @@
 {
-  "version": "3.26",
+  "version": "3.27",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.26: Cato puede leer también las imágenes y los diagramas de tu material y el texto de los diagramas y gráficos de PowerPoint. Las versiones sorteadas se recuerdan. La revisión con el original ahora también funciona con Word."
+  "notas": "Versión 3.27: Cátedra lee mejor las respuestas que trae tu documento: la clave al final por partes (Parte I, II…), con notas entre paréntesis, y las marcas en tablas, en un mismo renglón, con sombreado, color de tema o cursiva, también en PDF."
 }

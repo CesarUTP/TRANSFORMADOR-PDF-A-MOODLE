@@ -14,29 +14,41 @@ usa si su numeración cuadra con las preguntas: cada número existe, el valor si
 letra que existe entre sus opciones, V/F para verdadero o falso, parejas para un emparejamiento), ningún número se
 repite con otro valor y cubre al menos 3 preguntas y la mitad de las que se califican solas. Con partes que
 reinician la numeración («I parte: 1-5», «II parte: 1-5») los números chocan y no se toca nada.
+
+3.27 (15-dic-2026, caso del usuario: «Parte I: 1-b, 2-b… / Parte II: 1-D… / Parte III: 1-C, 2-F (explicación)…»): la clave
+POR PARTES. Cada sección de la clave se rotula con su parte («Parte I», «II PARTE», «Sección A», «BLOQUE 2») o con su tipo
+(«Selección múltiple: …», «Cierto o falso: …») y sus números son los de ESA parte: se ubican con los títulos de parte del
+examen y el número impreso de cada pregunta. También sin rótulos si la numeración vuelve a empezar en 1. Las tablas
+(verticales, horizontales —una fila de números y otra de respuestas— o con una columna «Parte») valen igual, las notas entre
+paréntesis («2-F (el uracilo…)») se ignoran, y la tabla de un pareo del propio examen ya no se toma por la clave. Cada
+sección se valida por separado (todas sus entradas tienen que caber en su parte): la que no cuadra se deja sin tocar.
 """
 
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from mark_resolver import _anchors, _find_anchor, _lines, _norm, etiquetas_en_documento
+from mark_resolver import _Line, _anchors, _find_anchor, _lines, _norm, etiquetas_en_documento
 from modelo import SIN_RESPUESTA
 
 _TF = {"v": "Verdadero", "verdadero": "Verdadero", "cierto": "Verdadero", "c": "Verdadero",
        "f": "Falso", "falso": "Falso"}
 
 _RESPUESTA_DEBAJO = re.compile(
-    r"^\s*(?:respuesta(?:\s+correcta)?|resp\.?|r|clave|soluci[oó]n)\s*[:=\-–]\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
+    r"^\s*(?:respuesta(?:\s+correcta)?|opci[oó]n\s+correcta|resp\.?|rpta?\.?|rta\.?|correcta|ans(?:wer)?|clave|soluci[oó]n|r)"
+    r"\s*[:=\-–]\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
 _TITULO_CLAVE = re.compile(
-    r"^\s*(?:clave(?:\s+de\s+respuestas?)?|respuestas(?:\s+correctas)?|hoja\s+de\s+respuestas|solucionario"
-    r"|soluci[oó]n(?:es)?)\b(?:\s*:)?\s*(?P<resto>(?:(?!\s).*)?)$", re.IGNORECASE)
+    r"^\s*(?:clave(?:\s+de\s+respuestas?)?|claves?|respuestas(?:\s+correctas)?|hoja\s+de\s+respuestas|solucionario"
+    r"|soluci[oó]n(?:es)?|pauta(?:\s+de\s+(?:correcci[oó]n|evaluaci[oó]n))?|respuestario|answer\s*key|answers?"
+    r"|tabla\s+de\s+respuestas|plantilla\s+de\s+(?:correcci[oó]n|respuestas))\b(?:\s*:)?\s*(?P<resto>(?:(?!\s).*)?)$",
+    re.IGNORECASE)
 # «1-B», «1. b», «1) (c)», «1: V», «1 B» (separado solo por espacios: así sale una tabla de un PDF).
 _ENTRADA = re.compile(
     r"(?<![\d\w])(?P<n>\d{1,3})\s*(?:[-.):=–]\s*|(?<=\s))(?P<v>\(?[A-Ha-h]\)?(?![\w])|verdadero|falso|cierto|[VFvf](?![\w]))",
     re.IGNORECASE)
 _PAR = re.compile(r"(\d{1,2})\s*(?:[-–:=.)]|→|->|=>|⇒)?\s*([A-Za-z])(?![\w])")
 # Un renglón de la clave con un valor libre: «12. Evaporación», «Pregunta 30: 90».
-_ENTRADA_RENGLON = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*[.):\-–]\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
+_ENTRADA_RENGLON = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})(?:[ ]*[.):\-–]\s*|[ ]*\t\s*)(?P<v>\S(?:.*\S)?)\s*$",
+                              re.IGNORECASE)
 # El renglón de un pareo en la clave: «5. 1-c, 2-a» o, copiado de una tabla, «5<tab>1-c 2-a» (sin signo detrás del 5).
 _ENTRADA_PAREO = re.compile(r"^\s*(?:pregunta\s*)?(?P<n>\d{1,3})\s*(?:[.):\-–]\s*|(?<=\s))(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
 _ABIERTA = re.compile(r"respuesta\s+abierta|r[uú]brica|se\s+califica", re.IGNORECASE)
@@ -115,7 +127,7 @@ def _interpretar(q: Dict[str, Any], valor: str, resto_de_linea: str = "") -> Any
     if q["type"] == "shortanswer":
         v = _valor(valor)
         # Una letra sola no es la respuesta de una pregunta abierta: la numeración no cuadra.
-        return v if len(v) > 1 and not _ABIERTA.search(v) else None
+        return v if (len(v) > 1 or v.isdigit()) and not _ABIERTA.search(v) else None   # «6» sí; «b» no
     if q["type"] == "numerical":
         v = _valor(valor)
         return v.replace("−", "-") if _NUMERO.fullmatch(v) else ""     # «80 km/h» o «treinta y dos»: se deja
@@ -202,6 +214,10 @@ def _renglones_de_la_clave(lines, por_num=None) -> List[Tuple[int, str]]:
             if _solo_entradas(texto):
                 entradas += [(int(m.group("n")), m.group("v")) for m in _ENTRADA.finditer(texto)]
                 continue
+            varias = _entradas_de(texto)                  # «4-462, 5-870, 6-972»: varias respuestas en un renglón
+            if len(varias) >= 2 and all(b[0] == a[0] + 1 for a, b in zip(varias, varias[1:])):
+                entradas += varias
+                continue
             m = _ENTRADA_RENGLON.match(texto)
             if m:
                 if "?" in m.group("v") or "¿" in m.group("v"):
@@ -213,11 +229,27 @@ def _renglones_de_la_clave(lines, por_num=None) -> List[Tuple[int, str]]:
     return mejor
 
 
+def _contenido_del_examen(por_num) -> set:
+    """Textos de las preguntas (enunciados, opciones, columnas del pareo): lo que NO es una clave aunque esté en una tabla."""
+    contenido = set()
+    for q in por_num.values():
+        d = q.get("data") or {}
+        for x in [d.get("stem")] + list((d.get("options") or {}).values()) + list((d.get("col_a") or {}).values()) \
+                + list((d.get("col_b") or {}).values()):
+            n = _norm(x)
+            if len(n) >= 4:
+                contenido.add(n)
+    return contenido
+
+
 def _entradas_del_final(lines, tables, por_num) -> List[Tuple[int, Any]]:
     """(número, valor ya interpretado para su pregunta, o None si no le sirve) de la clave del final."""
     crudas: List[Tuple[int, str]] = []
+    contenido = _contenido_del_examen(por_num)
     for tabla in tables or []:
         filas = [[str(c or "").strip() for c in f] for f in tabla if f]
+        if _es_tabla_del_examen(filas, contenido):
+            continue                       # la tabla de un pareo del propio examen no es la clave
         propias = [(int(f[0].rstrip(".")), " ".join(c for c in f[1:] if c)) for f in filas
                    if len(f) >= 2 and re.fullmatch(r"\d{1,3}\.?", f[0]) and any(f[1:])]
         if len(propias) >= 3:
@@ -230,7 +262,7 @@ def _entradas_del_final(lines, tables, por_num) -> List[Tuple[int, Any]]:
     return salida
 
 
-def _del_final(questions, answer_key, lines, tables) -> int:
+def _del_final(questions, answer_key, lines, tables, pages=None) -> int:
     por_num = {q["num"]: q for q in questions}
     calificables = [q for q in questions if q.get("type") in ("multichoice", "truefalse", "matching", "shortanswer",
                                                               "numerical")]
@@ -247,6 +279,461 @@ def _del_final(questions, answer_key, lines, tables) -> int:
     return sum(1 for n, x in utiles.items() if _aplicar(por_num[n], answer_key, x))
 
 
+# ── La clave POR PARTES (3.27) ───────────────────────────────────────────────────────────────────────────────────
+_ORDINALES = {"primera": 1, "segunda": 2, "tercera": 3, "cuarta": 4, "quinta": 5, "sexta": 6, "septima": 7,
+              "séptima": 7, "octava": 8}
+_ID_PARTE = (r"(?:(?-i:[IVX]{1,5}|[A-F]|\d{1,2})|primera|segunda|tercera|cuarta|quinta|sexta|s[eé]ptima|octava)")
+# «Parte I. Selección múltiple», «Sección A: …», «BLOQUE 2», «Part 1», «Parte 3 - Cierto o falso».
+_PARTE_PALABRA = re.compile(r"^\s*(?:parte|secci[oó]n|bloque|part|section)\s+(?P<id>" + _ID_PARTE + r")(?![\w])(?P<resto>.*)$",
+                            re.IGNORECASE)
+# «I PARTE: …», «II Parte», «Primera parte», «1ª parte».
+_PARTE_DETRAS = re.compile(r"^\s*(?P<id>(?:(?-i:[IVX]{1,5}|\d{1,2})|primera|segunda|tercera|cuarta|quinta|sexta|s[eé]ptima|octava))"
+                           r"(?:\s*(?:ª|º|a|era|da|ra|er))?\s+(?:parte|secci[oó]n|bloque)(?![\w])(?P<resto>.*)$", re.IGNORECASE)
+# «I. Selección múltiple» (número romano y el nombre del tipo, sin la palabra «parte»).
+_ROMANO_TIPO = re.compile(r"^\s*(?P<id>(?-i:[IVX]{1,4}))\s*[.):\-–—]\s+(?P<resto>\S.*)$")
+_VALOR_ROMANO = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
+
+_TIPOS = (
+    ("multichoice", re.compile(r"selecci[oó]n\s+m[uú]ltiple|opci[oó]n\s+m[uú]ltiple|alternativas|multiple\s+choice"
+                               r"|opci[oó]n\s+[uú]nica|m[uú]ltiple", re.IGNORECASE)),
+    ("truefalse", re.compile(r"verdadero\s*(?:o|y|/)\s*falso|cierto\s*(?:o|y|/)\s*falso|falso\s*(?:o|y|/)\s*verdadero"
+                             r"|true\s*(?:or|/)\s*false|\bv\s*/\s*f\b|\bv\s+o\s+f\b|verdadero|cierto", re.IGNORECASE)),
+    ("matching", re.compile(r"pareo|emparejamiento|correspondencia|relaci[oó]n|relacione|asociaci[oó]n|matching"
+                            r"|columnas", re.IGNORECASE)),
+    ("shortanswer", re.compile(r"respuesta\s+corta|completar|completaci[oó]n|complete|short\s+answer", re.IGNORECASE)),
+    ("numerical", re.compile(r"num[eé]rica|problemas?|c[aá]lculos?", re.IGNORECASE)),
+)
+# Una marca de entrada «N-valor» dentro de un renglón: el número no es parte de otro mayor («3.5») y el separador no
+# precede a otro dígito.
+_MARCA_ENTRADA = re.compile(r"(?<![\w.,])(\d{1,3})\s*(?:[-–—.):=]|→|->|=>)(?!\d)\s*")
+# Con respuestas numéricas («1-756 2-325 3-925»): el guion pegado a un dígito no basta para ver una entrada (podría ser un
+# rango o un número negativo), así que solo cuentan cuando los números van SEGUIDOS (1, 2, 3…).
+_MARCA_RELAJADA = re.compile(r"(?<![\w.,])(\d{1,3})\s*[-–—:=]\s*")
+_NOTA = re.compile(r"\([^()]{3,}\)")
+_ENTRADA_PEGADA = re.compile(r"^(?:\s*\d{1,3}\s*[A-Ha-h]\s*[,;]?)+\s*$")
+_NUM_AL_INICIO = re.compile(r"^\s*(?:(?:pregunta|preg\.?|p|q|n[º°o]\.?)\s*)?(\d{1,3})\s*[.)\-:–]\s*\S", re.IGNORECASE)
+_ROTULO_NUMERO = re.compile(r"^(?:pregunta|preg\.?|n[º°o]\.?|n\.?\s*[º°o]|n[uú]mero|#|[ií]tem|item|reactivo|ejercicio|no\.?)$",
+                            re.IGNORECASE)
+_ROTULO_RESPUESTA = re.compile(r"^(?:respuesta|respuestas|resp\.?|rpta\.?|clave|correcta|answer)$", re.IGNORECASE)
+_ROTULO_PARTE = re.compile(r"^(?:parte|secci[oó]n|bloque|part|section)$", re.IGNORECASE)
+_ENCABEZADO_TABLA_EXAMEN = re.compile(r"columna\s*[ab]|t[eé]rmino|concepto|premisa|enunciado|afirmaci[oó]n", re.IGNORECASE)
+
+
+def _ordinal(ident: str) -> Optional[int]:
+    t = ident.strip()
+    if t.isdigit():
+        return int(t)
+    if t in _VALOR_ROMANO:
+        return _VALOR_ROMANO[t]
+    if len(t) == 1 and "A" <= t <= "F":
+        return ord(t) - 64
+    return _ORDINALES.get(t.lower())
+
+
+def _tipo_de(texto: str) -> Optional[str]:
+    for tipo, patron in _TIPOS:
+        if patron.search(texto):
+            return tipo
+    return None
+
+
+def _encabezado_de_parte(texto: str) -> Optional[Tuple[Optional[int], Optional[str], str]]:
+    """(ordinal de la parte, tipo que nombra, lo que sigue al rótulo) si el renglón abre una parte; si no, None.
+    «Parte I. Selección múltiple (10 puntos)», «II PARTE: …», «Sección B», «I. Pareo». Un enunciado no lo es: el rótulo va
+    al principio, no hay «?», y lo que sigue empieza con puntuación o mayúscula («Parte A de la figura» no)."""
+    t = texto.strip()
+    if not t or t.endswith("?") or "¿" in t[:3]:
+        return None
+    for patron in (_PARTE_PALABRA, _PARTE_DETRAS):
+        m = patron.match(t)
+        if m:
+            if len(t) > 220 and not _entradas_de(m.group("resto").lstrip(" .:-–—")):
+                return None                    # un título no llega a tanto; una clave con sus notas sí
+            resto = m.group("resto")
+            r = resto.lstrip()
+            if r and r[0] not in ".:)-–—(|[" and not r[0].isupper():
+                return None
+            return _ordinal(m.group("id")), _tipo_de(resto) if not _entradas_de(resto.lstrip(" .:-–—")) else None, resto
+    m = _ROMANO_TIPO.match(t)
+    if m and _tipo_de(m.group("resto")) and not _entradas_de(m.group("resto")):
+        return _ordinal(m.group("id")), _tipo_de(m.group("resto")), m.group("resto")
+    return None
+
+
+def _rotulo_de_tipo(texto: str) -> Optional[Tuple[str, str]]:
+    """«Selección múltiple: 1-b, 2-c» o «Cierto o falso» solo (en la clave): (tipo, lo que sigue)."""
+    t = texto.strip()
+    m = re.match(r"^(?P<r>[^:\n]{3,45}?)\s*(?:[:\-–—])\s*(?P<resto>.*)$", t)
+    cabeza, resto = (m.group("r"), m.group("resto")) if m else (t, "")
+    if len(cabeza) > 45 or re.search(r"\d", cabeza):
+        return None
+    tipo = _tipo_de(cabeza)
+    return (tipo, resto) if tipo else None
+
+
+def _entradas_de(texto: str) -> List[Tuple[int, str]]:
+    """Las entradas «N-valor» de un renglón (cada valor llega hasta la siguiente), o [] si el renglón no es de clave: lo
+    que haya ANTES de la primera entrada tiene que ser nada (o puntuación). Las notas entre paréntesis se ignoran."""
+    t = _NOTA.sub(" ", texto)
+    if _ENTRADA_PEGADA.match(t):                                  # «1b 2c 3a»
+        return [(int(n), v) for n, v in re.findall(r"(\d{1,3})\s*([A-Ha-h])", t)]
+    marcas = list(_MARCA_ENTRADA.finditer(t))
+    seguidas: List[Any] = []
+    for m in _MARCA_RELAJADA.finditer(t):
+        if not seguidas or int(m.group(1)) == int(seguidas[-1].group(1)) + 1:
+            seguidas.append(m)
+    # Los valores de entre medias son cortos («756», «3.5 m»): una frase con «2-3» dentro no es una clave.
+    seguidas = [m for i, m in enumerate(seguidas)
+                if i + 1 == len(seguidas) or seguidas[i + 1].start() - m.end() <= 24]
+    if len(seguidas) >= 2 and len(seguidas) > len(marcas) and seguidas[0].start() <= (marcas[0].start() if marcas else 10 ** 6):
+        marcas = seguidas
+    if not marcas or re.sub(r"[\s,;|:.\-–—]+", "", t[:marcas[0].start()]):
+        return []
+    salida = []
+    for i, m in enumerate(marcas):
+        fin = marcas[i + 1].start() if i + 1 < len(marcas) else len(t)
+        valor = t[m.end():fin].strip(" \t,;|")
+        if not valor:
+            return []                                             # «1-, 2-»: no es una clave
+        salida.append((int(m.group(1)), valor))
+    return salida
+
+
+class _Seccion:
+    """Una parte de la clave: a qué parte del examen o tipo se refiere (si lo dice) y sus entradas (número, valor)."""
+
+    def __init__(self, ordinal: Optional[int] = None, tipo: Optional[str] = None, pos: int = 0):
+        self.ordinal, self.tipo, self.pos = ordinal, tipo, pos
+        self.entradas: List[Tuple[int, str]] = []
+        self.rotulada = ordinal is not None or tipo is not None
+
+
+def _tablas_con_posicion(pages: List[str], tables) -> List[Tuple[int, List[List[str]]]]:
+    """(línea siguiente, filas) de cada tabla del documento en su sitio. Mismo conteo de líneas que `_lines`."""
+    salida: List[Tuple[int, List[List[str]]]] = []
+    n, hay_marcado = 0, False
+    for page in pages:
+        filas: Optional[List[List[str]]] = None
+        for raw in page.splitlines():
+            if raw.startswith("[Tabla]"):
+                filas, hay_marcado = [], True
+            elif filas is not None and raw.startswith("[/Tabla]"):
+                salida.append((n, filas))
+                filas = None
+            elif filas is not None:
+                celdas = [_Line(c).plain.strip() for c in raw.strip().strip("|").split("|")]
+                if any(celdas):
+                    filas.append(celdas)
+            elif raw.strip():
+                n += 1
+    if not hay_marcado and tables:                                # sin marcado en el texto: al final, como último recurso
+        salida = [(n, [[str(c or "").strip() for c in f] for f in t if f]) for t in tables if t]
+    return salida
+
+
+def _es_tabla_del_examen(filas: List[List[str]], contenido: set) -> bool:
+    """La tabla de un pareo del propio examen («# | Columna A | Respuesta») no es la clave."""
+    if filas and any(_ENCABEZADO_TABLA_EXAMEN.search(c) for c in filas[0]):
+        return True
+    celdas = [_norm(c) for f in filas for c in f]
+    celdas = [c for c in celdas if len(c) >= 4 and not c.isdigit()]
+    return sum(1 for c in celdas if c in contenido) >= 2
+
+
+def _entradas_de_tabla(filas: List[List[str]]) -> List[Tuple[Optional[int], int, str]]:
+    """(parte, número, valor) de una tabla de clave: vertical «N | respuesta», con columna «Parte», u horizontal (una fila
+    de números y debajo la de respuestas, a veces varias parejas de filas)."""
+    filas = [f for f in filas if any(f)]
+    if len(filas) < 2:
+        return []
+    cab = filas[0]
+    # Con columna «Parte | N.º | Respuesta».
+    if len(cab) >= 3 and _ROTULO_PARTE.match(cab[0].strip(" .:")):
+        sal = []
+        for f in filas[1:]:
+            if len(f) >= 3 and re.fullmatch(r"\d{1,3}\.?", f[1]) and f[2]:
+                sal.append((_ordinal(f[0].strip(" .:")), int(f[1].rstrip(".")), f[2]))
+        return sal
+    # Horizontal: una fila de números (con rótulo o sin él) y otra de valores.
+    sal = []
+    i = 0
+    while i + 1 < len(filas):
+        a, b = filas[i], filas[i + 1]
+        na = a[1:] if a and not a[0].strip().isdigit() else a
+        nb = b[1:] if b and (_ROTULO_RESPUESTA.match(b[0].strip(" .:")) or not b[0].strip().isdigit()) else b
+        if len(na) >= 2 and len(na) == len(nb) and all(re.fullmatch(r"\d{1,3}\.?", c) for c in na) \
+                and (not a[0].strip() or _ROTULO_NUMERO.match(a[0].strip(" .:")) or a[0].strip().isdigit()
+                     or len(a) == len(na)):
+            if all(x for x in nb):
+                sal += [(None, int(n.rstrip(".")), v) for n, v in zip(na, nb)]
+                i += 2
+                continue
+        i += 1
+    if sal:
+        return sal
+    # Vertical: «N | valor».
+    for f in filas:
+        if len(f) >= 2 and re.fullmatch(r"\d{1,3}\.?", f[0]) and any(f[1:]):
+            sal.append((None, int(f[0].rstrip(".")), " ".join(c for c in f[1:] if c)))
+    return sal if len(sal) >= 2 else []
+
+
+def _secciones_de_la_clave(lines, tablas, inicio: int, contenido: set,
+                           primera: str = "") -> Tuple[List[_Seccion], int]:
+    """Lee la clave desde la línea `inicio` (el título o, sin título, la línea tras la última pregunta): sus secciones y la
+    línea donde termina (la primera que ya es una pregunta, o el final del documento)."""
+    actual = _Seccion(pos=inicio)
+    secciones = [actual]
+    pendientes = [t for t in tablas if t[0] >= inicio]
+    fin = len(lines)
+
+    def nueva(ordinal=None, tipo=None, pos=0):
+        nonlocal actual
+        if not actual.entradas and not actual.rotulada:
+            actual.ordinal, actual.tipo, actual.pos, actual.rotulada = ordinal, tipo, pos, True
+        else:
+            actual = _Seccion(ordinal, tipo, pos)
+            secciones.append(actual)
+
+    def poner(entradas):
+        # Sin rótulos, un número que vuelve a empezar (1 tras haber llegado a 2 o más) abre otra parte.
+        if not actual.rotulada and actual.entradas and entradas and entradas[0][0] <= 1 < max(n for n, _v in actual.entradas):
+            nueva(pos=actual.pos)
+        actual.entradas.extend(entradas)
+
+    def de_tabla(filas, j):
+        if _es_tabla_del_examen(filas, contenido):
+            return
+        for parte, n, v in _entradas_de_tabla(filas):
+            if parte is not None and (actual.ordinal != parte):
+                nueva(ordinal=parte, pos=j)
+            actual.entradas.append((n, v))
+
+    def tablas_hasta(j):
+        while pendientes and pendientes[0][0] <= j:
+            de_tabla(pendientes.pop(0)[1], j)
+
+    filas_txt: List[List[str]] = []         # una tabla pegada en un TXT: celdas separadas por tabuladores
+
+    def soltar_txt(j):
+        if filas_txt:
+            de_tabla(list(filas_txt), j)
+            filas_txt.clear()
+
+    if primera:
+        poner(_entradas_de(primera))
+    for j in range(inicio + 1, len(lines)):
+        tablas_hasta(j)
+        t = lines[j].plain
+        if "\t" in t.strip():
+            filas_txt.append([c.strip() for c in t.strip().split("\t")])
+            continue
+        soltar_txt(j)
+        if _titulo(t) is not None and any(s.entradas for s in secciones):
+            fin = j
+            break                                                  # otra clave más abajo (otra versión): no se mezcla
+        h = _encabezado_de_parte(t)
+        if h:
+            ordinal, tipo, resto = h
+            nueva(ordinal, tipo, j)
+            if ":" in resto:
+                poner(_entradas_de(resto.split(":", 1)[1]))
+            else:
+                poner(_entradas_de(resto.lstrip(" .-–—")))
+            continue
+        rt = _rotulo_de_tipo(t)
+        if rt and (_entradas_de(rt[1]) or not rt[1].strip()):
+            nueva(None, rt[0], j)
+            poner(_entradas_de(rt[1]))
+            continue
+        e = _entradas_de(t)
+        if e:
+            poner(e)
+            continue
+        m = _ENTRADA_RENGLON.match(t)
+        if m:
+            if "?" in m.group("v") or "¿" in m.group("v"):
+                fin = j
+                break                                              # ya son las preguntas
+            poner([(int(m.group("n")), m.group("v"))])
+    else:
+        soltar_txt(len(lines))
+        tablas_hasta(len(lines))
+    return [s for s in secciones if s.entradas], fin
+
+
+def _numeros_impresos(lines, questions, anclas, desde: int) -> Dict[int, Optional[int]]:
+    """{índice de pregunta: el número que lleva impreso en el documento («3. …»), o None}."""
+    sal: Dict[int, Optional[int]] = {}
+    previa = desde
+    for i, q in enumerate(questions):
+        a = anclas[i]
+        sal[i] = None
+        if a is None:
+            continue
+        for j in range(a, max(previa, a - 4) - 1, -1):
+            m = _NUM_AL_INICIO.match(lines[j].plain)
+            if m:
+                sal[i] = int(m.group(1))
+                break
+        previa = a + 1
+    return sal
+
+
+def _grupos_del_examen(lines, questions, anclas, key_ini: int, key_fin: int) -> List[Tuple[Optional[int], List[int]]]:
+    """Las partes del examen: [(ordinal de su título, [índices de sus preguntas en orden])]. Los títulos son los renglones
+    fuera de la clave que abren una parte. Sin títulos, tandas seguidas del mismo tipo."""
+    titulos = []
+    for j, ln in enumerate(lines):
+        if key_ini <= j < key_fin:
+            continue
+        h = _encabezado_de_parte(ln.plain)
+        if h:
+            titulos.append((j, h[0]))
+    grupos: List[Tuple[Optional[int], List[int]]] = []
+    if titulos:
+        for i, a in enumerate(anclas):
+            if a is None or key_ini <= a < key_fin:
+                continue
+            k = max((n for n, (pos, _o) in enumerate(titulos) if pos <= a), default=None)
+            ordinal = titulos[k][1] if k is not None else None
+            clave_grupo = (k, ordinal)
+            if grupos and grupos[-1][0] == clave_grupo:
+                grupos[-1][1].append(i)
+            else:
+                grupos.append((clave_grupo, [i]))
+        return [(o, qs) for (_k, o), qs in grupos]
+    tanda: List[int] = []
+    tipo_previo = None
+    for i, q in enumerate(questions):
+        if anclas[i] is None or key_ini <= anclas[i] < key_fin:
+            continue
+        if tanda and q.get("type") != tipo_previo:
+            grupos.append((None, tanda))
+            tanda = []
+        tanda.append(i)
+        tipo_previo = q.get("type")
+    if tanda:
+        grupos.append((None, tanda))
+    return grupos
+
+
+def _plan_de_seccion(sec: _Seccion, questions, idx: List[int], impresos) -> Optional[List[Tuple[Dict[str, Any], Any]]]:
+    """[(pregunta, valor)] si TODAS las entradas de la sección caben en las preguntas `idx` (su parte); si no, None."""
+    qs = [questions[i] for i in idx]
+    if not qs:
+        return None
+    # Un pareo solo en la parte: sus entradas son las parejas «1-D, 2-C…».
+    if len(qs) == 1 and qs[0].get("type") == "matching":
+        resto = ", ".join(f"{n}-{_NOTA.sub('', v).strip()}" for n, v in sec.entradas)
+        v = _interpretar(qs[0], "", resto)
+        return [(qs[0], v)] if isinstance(v, dict) else None
+    calificables = [q for q in qs if q.get("type") in ("multichoice", "truefalse", "shortanswer", "numerical", "matching")]
+    # Los números de la parte: los impresos si están todos y no se repiten; si no, el orden.
+    impresos_p = [impresos.get(i) for i in idx]
+    if all(n is not None for n in impresos_p) and len(set(impresos_p)) == len(impresos_p):
+        por_n = {n: q for n, q in zip(impresos_p, qs)}
+    else:
+        por_n = {k: q for k, q in enumerate(qs, 1)}
+    plan: List[Tuple[Dict[str, Any], Any]] = []
+    vistos: Dict[int, Any] = {}
+    for n, valor in sec.entradas:
+        q = por_n.get(n)
+        if q is None:
+            return None                                            # un número que esta parte no tiene
+        x = _interpretar(q, _valor_corto(q, valor), valor)
+        if x is None:
+            return None
+        if n in vistos and vistos[n] != x:
+            return None
+        vistos[n] = x
+        if x != "":
+            plan.append((q, x))
+    if len(plan) < 2 and len(calificables) > 1:
+        return None
+    if len({id(q) for q, _x in plan}) < 0.5 * len(calificables):
+        return None
+    return plan
+
+
+def _valor_corto(q: Dict[str, Any], valor: str) -> str:
+    """Lo que de verdad contesta la entrada: sin la nota entre paréntesis ni, en verdadero o falso, la explicación."""
+    v = _NOTA.sub(" ", valor).strip()
+    if q.get("type") == "truefalse":
+        m = re.match(r"\(?(verdadero|falso|cierto|[VFvfCc])\)?(?![\w])", v, re.IGNORECASE)
+        return m.group(1) if m else v
+    return v
+
+
+def _por_partes(questions, lines, tablas, anclas) -> List[Tuple[Dict[str, Any], Any]]:
+    """El plan de respuestas de la clave del final, leída POR PARTES (ver el docstring). [] si no hay o no cuadra."""
+    contenido = set()
+    for q in questions:
+        d = q.get("data") or {}
+        for x in [d.get("stem")] + list((d.get("options") or {}).values()) + list((d.get("col_a") or {}).values()) \
+                + list((d.get("col_b") or {}).values()):
+            n = _norm(x)
+            if len(n) >= 4:
+                contenido.add(n)
+    ultima = max((a for a in anclas if a is not None), default=-1)
+    candidatos: List[Tuple[int, str]] = [(j, _titulo(ln.plain)) for j, ln in enumerate(lines) if _titulo(ln.plain) is not None]
+    candidatos = [(j, p) for j, p in candidatos if j > -1]
+    # Sin título: desde la línea siguiente a la última pregunta (la clave puede ser solo «Parte I: 1-b, …»).
+    candidatos.append((ultima, ""))
+    mejor: List[Tuple[Dict[str, Any], Any]] = []
+    for inicio, primera in candidatos:
+        secciones, fin = _secciones_de_la_clave(lines, tablas, inicio, contenido, primera)
+        if not secciones or all(not s.rotulada and s is secciones[0] for s in secciones) and len(secciones) == 1:
+            continue                                               # una sola sección sin rótulos: la clave corrida (otro camino)
+        grupos = _grupos_del_examen(lines, questions, anclas, inicio, fin)
+        if not grupos:
+            continue
+        impresos = _numeros_impresos(lines, questions, anclas, 0)
+        usados: set = set()
+        plan: List[Tuple[Dict[str, Any], Any]] = []
+        buenas = malas = 0
+        for k, sec in enumerate(secciones):
+            destino = _grupo_de(sec, k, len(secciones), grupos, questions, usados)
+            if destino is None:
+                malas += 1                                         # habla de una parte que este examen no tiene
+                continue
+            p = _plan_de_seccion(sec, questions, destino, impresos)
+            if p:
+                usados.add(tuple(destino))
+                plan += p
+                buenas += 1
+            else:
+                malas += 1                                         # sus números o valores no caben en su parte
+        # Si la mayoría de las secciones NO encaja con el examen, la clave puede ser de otro: ni las que parecen caber.
+        if buenas <= malas:
+            continue
+        if len(plan) > len(mejor):
+            mejor = plan
+    return mejor
+
+
+def _grupo_de(sec: _Seccion, k: int, total: int, grupos, questions, usados: set) -> Optional[List[int]]:
+    """El grupo de preguntas del examen al que se refiere la sección de la clave."""
+    libres = [(o, qs) for o, qs in grupos if tuple(qs) not in usados]
+    if sec.ordinal is not None:
+        por_orden = [qs for o, qs in grupos if o == sec.ordinal]
+        if len(por_orden) == 1:
+            return por_orden[0]
+        if not por_orden and sec.ordinal - 1 < len(grupos) and all(o is None for o, _qs in grupos):
+            return grupos[sec.ordinal - 1][1]
+        return None
+    if sec.tipo:
+        de_tipo = [qs for o, qs in libres if all(questions[i].get("type") == sec.tipo for i in qs)]
+        if de_tipo:
+            return de_tipo[0]
+        if sec.tipo == "multichoice":
+            return None
+        return None
+    if total == len(grupos):                                       # sin rótulos: la k-ésima sección es la k-ésima parte
+        return grupos[k][1]
+    return None
+
+
 def resolver_clave_del_documento(questions: List[Dict[str, Any]], answer_key: Dict[Any, Dict[str, Any]],
                                  pages: List[str], tables: Optional[List[List[List[str]]]] = None) -> int:
     """Aplica la clave del documento (ver el docstring del módulo). Devuelve cuántas preguntas resolvió."""
@@ -258,7 +745,15 @@ def resolver_clave_del_documento(questions: List[Dict[str, Any]], answer_key: Di
             inicio = _find_anchor(lines, q["data"].get("stem") or "", 0) or 0
             q["_rotulos_b"] = etiquetas_en_documento(lines, q["data"]["col_b"], inicio)
     try:
-        return _debajo(questions, answer_key, lines) + _del_final(questions, answer_key, lines, tables)
+        total = _debajo(questions, answer_key, lines)
+        try:
+            anclas = _anchors(questions, lines)
+            tablas = _tablas_con_posicion(pages, tables)
+            for q, valor in _por_partes(questions, lines, tablas, anclas):
+                total += 1 if _aplicar(q, answer_key, valor) else 0
+        except Exception:                                                      # noqa: BLE001 — la lectura por partes
+            pass                                                               # nunca debe tumbar la conversión
+        return total + _del_final(questions, answer_key, lines, tables, pages)
     finally:
         for q in questions:
             q.pop("_rotulos_b", None)

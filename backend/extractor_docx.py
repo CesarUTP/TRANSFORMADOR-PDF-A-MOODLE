@@ -91,6 +91,18 @@ def _encendido(el) -> bool:
     return el is not None and (_val(el) or "true").lower() not in ("0", "false", "off", "none")
 
 
+# Los colores de acento de la paleta estándar de Office, para un color que solo dice «tema».
+_TEMA_OFFICE = {"accent1": "4472C4", "accent2": "ED7D31", "accent4": "FFC000", "accent5": "5B9BD5", "accent6": "70AD47"}
+
+
+def _fondo_con_tono(sd) -> bool:
+    """¿El <w:shd> de un párrafo o una celda tiene un relleno con TONO (una marca) y no gris, blanco o automático?"""
+    if sd is None:
+        return False
+    rgb = _hex_a_rgb(_val(sd, "fill") or "auto")
+    return bool(rgb and _is_marker_fill(rgb))
+
+
 def _props(rpr) -> Dict[str, object]:
     """Propiedades de marca de un <w:rPr> (solo las que aparecen)."""
     out: Dict[str, object] = {}
@@ -99,6 +111,9 @@ def _props(rpr) -> Dict[str, object]:
     c = rpr.find("w:color", NS)
     if c is not None and _val(c):
         out["color"] = _val(c)
+        # Un color solo «de tema» (sin su valor: «auto» + themeColor): el de la paleta estándar de Office.
+        if _val(c).lower() == "auto" and _val(c, "themeColor") in _TEMA_OFFICE:
+            out["color"] = _TEMA_OFFICE[_val(c, "themeColor")]
     h = rpr.find("w:highlight", NS)
     if h is not None:
         out["resaltado"] = (_val(h) or "none").lower() != "none"
@@ -115,6 +130,9 @@ def _props(rpr) -> Dict[str, object]:
     b = rpr.find("w:b", NS)
     if b is not None:
         out["negrita"] = _encendido(b)
+    i = rpr.find("w:i", NS)
+    if i is not None:
+        out["cursiva"] = _encendido(i)
     va = rpr.find("w:vertAlign", NS)
     if va is not None:                      # superíndice o subíndice («10⁶», «H₂O»)
         out["posicion"] = _val(va) or "baseline"
@@ -185,6 +203,8 @@ def _marca(props: Dict[str, object]) -> Optional[str]:
         return "subrayado"
     if props.get("negrita"):
         return "negrita"
+    if props.get("cursiva"):
+        return "cursiva"          # la más débil: solo cuenta si el documento no usa otra (ver mark_resolver)
     return None
 
 
@@ -575,10 +595,14 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                 texto = texto.replace(f"%{int(k) + 1}", _formatear(n_k.formato, contadores.get((lista.clave, k), ini)))
         return (texto + " ") if texto.strip() else ""
 
-    def parrafo(p, profundidad: int = 0) -> Tuple[str, str]:
+    def parrafo(p, profundidad: int = 0, fondo_celda: bool = False) -> Tuple[str, str]:
         """(texto con marcas, texto plano) de un párrafo."""
         estilo_p = _val(p.find("w:pPr/w:pStyle", NS))
         base = estilos.get(estilo_p, {}) if estilo_p else {}
+        # El relleno del PÁRRAFO o de su CELDA (sombreado) marca la opción como un resaltado. Solo en un renglón con forma de
+        # opción («a) …»): los encabezados con relleno no son una marca de respuesta.
+        if fondo_celda or _fondo_con_tono(p.find("w:pPr/w:shd", NS)):
+            base = {**base, "_fondo": True}
         tramos: List[Tuple[Optional[str], str]] = []
         # Párrafos de cuadros de texto: (rico, plano) ya armados, que se
         # agregan a continuación del párrafo que los contiene.
@@ -665,6 +689,8 @@ def _leer_docx(raw: bytes) -> DocxLeido:
         pre = prefijo(p)  # antes de los cuadros de texto: la numeración va en orden
         recorrer(p)
         _volcar_exponentes()
+        if base.get("_fondo") and re.match(r"\s*(?:\(?[A-Za-z]\s*[.)]|\d{1,2}\s*[.)])\s", pre + "".join(t for _m, t in tramos)):
+            tramos = [(m or ("resaltado" if t.strip() else None), t) for m, t in tramos]
         rico, plano, actual = [], [], None
         for marca, texto in tramos:
             plano.append(texto)
@@ -710,7 +736,8 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                     # no cuenta. Así cada marca queda en la columna que se ve.
                     celdas = [("", "")] * _entero_ooxml(tr.find("w:trPr/w:gridBefore", NS))
                     for tc in tr.findall("w:tc", NS):
-                        partes = [parrafo(p) for p in tc.findall(".//w:p", NS)]
+                        fondo = _fondo_con_tono(tc.find("w:tcPr/w:shd", NS))
+                        partes = [parrafo(p, fondo_celda=fondo) for p in tc.findall(".//w:p", NS)]
                         celda = (" ".join(r for r, _ in partes), " ".join(pl for _, pl in partes))
                         vm = tc.find("w:tcPr/w:vMerge", NS)
                         if vm is not None and (_val(vm) or "continue").lower() != "restart":

@@ -453,6 +453,7 @@ def _render_table(rows) -> str:
 
 
 _BOLD_FONT = re.compile(r"bold|black|heavy|semibold|demibold", re.IGNORECASE)
+_ITALIC_FONT = re.compile(r"italic|oblique|[-,]it(?:alic)?$", re.IGNORECASE)
 
 
 def _is_marker_fill(color) -> bool:
@@ -527,6 +528,8 @@ def _word_style(word: dict, highlights: List[tuple], underlines: List[tuple],
                 return "subrayado"
     if _BOLD_FONT.search(str(word.get("fontname", ""))):
         return "negrita"
+    if _ITALIC_FONT.search(str(word.get("fontname", ""))):
+        return "cursiva"       # la marca más débil: mark_resolver solo la usa si el documento no trae otra
     return None
 
 
@@ -569,6 +572,7 @@ def _enriched_page_text(page) -> str:
         tables = []
 
     words = page.extract_words(extra_attrs=["non_stroking_color", "fontname"], keep_blank_chars=False)
+    all_words = words
     words = [w for w in words if not any(_in_bbox(w, bbox) for bbox, _ in tables)]
     highlights = _highlight_boxes(page)
     underlines = _underline_segments(page)
@@ -576,26 +580,66 @@ def _enriched_page_text(page) -> str:
 
     blocks = []  # (top, texto)
     for line in cluster_objects(words, "top", tolerance=3):
-        line = sorted(line, key=lambda w: w["x0"])
-        parts: List[str] = []
-        current = None  # nombre del color del tramo abierto
-        for w in line:
-            color = w.get("non_stroking_color")
-            name = _color_name(color) if _char_has_color({"text": w["text"], "non_stroking_color": color}) else None
-            name = name or _word_style(w, highlights, underlines, under_y)
-            if name != current:
-                if current:
-                    parts[-1] += f"⟦/{current}⟧"
-                parts.append(f"⟦{name}⟧{w['text']}" if name else w["text"])
-                current = name
-            else:
-                parts.append(w["text"])
-        if current:
-            parts[-1] += f"⟦/{current}⟧"
-        blocks.append((min(w["top"] for w in line), " ".join(parts)))
+        blocks.append((min(w["top"] for w in line), _linea_con_marcas(line, highlights, underlines, under_y)))
     for bbox, rows in tables:
+        rows = _filas_con_marcas(page, bbox, rows, all_words, highlights, underlines, under_y)
         blocks.append((bbox[1], _render_table(rows)))
     return "\n".join(text for _, text in sorted(blocks, key=lambda b: b[0]))
+
+
+def _linea_con_marcas(line, highlights, underlines, under_y) -> str:
+    """Las palabras de UNA línea, con su color, resaltado, subrayado o negrita como ⟦marca⟧…⟦/marca⟧."""
+    line = sorted(line, key=lambda w: w["x0"])
+    parts: List[str] = []
+    current = None  # nombre del color del tramo abierto
+    for w in line:
+        color = w.get("non_stroking_color")
+        name = _color_name(color) if _char_has_color({"text": w["text"], "non_stroking_color": color}) else None
+        name = name or _word_style(w, highlights, underlines, under_y)
+        if name != current:
+            if current:
+                parts[-1] += f"⟦/{current}⟧"
+            parts.append(f"⟦{name}⟧{w['text']}" if name else w["text"])
+            current = name
+        else:
+            parts.append(w["text"])
+    if current:
+        parts[-1] += f"⟦/{current}⟧"
+    return " ".join(parts)
+
+
+def _filas_con_marcas(page, bbox, rows, all_words, highlights, underlines, under_y):
+    """Las filas de una tabla del PDF con la marca de cada celda (color, resaltado, subrayado, negrita, o el fondo de la
+    celda), como en una tabla de Word: sin esto la opción correcta de una cuadrícula de opciones llegaba sin marca. Si algo
+    no cuadra con la estructura que dio pdfplumber, las filas quedan como estaban (texto plano)."""
+    from pdfplumber.utils import cluster_objects
+    try:
+        tabla = next(t for t in page.find_tables() if tuple(t.bbox) == tuple(bbox))
+        filas = tabla.rows
+        if len(filas) != len(rows):
+            return rows
+        nuevas = []
+        for fila, texto in zip(filas, rows):
+            if len(fila.cells) != len(texto):
+                return rows
+            celdas = []
+            for celda, plano in zip(fila.cells, texto):
+                if celda is None or not (plano or "").strip():
+                    celdas.append(plano)
+                    continue
+                x0, top, x1, bottom = celda
+                dentro = [w for w in all_words
+                          if x0 <= (w["x0"] + w["x1"]) / 2 <= x1 and top <= (w["top"] + w["bottom"]) / 2 <= bottom]
+                if not dentro:
+                    celdas.append(plano)
+                    continue
+                lineas = cluster_objects(dentro, "top", tolerance=3)
+                celdas.append(" ".join(_linea_con_marcas(l, highlights, underlines, under_y)
+                                       for l in sorted(lineas, key=lambda l: min(w["top"] for w in l))))
+            nuevas.append(celdas)
+        return nuevas
+    except Exception:  # noqa: BLE001 — una tabla rara no debe tumbar la extracción
+        return rows
 
 
 def _page_needs_enrichment(page) -> bool:
@@ -604,6 +648,9 @@ def _page_needs_enrichment(page) -> bool:
     if _highlight_boxes(page) or _underline_segments(page):
         return True
     if any(_BOLD_FONT.search(str(ch.get("fontname", ""))) for ch in page.chars):
+        return True
+    # Cursiva: solo si hay varios rótulos de opción en cursiva («a)», «b)»…); un término en cursiva suelto no basta.
+    if sum(1 for ch in page.chars if ch.get("text") == ")" and _ITALIC_FONT.search(str(ch.get("fontname", "")))) >= 2:
         return True
     try:
         return bool(page.find_tables())
