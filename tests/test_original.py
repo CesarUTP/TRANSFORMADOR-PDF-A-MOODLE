@@ -141,6 +141,19 @@ ok(recorte.height < completa.height * 0.3 and recorte.width / recorte.height > 2
 ok(completa.height > completa.width, "la página completa conserva su proporción vertical")
 azul = lambda im: sum(1 for px in im.convert("RGB").getdata() if px[2] > 200 and px[0] < 80)
 ok(azul(recorte) > 50 and azul(completa) > 50, "el recuadro de la pregunta sale resaltado (azul) en ambos")
+# 3.26: en la página completa lo que NO es de la pregunta se vela (como en la vista de un Word); dentro conserva su tinta
+buf_v = io.BytesIO()
+cv = canvas.Canvas(buf_v, pagesize=letter)
+cv.setFont("Helvetica-Bold", 16)
+for k in range(10):
+    cv.drawString(72, 720 - k * 30, f"linea {k} de texto de la pagina")
+cv.showPage(); cv.save()
+id_v = originales.guardar(buf_v.getvalue())
+pag_v = Image.open(io.BytesIO(originales.renderizar(id_v, 1, (0.05, 0.20, 0.75, 0.30), "pagina"))).convert("L")
+tinta = lambda caja: min(pag_v.crop(caja).getdata())
+w_v, h_v = pag_v.size
+ok(tinta((0, 0, w_v, int(h_v * 0.18))) > 100, "página completa: el texto de fuera de la pregunta sale atenuado")
+ok(tinta((int(w_v * 0.1), int(h_v * 0.215), int(w_v * 0.7), int(h_v * 0.29))) < 60, "y el de dentro conserva su tinta")
 sin_recuadro = Image.open(io.BytesIO(originales.renderizar(ident, 2, None, "recorte")))
 ok(sin_recuadro.size == completa.size and azul(sin_recuadro) == 0, "sin recuadro (dos columnas, escaneado…): página completa y sin resalte")
 grande = Image.open(io.BytesIO(originales.renderizar(ident, 1, recuadro, "recorte", zoom=3.0)))

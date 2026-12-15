@@ -72,6 +72,12 @@ class DocxLeido:
     # Líneas e imágenes con su n.º de párrafo, para asignar cada imagen a
     # su pregunta después de la IA (ver imagenes.py).
     ubicaciones: Ubicaciones = field(default_factory=Ubicaciones)
+    # Para «Revisión con el original»: un bloque por párrafo o tabla, en el orden del
+    # documento (los vacíos también: el índice es el mismo de `ubicaciones`). Con las
+    # marcas escritas como ⟦rojo⟧…⟦/rojo⟧; de una tabla, sus celdas por filas.
+    bloques_ricos: List[str] = field(default_factory=list)
+    bloques_planos: List[str] = field(default_factory=list)
+    tablas_ricas: Dict[int, List[List[str]]] = field(default_factory=dict)
 
 
 # ── Formato de texto: estilos y marcas ─────────────────────────────────────
@@ -495,6 +501,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
     lineas_planas: List[str] = []
     tablas: List[List[List[str]]] = []
     imagenes: List[ImagenUbicada] = []
+    tablas_ricas: Dict[int, List[List[str]]] = {}
 
     def imagen(rid: Optional[str], ancho_cm: Optional[float] = None) -> None:
         if not rid or rid not in rels or len(imagenes) >= MAX_IMAGENES:
@@ -713,6 +720,7 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                         celdas.extend([("", "")] * max(0, min(columnas - 1, MAX_COLUMNAS_TABLA - len(celdas))))
                     filas.append(celdas)
                 tablas.append([[pl for _, pl in f] for f in filas])
+                tablas_ricas[len(lineas_planas)] = [[r for r, _ in f] for f in filas]
                 lineas_ricas.append(_render_table([[r for r, _ in f] for f in filas]))
                 lineas_planas.append("\n".join(" | ".join(pl for _, pl in f) for f in filas))
             elif el.tag in (W + "sdt", W + "sdtContent", W + "customXml"):
@@ -726,7 +734,8 @@ def _leer_docx(raw: bytes) -> DocxLeido:
     limpio = lambda ls: "\n".join(l for l in ls if l.strip())  # noqa: E731
     lineas = [Linea((i,), t) for i, t in enumerate(lineas_planas) if t.strip()]
     imagenes = [im for im in imagenes if not _es_membrete(im, lineas)]
-    return DocxLeido(limpio(lineas_planas), limpio(lineas_ricas), tablas, Ubicaciones(lineas, imagenes))
+    return DocxLeido(limpio(lineas_planas), limpio(lineas_ricas), tablas, Ubicaciones(lineas, imagenes),
+                     bloques_ricos=lineas_ricas, bloques_planos=lineas_planas, tablas_ricas=tablas_ricas)
 
 
 def _ancho_cm(blip) -> Optional[float]:

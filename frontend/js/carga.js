@@ -118,6 +118,7 @@ function goToEditorWithParsedData(parsedData, ptsVal) {
   // de siempre, sin pasos extra.
   // El PDF de esta sesión (el servidor lo conserva en memoria): habilita «Revisión con el original».
   estado.originalId = parsedData.original_id || null;
+  estado.originalTipo = parsedData.original_id && parsedData.original_tipo === 'docx' ? 'docx' : null;
   // Un XML importado trae sus puntos (también los de 0) y se respetan: repartirlos de nuevo cambiaba todas las notas.
   if (!importado) autoDistributePoints(parsedData.questions, ptsVal, 'byType');
   reiniciarPanelPuntos();

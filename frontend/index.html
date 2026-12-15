@@ -122,7 +122,7 @@
             <span class="inicio-icono" aria-hidden="true"><i data-lucide="file-up"></i></span>
             <span class="inicio-nombre">Convertir un documento</span>
             <span class="inicio-texto">Ya tienes la evaluación escrita. Cátedra ordena las preguntas y tú las revisas.</span>
-            <span class="inicio-extra"><span class="file-ext">PDF</span><span class="file-ext">WORD</span><span class="file-ext">TXT</span><span id="inicio-clave-nota" class="inicio-dato" hidden>Necesita tu clave de Gemini</span></span>
+            <span class="inicio-extra"><span class="file-ext">PDF</span><span class="file-ext">DOCX</span><span class="file-ext">TXT</span><span id="inicio-clave-nota" class="inicio-dato" hidden>Necesita tu clave de Gemini</span></span>
             <span class="inicio-ir">Elegir archivo <i data-lucide="arrow-right" aria-hidden="true"></i></span>
           </button>
         </li>
@@ -631,7 +631,7 @@
               <summary><h3>Cato: crea una evaluación desde tu material</h3></summary>
               <p>En el editor, sea cual sea el camino, la tarjeta <em>Crear con Cato</em> (junto a los tipos de pregunta; si tu evaluación ya tiene preguntas, <em>Agregar con Cato</em>, en <em>Agregar pregunta</em>): Cato, el robot ayudante, te pregunta unas cosas, una a la vez, y la IA escribe las preguntas por ti.</p>
               <ul class="guia-lista">
-                <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word, PowerPoint o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cato comprueba cada dato; sin él usa su conocimiento. Tu material se lee en el equipo y no se guarda.</li>
+                <li><strong>Tu material:</strong> adjunta hasta 5 archivos (PDF, Word, PowerPoint o TXT), pega un texto o, si no tienes, escribe solo el tema. Con tu material la evaluación va con lo que viste en clase y Cato comprueba cada dato; sin él usa su conocimiento. Tu material se lee en el equipo y no se guarda. De un PowerPoint también leo el texto de sus diagramas SmartArt y los datos de sus gráficos. Si trae imágenes, esquemas o diagramas, te digo cuáles no leí y puedes marcar <em>Leer también las imágenes y los diagramas</em> (hasta 20; esas imágenes se envían a Google y lo que salga de ellas queda en <em>Revisar</em>).</li>
                 <li><strong>Las preguntas, una a la vez:</strong> qué evaluación es, el tema y la asignatura (sale de la materia de la evaluación), para quién, cuánto dura, cuántas preguntas y de qué tipos en un solo paso (Cato sugiere las que caben en ese tiempo y cuenta los ítems: cada pareja y cada espacio es uno) y cómo es cada una (cuántas opciones y si la selección múltiple lleva una correcta, varias, mezcladas o cuántas con varias; cuántas parejas y opciones de más en un emparejamiento; cuántos espacios en un completar; ya vienen elegidas y <em>Cambiar</em> las abre, y si tu material es corto para lo que pides Cato te lo dice ahí mismo), si algunas preguntas comparten un caso, qué tan exigente y qué más incluir (casos prácticos, cálculos, código, fórmulas o retroalimentación para el estudiante: cada opción dice qué cambia y, al marcarla, puedes dar un detalle, como el contexto de los casos o el lenguaje del código). Al elegir <em>Otro</em> aparece el campo para escribir lo tuyo.</li>
                 <li><strong>El resumen:</strong> antes de crear nada ves el <em>Resumen de tus decisiones</em>: cuántas preguntas e ítems de cada tipo, lo que piden, los minutos para contestar (avisa si no caben en la duración) y los temas. Con <em>−</em> y <em>+</em> cambias cuántas de cada tipo, y en <em>Tus respuestas</em> cambias cualquier respuesta. Si te gusta, <em>Crear la evaluación</em> (o <em>Agregar las preguntas</em>); si la evaluación no tiene nombre, toma el que propone Cato.</li>
                 <li><strong>Lo que llega al editor:</strong> las preguntas se suman al final, con su clave. Antes de entregarlas, Cato reescribe las opciones incorrectas que delatarían la respuesta (la correcta mucho más larga o más corta, un «solo» o un «nunca» que solo tienen las incorrectas) y pone las tildes que falten. Si una pregunta quedó más fácil de lo que pedía el plan, intenta hacerla más exigente; si no lo logra, queda como estaba y tú decides. Lo que no pudo comprobar (un dato que no está en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, un cálculo, una pregunta mal armada: sin correcta, con dos, un espacio sin sus opciones) sale como <em>Revisar</em> con el motivo. Las de desarrollo traen una <em>rúbrica para quien califica</em>.</li>
@@ -703,11 +703,11 @@
 
             <details class="guia-sec">
               <summary><h3>Revisar con el original</h3></summary>
-              <p>Si tu evaluación es un PDF, el botón <em>Pág. N</em> de cada pregunta abre el recorte de la página donde está la pregunta, resaltado, y junto a él la respuesta que propone Cátedra, de dónde salió (la clave o una marca del documento, la IA o tú) y, si conviene confirmarla, por qué.</p>
+              <p>Si tu evaluación es un PDF, el botón <em>Pág. N</em> de cada pregunta abre el recorte de la página donde está la pregunta, resaltado, y junto a él la respuesta que propone Cátedra, de dónde salió (la clave o una marca del documento, la IA o tú) y, si conviene confirmarla, por qué. Si es un Word (.docx), que no tiene páginas fijas, el botón <em>Ver original</em> muestra los párrafos, tablas e imágenes de la pregunta con sus colores y resaltados, y <em>Con lo de alrededor</em> suma lo que va antes y después.</p>
               <ul class="guia-lista">
                 <li>Cambia entre <em>Recorte</em> y <em>Página completa</em>, y acércalo con el zoom. Si no se pudo ubicar la pregunta en la página (dos columnas, escaneado, página girada), se muestra la página completa.</li>
                 <li>Pasa a la pregunta <em>Anterior</em> o <em>Siguiente</em> (<kbd>←</kbd> <kbd>→</kbd>), o a la anterior o siguiente <em>para revisar</em> (<kbd>Mayús</kbd> + <kbd>←</kbd> <kbd>→</kbd>), sin cerrar. <kbd>Esc</kbd> cierra y te deja en la última pregunta que miraste.</li>
-                <li>El original solo está mientras la aplicación está abierta: no se guarda en Mis materias. Al reabrir una evaluación desde Mis materias, o con Word o TXT, «Pág. N» solo informa.</li>
+                <li>El original solo está mientras la aplicación está abierta: no se guarda en Mis materias. Al reabrir una evaluación desde Mis materias, o con un TXT, no hay original que mostrar. Si el enunciado de una pregunta de Word no se encuentra en el documento (la IA lo reescribió o está dentro de una tabla), no hay botón: Cátedra no adivina dónde está.</li>
                 <li><strong>PDF escaneado</strong> (sin texto): la IA lee las marcas de la imagen y puede reemplazarlas por lo que ella cree correcto, así que todas sus respuestas quedan marcadas «Revisar», con un aviso arriba. Compara cada una con el original.</li>
               </ul>
             </details>
@@ -819,7 +819,7 @@
             </details>
             <details class="guia-sec">
               <summary><h3>Varias versiones de una evaluación</h3></summary>
-              <p>Si subiste una evaluación de, digamos, 100 preguntas, esa evaluación puede hacer de banco: en el Moodle XML va completa y configuras allí el sorteo al azar; para papel, la sección <em>Versiones de la evaluación</em> (pestaña <em>Evaluación</em>) saca varios parciales distintos, cada uno con su clave.</p>
+              <p>Si subiste una evaluación de, digamos, 100 preguntas, esa evaluación puede hacer de banco: en el Moodle XML va completa y configuras allí el sorteo al azar; para papel, la sección <em>Versiones de la evaluación</em> (pestaña <em>Evaluación</em>) saca varios parciales distintos, cada uno con su clave. Lo que sortees se recuerda: al volver a abrir <em>Exportar</em> con la misma evaluación salen las mismas versiones (así puedes sacar de nuevo el código QR del teléfono de las hojas ya impresas); si cambias, agregas o quitas preguntas, se sortea de nuevo.</p>
               <ul class="guia-lista">
                 <li><strong>Cuántas versiones y cuántas preguntas:</strong> «Totalmente al azar» toma, por ejemplo, 25 de las 100 sin mirar el tipo. «Elegir cuántas de cada tipo» detecta los tipos que hay y te deja pedir una cantidad de cada uno (con «Todas», ese tipo queda igual en cada versión).</li>
                 <li><strong>No repetir:</strong> mientras las preguntas alcancen, ninguna sale en dos versiones. Si no alcanzan, se repiten las menos posibles y Cátedra te lo dice antes de sortear.</li>
@@ -1639,6 +1639,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
         <div id="orig-visor" class="orig-visor" tabindex="0" role="region" aria-label="Documento original">
           <p id="orig-estado" class="orig-estado" role="status"></p>
           <img id="orig-imagen" alt="" hidden>
+          <div id="orig-doc" class="orig-doc" hidden></div>
         </div>
         <p id="orig-nota" class="orig-nota" hidden>No se pudo ubicar esta pregunta dentro de la página (dos columnas, escaneado o página girada): se muestra la página completa. Búscala en ella.</p>
         <div class="orig-propuesta">

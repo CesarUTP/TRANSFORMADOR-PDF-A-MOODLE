@@ -31,9 +31,9 @@ import { pestanaTrasTecla } from './ui/pestanas.js';
 import { CLAVE_VISTOS, TOURS, contextoDeAyuda, debeOfrecer, leerVistos, marcarVisto, nombreDeTour, pasosVisibles } from './ui/tour-logica.js';
 import { NOMBRE_SIN_TITULO, conOpcionNueva, metaDesdeCero, nombreDeExamen, preguntaEnBlanco, sinOpcion } from './editor/nuevo-logica.js';
 import { ejemploExamen, iniciales, materiasQueUsan, nombreCopia, nombreOcupado, ordenarPerfiles, resumenEncabezado, resumenFormato } from './perfil-logica.js';
-import { ZOOMS, paginaDe, recuadroValido, urlOriginal, vecino, zoomVecino } from './ui/original-logica.js';
+import { ZOOMS, bloquesDe, paginaDe, recuadroValido, urlDocumento, urlOriginal, vecino, zoomVecino } from './ui/original-logica.js';
 import { duracionValida, estimarDuracion, onProgressQueue, onProgressStage, stopProgress } from './progreso.js';
-import { MAX_VERSIONES, composicion, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
+import { CLAVE_VERSIONES, MAX_GUARDADOS, MAX_VERSIONES, composicion, conGuardado, huellaDeExamen, leerAlmacen, leerVersionesGuardadas, paraGuardarVersiones, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
 import * as ia from './ui/catedra-ia-logica.js';
 import * as av from './avance-logica.js';
 import * as rev from './editor/revision-logica.js';
@@ -686,6 +686,23 @@ prueba('página: solo con un número válido; botón únicamente si hay original
   const con = proc.paginaHtml({ page: 3 }, { original: true });
   igual(sin.includes('Pág. 3') && !sin.includes('<button'), true);
   igual(con.includes('data-accion="verOriginal"') && con.includes('ver esta pregunta en el documento original'), true);
+});
+prueba('Word: el botón «Ver original» solo con original en esta sesión y bloques válidos', () => {
+  const dato = { bloques: [3, 6] };
+  igual(proc.paginaHtml(dato, { tipo: 'docx' }), '');
+  const con = proc.paginaHtml(dato, { original: true, tipo: 'docx' });
+  igual(con.includes('data-accion="verOriginal"') && con.includes('Ver original') && !con.includes('Pág.'), true);
+  igual([null, {}, { bloques: [1] }, { bloques: [5, 2] }, { bloques: [-1, 2] }, { bloques: ['a', 'b'] }, { bloques: [1.5, 2] }]
+    .map(d => proc.paginaHtml(d, { original: true, tipo: 'docx' })), ['', '', '', '', '', '', '']);
+  // sin tipo (un PDF) todo sigue igual: una página con su número
+  igual(proc.paginaHtml({ page: 3, bloques: [1, 2] }, { original: true }).includes('Pág. 3'), true);
+  igual(proc.paginaHtml({ page: 3 }, { original: true, tipo: 'docx' }), '');
+});
+prueba('Word: dirección de los párrafos y bloques válidos', () => {
+  igual(bloquesDe({ bloques: [2, 5] }), [2, 5]);
+  igual([null, {}, { bloques: [5, 2] }, { bloques: [-1, 2] }, { bloques: [1] }].map(bloquesDe), [null, null, null, null, null]);
+  igual(urlDocumento('abc', [2, 5]), '/api/original/abc/documento?desde=2&hasta=5');
+  igual(urlDocumento('a b', [2, 5], 12), '/api/original/a%20b/documento?desde=2&hasta=5&contexto=12');
 });
 prueba('original: dice de dónde salió la respuesta (también lo normal); un ensayo o un valor raro, nada', () => {
   const o = (v, tipo = 'multichoice') => proc.origenHtml({ origen_respuesta: v }, tipo).replace(/<[^>]+>/g, '');
@@ -2401,4 +2418,80 @@ prueba('corregir con el celular: lo que dice la ventana sobre lo que califica la
   igual(resumenDeEnlace({ versiones: [{ etiqueta: '', filas: 14, puntos: 55, a_mano: 15, hojas: 1 }] }), 'La cámara califica 14 respuestas (55 pts) y tú anotas 15 pts de lo escrito a mano.');
   igual(resumenDeEnlace({ versiones: [{ etiqueta: 'A', filas: 1, puntos: 2.5, a_mano: 0, hojas: 2 }, { etiqueta: 'B', filas: 1, puntos: 2.5, a_mano: 0, hojas: 2 }] }),
     'La cámara califica 1 respuesta (2,5 pts), en 2 hojas por estudiante. Hay 2 versiones (A, B): el teléfono reconoce cuál es cada hoja.');
+});
+
+// ── Versiones recordadas (3.26) ────────────────────────────────────────────
+function examenDeCinco() {
+  return Array.from({ length: 6 }, (_, i) => ({ num: i + 1, type: i < 4 ? 'multichoice' : 'truefalse', data: { stem: `Pregunta ${i + 1}`, options: i < 4 ? { A: 'uno', B: 'dos' } : {} } }));
+}
+prueba('versiones guardadas: ida y vuelta, y la huella ignora la clave y los puntos pero no el texto', () => {
+  const qs = examenDeCinco();
+  const plan = planInicial(qs);
+  const versiones = sortear(qs, plan, 12345);
+  versiones[0].puntos[versiones[0].nums[0]] = 7.5;
+  const guardado = JSON.parse(JSON.stringify(paraGuardarVersiones({ plan, versiones, actual: 1, activa: true, barajar: false, objetivo: 100, reparto: 'equal', desfasado: true })));
+  const leido = leerVersionesGuardadas(guardado, qs);
+  igual(leido.versiones, versiones);
+  igual([leido.actual, leido.activa, leido.barajar, leido.objetivo, leido.reparto, leido.desfasado], [1, true, false, 100, 'equal', true]);
+  igual([leido.plan.versiones, leido.plan.modo, leido.plan.sinRepetir], [2, 'aleatorio', true]);
+  const h = huellaDeExamen(qs);
+  igual(huellaDeExamen(qs.map(q => ({ ...q, points: 9, answer: 'X' }))), h, 'los puntos y la clave no cambian la huella');
+  const otro = qs.map(q => q.num === 3 ? { ...q, data: { ...q.data, stem: 'Otra cosa' } } : q);
+  igual(huellaDeExamen(otro) !== h, true, 'cambiar un enunciado sí la cambia');
+  igual(huellaDeExamen(qs.slice(0, 5)) !== h, true, 'quitar una pregunta también');
+});
+prueba('versiones guardadas: lo dañado o editado a mano se descarta entero', () => {
+  const qs = examenDeCinco();
+  const bueno = JSON.parse(JSON.stringify(paraGuardarVersiones({ plan: planInicial(qs), versiones: sortear(qs, planInicial(qs), 7), actual: 0, activa: true, barajar: true, objetivo: 50, reparto: 'byType', desfasado: false })));
+  igual(leerVersionesGuardadas(bueno, qs) !== null, true);
+  const malos = [
+    null, 'texto', [], {}, { ...bueno, versiones: [] }, { ...bueno, plan: null }, { ...bueno, plan: { ...bueno.plan, modo: 'otro' } },
+    { ...bueno, versiones: Array.from({ length: MAX_VERSIONES + 1 }, () => bueno.versiones[0]) },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], etiqueta: 'Z' }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], nums: [1, 1] }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], nums: [1, 99] }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], nums: [] }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], semilla: 'x' }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], puntos: { 1: 'mucho' } }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], puntos: { 999: 3 } }, bueno.versiones[1]] },
+    { ...bueno, versiones: [{ ...bueno.versiones[0], nums: '1,2' }, bueno.versiones[1]] },
+  ];
+  for (const m of malos) igual(leerVersionesGuardadas(m, qs), null, JSON.stringify(m).slice(0, 80));
+  const raro = leerVersionesGuardadas({ ...bueno, actual: 99, objetivo: -5, reparto: 'x', barajar: 'sí', plan: { ...bueno.plan, total: 'abc', cuotas: { multichoice: 2, inventado: 3, truefalse: -1 } } }, qs);
+  igual([raro.actual, raro.objetivo, raro.reparto, raro.barajar, raro.plan.total], [0, null, 'byType', true, bueno.versiones[0].nums.length]);
+  igual(raro.plan.cuotas, { multichoice: 2 });
+});
+prueba('versiones guardadas: el almacén se queda con las más recientes y aguanta texto roto', () => {
+  igual(leerAlmacen('no es json'), {});
+  igual(leerAlmacen('[1,2]'), {});
+  igual(leerAlmacen(null), {});
+  let a = {};
+  for (let i = 0; i < MAX_GUARDADOS + 3; i++) a = conGuardado(a, `h${i}`, { activa: true }, 1000 + i);
+  igual(Object.keys(a).length, MAX_GUARDADOS);
+  igual('h0' in a, false);
+  igual(`h${MAX_GUARDADOS + 2}` in a, true);
+  igual('h5' in conGuardado(a, 'h5', null, 5000), false, 'null quita la de esa evaluación');
+  igual(CLAVE_VERSIONES, 'conversor.versiones.v1');
+});
+
+// ── Cato lee también las imágenes (3.26) ───────────────────────────────────
+prueba('Cato: la casilla de imágenes sale de lo que trae el material y viaja solo si se marcó', () => {
+  const listo = (figuras, total) => ({ estado: 'listo', info: { figuras, figuras_total: total } });
+  igual(ia.imagenesDelMaterial([]).n, 0);
+  igual(ia.imagenesDelMaterial([listo(0, 0)]).texto, '', 'sin imágenes no hay casilla');
+  igual(ia.imagenesDelMaterial([listo(0, 4)]).n, 0, 'imágenes que no se pueden leer no ofrecen la casilla');
+  igual(ia.imagenesDelMaterial([{ estado: 'subiendo', info: null }, { estado: 'error', info: { figuras: 3 } }]).n, 0, 'solo cuentan los archivos ya leídos');
+  const dos = ia.imagenesDelMaterial([listo(5, 5), listo(7, 9)]);
+  igual([dos.n, dos.total], [12, 14]);
+  igual(dos.texto.includes('14 imágenes') && dos.texto.includes('leo las primeras 12'), true, dos.texto);
+  const tope = ia.imagenesDelMaterial([listo(20, 20), listo(20, 20)]);
+  igual([tope.n, tope.total], [ia.MAX_IMAGENES, 40], 'el servidor lee 20 como mucho entre todos');
+  igual(ia.imagenesDelMaterial([listo(1, 1)]).texto.startsWith('Tu material trae 1 imagen '), true, 'singular');
+  igual(ia.imagenesDelMaterial([listo(3, 3)]).texto.includes('Google'), true, 'se dice que van a Google');
+  const r = ia.respuestasIniciales();
+  igual(ia.encargoDe(r).leer_imagenes, undefined, 'por defecto no se piden');
+  igual(ia.encargoDe({ ...r, leerImagenes: true }).leer_imagenes, true);
+  igual(ia.encargoDe({ ...r, leerImagenes: true, origen: 'tema' }).leer_imagenes, undefined, 'sin material no aplica');
+  igual(ia.encargoDe({ ...r, leerImagenes: 'sí' }).leer_imagenes, undefined, 'solo un verdadero de verdad');
+  igual(ia.respuestasEnBreve({ ...r, leerImagenes: true }, [{ estado: 'listo', nombre: 'a.pdf', info: { figuras: 2, figuras_total: 2 } }]).find(f => f.clave === 'origen' || f[0] === 'origen').toString().includes('con sus imágenes'), true);
 });

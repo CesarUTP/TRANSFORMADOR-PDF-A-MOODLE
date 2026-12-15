@@ -66,6 +66,7 @@ export function resetAll() {
   estado.downloadFilename = '';
   estado.exportable = null;
   estado.originalId = null;
+  estado.originalTipo = null;
   estado.historialId = null;
   estado.errorReturnPanel = 'upload';
   reiniciarPaso1();

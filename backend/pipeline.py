@@ -26,6 +26,7 @@ from credenciales import get_api_key  # noqa: F401
 import confianza
 import fidelidad
 import ia_proveedor
+import origen_docx
 import origen_pdf
 import originales
 from extractor import (
@@ -266,11 +267,28 @@ def _aviso_paginas(total: int, enviadas: int, hay_texto: bool) -> Optional[str]:
 def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: str) -> Dict[str, Any]:
     """«Revisión con el original»: si el documento es un PDF, el servidor lo conserva
     en memoria (ver originales.py) y la respuesta lleva su `original_id`. Nada del
-    examen original va al Historial. Word y TXT no tienen original que mostrar."""
-    if Path(filename).suffix.lower() == ".pdf":
+    examen original va al Historial. Con un Word (3.26) se guarda su vista (párrafos,
+    tablas e imágenes reducidas) y cada pregunta lleva `bloques`; el TXT no tiene original."""
+    sufijo = Path(filename).suffix.lower()
+    if sufijo == ".pdf":
         ident = originales.guardar(raw_bytes)
         if ident:
             resultado["original_id"] = ident
+    elif sufijo == ".docx":
+        try:
+            docx = leer_docx(raw_bytes)
+            ubicadas = origen_docx.ubicar_preguntas(docx.bloques_planos, resultado.get("questions") or [])
+            ident = originales.guardar_vista(origen_docx.construir_vista(docx))
+        except Exception as exc:  # noqa: BLE001 — sin vista del original, la conversión sigue igual
+            logger.warning("No se pudo preparar la vista del Word original: %s", exc)
+            return resultado
+        if ident:
+            resultado["original_id"] = ident
+            resultado["original_tipo"] = "docx"
+            for q in resultado.get("questions") or []:
+                lugar = ubicadas.get(q.get("num"))
+                if lugar and isinstance(q.get("data"), dict):
+                    q["data"]["bloques"] = lugar
     return resultado
 
 

@@ -85,7 +85,7 @@ export function guardarBorradorAhora() {
     meta.en_borrador = true;
     const parse = cards.length ? collectEditorData() : { questions: [], answer_key: {} };
     const prev = estado.currentParseResult || {};
-    ['skipped_questions', 'completeness_notice', 'color_marks_notice', 'escaneado', 'importado', 'original_id', 'compartido_pendiente'].forEach(k => {
+    ['skipped_questions', 'completeness_notice', 'color_marks_notice', 'escaneado', 'importado', 'original_id', 'original_tipo', 'compartido_pendiente'].forEach(k => {
       if (prev[k]) parse[k] = prev[k];
     });
     // Las imágenes se separan del texto (ver CLAVE_IMG).
@@ -156,6 +156,7 @@ export function abrirEnEditor(meta, parse) {
   estado.currentUploadMetadata = meta;
   // Un borrador de esta misma sesión aún tiene su original en el servidor; el Historial, no.
   estado.originalId = (parse && parse.original_id) || null;
+  estado.originalTipo = estado.originalId && parse.original_tipo === 'docx' ? 'docx' : null;
   estado.selectedFile = null;
   estado.downloadBlob = null;
   showPanel('editor', { enfocar: false });

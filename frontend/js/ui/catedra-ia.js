@@ -152,6 +152,8 @@ function formularioHtml() {
           <input type="file" id="ia-archivo" multiple accept=".pdf,.docx,.pptx,.txt" hidden>
         </div>
         <ul id="ia-archivos" class="ia-archivos" aria-live="polite"></ul>
+        <label id="ia-imagenes-caja" class="ia-fila ia-imagenes" hidden><input type="checkbox" id="ia-imagenes" name="leer_imagenes">
+          <span class="ia-fila-texto"><strong>Leer también las imágenes y los diagramas</strong><small id="ia-imagenes-texto"></small></span></label>
       </div>
       <div class="ia-origen form-group" data-origen="texto" hidden>
         <label class="field-label" for="ia-texto">Tu texto</label>
@@ -274,6 +276,7 @@ function volcar() {
     const el = f.elements[nombre];
     if (el && !(el instanceof RadioNodeList)) el.value = r[nombre] || '';
   }
+  $('ia-imagenes').checked = r.leerImagenes === true;
   f.querySelectorAll('input[name="extras"]').forEach(x => { x.checked = r.extras.includes(x.value); });
   L.OPCIONES.extras.forEach(([v]) => { if (v !== 'casos_reales') $(`ia-extra-${v}`).value = (r.detallesExtras || {})[v] || ''; });
   L.TIPOS.forEach(([t]) => { $(`ia-cant-${t}`).value = String(r.cantidades[t] || 0); });
@@ -282,6 +285,7 @@ function volcar() {
   f.querySelectorAll('input[name="mc_correctas"]').forEach(x => { x.checked = x.value === (r.forma.mc_correctas || 'unica'); });
   $('ia-mc-varias').value = String(r.forma.mc_varias ?? L.MC_VARIAS_INICIAL);
   actualizar();
+  pintarArchivos();
 }
 
 /** Lee el formulario a las respuestas. */
@@ -293,6 +297,7 @@ function leer() {
     const el = f.elements[nombre];
     if (el && !(el instanceof RadioNodeList)) r[nombre] = el.value;
   }
+  r.leerImagenes = $('ia-imagenes').checked;
   r.extras = [...f.querySelectorAll('input[name="extras"]:checked')].map(x => x.value);
   r.detallesExtras = Object.fromEntries(L.OPCIONES.extras.filter(([v]) => v !== 'casos_reales').map(([v]) => [v, $(`ia-extra-${v}`).value]));
   L.TIPOS.forEach(([t]) => { r.cantidades[t] = L.entero($(`ia-cant-${t}`).value) ?? 0; });
@@ -480,11 +485,22 @@ function pintarArchivos() {
   lista.innerHTML = S.archivos.map(a => `<li class="ia-archivo es-${a.estado}">
     <i data-lucide="${a.estado === 'error' ? 'file-x' : a.estado === 'subiendo' ? 'loader' : 'file-check'}" aria-hidden="true"></i>
     <div><strong>${esc_html(a.nombre)}</strong>
-      <small>${a.estado === 'subiendo' ? 'Leyendo…' : a.estado === 'error' ? esc_html(a.error) : esc_html(L.textoDeArchivo(a.info))}${a.info?.aviso ? ` · ${esc_html(a.info.aviso)}` : ''}</small></div>
+      <small>${a.estado === 'subiendo' ? 'Leyendo…' : a.estado === 'error' ? esc_html(a.error) : esc_html(L.textoDeArchivo(a.info))}${a.info?.aviso ? ` · ${esc_html(a.info.aviso)}` : ''}${notaDeImagenes(a)}</small></div>
     <button type="button" class="btn btn-icon btn-danger-text" data-ia-quitar="${a.clave}" aria-label="Quitar ${esc_html(a.nombre)}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>
   </li>`).join('');
   $('ia-zona').hidden = S.archivos.length >= L.MAX_ARCHIVOS;
+  const imagenes = L.imagenesDelMaterial(S.archivos);
+  $('ia-imagenes-caja').hidden = imagenes.n === 0;
+  $('ia-imagenes-texto').textContent = imagenes.texto;
   crearIconos(lista);
+}
+
+/** Lo que se dice de las imágenes de un archivo: qué no se leyó o, con la casilla marcada, que sí. */
+function notaDeImagenes(a) {
+  if (a.estado !== 'listo' || !a.info) return '';
+  const leo = S.r && S.r.leerImagenes === true && (Number(a.info.figuras) || 0) > 0;
+  if (leo) return ` · leo ${a.info.figuras} ${a.info.figuras === 1 ? 'imagen' : 'imágenes'}`;
+  return a.info.aviso_imagenes ? ` · ${esc_html(a.info.aviso_imagenes)}` : '';
 }
 
 async function agregarArchivos(lista) {
@@ -871,6 +887,7 @@ function armar() {
       L.TIPOS.forEach(([t]) => { S.r.cantidades[t] = mezcla[t] || 0; $(`ia-cant-${t}`).value = String(S.r.cantidades[t]); });
     }
     actualizar();
+    if (e.target.id === 'ia-imagenes') pintarArchivos();
     // Elegir «Otro» lleva al campo para escribirlo.
     if (e.target.type === 'radio' && e.target.value === 'otro') $(`ia-${e.target.name}-otro`)?.focus();
     // Marcar una opción de «¿Algo más?» lleva a su campo (para decir el contexto, el lenguaje…).

@@ -2,6 +2,7 @@
  * original-logica.js — la parte de «Revisión con el original» que no toca el DOM
  * (se prueba en Node). El modal vive en original.js.
  */
+import { bloquesValidos } from '../editor/procedencia.js';
 
 /** Niveles de zoom del recorte (el servidor lo dibuja a esa resolución). */
 export const ZOOMS = [1, 1.5, 2, 3];
@@ -18,6 +19,22 @@ export function recuadroValido(r) {
   return Array.isArray(r) && r.length === 4 && r.every(v => typeof v === 'number' && v >= 0 && v <= 1)
     && r[2] - r[0] >= 0.005 && r[3] - r[1] >= 0.005;
 }
+
+/** [primero, último] de los párrafos de un Word, o null. */
+export function bloquesDe(data) {
+  const b = data && data.bloques;
+  return bloquesValidos(b) ? b : null;
+}
+
+/** Dirección de los párrafos de un Word: `contexto` = cuántos de más a cada lado (0 = solo la pregunta). */
+export function urlDocumento(id, bloques, contexto = 0) {
+  const p = new URLSearchParams({ desde: String(bloques[0]), hasta: String(bloques[1]) });
+  if (contexto) p.set('contexto', String(contexto));
+  return `/api/original/${encodeURIComponent(id)}/documento?${p.toString()}`;
+}
+
+/** Cuántos párrafos de alrededor muestra la vista «Con lo de alrededor». */
+export const CONTEXTO_WORD = 12;
 
 /** Página del original de una pregunta (entero desde 1), o null. */
 export function paginaDe(data) {

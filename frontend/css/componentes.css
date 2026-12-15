@@ -1289,6 +1289,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .orig-vista[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
 .orig-vista:disabled { opacity: 0.45; cursor: not-allowed; }
 .orig-zoom { display: inline-flex; align-items: center; gap: 4px; }
+.orig-zoom[hidden] { display: none; }
 .orig-zoom-valor { min-width: 48px; text-align: center; font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .orig-cuerpo { display: flex; flex-direction: column; gap: 14px; padding: 16px 22px; }
 .orig-visor {
@@ -1297,6 +1298,26 @@ strong.txt-fuerte { color: var(--color-text); }
   display: flex; justify-content: center; align-items: flex-start;
 }
 .orig-visor img { display: block; max-width: none; height: auto; background: #fff; flex-shrink: 0; }
+/* La página de un PDF se ve como la hoja de un Word: blanca, con su marco, sobre el fondo neutro del visor. */
+.orig-visor > img { margin: 14px; border: 1px solid var(--color-border); }
+/* Un Word (3.26): sus párrafos sobre «papel» blanco (como la imagen de un PDF, también en el modo oscuro). */
+.orig-doc { width: 100%; box-sizing: border-box; padding: 16px 20px; background: #fff; color: #1b1b1b; font-size: var(--text-md); line-height: 1.6; overflow-wrap: anywhere; }
+.orig-doc[hidden] { display: none; }
+.orig-visor .orig-doc img.orig-doc-imagen { display: block; max-width: 100%; margin: 8px 0; border: 1px solid #d9dde3; }
+.orig-doc p.orig-doc-parrafo { margin: 0 0 6px; max-width: none; white-space: pre-wrap; }
+.orig-doc p.orig-doc-parrafo.orig-vacio { min-height: 0.8em; margin: 0; }
+.orig-doc-tabla { border-collapse: collapse; margin: 4px 0 8px; max-width: 100%; }
+.orig-doc-tabla td { border: 1px solid #c3c9d1; padding: 4px 8px; vertical-align: top; }
+.orig-fuera { opacity: 0.5; }
+.orig-dentro { background: rgba(14, 165, 233, 0.10); box-shadow: -3px 0 0 #0ea5e9; padding-left: 4px; }
+.orig-doc .orig-m-negrita { font-weight: 700; }
+.orig-doc .orig-m-subrayado { text-decoration: underline; }
+.orig-doc .orig-m-resaltado { background: #fff59d; }
+.orig-doc .orig-m-rojo, .orig-doc .orig-m-naranja, .orig-doc .orig-m-amarillo, .orig-doc .orig-m-verde,
+.orig-doc .orig-m-celeste, .orig-doc .orig-m-azul, .orig-doc .orig-m-morado { font-weight: 700; }
+.orig-doc .orig-m-rojo { color: #c62828; } .orig-doc .orig-m-naranja { color: #e65100; }
+.orig-doc .orig-m-amarillo { color: #6f5600; background: #fff59d; } .orig-doc .orig-m-verde { color: #2e7d32; }
+.orig-doc .orig-m-celeste { color: #01579b; } .orig-doc .orig-m-azul { color: #1565c0; } .orig-doc .orig-m-morado { color: #6a1b9a; }
 .orig-visor img[hidden] { display: none; }
 .orig-estado { align-self: center; margin: auto; padding: 24px; font-size: var(--text-md); color: var(--color-text-muted); text-align: center; }
 .orig-estado[hidden] { display: none; }
@@ -1854,6 +1875,8 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-zona.es-encima { border-color: var(--color-accent); background: var(--color-accent-glow); }
 .ia-archivos { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .ia-archivos:empty { display: none; }
+.ia-imagenes { margin-top: 12px; }
+.ia-imagenes[hidden] { display: none; }
 .ia-archivo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .ia-archivo > svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--color-success); }
 .ia-archivo.es-error > svg { color: var(--color-error); }

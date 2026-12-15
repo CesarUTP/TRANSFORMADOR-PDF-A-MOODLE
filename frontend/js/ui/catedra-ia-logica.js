@@ -177,6 +177,7 @@ export function respuestasIniciales({ asignatura = '', actividad = '', previas =
     casos: 'no', exigencia: 'equilibrada', exigenciaOtro: '',
     extras: [], contextoCasos: '', detallesExtras: {}, objetivos: '', indicaciones: '',
     previas: {},
+    leerImagenes: false,                                 // 3.26: también las imágenes y los diagramas del material
   };
   adaptarAlModo(r, { previas, actividad });
   return r;
@@ -470,6 +471,7 @@ export function encargoDe(r, { materiales = [], existentes = [] } = {}) {
     contexto_casos: r.extras.includes('casos_reales') ? r.contextoCasos.trim() : '',
     detalles_extras: Object.fromEntries(r.extras.filter(x => x !== 'casos_reales').map(x => [x, detalleExtra(r, x)]).filter(([, v]) => v)),
     objetivos: r.objetivos.trim(), indicaciones: r.indicaciones.trim(),
+    ...(r.origen === 'material' && r.leerImagenes === true ? { leer_imagenes: true } : {}),
     existentes: existentes.map(s => String(s || '').slice(0, 300)).filter(Boolean).slice(0, 200),
     ...(esAgregar(r) ? { previas: { ...r.previas } } : {}),
   };
@@ -485,7 +487,7 @@ export function respuestasEnBreve(r, archivos = []) {
     .map(t => `${NOMBRE_TIPO[t].toLowerCase()} con ${formaEnTexto(t, r.forma, reparto[t])}`);
   const agregar = esAgregar(r);
   const filas = [
-    ['origen', 'Material', r.origen === 'material' ? (listos.map(a => a.nombre).join(', ') || 'Ninguno') : nombre(OPCIONES.origen, r.origen)],
+    ['origen', 'Material', r.origen === 'material' ? ((listos.map(a => a.nombre).join(', ') || 'Ninguno') + (r.leerImagenes && imagenesDelMaterial(archivos).n ? ', con sus imágenes' : '')) : nombre(OPCIONES.origen, r.origen)],
     ['evaluacion', 'Evaluación', elegido(r.evaluacion, r.evaluacionOtro)],
     ['tema', 'Tema', [r.tema.trim() || 'Todo el material', r.asignatura.trim()].filter(Boolean).join(' · ')],
     ['nivel', 'Para', elegido(r.nivel, r.nivelOtro)],
@@ -595,6 +597,19 @@ export function anexar(actual, nuevo) {
     nuevas.push(num);
   });
   return { questions, answer_key, nuevas };
+}
+
+export const MAX_IMAGENES = 20;      // las mismas que lee el servidor (material_figuras.MAX_FIGURAS)
+
+/** Las imágenes que Cato puede leer del material ya subido: `n` (las que irían), `total` (las que trae) y el texto de la casilla. */
+export function imagenesDelMaterial(archivos = []) {
+  const listos = archivos.filter(a => a && a.estado === 'listo' && a.info);
+  const n = Math.min(MAX_IMAGENES, listos.reduce((s, a) => s + (Number(a.info.figuras) || 0), 0));
+  const total = listos.reduce((s, a) => s + (Number(a.info.figuras_total) || 0), 0);
+  if (!n) return { n: 0, total, texto: '' };
+  const trae = total === 1 ? 'Tu material trae 1 imagen' : `Tu material trae ${total} imágenes`;
+  const lee = total > n ? `; leo las primeras ${n}` : '';
+  return { n, total, texto: `${trae} (esquemas, gráficos, diagramas)${lee}. Tarda un poco más, esas imágenes también se envían a Google y lo que salga de ellas queda en «Revisar».` };
 }
 
 /** «12 páginas · 4 300 palabras» de un archivo ya leído. */

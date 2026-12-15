@@ -10,7 +10,7 @@ import { confirmar } from './confirmar.js';
 import { cuerpoPdf } from './exportar-pdf-logica.js';
 import { crearIconos, esc_html } from '../util.js';
 import {
-  MAX_VERSIONES, composicion, cuadra, cuotasProporcionales, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion,
+  CLAVE_VERSIONES, MAX_VERSIONES, composicion, conGuardado, cuadra, huellaDeExamen, leerAlmacen, leerVersionesGuardadas, paraGuardarVersiones, cuotasProporcionales, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion,
   preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, semillaNueva, sortear, totalDeVersion, versionesParaEnviar,
 } from '../versiones-logica.js';
 
@@ -26,6 +26,29 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
   let actual = 0;
   let desfasado = false;       // el plan cambió después de sortear
   let temporizadorPuntos = null;
+  let recuperadas = false;     // lo sorteado volvió de una vez anterior (se avisa en el resumen)
+
+  /** Lo sorteado se recuerda por huella de lo que se imprime (3.26): cerrar «Exportar» ya no lo pierde. */
+  function guardarAhora() {
+    if (!examen || !plan) return;
+    try {
+      const huella = huellaDeExamen(examen.questions);
+      const almacen = leerAlmacen(localStorage.getItem(CLAVE_VERSIONES));
+      const estado = versiones.length ? paraGuardarVersiones({
+        plan, versiones, actual, activa: $('pdf-ver-activar').checked, barajar: $('pdf-ver-barajar').checked,
+        objetivo: $('pdf-ver-objetivo').value, reparto: $('pdf-ver-reparto').value, desfasado,
+      }) : null;
+      localStorage.setItem(CLAVE_VERSIONES, JSON.stringify(conGuardado(almacen, huella, estado)));
+    } catch (_) { /* sin almacenamiento: se sortea de nuevo la próxima vez */ }
+  }
+  const avisar = () => { guardarAhora(); alCambiar(); };
+
+  function recordado() {
+    try {
+      const crudo = leerAlmacen(localStorage.getItem(CLAVE_VERSIONES))[huellaDeExamen(examen.questions)];
+      return leerVersionesGuardadas(crudo, examen.questions);
+    } catch (_) { return null; }
+  }
 
   const tipos = () => (examen ? resumenPorTipo(examen.questions) : []);
   const activa = () => !!examen && $('pdf-ver-activar').checked;
@@ -102,6 +125,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
       }
     }
     if (desfasado) aviso('Cambiaste el plan: vuelve a sortear para que las versiones lo sigan.');
+    else if (recuperadas && versiones.length) aviso('Son las versiones que sorteaste antes para esta evaluación: salen igual, así que las hojas ya impresas siguen valiendo.');
     $('btn-pdf-ver-sortear').disabled = rev.errores.length > 0;
     $('btn-pdf-ver-sortear-texto').textContent = versiones.length ? 'Sortear de nuevo' : 'Sortear las versiones';
   }
@@ -188,9 +212,10 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     versiones = sortear(examen.questions, plan, semillaNueva());
     actual = 0;
     desfasado = false;
+    recuperadas = false;
     repintarTodo();
     crearIconos($('pdf-versiones'));
-    alCambiar();
+    avisar();
     const primera = $('pdf-ver-tabs').querySelector('.ver-tab');
     if (primera) primera.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -200,7 +225,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     actual = i;
     [...$('pdf-ver-tabs').children].forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
     pintarPanel();
-    alCambiar();
+    avisar();
   }
 
   function ajustar(indice) {
@@ -209,7 +234,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     const modo = $('pdf-ver-reparto').value;
     (indice === null ? versiones : [versiones[indice]]).forEach(v => { v.puntos = repartirVersion(v, examen.questions, meta, modo, enteros()); });
     pintarPestanas();
-    alCambiar();
+    avisar();
   }
 
   function puntosEditados(ev) {
@@ -221,7 +246,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     versiones[actual].puntos[Number(inp.dataset.num)] = valor;
     pintarSuma();
     clearTimeout(temporizadorPuntos);
-    temporizadorPuntos = setTimeout(alCambiar, 0);
+    temporizadorPuntos = setTimeout(avisar, 0);
   }
 
   /** Con «Puntos enteros», un decimal escrito a mano se redondea al salir de la casilla (se ve en la casilla y en la suma). */
@@ -238,21 +263,21 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     if (ev.target.closest('#pdf-ver-activar')) {
       $('pdf-ver-cuerpo').hidden = !activa();
       repintarTodo();
-      alCambiar();
+      avisar();
       return;
     }
     leerPlan();
     if (versiones.length) desfasado = true;
     pintarResumen();
     pintarPestanas();
-    alCambiar();
+    avisar();
   }
 
   // ── Lo que ve y usa el resto de la pantalla ─────────────────────────────
   function iniciar() {
     const zona = $('pdf-versiones');
     zona.addEventListener('input', ev => { if (ev.target.matches('#pdf-ver-n, #pdf-ver-total, #pdf-ver-tipos input')) alEditarPlan(ev); });
-    zona.addEventListener('change', ev => { if (ev.target.matches('#pdf-ver-activar, input[name="ver_modo"], #pdf-ver-sin-repetir')) alEditarPlan(ev); else if (ev.target.matches('#pdf-ver-barajar')) { pintarPanel(); alCambiar(); } });
+    zona.addEventListener('change', ev => { if (ev.target.matches('#pdf-ver-activar, input[name="ver_modo"], #pdf-ver-sin-repetir')) alEditarPlan(ev); else if (ev.target.matches('#pdf-ver-barajar')) { pintarPanel(); avisar(); } });
     zona.addEventListener('click', ev => {
       const todas = ev.target.closest('[data-todas]');
       if (todas) {
@@ -273,7 +298,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     previa.addEventListener('change', ev => { if (ev.target.closest('#pdf-ver-preguntas')) puntosAlSalir(ev); });
     previa.addEventListener('input', ev => {
       if (ev.target.closest('#pdf-ver-preguntas')) puntosEditados(ev);
-      else if (ev.target.closest('#pdf-ver-objetivo')) { pintarPestanas(); }
+      else if (ev.target.closest('#pdf-ver-objetivo')) { pintarPestanas(); guardarAhora(); }
     });
     $('pdf-ver-tabs').addEventListener('keydown', ev => {
       const salto = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
@@ -297,6 +322,20 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
     $('pdf-ver-barajar').checked = true;
     $('pdf-ver-objetivo').value = String(Math.round(Number(ex.total_points) * 100) / 100 || 100);
     $('pdf-ver-reparto').value = 'byType';
+    recuperadas = false;
+    const guardado = recordado();
+    if (guardado) {
+      plan = { ...plan, ...guardado.plan, cuotas: { ...plan.cuotas, ...guardado.plan.cuotas } };
+      versiones = guardado.versiones;
+      actual = guardado.actual;
+      desfasado = guardado.desfasado;
+      recuperadas = true;
+      $('pdf-ver-activar').checked = guardado.activa;
+      $('pdf-ver-cuerpo').hidden = !guardado.activa;
+      $('pdf-ver-barajar').checked = guardado.barajar;
+      if (guardado.objetivo) $('pdf-ver-objetivo').value = String(guardado.objetivo);
+      $('pdf-ver-reparto').value = guardado.reparto;
+    }
     // Con un solo tipo de pregunta o muy pocas, sacar versiones no tiene sentido: la sección se esconde.
     $('pdf-versiones').hidden = ex.questions.length < 2;
     pintarPlan();
@@ -336,7 +375,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
   function repintar() {
     if (!examen) return;
     repintarTodo();
-    alCambiar();
+    avisar();
   }
 
   return {

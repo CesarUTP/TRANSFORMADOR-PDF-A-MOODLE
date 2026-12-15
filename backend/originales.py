@@ -1,5 +1,5 @@
 """
-originales.py — el PDF que subió el docente, SOLO mientras la app está abierta.
+originales.py — el PDF (o la vista del Word) que subió el docente, SOLO mientras la app está abierta.
 
 «Revisión con el original» (2.0): el editor muestra, junto a cada pregunta, el
 recorte de su página para comparar la respuesta que propone la app con la marca
@@ -13,6 +13,9 @@ del documento. Para dibujarlo bajo demanda el servidor conserva el PDF subido:
   - NADA del examen original se guarda en el Historial: al reabrir una
     conversión desde el Historial no hay original que mostrar.
 
+Con un Word (.docx) no hay páginas que dibujar: se guarda su VISTA (párrafos, tablas e
+imágenes ya reducidas; ver origen_docx.py) y se sirve como datos, no como imagen.
+
 Es un módulo plano (sin paquetes): packaging/comun/preparar.py solo copia los
 backend/*.py de primer nivel.
 """
@@ -23,7 +26,7 @@ import re
 import threading
 import uuid
 from collections import OrderedDict
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import pdfplumber
 from PIL import Image, ImageDraw
@@ -41,39 +44,61 @@ ID_VALIDO = re.compile(r"^[0-9a-f]{32}$")
 _MARGEN_X = 0.04
 _MARGEN_Y = 0.025
 _COLOR_RESALTE = (14, 165, 233)
+_VELO = 140            # opacidad (0–255) del velo blanco sobre lo que no es de la pregunta en la página completa
 
 _cerrojo = threading.Lock()
-_docs: "OrderedDict[str, bytes]" = OrderedDict()
+# id → (tipo «pdf» | «docx», dato, peso en bytes): el PDF entero, o la vista del Word.
+_docs: "OrderedDict[str, Tuple[str, Any, int]]" = OrderedDict()
 
 
 class OriginalNoDisponible(LookupError):
     """El original ya no está (la app se reabrió, o lo desplazó otra conversión)."""
 
 
-def guardar(raw: bytes) -> Optional[str]:
-    """Guarda el PDF y devuelve su id, o None si no cabe en el tope."""
-    if not raw or len(raw) > MAX_BYTES_TOTAL:
-        return None
+def _meter(tipo: str, dato: Any, peso: int) -> Optional[str]:
     ident = uuid.uuid4().hex
     with _cerrojo:
-        _docs[ident] = raw
-        while len(_docs) > MAX_DOCUMENTOS or sum(len(v) for v in _docs.values()) > MAX_BYTES_TOTAL:
+        _docs[ident] = (tipo, dato, peso)
+        while len(_docs) > MAX_DOCUMENTOS or sum(v[2] for v in _docs.values()) > MAX_BYTES_TOTAL:
             _docs.popitem(last=False)
         if ident not in _docs:
             return None
     return ident
 
 
-def obtener(ident: str) -> bytes:
+def guardar(raw: bytes) -> Optional[str]:
+    """Guarda el PDF y devuelve su id, o None si no cabe en el tope."""
+    if not raw or len(raw) > MAX_BYTES_TOTAL:
+        return None
+    return _meter("pdf", raw, len(raw))
+
+
+def guardar_vista(vista: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Guarda la vista de un Word (origen_docx.construir_vista) y devuelve su id, o None."""
+    if not vista or not vista.get("bloques"):
+        return None
+    peso = sum(len(u) for u in vista.get("imagenes") or []) + 300 * len(vista["bloques"])
+    if peso > MAX_BYTES_TOTAL:
+        return None
+    return _meter("docx", vista, peso)
+
+
+def _obtener(ident: str, tipo: str) -> Any:
     if not isinstance(ident, str) or not ID_VALIDO.match(ident):
         raise OriginalNoDisponible(ident)
     with _cerrojo:
-        raw = _docs.get(ident)
-        if raw is not None:
+        guardado = _docs.get(ident)
+        if guardado is not None and guardado[0] == tipo:
             _docs.move_to_end(ident)
-    if raw is None:
+        else:
+            guardado = None
+    if guardado is None:
         raise OriginalNoDisponible(ident)
-    return raw
+    return guardado[1]
+
+
+def obtener(ident: str) -> bytes:
+    return _obtener(ident, "pdf")
 
 
 def olvidar_todo() -> None:
@@ -108,11 +133,16 @@ def _png(imagen: Image.Image) -> bytes:
     return salida.getvalue()
 
 
-def _resaltar(imagen: Image.Image, caja_px: Tuple[int, int, int, int]) -> Image.Image:
-    """Dibuja el recuadro de la pregunta (relleno suave + borde) sobre la página."""
+def _resaltar(imagen: Image.Image, caja_px: Tuple[int, int, int, int], atenuar: bool = False) -> Image.Image:
+    """Dibuja el recuadro de la pregunta (relleno suave + borde) sobre la página. Con `atenuar`
+    (la página completa) lo que no es de la pregunta se vela en blanco, como en la vista de un
+    Word: la pregunta se distingue de un vistazo."""
     base = imagen.convert("RGBA")
     capa = Image.new("RGBA", base.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
+    if atenuar:
+        d.rectangle((0, 0, base.width, base.height), fill=(255, 255, 255, _VELO))
+        d.rectangle(caja_px, fill=(0, 0, 0, 0))   # ImageDraw reemplaza el píxel (no mezcla): dentro de la pregunta no hay velo
     d.rectangle(caja_px, fill=_COLOR_RESALTE + (36,))
     grosor = max(2, round(min(base.size) / 300))
     d.rectangle(caja_px, outline=_COLOR_RESALTE + (230,), width=grosor)
@@ -142,9 +172,27 @@ def renderizar(ident: str, pagina: int, recuadro: Optional[Tuple[float, float, f
     if recuadro:
         x0, y0, x1, y1 = recuadro
         caja = (round(x0 * ancho), round(y0 * alto), round(x1 * ancho), round(y1 * alto))
-        imagen = _resaltar(imagen, caja)
+        imagen = _resaltar(imagen, caja, atenuar=not recortar)
         if recortar:
             cx0, cy0 = max(0, round((x0 - _MARGEN_X) * ancho)), max(0, round((y0 - _MARGEN_Y) * alto))
             cx1, cy1 = min(ancho, round((x1 + _MARGEN_X) * ancho)), min(alto, round((y1 + _MARGEN_Y) * alto))
             imagen = imagen.crop((cx0, cy0, cx1, cy1))
     return _png(imagen)
+
+
+def vista_docx(ident: str, desde: int, hasta: int, contexto: int = 0) -> Dict[str, Any]:
+    """Los bloques del Word de `desde` a `hasta` (ambos incluidos), con `contexto`
+    bloques de más a cada lado, y las imágenes que esos bloques usan. «dentro» dice
+    qué bloques son los de la pregunta."""
+    vista = _obtener(ident, "docx")
+    bloques = vista["bloques"]
+    if not (0 <= desde <= hasta < len(bloques)):
+        raise IndexError("bloques fuera del documento")
+    contexto = min(40, max(0, int(contexto or 0)))
+    a, b = max(0, desde - contexto), min(len(bloques) - 1, hasta + contexto)
+    usadas = sorted({n for blq in bloques[a:b + 1] for n in blq.get("i", ())})
+    return {
+        "desde": desde, "hasta": hasta, "primero": a, "ultimo": b, "total": len(bloques),
+        "bloques": bloques[a:b + 1],
+        "imagenes": {str(n): vista["imagenes"][n] for n in usadas if n < len(vista["imagenes"])},
+    }

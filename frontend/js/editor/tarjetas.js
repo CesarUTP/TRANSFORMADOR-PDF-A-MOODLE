@@ -830,7 +830,7 @@ function _ordenHtml(N, mov) {
 
 function _cardHtml(q, i, keyInfo, mov) {
   const motivos = motivosDeRevision(q.data, q.type);
-  const procedencia = paginaHtml(q.data, { original: !!estado.originalId }) + revisionHtml(motivos);
+  const procedencia = paginaHtml(q.data, { original: !!estado.originalId, tipo: estado.originalTipo }) + revisionHtml(motivos);
 
   // num y type ya vienen saneados (_sanearDatos); se escapan igual, por si
   // algún día se llama a esta función con datos sin pasar por ahí.

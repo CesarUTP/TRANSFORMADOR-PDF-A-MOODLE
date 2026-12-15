@@ -6,7 +6,9 @@
  * Se abre desde el chip «Pág. N» de cada tarjeta (solo si el servidor conserva el
  * PDF de esta sesión: ver backend/originales.py; en el Historial, con Word o TXT el
  * chip es solo informativo). El recorte lo dibuja el servidor bajo demanda: aquí no
- * se guarda ninguna imagen. Dentro del modal se pasa a la pregunta anterior o
+ * se guarda ninguna imagen. Con un Word (3.26) no hay páginas: el servidor manda los
+ * párrafos, tablas e imágenes de la pregunta (con las marcas de color del docente) y
+ * aquí se dibujan con el DOM (nunca con innerHTML: el texto es del documento). Dentro del modal se pasa a la pregunta anterior o
  * siguiente (y a la anterior o siguiente «para revisar») sin cerrarlo; Esc lo cierra.
  */
 import { apiFetch } from '../api.js';
@@ -17,9 +19,11 @@ import { origenHtml, requiereRevision, revisionHtml } from '../editor/procedenci
 import { estado } from '../estado.js';
 import { crearIconos } from '../util.js';
 import { abrirModal, cerrarModal } from './modales.js';
-import { paginaDe, recuadroValido, urlOriginal, vecino, zoomVecino } from './original-logica.js';
+import { bloquesDe, CONTEXTO_WORD, paginaDe, recuadroValido, urlDocumento, urlOriginal, vecino, zoomVecino } from './original-logica.js';
 
 const $ = id => document.getElementById(id);
+
+const esWord = () => estado.originalTipo === 'docx';
 
 // Lo que el modal tiene a la vista ahora. Se arma al abrirlo (con lo que hay en el
 // editor en ese momento) y no cambia mientras está abierto: el fondo está inerte.
@@ -37,7 +41,7 @@ function _armarContexto(cardInicial) {
     const i = todas.indexOf(card);
     const q = questions[i];
     const data = (q && q.data) || {};
-    return { card, q, key: q ? answer_key[q.num] : null, pagina: paginaDe(data), recuadro: recuadroValido(data.recuadro) ? data.recuadro : null };
+    return { card, q, key: q ? answer_key[q.num] : null, pagina: paginaDe(data), recuadro: recuadroValido(data.recuadro) ? data.recuadro : null, bloques: bloquesDe(data) };
   });
   const pos = Math.max(0, datos.findIndex(d => d.card === cardInicial));
   return { datos, pos, vista: 'recorte', zoom: 1, peticion: 0, url: null };
@@ -67,6 +71,8 @@ function _soltarImagen() {
   const img = $('orig-imagen');
   if (img && img.dataset.objeto) URL.revokeObjectURL(img.dataset.objeto);
   if (img) { img.removeAttribute('src'); delete img.dataset.objeto; img.hidden = true; }
+  const doc = $('orig-doc');
+  if (doc) { doc.replaceChildren(); doc.hidden = true; }
 }
 
 function _estadoImagen(texto, { error = false } = {}) {
@@ -93,7 +99,8 @@ function _mostrar() {
   const d = ctx.datos[ctx.pos];
   const q = d.q;
   const tipo = q ? q.type : '';
-  $('orig-titulo').textContent = `Pregunta ${q ? q.num : ctx.pos + 1}${d.pagina ? ` · Pág. ${d.pagina}` : ''}`;
+  const word = esWord();
+  $('orig-titulo').textContent = `Pregunta ${q ? q.num : ctx.pos + 1}${!word && d.pagina ? ` · Pág. ${d.pagina}` : ''}`;
   $('orig-posicion').textContent = `${ctx.pos + 1} de ${ctx.datos.length}`;
 
   // La respuesta que propone la app, de dónde salió y por qué revisarla (lo mismo que dice su tarjeta).
@@ -109,7 +116,13 @@ function _mostrar() {
   $('orig-chips').innerHTML = (loDiceLaMarca ? '' : origenHtml(q && q.data, tipo)) + revisionHtml(motivos);
   crearIconos($('orig-chips'));
 
+  if (word) { _mostrarWord(d); return; }
   // Recorte o página completa. Sin recuadro solo hay página completa.
+  $('orig-zoom-menos').parentElement.hidden = false;
+  $('orig-vista-recorte').textContent = 'Recorte';
+  $('orig-vista-pagina').textContent = 'Página completa';
+  $('orig-vista-pagina').title = '';
+  $('orig-vista-pagina').disabled = false;
   const conRecuadro = !!d.recuadro;
   if (!conRecuadro) ctx.vista = 'pagina';
   $('orig-vista-recorte').disabled = !conRecuadro;
@@ -124,6 +137,102 @@ function _mostrar() {
   $('orig-nota').hidden = conRecuadro;
   _actualizarPie();
   _pedirImagen();
+}
+
+// Un Word: sin páginas ni zoom. «Recorte» = los párrafos de la pregunta; «Con lo de alrededor» suma
+// los de antes y después. Sin ubicación (el enunciado no se encontró) se dice y no se adivina.
+function _mostrarWord(d) {
+  const conLugar = !!d.bloques;
+  if (!conLugar) ctx.vista = 'pagina';
+  $('orig-zoom-menos').parentElement.hidden = true;
+  $('orig-vista-recorte').textContent = 'Recorte';
+  $('orig-vista-pagina').textContent = 'Con lo de alrededor';
+  $('orig-vista-recorte').disabled = !conLugar;
+  $('orig-vista-pagina').disabled = !conLugar;
+  $('orig-vista-recorte').title = conLugar ? '' : 'No se pudo ubicar esta pregunta dentro del documento.';
+  $('orig-vista-recorte').setAttribute('aria-pressed', ctx.vista === 'recorte' ? 'true' : 'false');
+  $('orig-vista-pagina').setAttribute('aria-pressed', ctx.vista === 'pagina' ? 'true' : 'false');
+  $('orig-nota').hidden = true;
+  _actualizarPie();
+  _pedirDocumento();
+}
+
+async function _pedirDocumento() {
+  const d = ctx.datos[ctx.pos];
+  const mia = ++ctx.peticion;
+  _soltarImagen();
+  if (!d.bloques) {
+    _estadoImagen('No se pudo ubicar esta pregunta dentro del documento de Word: búscala por su enunciado. '
+      + 'Pasa cuando el enunciado cambió respecto al documento o la pregunta está dentro de una tabla.', { error: true });
+    return;
+  }
+  _estadoImagen('Cargando el original…');
+  try {
+    const res = await apiFetch(urlDocumento(estado.originalId, d.bloques, ctx.vista === 'pagina' ? CONTEXTO_WORD : 0));
+    if (!ctx || mia !== ctx.peticion) return; // el docente ya pasó a otra
+    if (!res.ok) {
+      const datos = await res.json().catch(() => ({}));
+      _estadoImagen(typeof datos.detail === 'string' ? datos.detail : 'No se pudo cargar el original.', { error: true });
+      return;
+    }
+    const datos = await res.json();
+    if (!ctx || mia !== ctx.peticion) return;
+    _dibujarDocumento(datos);
+    _estadoImagen('');
+    $('orig-visor').scrollTop = 0;
+    const primero = $('orig-doc').querySelector('.orig-dentro');
+    if (primero && ctx.vista === 'pagina') primero.scrollIntoView({ block: 'center' });
+  } catch (e) {
+    if (!ctx || mia !== ctx.peticion) return;
+    _estadoImagen('No se pudo conectar con la aplicación para cargar el original.', { error: true });
+  }
+}
+
+/** Los párrafos (con sus marcas), tablas e imágenes; los de la pregunta resaltados. Todo con textContent. */
+function _dibujarDocumento(datos) {
+  const raiz = $('orig-doc');
+  raiz.replaceChildren();
+  const tramos = (padre, lista) => {
+    for (const [texto, marca] of lista || []) {
+      const s = document.createElement('span');
+      if (marca) s.className = `orig-m orig-m-${marca}`;
+      s.textContent = String(texto);
+      padre.append(s);
+    }
+  };
+  const imagenes = (padre, ids) => {
+    for (const n of ids || []) {
+      const url = datos.imagenes && datos.imagenes[String(n)];
+      if (typeof url !== 'string' || !url.startsWith('data:image/jpeg;base64,')) continue;
+      const img = document.createElement('img');
+      img.className = 'orig-doc-imagen';
+      img.alt = 'Imagen del documento original';
+      img.src = url;
+      padre.append(img);
+    }
+  };
+  datos.bloques.forEach((b, k) => {
+    const i = datos.primero + k;
+    const dentro = i >= datos.desde && i <= datos.hasta;
+    let el;
+    if (b.t) {
+      el = document.createElement('table');
+      el.className = 'orig-doc-tabla';
+      for (const fila of b.t) {
+        const tr = el.insertRow();
+        for (const celda of fila) tramos(tr.insertCell(), celda);
+      }
+    } else {
+      el = document.createElement('p');
+      el.className = 'orig-doc-parrafo';
+      tramos(el, b.p);
+      if (!el.textContent.trim() && !(b.i || []).length) el.classList.add('orig-vacio');
+    }
+    el.classList.add(dentro ? 'orig-dentro' : 'orig-fuera');
+    imagenes(el, b.i);
+    raiz.append(el);
+  });
+  raiz.hidden = false;
 }
 
 async function _pedirImagen() {
@@ -154,6 +263,14 @@ async function _pedirImagen() {
     img.hidden = false;
     _estadoImagen('');
     $('orig-visor').scrollTop = 0;
+    // En la página completa la vista baja sola hasta la pregunta (como con un Word).
+    if (ctx.vista === 'pagina' && d.recuadro) {
+      await img.decode().catch(() => {});
+      if (!ctx || mia !== ctx.peticion) return;
+      const visor = $('orig-visor');   // (con getBoundingClientRect: `offsetTop` depende de quién sea el padre posicionado)
+      const arriba = img.getBoundingClientRect().top - visor.getBoundingClientRect().top + visor.scrollTop;
+      visor.scrollTop = Math.max(0, arriba + img.clientHeight * d.recuadro[1] - 24);
+    }
   } catch (e) {
     if (!ctx || mia !== ctx.peticion) return;
     _estadoImagen('No se pudo conectar con la aplicación para cargar el original.', { error: true });

@@ -43,7 +43,7 @@ export function scrollToEditorCard(card, { enfocar = false } = {}) {
 // sin volver a dibujar la tarjeta. Solo toca el DOM si algo cambió.
 function _actualizarRevision(card, q, calidad) {
   const motivos = [...(q ? motivosDeRevision(q.data, q.type) : []), ...calidad];
-  const html = paginaHtml(q && q.data, { original: !!estado.originalId }) + revisionHtml(motivos);
+  const html = paginaHtml(q && q.data, { original: !!estado.originalId, tipo: estado.originalTipo }) + revisionHtml(motivos);
   let fila = card.querySelector(':scope > .card-procedencia');
   if (html && !fila) {
     fila = document.createElement('div');

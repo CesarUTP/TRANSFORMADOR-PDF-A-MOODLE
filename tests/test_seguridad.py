@@ -262,6 +262,7 @@ RUTAS_ESPERADAS = {
     ("POST", "/api/retroalimentaciones"), ("POST", "/api/niveles"),
     ("POST", "/api/asistente/material"), ("POST", "/api/asistente/resumen"), ("POST", "/api/asistente/crear"),
     ("GET", "/api/original/{original_id}/pagina/{pagina}"),
+    ("GET", "/api/original/{original_id}/documento"),
     ("GET", "/api/api-key"), ("POST", "/api/api-key"), ("DELETE", "/api/api-key"),
     ("GET", "/api/consumo"), ("DELETE", "/api/consumo"),
     ("GET", "/api/grupos"), ("GET", "/api/materias/{materia_id}/grupos"), ("POST", "/api/materias/{materia_id}/grupos/lista"),

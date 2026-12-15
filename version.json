@@ -1,5 +1,5 @@
 {
-  "version": "3.25",
+  "version": "3.26",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.25: calificar con el celular tolera mejor las marcas y deja revisar respuestas, anular preguntas, leer varias hojas o un PDF y usar número de estudiante. Cato y Exportar se rediseñaron."
+  "notas": "Versión 3.26: Cato puede leer también las imágenes y los diagramas de tu material y el texto de los diagramas y gráficos de PowerPoint. Las versiones sorteadas se recuerdan. La revisión con el original ahora también funciona con Word."
 }

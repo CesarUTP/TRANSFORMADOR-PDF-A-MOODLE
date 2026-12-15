@@ -10,6 +10,8 @@
  *   page              página del original (entero, desde 1)
  *   recuadro          [x0, y0, x1, y1] de la pregunta en esa página (para la 2.0:
  *                     aquí no se dibuja, solo se conserva intacto)
+ *   bloques           [primero, último] de los párrafos del Word donde está la
+ *                     pregunta (3.26; un Word no tiene páginas)
  *
  * En pantalla hay UNA sola marca, «Revisar», con el motivo escrito: antes cada
  * señal tenía su etiqueta (origen, confianza, «revisar marca», «rescatada»…) y
@@ -85,7 +87,9 @@ export function contarRevisarPrimero(preguntas) {
  * en esta sesión) es un BOTÓN que abre la «Revisión con el original»; sin él
  * (Historial, Word, TXT) solo informa.
  */
-export function paginaHtml(data, { original = false } = {}) {
+export function paginaHtml(data, { original = false, tipo = null } = {}) {
+  // Un Word no tiene páginas: con su original en esta sesión, el botón dice «Ver original».
+  if (tipo === 'docx') return _verOriginalWordHtml(data, original);
   const pagina = data && data.page;
   if (!paginaValida(pagina)) return '';
   const texto = `Pág. ${pagina}`;
@@ -95,6 +99,18 @@ export function paginaHtml(data, { original = false } = {}) {
       + ` title="Ver esta pregunta en el documento original" aria-label="${texto}: ver esta pregunta en el documento original">${dentro}</button>`;
   }
   return `<span class="proc-chip proc-pagina" role="img" title="Página del documento original" aria-label="${texto}, página del documento original">${dentro}</span>`;
+}
+
+/** [primero, último] de los párrafos de un Word: dos enteros ≥ 0 con primero ≤ último. */
+export const bloquesValidos = (b) => Array.isArray(b) && b.length === 2
+  && b.every(v => Number.isInteger(v) && v >= 0) && b[0] <= b[1];
+
+function _verOriginalWordHtml(data, original) {
+  if (!original || !bloquesValidos(data && data.bloques)) return '';
+  const texto = 'Ver original';
+  return `<button type="button" class="proc-chip proc-pagina proc-boton" data-accion="verOriginal" data-este`
+    + ` title="Ver esta pregunta en el documento original" aria-label="${texto}: ver esta pregunta en el documento de Word original">`
+    + `<i data-lucide="file-text" aria-hidden="true"></i><span aria-hidden="true">${texto}</span></button>`;
 }
 
 /** La marca «Revisar» con sus motivos ('' si no hay ninguno). Ícono y texto, nunca solo el color. */

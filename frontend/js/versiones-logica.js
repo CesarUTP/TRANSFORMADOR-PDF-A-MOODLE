@@ -344,3 +344,103 @@ export function composicion(version, questions) {
   }
   return resumenPorTipo(questions).filter(t => cuenta.has(t.tipo)).map(t => ({ tipo: t.tipo, nombre: t.nombre, cantidad: cuenta.get(t.tipo) }));
 }
+
+
+// ── Lo sorteado se recuerda (3.26) ─────────────────────────────────────────
+// Antes, al cerrar «Exportar» se perdían las versiones y, con ellas, volver a sacar el código del teléfono de las
+// hojas ya impresas. Se guardan por huella de lo que se IMPRIME (enunciados y opciones), no de la clave ni de los
+// puntos: corregir una respuesta no las borra; cambiar, agregar o quitar preguntas sí (ya no corresponden al papel).
+
+export const CLAVE_VERSIONES = 'conversor.versiones.v1';
+export const MAX_GUARDADOS = 8;          // evaluaciones con versiones recordadas (las más viejas se olvidan)
+
+function hashCorto(texto) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 0x01000193);
+  return `${(h >>> 0).toString(16)}-${texto.length}`;
+}
+
+/** Una huella de lo que lleva el papel: número, tipo, enunciados, opciones e imágenes de cada pregunta. */
+export function huellaDeExamen(questions) {
+  const lista = (questions || []).map(q => {
+    const d = (q && q.data) || {};
+    return [q && q.num, q && q.type, d.stem || '', d.text || '', d.contexto || '', d.options || {}, d.col_a || [], d.col_b || [],
+      Array.isArray(d.images) ? d.images.map(im => (im && im.data ? im.data.length : 0)) : []];
+  });
+  return hashCorto(JSON.stringify(lista));
+}
+
+const numeroFinito = v => typeof v === 'number' && Number.isFinite(v);
+
+/** Lo que se guarda de lo sorteado (nada que no se pueda volver a leer con `leerVersionesGuardadas`). */
+export function paraGuardarVersiones({ plan, versiones, actual, activa, barajar, objetivo, reparto, desfasado }) {
+  return {
+    activa: !!activa, desfasado: !!desfasado, barajar: barajar !== false, objetivo: numeroFinito(Number(objetivo)) ? Number(objetivo) : null,
+    reparto: reparto === 'equal' ? 'equal' : 'byType', actual: Math.max(0, Math.min(Number(actual) || 0, versiones.length - 1)),
+    plan: {
+      versiones: Number(plan.versiones), modo: plan.modo, total: Number(plan.total), sinRepetir: !!plan.sinRepetir,
+      cuotas: Object.fromEntries(Object.entries(plan.cuotas || {}).map(([k, v]) => [k, Number(v) || 0])),
+    },
+    versiones: versiones.map(v => ({ etiqueta: v.etiqueta, nums: [...v.nums], semilla: v.semilla, puntos: { ...v.puntos } })),
+  };
+}
+
+/**
+ * Lo guardado, revisado como si viniera de cualquiera (el almacenamiento se puede dañar o editar): devuelve un estado
+ * seguro para esta evaluación o null. Cada versión usa números que existen, sin repetirse dentro de la versión, y los
+ * puntos son números finitos de preguntas de esa versión; si algo no cuadra se descarta TODO (mejor sortear de nuevo
+ * que imprimir otra cosa).
+ */
+export function leerVersionesGuardadas(crudo, questions) {
+  if (!crudo || typeof crudo !== 'object' || !Array.isArray(crudo.versiones) || !crudo.plan || typeof crudo.plan !== 'object') return null;
+  const existentes = new Set((questions || []).map(q => q.num));
+  const n = crudo.versiones.length;
+  if (n < 1 || n > MAX_VERSIONES) return null;
+  const versiones = [];
+  for (let i = 0; i < n; i++) {
+    const v = crudo.versiones[i];
+    if (!v || typeof v !== 'object' || v.etiqueta !== etiquetaDe(i) || !Array.isArray(v.nums) || !v.nums.length) return null;
+    if (new Set(v.nums).size !== v.nums.length || !v.nums.every(x => Number.isInteger(x) && existentes.has(x))) return null;
+    if (!Number.isInteger(v.semilla) || v.semilla < 1) return null;
+    const puntos = {};
+    if (v.puntos && typeof v.puntos === 'object') {
+      for (const [k, p] of Object.entries(v.puntos)) {
+        if (!v.nums.includes(Number(k)) || !numeroFinito(p) || p < 0 || p > 100000) return null;
+        puntos[Number(k)] = p;
+      }
+    }
+    versiones.push({ etiqueta: v.etiqueta, nums: [...v.nums], semilla: v.semilla, puntos });
+  }
+  const pl = crudo.plan;
+  if (!MODOS.includes(pl.modo)) return null;
+  const plan = {
+    versiones: n, modo: pl.modo, total: numeroFinito(pl.total) && pl.total >= 1 ? Math.floor(pl.total) : versiones[0].nums.length,
+    sinRepetir: !!pl.sinRepetir, cuotas: {},
+  };
+  const tipos = new Set((questions || []).map(q => q.type));
+  for (const [k, v] of Object.entries(pl.cuotas && typeof pl.cuotas === 'object' ? pl.cuotas : {})) {
+    if (tipos.has(k) && numeroFinito(v) && v >= 0) plan.cuotas[k] = Math.floor(v);
+  }
+  return {
+    plan, versiones, actual: Number.isInteger(crudo.actual) && crudo.actual >= 0 && crudo.actual < n ? crudo.actual : 0,
+    activa: crudo.activa === true, desfasado: crudo.desfasado === true, barajar: crudo.barajar !== false,
+    objetivo: numeroFinito(crudo.objetivo) && crudo.objetivo > 0 ? crudo.objetivo : null,
+    reparto: crudo.reparto === 'equal' ? 'equal' : 'byType',
+  };
+}
+
+/** El almacén completo {huella: {t, …}} leído del texto guardado: lo que no sea un objeto se ignora. */
+export function leerAlmacen(texto) {
+  try {
+    const a = JSON.parse(texto || '{}');
+    return a && typeof a === 'object' && !Array.isArray(a) ? a : {};
+  } catch (_) { return {}; }
+}
+
+/** Pone (o quita, con `estado` null) el de esta evaluación y se queda con las MAX_GUARDADOS más recientes. */
+export function conGuardado(almacen, huella, estado, ahora = Date.now()) {
+  const salida = { ...almacen };
+  if (estado) salida[huella] = { t: ahora, ...estado }; else delete salida[huella];
+  const orden = Object.entries(salida).sort((a, b) => (Number(b[1] && b[1].t) || 0) - (Number(a[1] && a[1].t) || 0)).slice(0, MAX_GUARDADOS);
+  return Object.fromEntries(orden);
+}

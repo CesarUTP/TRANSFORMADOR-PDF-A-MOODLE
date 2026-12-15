@@ -73,6 +73,9 @@ cambian ni bloquean ninguna respuesta ni el XML). Los llena pipeline.py:
                       de la página, origen arriba a la izquierda (origen_pdf.py);
                       ausente si la pregunta no se ubicó en el PDF. En el dict,
                       lista de 4.
+    bloques           [primero, último] de los párrafos del Word donde está la
+                      pregunta (origen_docx.py); ausente si no se ubicó. Es el
+                      equivalente de `page` + `recuadro` para un .docx.
 """
 
 from __future__ import annotations
@@ -129,6 +132,10 @@ def _es_confianza(v: Any) -> bool:
 
 def _es_recuadro(v: Any) -> bool:
     return isinstance(v, (list, tuple)) and len(v) == 4 and all(_es_numero(x) for x in v)
+
+
+def _es_par_de_enteros(v: Any) -> bool:
+    return isinstance(v, (list, tuple)) and len(v) == 2 and all(_es_int(x) for x in v)
 
 
 def _es_lista_de_dicts(v: Any) -> bool:
@@ -436,6 +443,7 @@ _CAMPOS_DATA = (
     Campo("origen_respuesta", "origen_respuesta", _es_origen),
     Campo("confianza", "confianza", _es_confianza),
     Campo("recuadro", "recuadro", _es_recuadro, tuple, list),
+    Campo("bloques", "bloques", _es_par_de_enteros, tuple, list),
 )
 
 
@@ -473,6 +481,7 @@ class Pregunta:
     confianza: Optional[str] = None
     pagina: Optional[int] = None               # data["page"]
     recuadro: Optional[Tuple[float, float, float, float]] = None
+    bloques: Optional[Tuple[int, int]] = None  # data["bloques"] (Word)
 
     respuesta: Optional[Clave] = None          # answer_key[num]; no forma parte del dict de la pregunta
     extra: Dict[str, Any] = field(default_factory=dict)         # claves desconocidas de la pregunta

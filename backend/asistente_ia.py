@@ -40,13 +40,14 @@ from config import GEMINI_MAX_OUTPUT_TOKENS, GEMINI_REQUEST_TIMEOUT_SECONDS_JSON
 from extractor import (DocumentoDemasiadoGrande, MAX_IMAGE_PAGES, comprobar_paginas, extract_pages_text,
                        extract_text_from_txt, join_pages_with_markers, render_all_pages_as_images)
 from extractor_docx import DocxInvalido, leer_docx
-from extractor_pptx import PptxInvalido, leer_pptx
+from extractor_pptx import PptxInvalido, leer_pptx_completo
 from formulas_sueltas import envolver
 from ia_cancelacion import ConversionCancelada, comprobar_cancelacion
 from ia_prompts import (PREAMBULO_CATO, COMPROBAR_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CREAR_EVALUACION,
                         PROMPT_EQUILIBRAR_OPCIONES, PROMPT_RESUMEN_EVALUACION, PROMPT_SUBIR_NIVEL, PROMPT_TILDES, RESUMEN_SCHEMA, TILDES_SCHEMA)
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen, parte_texto
 from ia_seleccion import comprobar_finalizacion, contador_de_progreso
+from material_figuras import (MAX_FIGURAS, Figura, aviso_de_imagenes, figuras_de_docx, figuras_de_pdf, figuras_de_pptx)
 from modelo import SIN_RESPUESTA
 from schema_adapter import _SLOT, adapt
 from xml_builder import quitar_sustitutos
@@ -62,6 +63,8 @@ MAX_MATERIALES = 5                    # archivos por evaluación
 MAX_PALABRAS = 150_000                # entre todos (unas 300 páginas)
 MAX_EN_MEMORIA = 12                   # materiales guardados a la vez (los más viejos se olvidan)
 MAX_CARACTERES_EN_MEMORIA = 8_000_000
+MAX_FIGURAS_EN_MEMORIA = 120_000_000   # caracteres (base64) de las imágenes guardadas; cada una pesa unos 100–250 mil
+TOKENS_POR_IMAGEN = 1100               # lo que cuenta Gemini por imagen o por página de PDF (≈1 120 a resolución normal)
 MAX_TEXTO_PEGADO = 600_000            # caracteres
 MAX_EXISTENTES = 200                  # enunciados que ya tiene el editor (para no repetirlos)
 MAX_PREVIAS = 1000                    # preguntas por tipo que ya tiene la evaluación (modo «agregar»)
@@ -118,6 +121,8 @@ _EXTRA_DETALLE = {"casos_reales": "Contexto de los casos", "calculos": "Qué cá
 # ── Frases de «Revisar» (data.avisos_ia) y avisos generales ────────────────
 AVISO_FUENTE_NO = "No encontré este dato en tu material: compruébalo"
 AVISO_SIN_FUENTE = "No dice de qué parte de tu material sale: comprueba el dato"
+# 3.26: con imágenes leídas, una cita que no está en el TEXTO puede venir de una imagen (no se puede comprobar con código).
+AVISO_FUENTE_IMAGEN = "No está en el texto de tu material: si salió de una imagen, compárala con ella"
 AVISO_OTRA_RESPUESTA = "Otra lectura da otra respuesta: revisa la clave"
 AVISO_AMBIGUA = "Puede tener más de una respuesta defendible: revísala"
 # Selección múltiple: la comprobación revisa cada incorrecta como un estudiante que reclama la nota.
@@ -125,6 +130,7 @@ AVISO_DEFENDIBLE = "La opción «{opcion}» también se puede defender como corr
 AVISO_CALCULO = "Comprueba el cálculo y el resultado"
 AVISO_SIN_MATERIAL = "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
 AVISO_ESCANEADO = "Tu material es un PDF escaneado: no se pudo comprobar cada dato contra el texto."
+AVISO_IMAGENES = "Cato leyó {n} {imagenes} de tu material: comprueba lo que salió de ellas, no se puede verificar con el texto."
 AVISO_SIN_COMPROBACION = "No se pudo hacer la comprobación de las respuestas: revísalas tú."
 # La comprobación dice qué nivel exige DE VERDAD cada pregunta (la etiqueta de la IA que la escribió casi siempre
 # repite el plan). Las flojas (distancia clara; medido con Gemini real: entre «comprender» y «aplicar» la comprobación
@@ -147,10 +153,12 @@ def no_cabe(minutos: int, duracion: Optional[int]) -> Optional[str]:
             "quita preguntas o dale más tiempo.")
 
 
-def material_corto(mats: List["Material"], total: int, creado: bool = False) -> Optional[str]:
-    """El aviso si el material (con texto) tiene menos de PALABRAS_POR_PREGUNTA_MIN palabras por pregunta."""
+def material_corto(mats: List["Material"], total: int, creado: bool = False, con_imagenes: bool = False) -> Optional[str]:
+    """El aviso si el material (con texto) tiene menos de PALABRAS_POR_PREGUNTA_MIN palabras por pregunta. Con imágenes
+    leídas no se puede medir por las palabras: lo que traen las imágenes también cuenta."""
     palabras = sum(m.palabras for m in mats)
-    if not mats or any(m.escaneado for m in mats) or not total or palabras >= PALABRAS_POR_PREGUNTA_MIN * total:
+    if (not mats or con_imagenes or any(m.escaneado for m in mats) or not total
+            or palabras >= PALABRAS_POR_PREGUNTA_MIN * total):
         return None
     return AVISO_MATERIAL_CORTO.format(n=total, verbo="tuvo" if creado else "tendrá")
 
@@ -170,6 +178,13 @@ class Material:
     texto: str                                   # con marcas «[Página N]» si es un PDF
     imagenes: List[ParteIA] = field(default_factory=list)   # páginas de un PDF escaneado
     paginas: int = 0
+    # 3.26: imágenes y diagramas de un archivo CON texto (se mandan solo si el docente lo pide) y cuántas había.
+    figuras: List[Figura] = field(default_factory=list)
+    figuras_total: int = 0
+
+    @property
+    def peso(self) -> int:
+        return len(self.texto) + sum(f.tamano for f in self.figuras)
 
     @property
     def palabras(self) -> int:
@@ -188,7 +203,8 @@ def _guardar(m: Material) -> str:
     ident = uuid.uuid4().hex
     with _cerrojo:
         _materiales[ident] = m
-        while len(_materiales) > MAX_EN_MEMORIA or sum(len(x.texto) for x in _materiales.values()) > MAX_CARACTERES_EN_MEMORIA:
+        while (len(_materiales) > MAX_EN_MEMORIA or sum(len(x.texto) for x in _materiales.values()) > MAX_CARACTERES_EN_MEMORIA
+               or sum(sum(f.tamano for f in x.figuras) for x in _materiales.values()) > MAX_FIGURAS_EN_MEMORIA):
             _materiales.popitem(last=False)
         if ident not in _materiales:
             raise HTTPException(status_code=413, detail="El material es demasiado grande para leerlo de una vez.")
@@ -223,6 +239,9 @@ def leer_material(raw: bytes, nombre: str) -> Dict[str, Any]:
         raise HTTPException(status_code=422, detail="El archivo está vacío.")
     aviso = None
     imagenes: List[ParteIA] = []
+    figuras: List[Figura] = []
+    figuras_total = 0
+    aviso_imagenes: Optional[str] = None
     paginas = 0
     try:
         if sufijo == ".pdf":
@@ -236,10 +255,19 @@ def leer_material(raw: bytes, nombre: str) -> Dict[str, Any]:
                 paginas = total
                 if total > len(imgs):
                     aviso = f"Es un PDF escaneado: solo se leerán sus primeras {MAX_IMAGE_PAGES} páginas."
+            else:
+                figuras, figuras_total = figuras_de_pdf(raw, textos)
+                aviso_imagenes = aviso_de_imagenes("pdf", figuras_total)
         elif sufijo == ".docx":
-            texto = leer_docx(raw).texto_plano
+            leido = leer_docx(raw)
+            texto = leido.texto_plano
+            figuras, figuras_total = figuras_de_docx(leido.ubicaciones.imagenes)
+            aviso_imagenes = aviso_de_imagenes("docx", figuras_total)
         elif sufijo == ".pptx":
-            texto = leer_pptx(raw)
+            pptx = leer_pptx_completo(raw)
+            texto = pptx.texto
+            figuras, figuras_total = figuras_de_pptx(pptx.imagenes, pptx.imagenes_total)
+            aviso_imagenes = aviso_de_imagenes("pptx", figuras_total, pptx.solo_imagen)
         else:
             texto = extract_text_from_txt(raw)
     except DocumentoDemasiadoGrande as exc:
@@ -251,16 +279,18 @@ def leer_material(raw: bytes, nombre: str) -> Dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         logger.warning("No se pudo leer el material '%s': %s", nombre, exc)
         raise HTTPException(status_code=422, detail="No se pudo leer el archivo. ¿Está dañado o tiene contraseña?")
-    if not texto.strip() and not imagenes:
+    if not texto.strip() and not imagenes and not figuras:
         raise HTTPException(status_code=422, detail="No encontré texto en el archivo.")
-    m = Material(nombre=nombre, texto=texto, imagenes=imagenes, paginas=paginas)
+    m = Material(nombre=nombre, texto=texto, imagenes=imagenes, paginas=paginas, figuras=figuras, figuras_total=figuras_total)
     if m.palabras > MAX_PALABRAS:
         raise HTTPException(status_code=413, detail=(
             f"El archivo tiene unas {m.palabras:,} palabras; el máximo es {MAX_PALABRAS:,}. ".replace(",", " ")
             + "Adjunta solo los capítulos que entran en la evaluación."))
     ident = _guardar(m)
     return {"id": ident, "nombre": nombre, "palabras": m.palabras, "paginas": paginas,
-            "escaneado": m.escaneado, "aviso": aviso}
+            "escaneado": m.escaneado, "aviso": aviso,
+            # 3.26: cuántas imágenes puede leer Cato (`figuras`) de las que trae (`figuras_total`) y qué decir si no las lee.
+            "figuras": len(figuras), "figuras_total": figuras_total, "aviso_imagenes": aviso_imagenes}
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -367,6 +397,7 @@ def normalizar_encargo(d: Any) -> Dict[str, Any]:
         "materia": _texto(d.get("materia"), 120), "idioma": _texto(d.get("idioma"), 40) or "español",
         "total": total, "modo_tipos": modo, "cantidades": cantidades,
         "casos": d.get("casos") is True,
+        "leer_imagenes": d.get("leer_imagenes") is True and origen == "material",
         "exigencia": _texto(d.get("exigencia"), 300) or "equilibrada",
         "dificultad": _texto(d.get("dificultad"), 200) or "media",
         "extras": extras, "objetivos": _texto(d.get("objetivos"), 3000),
@@ -507,6 +538,11 @@ def texto_encargo(enc: Dict[str, Any], reparto: Dict[str, int]) -> str:
     if enc["nivel_estudiantes"]:
         lineas.append(f"- Estudiantes: <<<{_delimitado(enc['nivel_estudiantes'])}>>>")
     lineas.append(f"- Idioma de la evaluación: <<<{_delimitado(enc['idioma'])}>>>")
+    if enc.get("con_imagenes"):
+        lineas.append("- El material incluye IMÁGENES (esquemas, diagramas, gráficos, infografías), cada una con el nombre de su archivo y "
+                      "de dónde sale. Léelas como parte del material. Las preguntas NO llevan imágenes: si una se apoya en una, escribe en "
+                      "el enunciado, con palabras, lo que hace falta para contestarla (los datos, los pasos o las partes del esquema) y en "
+                      "`fuente` di de qué imagen sale.")
     previas = enc.get("previas") or {}
     if previas:
         ya = sum(previas.values())
@@ -588,28 +624,54 @@ def _materiales_de(enc: Dict[str, Any]) -> List[Material]:
         raise HTTPException(status_code=413, detail=(
             f"Entre todos, tu material tiene unas {palabras:,} palabras y el máximo es {MAX_PALABRAS:,}: ".replace(",", " ")
             + "deja solo los capítulos que entran en la evaluación."))
+    if enc["origen"] == "material" and not enc["leer_imagenes"] and not any(m.texto.strip() or m.imagenes for m in mats):
+        raise HTTPException(status_code=422, detail=(
+            "Tu material no trae texto, solo imágenes. Marca «Leer también las imágenes y los diagramas» o adjunta otro archivo."))
+    enc["con_imagenes"] = len(_figuras_a_usar(enc, mats))
     return mats
 
 
-def partes_material(mats: List[Material]) -> List[ParteIA]:
+def _figuras_a_usar(enc: Dict[str, Any], mats: List[Material]) -> List[Tuple[Material, Figura]]:
+    """Las imágenes que se mandan con el material: solo si el docente lo pidió, en el orden de los archivos y hasta MAX_FIGURAS."""
+    if not enc.get("leer_imagenes"):
+        return []
+    usadas: List[Tuple[Material, Figura]] = []
+    for m in mats:
+        for f in m.figuras:
+            if len(usadas) >= MAX_FIGURAS:
+                return usadas
+            usadas.append((m, f))
+    return usadas
+
+
+def partes_material(mats: List[Material], figuras: Optional[List[Tuple[Material, Figura]]] = None) -> List[ParteIA]:
     if not mats:
         return [parte_texto("MATERIAL: (el docente no adjuntó material; usa el tema del encargo)")]
     partes: List[ParteIA] = []
     for m in mats:
-        cuerpo = _delimitado(m.texto) if m.texto.strip() else "(PDF escaneado: el material va en las imágenes de sus páginas, a continuación)"
+        if m.texto.strip():
+            cuerpo = _delimitado(m.texto)
+        elif m.imagenes:
+            cuerpo = "(PDF escaneado: el material va en las imágenes de sus páginas, a continuación)"
+        else:
+            cuerpo = "(este archivo no trae texto: el material va en sus imágenes, a continuación)"
         partes.append(parte_texto(f"<<<MATERIAL «{_delimitado(m.nombre)}»\n{cuerpo}\nMATERIAL>>>"))
         partes.extend(m.imagenes)
+        for dueno, f in figuras or []:
+            if dueno is m:
+                partes.append(parte_texto(f"[Imagen de «{_delimitado(m.nombre)}», {f.rotulo}]"))
+                partes.append(f.parte)
     return partes
 
 
-# Material a partir del cual conviene guardarlo en el caché del proveedor (unos tokens: caracteres / 4 y ~260 por
+# Material a partir del cual conviene guardarlo en el caché del proveedor (unos tokens: caracteres / 4 y ~1 100 por
 # imagen). Gemini pide al menos 4 096; por debajo de unos 8 000, crear el caché no compensa lo que ahorra.
 MIN_TOKENS_CACHE = 8_000
 SEGUNDOS_CACHE = 600         # crear, el segundo intento, igualar y comprobar caben de sobra; se borra al terminar
 
 
 def tokens_aprox(partes: List[ParteIA]) -> int:
-    return sum(len(p.texto or "") for p in partes) // 4 + 260 * sum(1 for p in partes if p.es_imagen)
+    return sum(len(p.texto or "") for p in partes) // 4 + TOKENS_POR_IMAGEN * sum(1 for p in partes if p.es_imagen)
 
 
 class CacheDelMaterial:
@@ -837,10 +899,10 @@ def proponer_resumen(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 else "Estoy preparando la evaluación…")
         bloques = [texto_encargo(enc, reparto), texto_existentes(enc["existentes"])]
         datos = _llamar(PROMPT_RESUMEN_EVALUACION, [parte_texto("\n\n".join(b for b in bloques if b))], RESUMEN_SCHEMA, 0.2,
-                        on_retry=_al_reintentar(progress), material=partes_material(mats))
+                        on_retry=_al_reintentar(progress), material=partes_material(mats, _figuras_a_usar(enc, mats)))
         if ia_cache is not None:
             ia_cache["resumen"] = copy.deepcopy(datos)
-    return armar_resumen(datos, enc, reparto, material_corto(mats, enc["total"]))
+    return armar_resumen(datos, enc, reparto, material_corto(mats, enc["total"], con_imagenes=bool(enc.get("con_imagenes"))))
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1483,7 +1545,7 @@ def marcar_pregunta(q: Dict[str, Any], cruda: Dict[str, Any], enc: Dict[str, Any
         if not fuente:
             avisos.append(AVISO_SIN_FUENTE)
         elif not fuentes.contiene(fuente) and not describe_el_caso(fuente, data.get("contexto") or ""):
-            avisos.append(AVISO_FUENTE_NO)
+            avisos.append(AVISO_FUENTE_IMAGEN if enc.get("con_imagenes") else AVISO_FUENTE_NO)
     if q["type"] == "numerical":
         avisos.append(AVISO_CALCULO)
     avisos += avisos_de_forma(cruda, enc["detalles"])
@@ -1811,7 +1873,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
     reparto = reparto_por_tipo(enc)
     filas, casos = _plan_aprobado(cuerpo.get("resumen"), enc, reparto)
     total = sum(f["cantidad"] for f in filas)
-    material = partes_material(mats)
+    material = partes_material(mats, _figuras_a_usar(enc, mats))
     cache = ia_cache if ia_cache is not None else {}
     cache_mat = CacheDelMaterial(material)
     try:
@@ -1927,7 +1989,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         avisos_generales: List[str] = []
         if enc["origen"] == "tema":
             avisos_generales.append(AVISO_SIN_MATERIAL)
-        corto = material_corto(mats, total, creado=True)
+        corto = material_corto(mats, total, creado=True, con_imagenes=bool(enc.get("con_imagenes")))
         if corto:
             avisos_generales.append(corto)
         # Lo que la IA advirtió en el resumen (el material no corresponde al tema, no alcanza…) sigue a la vista en el editor.
@@ -1943,6 +2005,8 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
             avisos_generales.append(largo)
         if any(m.escaneado for m in mats):
             avisos_generales.append(AVISO_ESCANEADO)
+        if enc.get("con_imagenes"):
+            avisos_generales.append(AVISO_IMAGENES.format(n=enc["con_imagenes"], imagenes="imagen" if enc["con_imagenes"] == 1 else "imágenes"))
         for tema in temas_sin_preguntas(payload["preguntas"], filas)[:3]:
             avisos_generales.append(AVISO_TEMA_SIN_PREGUNTAS.format(tema=tema))
         if varias_pedidas:
