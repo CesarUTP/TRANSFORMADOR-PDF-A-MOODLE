@@ -289,6 +289,27 @@ def g_original(page, c, ctx):
     c.foto("07-original.png", elemento="#modal-original .modal-box")
 
 
+def g_original_word(page, c, ctx):
+    """La vista del original de un Word (3.26): los párrafos de la pregunta con sus colores, y «Con lo de alrededor»."""
+    import json
+    datos = json.loads(Path(os.environ.get("ID_WORD_DEMO", "/tmp/catedra_demo_word.json")).read_text(encoding="utf-8"))
+    recargar(page, c)
+    page.evaluate("""async (d) => {
+      const { abrirEnEditor } = await import('/js/borrador.js');
+      abrirEnEditor({ filename: 'parcial_ciencias.docx', category: 'mis-preguntas', total_points: 10 },
+        { questions: d.questions, answer_key: d.answer_key, original_id: d.id, original_tipo: 'docx' });
+    }""", datos)
+    c.esperar(1800)
+    c.ocultar_robot()
+    t = tarjeta(page, c, 0)
+    page.locator(f"{t} button.proc-boton").first.click()
+    page.wait_for_selector("#modal-original.open")
+    c.esperar(1500)
+    page.locator("#orig-vista-pagina").click()
+    c.esperar(1500)
+    c.foto("07b-original-word.png", elemento="#modal-original .modal-box")
+
+
 def g_final(page, c, ctx):
     recargar(page, c)
     abrir_examen(page, c, "Cálculo", "quiz2_integrales.pdf")
@@ -318,8 +339,15 @@ def g_pdf(page, c, ctx):
     recargar(page, c)
     page.set_viewport_size({"width": 1200, "height": 860})
     abrir_exportar_desde_materia(page, c, "Cálculo", "quiz2_integrales.pdf")
-    c.foto("09-pdf.png", [("#pdf-pestanas", 1, "der", 0, -14), ("#pdf-datos-examen", 2, "der", 0, -4), ("#pdf-grupo-incluir", 3, "der", 0, -4),
+    c.foto("09-pdf.png", [("#pdf-pestanas", 1, "der", 0, -14), ("#pdf-datos-examen", 2, "der", 0, -4), ("#pdf-grupo-formato", 3, "der", 0, -4),
                           ("#pdf-previa .pdf-vista-marco, #pdf-vista-img", 4, "izq", 6, 6), ("#btn-pdf-exportar", 5)])
+    page.click("#pdf-tab-respuestas")
+    c.esperar(600)
+    page.locator("label:has(input[name='como_contestan'][value='aparte'])").click()
+    c.esperar(900)
+    c.foto("09d-pdf-respuestas.png", [("#pdf-grupo-incluir", 1, "der", -20, -2), ("#pdf-grupo-hoja-estilo", 2, "der", -20, -2)])
+    page.click("#pdf-tab-examen")
+    c.esperar(400)
     page.click("#pdf-tab-encabezado")
     c.esperar(600)
     c.foto("10-pdf-formato.png", [("#pdf-sec-encabezado", 1, "der", -20, -2), ("#pdf-grupo-logos", 2, "der", -20, -2)])
@@ -379,12 +407,13 @@ def g_corregir(page, c, ctx):
     recargar(page, c)
     page.set_viewport_size({"width": 1200, "height": 1100})
     abrir_exportar_desde_materia(page, c, "Cálculo", "quiz2_integrales.pdf")
-    page.locator("label:has(input[name='contenido'][value='folleto_hoja_clave'])").click()
-    c.esperar(600)
+    page.click("#pdf-tab-respuestas")
+    c.esperar(500)
     page.locator("#pdf-corregible").click()
     c.esperar(3500)
-    c.foto("29-corregible.png", [("label:has(input[name='contenido'][value='folleto_hoja_clave'])", 1, "izq", -2, -4),
-                                 ("#pdf-corregible", 2, "der", -30, -4), ("#btn-pdf-corregir", 3, "der", -34, -8)], elemento="#pdf-grupo-incluir")
+    page.locator("#btn-pdf-corregir").scroll_into_view_if_needed()
+    c.foto("29-corregible.png", [("#pdf-corregible", 1, "der", -30, -4), ("#pdf-corregir-cuerpo .vpdf-segmentos", 2, "der", -20, -8),
+                                 ("#btn-pdf-corregir", 3, "der", -34, -8)], elemento="#pdf-panel-respuestas")
     with page.expect_response("**/api/corregir_enlace") as respuesta:
         page.click("#btn-pdf-corregir")
     enlace = respuesta.value.json()["url"]
@@ -436,9 +465,11 @@ def g_corregir(page, c, ctx):
             tel.set_default_timeout(20000)
             tel.goto(f"http://127.0.0.1:{puerto}/corregir/#d=" + enlace.split("#d=")[1])
             tel.wait_for_selector("#vista-evaluacion", state="visible")
+            t = Capturador(tel)
+            t.esperar(1200)
+            t.foto("33-telefono-ficha.png", [("#escanear-hojas", 1, "der", -34, -6), ("#eval-notas", 2, "der", -30, -6), ("#eval-descargar", 3, "der", -30, -6)])
             tel.click("#escanear-hojas")
             tel.wait_for_selector("#vista-camara", state="visible")
-            t = Capturador(tel)
             t.esperar(1500)
             tel.set_input_files("#archivo", str(archivo))
             tel.wait_for_selector("#resultado", state="visible")
@@ -645,7 +676,7 @@ def g_sinclave(page, c, ctx):
     c.foto("23-clave-pedida.png", elemento="#modal-apikey .modal-box")
 
 
-GRUPOS = {"inicio": g_inicio, "cargar": g_cargar, "editor": g_editor, "original": g_original, "final": g_final, "pdf": g_pdf,
+GRUPOS = {"inicio": g_inicio, "cargar": g_cargar, "editor": g_editor, "original": g_original, "original_word": g_original_word, "final": g_final, "pdf": g_pdf,
           "versiones": g_versiones, "corregir": g_corregir, "cato_editor": g_cato_editor, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato,
           "sinclave": g_sinclave}
 

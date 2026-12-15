@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Cátedra · El espacio de evaluación del docente</title>
-  <meta name="description" content="Cátedra es el espacio de evaluación del docente: crear evaluaciones con ayuda de IA o escribirlas, revisarlas, llevarlas a Moodle o al papel, corregir las hojas de respuestas con el teléfono y conservarlas por materia.">
+  <meta name="description" content="Cátedra es el espacio de evaluación del docente: crear evaluaciones con ayuda de IA o escribirlas, revisarlas, llevarlas a Moodle o al papel, calificar las hojas de respuestas con el teléfono y conservarlas por materia.">
   <meta name="theme-color" content="#1e3a5f">
   <link rel="canonical" href="https://catedra-edu.vercel.app/landing%20page/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PA">
   <meta property="og:title" content="Cátedra · El espacio de evaluación del docente">
-  <meta property="og:description" content="Crear, revisar, entregar y corregir evaluaciones, en un solo lugar.">
+  <meta property="og:description" content="Crear, revisar, entregar y calificar evaluaciones, en un solo lugar.">
   <meta property="og:url" content="https://catedra-edu.vercel.app/">
   <meta property="og:image" content="https://catedra-edu.vercel.app/landing%20page/img/og.png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preload" href="fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=2026-12-13">
+  <link rel="stylesheet" href="estilos.css?v=2026-12-15">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -49,7 +49,7 @@
   <section class="portada" id="top" aria-labelledby="titular">
     <div class="contenedor portada__rejilla">
       <div class="portada__texto">
-        <h1 id="titular">El espacio del docente para crear, revisar y corregir sus evaluaciones.</h1>
+        <h1 id="titular">El espacio del docente para crear, revisar y calificar sus evaluaciones.</h1>
         <span class="filete" aria-hidden="true"></span>
         <p class="entradilla">Cátedra es una aplicación de escritorio que acompaña una evaluación de principio a fin: ayuda a crearla y a revisarla, la entrega para Moodle o para el papel con su clave, califica las hojas de respuestas con la cámara del teléfono y la conserva por materia. El docente decide en cada paso.</p>
         <div class="descarga">
@@ -99,14 +99,14 @@
 
       <section class="capitulo" id="descripcion" aria-labelledby="t-descripcion">
         <h2 id="t-descripcion"><span class="num">1</span> Descripción general</h2>
-        <p class="destacado">Preparar una evaluación es más que redactar preguntas: hay que revisarlas, repartir los puntos, darles la forma que pide Moodle o el papel, sacar versiones, corregir y guardarlas para el próximo período. Cátedra reúne ese trabajo en un solo lugar.</p>
+        <p class="destacado">Preparar una evaluación es más que redactar preguntas: hay que revisarlas, repartir los puntos, darles la forma que pide Moodle o el papel, sacar versiones, calificar y guardarlas para el próximo período. Cátedra reúne ese trabajo en un solo lugar.</p>
         <h3>De principio a fin</h3>
         <dl class="principios">
           <div><dt>Crear</dt><dd>Con Cato, el asistente de Cátedra, a partir del material del curso o de un tema; escribiendo en el editor; o partiendo de un PDF, un Word, un TXT o un Moodle XML que el docente ya tiene.</dd></div>
           <div><dt>Revisar</dt><dd>Cada pregunta se completa y se ajusta en el editor. La IA sugiere respuestas, redacción y retroalimentación cuando se le pide.</dd></div>
           <div><dt>Llevar a Moodle</dt><dd>Un archivo Moodle XML con las preguntas, los puntos y la clave, listo para importar en el banco de preguntas.</dd></div>
           <div><dt>Imprimir</dt><dd>PDF o Word con el encabezado de la institución, hoja de respuestas, clave y hasta doce versiones.</dd></div>
-          <div><dt>Corregir</dt><dd>Las preguntas de marcar de la hoja de respuestas se califican con la cámara del teléfono, que reconoce a cada estudiante por su cédula y deja las notas listas para descargar.</dd></div>
+          <div><dt>Calificar</dt><dd>Las preguntas de marcar de la hoja de respuestas se califican con la cámara del teléfono, que reconoce a cada estudiante por su cédula o su número y deja las notas listas para descargar.</dd></div>
           <div><dt>Conservar</dt><dd>Las evaluaciones quedan ordenadas por materia, listas para reabrirlas en el período siguiente.</dd></div>
         </dl>
         <h3>Principios de funcionamiento</h3>
@@ -127,6 +127,7 @@
             <p>Cato pregunta al docente, una cosa a la vez, el material, el tipo de evaluación, la duración, cuántas preguntas y de qué tipos, y el nivel de exigencia. Antes de crear nada presenta un resumen para aprobar.</p>
             <ul class="lista">
               <li>Material propio: hasta cinco archivos (PDF, Word, PowerPoint o TXT) o un texto; también solo un tema.</li>
+              <li>Puede leer también las imágenes y los diagramas del material (hasta veinte), además del texto de los diagramas y gráficos de PowerPoint. Esas imágenes se envían a Google, y lo que sale de ellas queda marcado para revisar.</li>
               <li>Hasta 75 preguntas; a una evaluación ya empezada le agrega las que faltan.</li>
               <li>Cada respuesta se busca en el material y otra lectura contesta las preguntas sin ver la clave.</li>
               <li>Opciones sin pistas: la correcta no se delata por su largo ni por sus palabras.</li>
@@ -166,15 +167,18 @@
               <li>Siete tipos de pregunta de Moodle, también con varias respuestas correctas.</li>
               <li>Reconoce la clave al final del documento o debajo de cada pregunta, y las marcas como una X, un visto o «(correcta)».</li>
               <li>Acepta evaluaciones sin resolver: lo que no trae respuesta llega como incompleta.</li>
-              <li>Cada pregunta junto al recorte de su página original, para compararla.</li>
+              <li>Cada pregunta junto a su original, para compararla: el recorte de la página en un PDF o los párrafos, con sus colores y tablas, en un Word.</li>
               <li>Aviso cuando la IA cambió palabras del documento.</li>
               <li>PDF escaneados: se leen como imagen y cada respuesta queda para revisar.</li>
               <li>También abre un Moodle XML del banco de preguntas para corregirlo y volver a generarlo.</li>
             </ul>
           </div>
           <figure class="funcion__figura">
-            <div class="marco"><img src="img/pantalla-original.webp" alt="Ventana que muestra el recorte de la página original de una pregunta junto a la respuesta que propone Cátedra" width="1380" height="951" loading="lazy"></div>
-            <figcaption>Revisión con el documento original. Datos de ejemplo.</figcaption>
+            <div class="pareja pareja--apiladas">
+              <div class="marco"><img src="img/pantalla-original.webp" alt="Ventana que muestra el recorte de la página original de una pregunta de un PDF junto a la respuesta que propone Cátedra" width="1380" height="996" loading="lazy"></div>
+              <div class="marco"><img src="img/pantalla-original-word.webp" alt="Ventana que muestra los párrafos de una pregunta de un documento de Word, resaltados entre lo que los rodea, junto a la respuesta que propone Cátedra" width="1380" height="1104" loading="lazy"></div>
+            </div>
+            <figcaption>Revisión con el original, de un PDF y de un Word. Datos de ejemplo.</figcaption>
           </figure>
         </article>
 
@@ -183,12 +187,13 @@
             <h3><span class="num">2.4</span> Documentos para imprimir</h3>
             <p>La misma evaluación se exporta en PDF o en Word editable, con el encabezado de la institución y su clave de respuestas.</p>
             <ul class="lista">
-              <li>Evaluación con espacio para contestar, o hoja de preguntas y hoja de respuestas aparte.</li>
+              <li>Evaluación con espacio para contestar, hoja de preguntas y hoja de respuestas aparte, o una hoja que califica el teléfono.</li>
               <li>Opciones mezcladas; la clave usa las letras impresas.</li>
               <li>Partes por tipo, puntos enteros, fórmulas dibujadas y modo folleto.</li>
               <li>Estilos de diseño, una o dos columnas y pie de página a elección.</li>
               <li>Hoja de respuestas con burbujas, rayas o casillas, y clave comentada para quien califica.</li>
               <li>Perfiles de encabezado con logos, guardados por institución.</li>
+              <li>Las versiones sorteadas se recuerdan al cerrar la pantalla, de modo que las hojas ya impresas siguen valiendo.</li>
             </ul>
           </div>
           <figure class="funcion__figura">
@@ -199,14 +204,15 @@
 
         <article class="funcion" id="celular">
           <div class="funcion__texto">
-            <h3><span class="num">2.5</span> Corrección con el teléfono</h3>
+            <h3><span class="num">2.5</span> Calificar con el teléfono</h3>
             <p>El teléfono lee la hoja de respuestas con la cámara y muestra el puntaje. El asistente se abre en el navegador y, si el docente quiere, se instala como una aplicación más.</p>
             <ul class="lista">
               <li>Con un código QR carga una evaluación nueva; las ya guardadas se retoman desde una lista.</li>
               <li>Califica selección múltiple, verdadero o falso, emparejamiento y «Completar» con opciones; lo escrito a mano lo califica el docente.</li>
               <li>No usa inteligencia artificial: las fotos no se guardan ni se envían.</li>
-              <li>El estudiante escribe su cédula y rellena sus burbujas. Con la lista oficial del grupo, el teléfono propone quién es; el docente confirma y aprueba la nota.</li>
-              <li>Una lectura se corrige tocando la burbuja, y al final se ve quién falta por entregar.</li>
+              <li>El estudiante escribe su cédula (o su número de estudiante) y rellena sus burbujas. Con la lista oficial del grupo, el teléfono propone quién es; el docente confirma y aprueba la nota.</li>
+              <li>La regla impresa es rellenar la burbuja por completo, pero el lector tolera una X, un visto o un relleno a medias: los lee y los señala en amarillo para que se revisen.</li>
+              <li>Una lectura se corrige tocando la burbuja; se ve el acierto de cada pregunta, se puede anular una, y al final se sabe quién falta por entregar.</li>
               <li>Las notas se descargan en PDF, Excel o el archivo que Moodle importa en el libro de calificaciones.</li>
               <li>Si el docente lo pide, el reporte le llega a su correo, con los archivos adjuntos.</li>
               <li>El código QR lleva las respuestas: no debe compartirse con los estudiantes.</li>
@@ -225,7 +231,7 @@
         <article class="funcion funcion--invertida">
           <div class="funcion__texto">
             <h3><span class="num">2.6</span> Listas de grupo</h3>
-            <p>Cada materia guarda las listas de sus grupos, que se usan al corregir para saber de quién es cada hoja.</p>
+            <p>Cada materia guarda las listas de sus grupos, que se usan al calificar para saber de quién es cada hoja.</p>
             <ul class="lista">
               <li>Se sube la lista oficial en Excel, OpenDocument o texto, con las columnas de cédula y nombre.</li>
               <li>Cada grupo muestra su código de asignatura y su código de hora.</li>
@@ -234,7 +240,7 @@
             </ul>
           </div>
           <figure class="funcion__figura">
-            <div class="marco"><img src="img/pantalla-grupos.webp" alt="Una materia en Cátedra con la tarjeta de un grupo: código de asignatura, código de hora, cantidad de estudiantes y los botones para ver la lista y cargar los correos" width="1640" height="366" loading="lazy"></div>
+            <div class="marco"><img src="img/pantalla-grupos.webp" alt="Una materia en Cátedra con la tarjeta de un grupo: código de asignatura, código de hora, cantidad de estudiantes y los botones para ver la lista y cargar los correos" width="1640" height="211" loading="lazy"></div>
             <figcaption>El grupo de una materia. Datos de ejemplo.</figcaption>
           </figure>
         </article>
@@ -245,7 +251,7 @@
               <div class="marco"><img src="img/pantalla-versiones.webp" alt="Pestañas de cuatro versiones de una evaluación, con el ajuste de puntos de cada una" width="1600" height="1333" loading="lazy"></div>
             </figure>
             <h3><span class="num">2.7</span> Versiones de una evaluación</h3>
-            <p>Una evaluación amplia sirve de banco para sortear hasta doce versiones impresas, por tipo o al azar, sin repetir preguntas cuando alcanzan. Cada versión lleva su propia clave.</p>
+            <p>Una evaluación amplia sirve de banco para sortear hasta doce versiones impresas, por tipo o al azar, sin repetir preguntas cuando alcanzan. Cada versión lleva su propia clave y se recuerda para las hojas ya impresas.</p>
           </article>
           <article class="funcion-breve">
             <figure>
@@ -282,9 +288,9 @@
             <caption class="sr-only">Qué datos se guardan y cuáles salen del equipo</caption>
             <tbody>
               <tr><th scope="row">En el equipo del docente</th><td>Las evaluaciones, las materias, las listas de los grupos, los perfiles de encabezado, el registro del consumo de la IA y la clave de Gemini, cifrada.</td></tr>
-              <tr><th scope="row">Enviado a Google</th><td>Solo lo necesario para la tarea: el texto extraído del documento y, cuando hace falta, la imagen de algunas páginas; o el material entregado a Cato. Nunca el archivo original.</td></tr>
-              <tr><th scope="row">En el teléfono</th><td>Al corregir, las fotos se leen en el teléfono y no se guardan ni se envían; las notas quedan allí. Solo si el docente pide el reporte por correo, pasan por el servidor de Cátedra y por Gmail; el servidor no los guarda, pero queda una copia del mensaje en la cuenta de Cátedra que lo envía. Las respuestas correctas y, si se incluye, la lista del grupo viajan en la parte del enlace que el navegador no envía a ningún servidor; la lista queda en el teléfono hasta que el docente la borra.</td></tr>
-              <tr><th scope="row">Solo en memoria</th><td>El PDF original de la revisión y el material de Cato, mientras la aplicación está abierta.</td></tr>
+              <tr><th scope="row">Enviado a Google</th><td>Solo lo necesario para la tarea: el texto extraído del documento y, cuando hace falta, la imagen de algunas páginas; o el material entregado a Cato, con sus imágenes solo si el docente marca leerlas. Nunca el archivo original.</td></tr>
+              <tr><th scope="row">En el teléfono</th><td>Al calificar, las fotos se leen en el teléfono y no se guardan ni se envían; las notas quedan allí. Solo si el docente pide el reporte por correo, pasan por el servidor de Cátedra y por Gmail; el servidor no los guarda, pero queda una copia del mensaje en la cuenta de Cátedra que lo envía. Las respuestas correctas y, si se incluye, la lista del grupo viajan en la parte del enlace que el navegador no envía a ningún servidor; la lista queda en el teléfono hasta que el docente la borra.</td></tr>
+              <tr><th scope="row">Solo en memoria</th><td>El documento original de la revisión (PDF o Word) y el material de Cato, mientras la aplicación está abierta.</td></tr>
               <tr><th scope="row">Clave de Gemini</th><td>Es del docente; la aplicación no trae ninguna. Se pide la primera vez que una acción usa la IA y se comprueba con Google antes de guardarse.</td></tr>
               <tr><th scope="row">Plan gratuito de Gemini</th><td>Según los términos de Google, puede usar lo que recibe para mejorar sus productos y personas pueden revisarlo; con el plan de pago, no. Para evaluaciones confidenciales se recomienda activar la facturación.</td></tr>
             </tbody>
@@ -324,7 +330,7 @@
             </tbody>
           </table>
         </div>
-        <p class="nota">La versión para Mac no funciona en equipos con procesador Intel. Se necesita conexión a internet solo para las funciones con IA y para buscar actualizaciones; la aplicación avisa cuando hay una versión nueva. Para corregir con el teléfono basta uno con cámara y un navegador actual; la primera vez necesita internet para abrir el corrector.</p>
+        <p class="nota">La versión para Mac no funciona en equipos con procesador Intel. Se necesita conexión a internet solo para las funciones con IA y para buscar actualizaciones; la aplicación avisa cuando hay una versión nueva. Para calificar con el teléfono basta uno con cámara y un navegador actual; la primera vez necesita internet para abrir el corrector.</p>
         <div class="descarga descarga--cuerpo">
           <a class="boton boton--azul" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
             <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
@@ -349,13 +355,13 @@
           <li>
             <a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf">
               <span class="documentos__titulo">Manual de usuario</span>
-              <span class="documentos__detalle">PDF · 48 páginas · para Cátedra 3.17. Instalación, cada función paso a paso, referencia y problemas frecuentes.</span>
+              <span class="documentos__detalle">PDF · 53 páginas · para Cátedra 3.26. Instalación, cada función paso a paso, referencia y problemas frecuentes.</span>
             </a>
           </li>
           <li>
             <a href="../identidad/Catedra-Manual-de-Identidad-Visual.pdf">
               <span class="documentos__titulo">Manual de identidad visual</span>
-              <span class="documentos__detalle">PDF · 26 páginas · versión 1.5. Símbolo, colores, tipografía, voz y aplicaciones de la marca.</span>
+              <span class="documentos__detalle">PDF · 26 páginas · versión 1.6. Símbolo, colores, tipografía, voz y aplicaciones de la marca.</span>
             </a>
           </li>
           <li>
@@ -391,6 +397,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=2026-12-12" defer></script>
+  <script src="app.js?v=2026-12-15" defer></script>
 </body>
 </html>

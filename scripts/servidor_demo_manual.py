@@ -90,7 +90,7 @@ def pdf_original(qs, clave) -> bytes:
     c = canvas.Canvas(buf, pagesize=letter)
     for pagina in range(4):
         c.setFont("Helvetica-Bold", 13)
-        c.drawCentredString(306, 750, "Universidad Tecnológica de Panamá")
+        c.drawCentredString(306, 750, "Universidad de Ejemplo")
         c.setFont("Helvetica", 11)
         c.drawCentredString(306, 733, "Geografía de Panamá · Parcial 1 (ejemplo inventado)")
         for fila in range(5):
@@ -122,15 +122,15 @@ credenciales._escribir_archivo("AIzaSyDEMO-clave-falsa-para-capturas-0000")
 credenciales._cargar()
 
 database.set_ajustes({"nombre": "Ing. Ana Pérez", "rotulo_docente": "facilitador"})
-database.save_perfil("UTP Panamá", json.dumps({
-    "institucion": "Universidad Tecnológica de Panamá", "facultad": "Facultad de Ingeniería de Sistemas", "departamento": "Ingeniería de Software",
+database.save_perfil("Perfil de ejemplo", json.dumps({
+    "institucion": "Universidad de Ejemplo", "facultad": "Facultad de Ingeniería de Sistemas", "departamento": "Ingeniería de Software",
     "docente": "", "rotulo_docente": "facilitador", "instrucciones": "Toda respuesta dejada a lápiz no tiene derecho a reclamo.\nNo se permite ningún dispositivo electrónico.",
     "logo_izquierdo": "", "logo_derecho": "", "papel": "carta", "margenes": "moderados", "fuente_titulos": "dejavu", "tam_titulos": 11,
     "fuente_preguntas": "dejavu", "tam_preguntas": 10, "campos_estudiante": True, "partes": True, "mezclar": True, "puntos_por_pregunta": True,
     "renglones_ensayo": 6}))
-database.set_ajustes({"perfil_predeterminado": "UTP Panamá"})
-geo = database.create_materia("Geografía de Panamá", "verde", "UTP Panamá", "Ing. Ana Pérez", "1IL-131")
-calc = database.create_materia("Cálculo II", "violeta", "UTP Panamá", "Ing. Ana Pérez", "2IS-11")
+database.set_ajustes({"perfil_predeterminado": "Perfil de ejemplo"})
+geo = database.create_materia("Geografía de Panamá", "verde", "Perfil de ejemplo", "Ing. Ana Pérez", "1IL-131")
+calc = database.create_materia("Cálculo II", "violeta", "Perfil de ejemplo", "Ing. Ana Pérez", "2IS-11")
 database.create_materia("Redes de computadoras", "turquesa", None, None, None)
 # La lista oficial de un grupo (inventada), para calificar por cédula y ver las tarjetas de grupo.
 import grupos  # noqa: E402
@@ -144,6 +144,69 @@ _qs_p1, _clave_p1 = con_procedencia(*examen(20, "Parcial 1"))
 import originales  # noqa: E402
 _id_original = originales.guardar(pdf_original(_qs_p1, _clave_p1))
 Path(os.environ.get("ID_ORIGINAL_DEMO", "/tmp/catedra_demo_original_id.txt")).write_text(_id_original or "", encoding="utf-8")
+
+
+def word_original():
+    """Un «examen en Word» inventado (con color, una tabla y una figura) para la vista del original de un .docx (3.26).
+    Devuelve {id, questions, answer_key}: las preguntas ya traen `data.bloques`, como las deja la conversión."""
+    import io
+    from docx import Document
+    from docx.shared import Cm, RGBColor
+    from PIL import Image, ImageDraw
+    import extractor_docx
+    import origen_docx
+    d = Document()
+    d.add_paragraph("EXAMEN PARCIAL DE CIENCIAS NATURALES")
+    d.add_paragraph("Instrucciones: marque la respuesta correcta en cada pregunta.")
+    d.add_paragraph("")
+    d.add_paragraph("1. ¿Cuál es el planeta más grande del sistema solar?")
+    d.add_paragraph("a) Marte")
+    p = d.add_paragraph("b) ")
+    r = p.add_run("Júpiter")
+    r.font.color.rgb = RGBColor(0xC0, 0, 0)
+    r.bold = True
+    d.add_paragraph("c) Venus")
+    d.add_paragraph("")
+    d.add_paragraph("2. Relacione cada país con su capital.")
+    t = d.add_table(rows=2, cols=2)
+    t.style = "Table Grid"
+    for (i, j), v in {(0, 0): "Francia", (0, 1): "París", (1, 0): "Italia", (1, 1): "Roma"}.items():
+        t.cell(i, j).text = v
+    d.add_paragraph("")
+    d.add_paragraph("3. Observe la figura y diga cuántos lados tiene el polígono mostrado en ella.")
+    im = Image.new("RGB", (360, 200), "white")
+    ImageDraw.Draw(im).polygon([(60, 170), (180, 20), (300, 170)], outline="black", fill="#cfe0ff")
+    buf_im = io.BytesIO()
+    im.save(buf_im, "PNG")
+    buf_im.seek(0)
+    d.add_picture(buf_im, width=Cm(5))
+    d.add_paragraph("a) Tres")
+    p = d.add_paragraph("b) ")
+    r = p.add_run("Cuatro")
+    r.font.highlight_color = 7
+    d.add_paragraph("Fin del examen. Revise sus respuestas antes de entregar la prueba completa.")
+    buf = io.BytesIO()
+    d.save(buf)
+    leido = extractor_docx.leer_docx(buf.getvalue())
+    qs = [
+        {"num": 1, "type": "multichoice", "points": 3, "data": {"stem": "¿Cuál es el planeta más grande del sistema solar?",
+         "options": {"A": "Marte", "B": "Júpiter", "C": "Venus"}, "origen_respuesta": "marca", "confianza": "alta"}},
+        {"num": 2, "type": "matching", "points": 4, "data": {"stem": "Relacione cada país con su capital.",
+         "col_a": {"1": "Francia", "2": "Italia"}, "col_b": {"a": "París", "b": "Roma"}, "origen_respuesta": "ia", "confianza": "media"}},
+        {"num": 3, "type": "multichoice", "points": 3, "data": {"stem": "Observe la figura y diga cuántos lados tiene el polígono mostrado en ella.",
+         "options": {"A": "Tres", "B": "Cuatro"}, "origen_respuesta": "marca", "confianza": "alta"}},
+    ]
+    clave = {"1": {"type": "multichoice", "answer": "B"}, "2": {"type": "matching", "answer": "1-a; 2-b", "pairs": {"1": "a", "2": "b"}},
+             "3": {"type": "multichoice", "answer": "B"}}
+    lugares = origen_docx.ubicar_preguntas(leido.bloques_planos, qs)
+    for q in qs:
+        if q["num"] in lugares:
+            q["data"]["bloques"] = lugares[q["num"]]
+    ident = originales.guardar_vista(origen_docx.construir_vista(leido))
+    return {"id": ident or "", "questions": qs, "answer_key": clave}
+
+
+Path(os.environ.get("ID_WORD_DEMO", "/tmp/catedra_demo_word.json")).write_text(json.dumps(word_original(), ensure_ascii=False), encoding="utf-8")
 guardar("quiz2_integrales.pdf", "Quiz-2-Calculo", 20, calc["id"], "Quiz 2", 10, "Quiz 2")
 guardar("final_calculo.docx", "Final-Calculo", 100, calc["id"], "Examen final", 30, "Final")
 guardar("examen_viejo.pdf", "mis-preguntas", 50, None, None, 8, "Examen")

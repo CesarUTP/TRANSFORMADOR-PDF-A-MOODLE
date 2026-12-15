@@ -35,7 +35,7 @@ p{position:absolute;left:72px;top:466px;width:480px;font:500 24px/1.45 'Hanken G
 <div class="marca"><svg viewBox="0 0 100 100"><use href="#logo-principal"/></svg>Cátedra</div>
 <h1>El espacio de evaluación del docente</h1>
 <div class="filete"></div>
-<p>Crear, revisar, entregar y corregir, en un solo lugar.</p>
+<p>Crear, revisar, entregar y calificar, en un solo lugar.</p>
 <div class="marco"><img src="{{IMG}}" alt=""></div>
 </body></html>"""
 
