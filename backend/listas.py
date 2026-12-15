@@ -247,19 +247,24 @@ def _dato_de_encabezado(filas: List[List[str]], etiqueta: str) -> str:
     return ""
 
 
+# Cómo puede llamarse la columna que identifica: la cédula o el número de estudiante. Van en orden de preferencia: con
+# las dos en la lista, manda la cédula.
+COLUMNA_DE_ID = ("cedula", "matricula", "carnet", "numero de estudiante", "numero de id", "id de estudiante", "codigo de estudiante")
+
+
 def leer_lista(filas: List[List[str]]) -> Dict:
     """La lista oficial: datos del curso y estudiantes (con `retirado` si la NOTA es R)."""
     cabecera = None
     for n, fila in enumerate(filas):
         nombres = [plano(c) for c in fila]
-        cedula = next((i for i, c in enumerate(nombres) if c.startswith("cedula")), None)
+        cedula = next((i for marca in COLUMNA_DE_ID for i, c in enumerate(nombres) if c.startswith(marca)), None)
         nombre = next((i for i, c in enumerate(nombres) if "nombre" in c and i != cedula), None)
         if cedula is not None and nombre is not None:
             nota = next((i for i, c in enumerate(nombres) if c == "nota"), None)
             cabecera = (n, cedula, nombre, nota, nombres)
             break
     if cabecera is None:
-        raise ArchivoInvalido("No encuentro las columnas CEDULA y NOMBRE. Sube la lista oficial del grupo tal como te la entregan.")
+        raise ArchivoInvalido("No encuentro las columnas CEDULA (o número de estudiante) y NOMBRE. Sube la lista oficial del grupo tal como te la entregan.")
     n, col_cedula, col_nombre, col_nota, nombres = cabecera
     if "apellido(s)" in nombres or "apellidos" in nombres or "direccion de correo" in nombres:
         raise ArchivoInvalido("Eso parece la exportación de Moodle. Primero sube la lista oficial del grupo.")

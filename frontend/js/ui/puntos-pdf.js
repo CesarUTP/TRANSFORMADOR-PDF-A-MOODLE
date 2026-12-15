@@ -1,16 +1,15 @@
 /**
- * puntos-pdf.js (interfaz) — el panel «Puntos en el PDF» de la pantalla de exportar (2.7): con «Puntos enteros»
+ * puntos-pdf.js (interfaz) — lo que sale bajo «Puntos enteros» en la pantalla de exportar (2.7): con esa casilla
  * activado, el PDF lleva su propia copia de los puntos, en enteros y con el mismo total; aquí se ve qué valdrá cada
  * pregunta, en qué se distingue de Moodle y, si se quiere, se cambia un valor a mano o el total del PDF.
  *
  * El reparto vive en ../puntos-pdf.js (lógica pura). Nada de esto cambia el editor ni el Moodle XML.
  */
 import { esc_html } from '../util.js';
-import { examenConPuntos, puntosParaPdf } from '../puntos-pdf.js';
+import { examenConPuntos, notasDePuntos, puntosParaPdf } from '../puntos-pdf.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
-const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 export function crearPuntosPdf({ alCambiar }) {
   let examen = null;
@@ -22,26 +21,10 @@ export function crearPuntosPdf({ alCambiar }) {
 
   function pintarAvisos(r) {
     const nota = $('pdf-pts-nota');
-    const lineas = [];
-    lineas.push(`En el PDF cada pregunta vale un número entero y el PDF suma ${fmt(r.total)} puntos.`);
-    if (!r.diferencias.length && r.total === r.totalEditor) {
-      lineas.push('Coincide con los puntos de Moodle.');
-    } else {
-      const ej = r.diferencias[0];
-      const partes = [];
-      if (ej) partes.push(`la pregunta ${ej.num} vale ${fmt(ej.moodle)} en Moodle y ${fmt(ej.pdf)} en el PDF`);
-      partes.push(r.total === r.totalEditor ? `el total es el mismo (${fmt(r.total)})` : `el total de Moodle es ${fmt(r.totalEditor)} y el del PDF ${fmt(r.total)}`);
-      lineas.push(`En Moodle las preguntas conservan los puntos del editor: ${partes.join('; ')}.`);
-    }
-    const nEditadas = Object.keys(ediciones).length;
-    if (nEditadas) lineas.push(`Cambiaste a mano ${plural(nEditadas, 'pregunta', 'preguntas')}: el total del PDF es la suma de lo que ves en la lista.`);
-    else if (!r.uniforme) lineas.push('No se pueden repartir esos puntos en iguales dentro de cada tipo: algunas preguntas del mismo tipo valen 1 punto más (las primeras).');
-    if (r.ceros > 0) lineas.push(`${plural(r.ceros, 'pregunta quedó', 'preguntas quedaron')} en 0 puntos: el total es menor que el número de preguntas. Sube el total del PDF.`);
-    nota.replaceChildren(...lineas.map((t, i) => {
+    nota.replaceChildren(...notasDePuntos(r, Object.keys(ediciones).length).map(({ texto, clase }) => {
       const p = document.createElement('p');
-      p.textContent = t;
-      if (i === 0) p.className = 'pts-principal';
-      if (r.ceros > 0 && t.includes('0 puntos')) p.className = 'pts-alerta';
+      p.textContent = texto;
+      p.className = clase;
       return p;
     }));
     const alt = $('pdf-pts-alt');
@@ -50,9 +33,8 @@ export function crearPuntosPdf({ alCambiar }) {
     r.alternativas.forEach(a => botones.push(`<button type="button" class="btn btn-ghost btn-sm" data-pts-total="${a.total}">Usar ${a.total} puntos (todas iguales por tipo)</button>`));
     alt.innerHTML = botones.join('');
     alt.hidden = !botones.length;
-    // La línea del panel plegado dice lo esencial; se despliega solo si hay algo que decidir.
-    const distinto = r.diferencias.length || r.total !== r.totalEditor;
-    $('pdf-pts-detalle-resumen').textContent = `El PDF suma ${fmt(r.total)} puntos · ${distinto ? 'no coincide pregunta a pregunta con Moodle' : 'igual que en Moodle'}`;
+    // El panel plegado dice cuánto suma; se despliega solo si hay algo que decidir.
+    $('pdf-pts-detalle-resumen').textContent = `El papel suma ${fmt(r.total)}`;
     const decidir = r.ceros > 0 || r.alternativas.length > 0;
     if (decidir && !habiaQueDecidir) $('pdf-pts-detalle').open = true;
     habiaQueDecidir = decidir;

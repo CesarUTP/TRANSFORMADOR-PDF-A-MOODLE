@@ -69,9 +69,13 @@ const armar = (letra, provincia, tomo, asiento) => `${letra}-${sinCeros(provinci
 
 /** La clave de lo leído en la primera hoja (con «?» donde no se supo), o null si no rellenó tomo o asiento. */
 export function claveDeLectura(c) {
+  if (c?.numero !== undefined) return c.numero && !c.numero.includes('?') ? sinCeros(c.numero) || '0' : c.numero || null;
   if (!c || !c.completa || !c.tomo || !c.asiento || c.letra === '?') return null;
   return armar(c.letra, c.provincia, c.tomo, c.asiento);
 }
+
+/** El número de estudiante de una lista o escrito a mano, como lo da la hoja: sin ceros delante. */
+export const claveDeNumero = (texto) => (/^\s*\d{1,14}\s*$/.test(String(texto)) ? sinCeros(String(texto).trim()) || '0' : null);
 
 /** La clave de una cédula escrita a mano («8-123-456», «PE 12 345»: separada por guiones o espacios), o null. */
 export function claveDeTexto(texto) {
@@ -115,6 +119,7 @@ export function buscarEstudiante(estudiantes, clave) {
 
 /** ¿El asiento de esa cédula termina en las 4 cifras de las hojas siguientes? */
 export function terminaEn(clave, ultimas) {
-  const asiento = String(clave).split('-')[3];
+  const partes = String(clave).split('-');
+  const asiento = partes.length === 1 ? partes[0] : partes[3];       // un número de estudiante es de una sola parte
   return /^\d{4}$/.test(ultimas) && asiento !== undefined && /^\d+$/.test(asiento) && Number(asiento) % 10000 === Number(ultimas);
 }

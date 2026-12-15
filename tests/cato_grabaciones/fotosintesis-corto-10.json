@@ -762,7 +762,7 @@
    "casos": [],
    "supuestos": [],
    "cambios_de_tipo": [],
-   "advertencia": "Tu material es corto para 10 preguntas: Cato tuvo que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
+   "advertencia": "Tu material es corto para 10 preguntas: Cato tendrá que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
   },
   "catedra_ia": {
    "avisos": [

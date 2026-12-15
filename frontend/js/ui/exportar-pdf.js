@@ -29,8 +29,8 @@ import { abrirCorregir, iniciarCorregir } from './corregir.js';
 import { crearPaginador } from './paginador.js';
 import {
   ACTIVIDADES, ESTILOS_PREDEFINIDOS, FUENTES_NOMBRES, MATERIALES, PAPELES_NOMBRES, PIE_CAMPOS, RENGLONES_MAX, RENGLONES_MIN, aplicarEstilo,
-  aplicarPerfil, avisosDelPdf, cuerpoPdf, datosDeEstilo, datosDePerfil, documentosDe, enteroEn, estiloPredefinido, fechaLegible,
-  nombreDeDescarga, nombrePerfil, paraGuardar, resumenDeDescarga, tamanoValido, textoDelBoton, valoresIniciales,
+  aplicarPerfil, avisosDelPdf, comoContestan, cuerpoPdf, datosDeEstilo, datosDePerfil, documentosDe, enteroEn, estiloPredefinido, fechaLegible,
+  nombreDeDescarga, nombrePerfil, paraGuardar, resumenDeDescarga, resumenDePie, segunContestan, tamanoValido, textoDelBoton, valoresIniciales,
 } from './exportar-pdf-logica.js';
 
 const CLAVE_GUARDADO = 'conversor.exportar_pdf';
@@ -41,6 +41,8 @@ const errorEl = $('pdf-error');
 const btnExportar = $('btn-pdf-exportar');
 const CAMPOS_TEXTO = ['institucion', 'facultad', 'departamento', 'materia', 'docente', 'actividad', 'grupo', 'instrucciones'];
 const LADOS = { logo_izquierdo: 'izq', logo_derecho: 'der' };
+/** «¿Cómo contestan?» traducido a lo que se guarda y se envía: { contenido, hoja_corregible }. */
+const respuestas = () => segunContestan(form.elements.como_contestan.value);
 
 /** Lo que se exporta ahora: { filename, total_points, questions, answer_key }. */
 let examen = null;
@@ -82,8 +84,6 @@ function guardar(datos) {
 function llenarExamen(v) {
   ['materia', 'actividad', 'grupo'].forEach(k => { $(`pdf-${k}`).value = v[k]; });
   $('pdf-fecha').value = '';
-  // «Solo el examen» y «Solo la clave» (de antes) ahora se eligen al descargar.
-  form.elements.contenido.value = v.contenido === 'folleto_hoja_clave' ? v.contenido : 'examen_y_clave';
   form.elements.formato.value = v.formato;
   form.elements.antes_tiempo.value = '';         // el tiempo es de cada evaluación: no se recuerda
 }
@@ -91,6 +91,8 @@ function llenarExamen(v) {
 /** El diseño del papel (3.17): estilo, disposición, pie, hoja de respuestas y lo que se suma al papel. */
 function llenarDiseno(v) {
   const f = form.elements;
+  // «Solo el examen» y «Solo la clave» (de antes) ahora se eligen al descargar.
+  f.como_contestan.value = comoContestan(v.contenido, v.hoja_corregible);
   f.estilo.value = v.estilo;
   f.densidad.value = v.densidad;
   f.columnas.value = String(v.columnas);
@@ -102,7 +104,8 @@ function llenarDiseno(v) {
   f.pie_posicion.value = v.pie_posicion;
   f.antes_de_empezar.checked = v.antes_de_empezar;
   f.clave_comentada.checked = v.clave_comentada;
-  f.hoja_corregible.checked = v.hoja_corregible;
+  f.identificacion.value = v.identificacion;
+  f.cifras_numero.value = String(v.cifras_numero);
   MATERIALES.forEach(({ id }) => { f[`mat_${id}`].value = v.antes_materiales[id] || ''; });
   f.antes_extra.value = v.antes_extra.join('\n');
 }
@@ -148,7 +151,7 @@ function leer() {
   const datos = { fecha: fechaLegible($('pdf-fecha').value) };
   CAMPOS_TEXTO.forEach(k => { datos[k] = $(`pdf-${k}`).value; });
   Object.assign(datos, {
-    contenido: f.contenido.value, formato: f.formato.value, papel: f.papel.value, margenes: f.margenes.value, rotulo_docente: f.rotulo_docente.value,
+    ...respuestas(), formato: f.formato.value, papel: f.papel.value, margenes: f.margenes.value, rotulo_docente: f.rotulo_docente.value,
     fuente_titulos: f.fuente_titulos.value, fuente_preguntas: f.fuente_preguntas.value,
     tam_titulos: f.tam_titulos.value, tam_preguntas: f.tam_preguntas.value,   // valoresIniciales() los valida (7–20 pt) al enviar
     renglones_ensayo: f.renglones_ensayo.value, campos_estudiante: f.campos_estudiante.checked, partes: f.partes.checked,
@@ -158,7 +161,8 @@ function leer() {
     estilo: f.estilo.value || 'clasico', densidad: f.densidad.value, columnas: f.columnas.value, opciones_en_linea: f.opciones_en_linea.checked,
     fondo_recuadros: f.fondo_recuadros.value, hoja_estilo: f.hoja_estilo.value, pie_campos: PIE_CAMPOS.map(({ id }) => id).filter(id => f[`pie_${id}`].checked), pie_numero: f.pie_numero.checked, pie_posicion: f.pie_posicion.value,
     antes_de_empezar: f.antes_de_empezar.checked, antes_tiempo: f.antes_tiempo.value, antes_materiales: leerMateriales(), antes_extra: f.antes_extra.value,
-    clave_comentada: f.clave_comentada.checked, hoja_corregible: f.hoja_corregible.checked,
+    clave_comentada: f.clave_comentada.checked,
+    identificacion: f.identificacion.value || 'cedula', cifras_numero: Number(f.cifras_numero.value) || 8,
   }, partesPdf.leer(), imagenesPapel.leer(), logos);
   return datos;
 }
@@ -232,12 +236,15 @@ function actualizarPie() {
 function actualizarOpciones() {
   const f = form.elements;
   form.querySelectorAll('[data-pista]').forEach(p => { p.hidden = f[p.dataset.pista].value !== p.dataset.valor; });
-  $('pdf-grupo-hoja-estilo').hidden = f.contenido.value !== 'folleto_hoja_clave';
-  $('pdf-hoja-estilo-cuerpo').hidden = f.hoja_corregible.checked;     // la hoja que lee el celular es siempre de burbujas
-  $('pdf-corregir-cuerpo').hidden = !f.hoja_corregible.checked;
+  const como = f.como_contestan.value;
+  $('pdf-grupo-hoja-estilo').hidden = como !== 'aparte';        // la hoja que lee el celular es siempre de burbujas
+  $('pdf-corregir-cuerpo').hidden = como !== 'celular';
+  $('pdf-fila-cifras').hidden = f.identificacion.value !== 'numero';
   $('pdf-antes-cuerpo').hidden = !f.antes_de_empezar.checked;
   // La posición solo sirve si el pie lleva algo.
-  $('pdf-pie-posicion').hidden = !(f.pie_numero.checked || PIE_CAMPOS.some(({ id }) => f[`pie_${id}`].checked));
+  const pie = PIE_CAMPOS.map(({ id }) => id).filter(id => f[`pie_${id}`].checked);
+  $('pdf-pie-posicion').hidden = !(f.pie_numero.checked || pie.length);
+  $('pdf-pie-resumen').textContent = resumenDePie(pie, f.pie_numero.checked, f.pie_posicion.value);
   $('pdf-hoja-letra-resumen').textContent = `${PAPELES_NOMBRES[f.papel.value] || ''} · ${FUENTES_NOMBRES[f.fuente_preguntas.value] || ''} ${f.tam_preguntas.value} pt`;
   const proc = $('pdf-renglones-proc');
   $('pdf-fila-procedimiento').hidden = !(f.procedimiento_numerica.checked || f.procedimiento_corta.checked)
@@ -404,9 +411,10 @@ async function cargarEstilos(elegir = '') {
     estilos = [];
   }
   const sel = $('pdf-estilo-guardado');
-  sel.replaceChildren(opcion('', estilos.length ? 'Elegir uno guardado' : 'Aún no guardaste ninguno'), ...estilos.map(p => opcion(p.nombre, p.nombre)));
+  sel.replaceChildren(opcion('', 'Elegir uno guardado'), ...estilos.map(p => opcion(p.nombre, p.nombre)));
   sel.value = estilos.some(p => p.nombre === elegir) ? elegir : '';
   $('btn-pdf-estilo-borrar').hidden = !sel.value;
+  $('pdf-estilos').classList.toggle('sin-estilos', !estilos.length);     // sin ninguno guardado, solo el botón de guardar
 }
 
 function estiloGuardadoElegido() {
@@ -492,7 +500,7 @@ function actualizarBarraDeVista() {
 /** Los botones «Hoja de preguntas · Hoja de respuestas · Clave», según cómo contesten los estudiantes. */
 function pintarDocumentosDeVista() {
   const zona = $('pdf-vista-docs');
-  const documentos = documentosDe(form.elements.contenido.value);
+  const documentos = documentosDe(respuestas().contenido);
   if (!documentos.some(d => d.id === vista.documento)) vista.documento = documentos[0].id;
   const firma = documentos.map(d => d.id + d.nombre).join();
   if (zona.dataset.firma !== firma) {
@@ -581,9 +589,11 @@ async function refrescarVista() {
   }
 }
 
-/** El panel «Puntos en el PDF»: solo con «Puntos enteros» y sin versiones (las versiones tienen sus propios puntos). */
+/** Lo que valdrá cada pregunta: solo con «Puntos enteros» y sin versiones (las versiones tienen sus propios puntos). */
 function actualizarPuntos() {
-  puntosPdf.pintar(!!examen && form.elements.puntos_enteros.checked && !versiones.activa());
+  const enteros = form.elements.puntos_enteros.checked;
+  puntosPdf.pintar(!!examen && enteros && !versiones.activa());
+  $('pdf-pts-versiones').hidden = !(enteros && versiones.activa());
 }
 
 /** Todo cambio del formulario: actualiza los resúmenes y la línea de abajo, y rehace la vista previa. */
@@ -750,7 +760,7 @@ async function descargarDocumento(extra, documento) {
   }
 }
 
-/** «Corregir con el celular»: el enlace (y su código QR) de la evaluación y, si las hay, de sus versiones. */
+/** «Conectar el teléfono»: el enlace (y su código QR) de la evaluación y, si las hay, de sus versiones. */
 function abrirCorregirConElCelular() {
   if (!examen) return;
   const datos = { ...leer(), contenido: 'folleto_hoja_clave', hoja_corregible: true };
@@ -758,7 +768,7 @@ function abrirCorregirConElCelular() {
   mostrarError('');
   const falla = fallaDe(datos);
   if (falla) { señalar(falla); return; }
-  if (versiones.activa() && !versiones.listas()) { mostrarError('Sortea las versiones antes de generar el código para corregirlas.'); return; }
+  if (versiones.activa() && !versiones.listas()) { mostrarError('Sortea las versiones antes de generar el código para calificarlas.'); return; }
   const cuerpo = versiones.activa() ? versiones.cuerpoExportar(datos) : cuerpoNormal(datos);
   abrirCorregir(cuerpo, detalleDeError, valorDeSelect($('pdf-materia-sel')));
 }

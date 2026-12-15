@@ -18,6 +18,7 @@ export function iniciarCorreo({ cuenta, recordar, pedido }) {
   function pintar() {
     const guardada = cuenta();
     const paso = guardada ? 'enviar' : ficha ? 'codigo' : 'direccion';
+    if (paso === 'codigo') $('correo-caja').open = true;      // esperando el código: que no quede plegado
     for (const p of ['direccion', 'codigo', 'enviar']) $(`correo-paso-${p}`).hidden = p !== paso;
     $('correo-destino').textContent = destino;
     $('correo-confirmado').textContent = guardada?.correo || '';

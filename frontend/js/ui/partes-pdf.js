@@ -2,7 +2,7 @@
  * partes-pdf.js — «Partes del examen» en la pantalla de exportar: el orden de las partes, cuáles empiezan en
  * una hoja nueva y, si el docente quiere, su propio nombre e indicación para cada una. Lo vacío lo escribe
  * Cátedra solo (según el tipo y lo que traigan sus preguntas); la vista previa manda esos textos para
- * mostrarlos como sugerencia. La indicación va plegada: solo se despliega si se pide o ya tiene texto.
+ * mostrarlos como sugerencia. La indicación va plegada: se despliega con el lápiz o si ya tiene texto.
  */
 import { LIMITE_INDICACION_PARTE, LIMITE_NOMBRE_PARTE, NOMBRES_PARTE, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden } from './exportar-pdf-logica.js';
 import { crearIconos, esc_html } from '../util.js';
@@ -47,10 +47,8 @@ export function crearPartesPdf({ alCambiar, alReordenar }) {
           <input type="text" class="form-input parte-nombre" maxlength="${LIMITE_NOMBRE_PARTE}" autocomplete="off" value="${esc_html(propio.nombre || '')}" aria-label="Nombre de ${esc_html(cual)}">
           ${boton('parte-subir', 'arrow-up', `Subir ${esc_html(cual)}`, i > 0)}
           ${boton('parte-bajar', 'arrow-down', `Bajar ${esc_html(cual)}`, i < tipos.length - 1)}
-        </div>
-        <div class="parte-extras">
-          <label class="parte-salto-rotulo"><input type="checkbox" class="parte-salto"${saltos.includes(t) ? ' checked' : ''} aria-label="Empezar en hoja nueva ${esc_html(cual)}"> En hoja nueva</label>
-          <button type="button" class="text-link parte-ver" aria-expanded="${abierta}">${abierta ? 'Ocultar indicación' : 'Cambiar indicación'}</button>
+          <label class="parte-salto-rotulo" title="Empezar esta parte en una hoja nueva"><input type="checkbox" class="parte-salto"${saltos.includes(t) ? ' checked' : ''} aria-label="Empezar en hoja nueva ${esc_html(cual)}"> Hoja nueva</label>
+          <button type="button" class="btn btn-icon parte-ver" aria-expanded="${abierta}" aria-label="Indicación de ${esc_html(cual)}" title="Cambiar la indicación"><i data-lucide="pencil" style="width:15px;height:15px;" aria-hidden="true"></i></button>
         </div>
         <textarea class="form-input parte-indicacion" rows="3" maxlength="${LIMITE_INDICACION_PARTE}" aria-label="Indicación de ${esc_html(cual)}"${abierta ? '' : ' hidden'}>${esc_html(propio.indicacion || '')}</textarea>
         <button type="button" class="text-link parte-copiar" hidden>Editar a partir del texto automático</button>
@@ -91,7 +89,6 @@ export function crearPartesPdf({ alCambiar, alReordenar }) {
         if (area.hidden) abiertas.delete(t);
         else abiertas.add(t);
         boton.setAttribute('aria-expanded', String(!area.hidden));
-        boton.textContent = area.hidden ? 'Cambiar indicación' : 'Ocultar indicación';
         sugerencias();
         if (!area.hidden) area.focus();
         return;

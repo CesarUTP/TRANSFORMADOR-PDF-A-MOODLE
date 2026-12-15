@@ -16,6 +16,13 @@ export const AJUSTES = {
   contraste: 20,              // cuánto más oscuro que su alrededor debe ser un punto para contar como tinta
   marcada: 0.35,              // tinta sobre lo normal de la hoja desde la que una burbuja cuenta como marcada
   debil: 0.15,                // … y desde la que es una marca dudosa
+  // Una X, un gancho o un relleno a medias dejan menos tinta que eso. Cuentan (y salen para revisar) si destacan a la vez
+  // sobre las demás burbujas de su fila y sobre las de su misma letra en la hoja: así la letra impresa o una foto mala
+  // no se toman por marcas. No se usa en la cédula, donde un error cambiaría de estudiante.
+  tenue: 0.07,                // tinta sobre lo normal de la hoja
+  sobreFila: 0.075,           // … y sobre las demás de la fila
+  sobreLetra: 0.07,           // … y sobre las demás con la misma letra
+  muestrasPorLetra: 6,        // con menos burbujas de una letra se compara con lo normal de la hoja
   radioMuestra: 1.7,          // mm dentro de la burbuja que se miden
   radioPapel: 3.3,            // mm: el anillo alrededor de la burbuja donde se mide el papel (cae en el hueco entre burbujas)
   vaciaMaxima: 0.15,          // lo más que puede tener de tinta una burbuja sin rellenar (solo lleva su letra impresa)
@@ -380,19 +387,57 @@ export function medirBurbujas(img, hallazgo, filasDatos, hoja, ajustes = AJUSTES
   return filas;
 }
 
-/** De la tinta de cada burbuja a lo que marcó el estudiante: estados 'marcada' | 'debil' | 'vacia' y las letras. */
-export function clasificar(medidas, filasDatos, ajustes = AJUSTES) {
+const cuartil = (v) => v[Math.floor((v.length - 1) * 0.25)];
+const mediana = (v) => (v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2);
+
+/** Lo que suelen medir las burbujas sin marcar de cada letra en esta foto («W» lleva más tinta impresa que «I»). */
+function basePorLetra(medidas, filasDatos, ajustes) {
+  const deLetra = new Map();
+  for (const m of medidas) {
+    m.d.forEach((v, j) => {
+      if (v === null) return;
+      const letra = filasDatos[m.fila].letras[j];
+      if (!deLetra.has(letra)) deLetra.set(letra, []);
+      deLetra.get(letra).push(v);
+    });
+  }
+  const bases = new Map();
+  for (const [letra, v] of deLetra) {
+    if (v.length >= ajustes.muestrasPorLetra) bases.set(letra, Math.min(ajustes.vaciaMaxima + ajustes.tenue, cuartil(v.sort((a, b) => a - b))));
+  }
+  return bases;
+}
+
+/** ¿Una tinta poca pero que destaca de las demás de su fila y de las de su letra? */
+function destaca(d, j, base, deLetra, ajustes) {
+  const v = d[j];
+  if (v - base < ajustes.tenue || v - deLetra < ajustes.sobreLetra) return false;
+  const otras = d.filter((x, k) => k !== j && x !== null).sort((a, b) => a - b);
+  if (!otras.length) return true;
+  const resto = otras.length >= 3 ? mediana(otras) : Math.min(mediana(otras), otras[0] + 0.03);
+  return v - resto >= ajustes.sobreFila;
+}
+
+/** De la tinta de cada burbuja a lo que marcó el estudiante: estados 'marcada' | 'debil' | 'vacia' y las letras.
+ *  `tolerante` (las respuestas, no la cédula) cuenta también las marcas tenues que destacan. */
+export function clasificar(medidas, filasDatos, ajustes = AJUSTES, tolerante = true) {
   const todas = medidas.flatMap((m) => m.d).filter((v) => v !== null).sort((a, b) => a - b);
   // Lo que tiene una burbuja vacía EN ESTA foto. Sale de las más claras y con un tope: en una hoja de verdadero y falso
   // la mitad están rellenas (y con varias correctas puede que casi todas), y la del medio ya no es una vacía.
-  const base = todas.length ? Math.min(ajustes.vaciaMaxima, todas[Math.floor((todas.length - 1) * 0.25)]) : 0;
+  const base = todas.length ? Math.min(ajustes.vaciaMaxima, cuartil(todas)) : 0;
+  const porLetra = tolerante ? basePorLetra(medidas, filasDatos, ajustes) : null;
   return medidas.map((m) => {
-    const estados = m.d.map((v) => (v === null ? 'fuera' : v - base >= ajustes.marcada ? 'marcada' : v - base >= ajustes.debil ? 'debil' : 'vacia'));
-    const letras = filasDatos[m.fila].letras;
+    const { letras } = filasDatos[m.fila];
+    const estados = m.d.map((v, j) => {
+      if (v === null) return 'fuera';
+      if (v - base >= ajustes.marcada) return 'marcada';
+      if (v - base >= ajustes.debil) return 'debil';
+      return tolerante && destaca(m.d, j, base, porLetra.get(letras[j]) ?? base, ajustes) ? 'debil' : 'vacia';
+    });
     let marcadas = letras.filter((_, j) => estados[j] === 'marcada');
     // una sola marca floja (lápiz claro) y ninguna otra: casi seguro es la respuesta, pero se avisa para que el docente la confirme
-    const flojas = estados.filter((e) => e === 'debil').length;
-    if (!marcadas.length && flojas === 1) marcadas = [letras[estados.indexOf('debil')]];
-    return { fila: m.fila, d: m.d, base, estados, marcadas, dudosa: flojas > 0 || estados.includes('fuera') };
+    const flojas = letras.filter((_, j) => estados[j] === 'debil');
+    if (!marcadas.length && flojas.length === 1) marcadas = flojas;
+    return { fila: m.fila, d: m.d, base, estados, marcadas, dudosa: flojas.length > 0 || estados.includes('fuera') };
   });
 }

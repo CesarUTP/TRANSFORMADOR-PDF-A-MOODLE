@@ -25,6 +25,7 @@ import re
 import sqlite3
 import threading
 from collections import OrderedDict
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -122,6 +123,8 @@ class DatosPortada(BaseModel):
     clave_comentada: bool = False
     hoja_corregible: bool = False     # la hoja de respuestas con marcas y burbujas para corregir con el celular (solo con hoja aparte)
     cedula_burbujas: bool = True      # esa hoja lleva la cuadrícula para que el estudiante rellene su cédula
+    identificacion: str = "cedula"    # o «numero»: la cuadrícula pide un número de estudiante de `cifras_numero` cifras
+    cifras_numero: int = Field(8, ge=4, le=12)
 
 
 class ExportarPdfRequest(BaseModel):
@@ -191,7 +194,7 @@ def _datos_examen(d: DatosPortada, titulo_respaldo: str, version: str = "", hoja
         antes_de_empezar=d.antes_de_empezar, antes_tiempo=d.antes_tiempo, antes_materiales=dict(d.antes_materiales),
         antes_extra=list(d.antes_extra),
         clave_comentada=d.clave_comentada, hoja_corregible=d.hoja_corregible, hoja_version=hoja_version,
-        cedula_burbujas=d.cedula_burbujas)
+        cedula_burbujas=d.cedula_burbujas, cifras_numero=d.cifras_numero if d.identificacion == "numero" else 0)
 
 
 def _exportar_sync(req: ExportarPdfRequest, clave: Dict[int, Any]):
@@ -381,6 +384,21 @@ class CorregirEnlaceRequest(BaseModel):
 
 # Un código QR de versión 40 con corrección baja lleva ~2 950 bytes; más allá no se lee bien desde una pantalla.
 LIMITE_QR = 1900
+TROZO_QR = 1880                  # lo de cada parte, dejando sitio a «p=id.parte.de.»
+MAX_TROZOS = 9
+
+
+def _codigos_de_la_clave(datos: str) -> List[Dict[str, Any]]:
+    """Los códigos con los que viaja la evaluación: uno, o varios trozos que el teléfono junta. Si ni así (más de
+    nueve), queda el enlace entero para copiarlo."""
+    entero = [{"url": f"{URL_CORREGIR}#d={datos}", "lista": False, "clave": True}]
+    n = -(-len(datos) // TROZO_QR)
+    if len(datos) <= LIMITE_QR or n > MAX_TROZOS:
+        return entero
+    ident = hashlib.sha256(datos.encode("ascii")).hexdigest()[:6]
+    paso = -(-len(datos) // n)
+    return [{"url": f"{URL_CORREGIR}#p={ident}.{i + 1}.{n}.{datos[i * paso:(i + 1) * paso]}", "lista": False, "clave": True, "parte": True}
+            for i in range(n)]
 
 
 def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> Dict[str, Any]:
@@ -411,11 +429,16 @@ def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> 
             raise HTTPException(status_code=422, detail=str(exc))
         hoja = plan.corregible
         if hoja is None or posiciones is None:
-            motivo = next((a for a in plan.avisos if "hoja corregible" in a or "Ninguna pregunta" in a), "")
+            motivo = next((a for a in plan.avisos if "hoja para el celular" in a or "Ninguna pregunta" in a), "")
             raise HTTPException(status_code=422, detail=(f"Versión {etiqueta}: " if etiqueta else "") + (motivo or (
-                "Ninguna pregunta se puede corregir con la cámara: solo opción múltiple, verdadero o falso, "
+                "Ninguna pregunta se puede calificar con la cámara: solo opción múltiple, verdadero o falso, "
                 "emparejamiento y «Completar» con opciones.")))
         salida.append(omr.version_de_hoja(hoja, etiqueta or (d.version or "—"), posiciones))
+        if any(f.multiple for f in hoja.filas):
+            # La hoja pudo imprimirse antes de aceptar una segunda respuesta: el celular lee las dos disposiciones.
+            antes, posiciones_antes = exportar_pdf.preparar_plan(qs, clave_v, total, replace(datos, indicacion_de_una=True))
+            if antes.corregible is not None and posiciones_antes is not None:
+                omr.anadir_alterna(salida[-1], antes.corregible, posiciones_antes)
         resumen.append({"etiqueta": etiqueta, "filas": len(hoja.filas), "puntos": hoja.total, "a_mano": hoja.manual,
                         "hojas": max(p[0] for p in posiciones.values()) + 1})
         avisos += [f"Versión {etiqueta}: {a}" if etiqueta else a for a in plan.avisos if "a mano" in a]
@@ -428,14 +451,15 @@ def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> 
         url += "".join(f"&g={p}" for p in partes_de_lista)
         codigos = [{"url": url, "lista": bool(partes_de_lista), "clave": True}]
     else:                                         # primero la evaluación y después las listas, juntando las que quepan
-        codigos = [{"url": url, "lista": False, "clave": True}]
+        codigos = _codigos_de_la_clave(paq["datos"])
         pendientes, actual = list(partes_de_lista), []
         while pendientes:
             actual.append(pendientes.pop(0))
             if not pendientes or sum(len(p) + 3 for p in actual + pendientes[:1]) > LIMITE_QR:
                 codigos.append({"url": f"{URL_CORREGIR}#g=" + "&g=".join(actual), "lista": True, "clave": False})
                 actual = []
-    return {"url": codigos[0]["url"], "bytes": paq["bytes"], "cabe_en_qr": paq["bytes"] <= LIMITE_QR,
+    # `url` es el enlace que se copia: si la evaluación va en trozos, el entero.
+    return {"url": url if codigos[0].get("parte") else codigos[0]["url"], "bytes": paq["bytes"], "cabe_en_qr": paq["bytes"] <= LIMITE_QR,
             "codigos": codigos, "listas": listas, "versiones": resumen, "avisos": avisos}
 
 

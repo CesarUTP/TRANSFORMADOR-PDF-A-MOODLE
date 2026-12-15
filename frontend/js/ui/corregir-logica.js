@@ -1,4 +1,4 @@
-/** corregir-logica.js — los textos de «Corregir con el celular» (sin DOM). */
+/** corregir-logica.js — los textos de «Calificar con el celular» (sin DOM). */
 
 import { codigosDelGrupo } from '../grupos-logica.js';
 
@@ -29,6 +29,7 @@ export function gruposDeEntrada(todos, materiaId) {
 /** «Código 2 de 3: lista de estudiantes», cuando no todo cabe en uno. */
 export function rotuloDeCodigo(codigos, i) {
   if (!codigos || codigos.length < 2) return '';
-  const que = codigos[i].clave ? 'la evaluación' : 'lista de estudiantes';
+  const partes = codigos.filter((c) => c.parte).length;
+  const que = codigos[i].parte ? `la evaluación, parte ${i + 1} de ${partes}` : codigos[i].clave ? 'la evaluación' : 'lista de estudiantes';
   return `Código ${i + 1} de ${codigos.length}: ${que}`;
 }

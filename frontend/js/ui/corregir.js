@@ -1,5 +1,5 @@
 /**
- * corregir.js — «Corregir con el celular»: pide el enlace al servidor y lo muestra como código QR.
+ * corregir.js — «Calificar con el celular»: pide el enlace al servidor y lo muestra como código QR.
  *
  * El servidor arma el enlace con las claves de la evaluación (/api/corregir_enlace) y, si se eligen, las listas de los
  * grupos; aquí solo se dibuja el QR (o varios, si no cabe en uno) y se ofrece copiar el enlace. Nada se guarda: cada vez
@@ -12,10 +12,17 @@ import { gruposDeEntrada, resumenDeEnlace, rotuloDeCodigo } from './corregir-log
 import { crearIconos } from '../util.js';
 
 const $ = (id) => document.getElementById(id);
-let codigos = [];        // los códigos QR de esta vez: [{url, clave, lista}]
+let codigos = [];        // los códigos QR de esta vez: [{url, clave, lista, parte}]
+let entero = '';         // el enlace completo, para copiarlo cuando la evaluación va en partes
 let cual = 0;            // el que se está mostrando
 let aborto = null;
 let pedido = null;       // {cuerpo, detalleDeError}
+
+/** Lo que no conviene proyectar: las respuestas y, si va, la lista de estudiantes. */
+function avisarQueEsSecreto() {
+  const conLista = !!$('corregir-grupos-lista').querySelector('input:checked');
+  $('corregir-secreto').textContent = `No proyectes este código: contiene las respuestas${conLista ? ' y la lista de estudiantes' : ''}.`;
+}
 
 function mostrarError(texto) {
   $('corregir-cargando').hidden = true;
@@ -109,7 +116,9 @@ function pintarCodigo() {
 
 function pintar(datos) {
   codigos = datos.codigos;
+  entero = datos.url;
   cual = 0;
+  avisarQueEsSecreto();
   $('corregir-cargando').hidden = true;
   $('corregir-listo').hidden = false;
   pintarCodigo();
@@ -120,7 +129,8 @@ function pintar(datos) {
 
 async function copiar() {
   const b = $('btn-corregir-copiar');
-  try { await navigator.clipboard.writeText(codigos[cual]?.url || ''); b.textContent = 'Enlace copiado'; } catch (_) { b.textContent = 'No se pudo copiar'; }
+  const c = codigos[cual];
+  try { await navigator.clipboard.writeText((c?.parte ? entero : c?.url) || ''); b.textContent = 'Enlace copiado'; } catch (_) { b.textContent = 'No se pudo copiar'; }
   setTimeout(() => { b.textContent = 'Copiar enlace'; }, 1800);
 }
 

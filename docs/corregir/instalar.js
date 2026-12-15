@@ -9,6 +9,7 @@ export function iniciarInstalacion({ alCambiar, explicar }) {
   addEventListener('appinstalled', () => { oferta = null; alCambiar(); });
   return {
     instalada,
+    esApple,
     async pedir() {
       if (!oferta) return explicar(esApple() ? 'apple' : 'otro');
       const esta = oferta;

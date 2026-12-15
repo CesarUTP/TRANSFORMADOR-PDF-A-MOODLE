@@ -348,6 +348,8 @@ ok(not A.describe_el_caso("La norma ISO 27001 exige parches mensuales en todos l
    and not A.describe_el_caso("Situación de un equipo de TI", ""), "otra cosa, o una pregunta sin caso, sí se marca")
 corto = [A.Material(nombre="m", texto="palabra " * 200)]
 ok(A.material_corto(corto, 5) is None and "corto para 10 preguntas" in A.material_corto(corto, 10), "material corto: menos de 40 palabras por pregunta")
+ok("tendrá que completar" in A.material_corto(corto, 10) and "tuvo que completar" in A.material_corto(corto, 10, creado=True),
+   "antes de crear dice «tendrá»; ya creado, «tuvo»")
 ok(A.material_corto([], 10) is None and A.material_corto([A.Material(nombre="e", texto="", imagenes=["x"])], 10) is None,
    "sin material o escaneado: ese aviso no aplica (tienen el suyo)")
 

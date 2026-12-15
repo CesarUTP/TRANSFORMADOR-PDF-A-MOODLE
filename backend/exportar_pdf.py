@@ -52,7 +52,7 @@ from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y p
     Burbujas, Columnas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen,
     LineaEstudiante, LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, TablaHuecos,
     HojaCorregible, SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
-    CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA, EJEMPLO_CEDULA,
+    CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA, EJEMPLO_CEDULA, TITULO_NUMERO, NUMERO_CORTO,
     BLOQUES_HOJA, COLUMNAS_HOJA, MEDIDAS_HOJA,
     COLUMNAS_VALIDAS, DENSIDADES, ESTILOS_DISENO, ESTILOS_HOJA, FONDOS_RECUADRO, LIMITE_EXTRA, LIMITE_PIE, LIMITE_TIEMPO, MATERIALES, MAX_EXTRA, PIE_CAMPOS, POSICIONES_PIE, pie_desde_campos, PASO_CUADRICULA, PASO_RENGLONES,
 )
@@ -342,9 +342,11 @@ class _Cedula(Flowable):
 
     ALTO_EJEMPLO = 34                 # las casillas llenas del ejemplo y sus rótulos
 
-    def __init__(self, lado: list, tras: list, fam: str = _FAMILIA, registro=None):
+    def __init__(self, lado: list, tras: list, fam: str = _FAMILIA, registro=None, numero: int = 0):
         super().__init__()
-        self.lado, self.tras, self.fam, self.registro = lado, tras, fam, registro
+        self.lado, self.tras, self.fam, self.registro, self.numero = lado, tras, fam, registro, numero
+        if numero:
+            self.ANCHO = numero * omr.CED_PASO_PT       # solo las columnas de ese número
 
     def wrap(self, aw, ah):
         self.aw, ancho = aw, aw - self.ANCHO - 14
@@ -362,30 +364,33 @@ class _Cedula(Flowable):
         arriba = self.alto
         c.setFillColor(colors.black)
         c.setFont(fam + "-B", 9)
-        c.drawString(0, arriba - 9, TITULO_CEDULA)
+        c.drawString(0, arriba - 9, TITULO_NUMERO if self.numero else TITULO_CEDULA)
         y_rotulo, y_casilla, y_primera = arriba - 20, arriba - 33, arriba - 43 - paso / 2
-        letra, *cifras = COLUMNAS_CEDULA
         columnas = []                                 # [(x, [textos de sus burbujas])]
         x = paso / 2
-        columnas.append((x, list(omr.CED_LETRAS)))
-        c.setFont(fam, 6.5)
-        c.drawCentredString(x, y_rotulo, letra)
-        x += paso + _HUECO_CAMPOS
-        for nombre, cuantas in zip(cifras, omr.CED_CAMPOS):
-            c.setFillColor(colors.black)
+        if self.numero:
+            columnas = [(x + i * paso, list("0123456789")) for i in range(self.numero)]
+        else:
+            letra, *cifras = COLUMNAS_CEDULA
+            columnas.append((x, list(omr.CED_LETRAS)))
             c.setFont(fam, 6.5)
-            c.drawCentredString(x + (cuantas - 1) * paso / 2, y_rotulo, nombre)
-            for _ in range(cuantas):
-                columnas.append((x, list("0123456789")))
-                x += paso
-            x += _HUECO_CAMPOS
+            c.drawCentredString(x, y_rotulo, letra)
+            x += paso + _HUECO_CAMPOS
+            for nombre, cuantas in zip(cifras, omr.CED_CAMPOS):
+                c.setFillColor(colors.black)
+                c.setFont(fam, 6.5)
+                c.drawCentredString(x + (cuantas - 1) * paso / 2, y_rotulo, nombre)
+                for _ in range(cuantas):
+                    columnas.append((x, list("0123456789")))
+                    x += paso
+                x += _HUECO_CAMPOS
         for i, (cx, textos) in enumerate(columnas):
             _casilla_cedula(c, cx, y_casilla)
             for k, texto in enumerate(textos):
                 cy = y_primera - k * paso
                 _burbuja_cedula(c, cx, cy, texto, fam)
                 if self.registro is not None:
-                    self.registro(1, i, k, *c.absolutePosition(cx, cy))
+                    self.registro(2 if self.numero else 1, i, k, *c.absolutePosition(cx, cy))
         y, x0 = (arriba - self.ALTO, 0) if self.debajo else (arriba, self.ANCHO + 14)
         for f, h in self.medidas:
             y -= f.getSpaceBefore() + h
@@ -405,7 +410,8 @@ class _Cedula(Flowable):
         c.setLineWidth(0.6)
         c.setStrokeColor(colors.black)
         c.setFillColor(colors.black)
-        for rotulo, cifras in EJEMPLO_CEDULA:
+        ejemplo = (("Número", "4567".rjust(self.numero, "0")[-self.numero:]),) if self.numero else EJEMPLO_CEDULA
+        for rotulo, cifras in ejemplo:
             c.setFont(fam, 6)
             c.drawCentredString(x + len(cifras) * 6.5, arriba - 27, rotulo)
             c.setFont(fam + "-B", 9)
@@ -420,14 +426,14 @@ class _Cedula(Flowable):
 ALTO_CEDULA_CORTA = omr.CED_ULTIMAS * omr.CED_PASO_PT + 8      # lo que se reserva arriba en las hojas siguientes
 
 
-def dibujar_cedula_corta(c, x0: float, arriba: float, fam: str, registro=None) -> None:
+def dibujar_cedula_corta(c, x0: float, arriba: float, fam: str, registro=None, numero: int = 0) -> None:
     """Arriba de las hojas siguientes: las 4 últimas cifras de la cédula, una por fila."""
     paso = omr.CED_PASO_PT
     c.saveState()
     c.setFillColor(colors.black)
     y = arriba - paso / 2
     c.setFont(fam + "-B", 9)
-    for k, linea in enumerate(CEDULA_CORTA):
+    for k, linea in enumerate(NUMERO_CORTO if numero else CEDULA_CORTA):
         c.drawString(x0, y - 3 - 11 * k, linea)
     c.setFont(fam, 7.5)
     for k, linea in enumerate(CEDULA_CORTA_AYUDA):
@@ -696,11 +702,11 @@ class _Dibujante:
                                        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
             return [tabla]
         if isinstance(b, RejillaCedula):
-            al_lado = self.ancho - _Cedula.ANCHO - 14
+            al_lado = self.ancho - (b.numero * omr.CED_PASO_PT if b.numero else _Cedula.ANCHO) - 14
             ancho, self.ancho = self.ancho, al_lado if al_lado >= 170 else self.ancho
             lado, tras = self.piezas(b.lado), self.piezas(b.tras)
             self.ancho = ancho
-            return [_Cedula(lado, tras, self.nombres["p"], self._anotar_cedula if self._anotando else None)]
+            return [_Cedula(lado, tras, self.nombres["p"], self._anotar_cedula if self._anotando else None, b.numero)]
         if isinstance(b, LineaEstudiante):
             return [_LineaEstudiante(b.grupo, b.tam, self.nombres["p"])]
         if isinstance(b, CuadroEstudiante):
@@ -856,7 +862,7 @@ class _Dibujante:
                 self._hoja_actual = self._paginas_de.get(sec.id, 0)
                 dibujar_marcas_y_tira(c, marcas, self._hoja_actual)
                 if siguiente and marcas.cedula:      # en las hojas siguientes, las 4 últimas cifras arriba
-                    dibujar_cedula_corta(c, g.m_izq, g.papel[1] - g.m_sup, self.nombres["p"], self._anotar_cedula)
+                    dibujar_cedula_corta(c, g.m_izq, g.papel[1] - g.m_sup, self.nombres["p"], self._anotar_cedula, marcas.numero)
                 self._paginas_de[sec.id] = self._hoja_actual + 1
                 self.paginas_omr = max(self.paginas_omr, self._hoja_actual + 1)
             c._margen_der = g.m_der                  # el pie va dentro del margen inferior, a la altura que quepa
@@ -971,9 +977,9 @@ def preparar_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[st
     try:
         diseno, paginas, posiciones, rejillas = _elegir_diseno(questions, answer_key, total_points, datos)
         if paginas > omr.MAX_HOJAS:
-            motivo = f"La hoja corregible necesitaría {paginas} páginas y el máximo es {omr.MAX_HOJAS}"
+            motivo = f"La hoja para el celular necesitaría {paginas} páginas y el máximo es {omr.MAX_HOJAS}"
     except (LayoutError, ValueError) as exc:
-        motivo = f"La hoja corregible no se pudo armar ({exc})"
+        motivo = f"La hoja para el celular no se pudo armar ({exc})"
     if motivo:
         plan = construir_plan(questions, answer_key, total_points, replace(datos, hoja_corregible=False))
         plan.avisos.append(f"{motivo}: la hoja de respuestas sale como siempre.")

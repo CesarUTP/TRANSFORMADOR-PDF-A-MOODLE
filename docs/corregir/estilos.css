@@ -247,6 +247,13 @@ progress::-moz-progress-bar { background: var(--primario); border-radius: 4px; }
 .dato { display: grid; gap: 6px; justify-items: start; }
 .dato label { font-weight: 700; }
 .bloque { display: grid; gap: 14px; }
+.plegado { border: 1.5px solid var(--borde-suave); border-radius: var(--r-md); background: var(--superficie); padding-inline: 14px; }
+.plegado > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 56px; list-style: none; cursor: pointer; }
+.plegado > summary::-webkit-details-marker { display: none; }
+.plegado > summary h2 { margin: 0; }
+.plegado > summary::after { content: ""; inline-size: 9px; block-size: 9px; margin-inline-end: 4px; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.plegado[open] > summary::after { transform: rotate(-135deg); }
+.plegado > form { padding-block-end: 16px; }
 #correo-form { border-top: 1px solid var(--borde); padding-top: 20px; }
 #correo-form .boton-principal, #correo-form .acciones, #correo-form .adjuntos { justify-self: stretch; }
 #descarga .dato + .ayuda, #descarga section .ayuda { margin-block: 8px; }
@@ -256,6 +263,32 @@ progress::-moz-progress-bar { background: var(--primario); border-radius: 4px; }
 /* La barra de «reporte.html», la página que abre el botón del correo. */
 .barra { display: flex; align-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--superficie); border-bottom: 1px solid var(--borde-suave); }
 .barra .barra-texto span { font-size: var(--sm); color: var(--suave); }
+
+/* ── Corregir respuestas y preguntas ─────────────────────────────────────── */
+.boton:disabled, .letra:disabled { opacity: .5; cursor: default; }
+#linterna[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--primario-sobre); }
+#acciones-vivo { display: flex; flex-wrap: wrap; }
+.respuestas, .preguntas, .barras { list-style: none; display: grid; gap: 8px; }
+.respuestas li { display: grid; grid-template-columns: 2.6em 1fr; gap: 4px 8px; align-items: center; padding: 8px; border-radius: var(--r-md); border: 1.5px solid var(--borde-suave); }
+.respuestas li.dudosa { border-color: var(--dudoso); background: var(--dudoso-fondo); }
+.respuesta-numero { font: 800 var(--lg) var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+.respuestas li .ayuda { grid-column: 2; font-size: var(--sm); }
+.letras { display: flex; flex-wrap: wrap; gap: 8px; }
+.letra { min-inline-size: var(--toque); min-block-size: var(--toque); padding: 0 8px; border: 1.5px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto); font: 800 var(--lg) var(--fuente); cursor: pointer; }
+.letra[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--primario-sobre); }
+.letra.bien { background: var(--ok); border-color: var(--ok); color: var(--superficie); }
+.letra.mal { background: var(--mal); border-color: var(--mal); color: var(--superficie); }
+.letra.era { border: 3px dashed var(--ok); }
+.pregunta { border: 1.5px solid var(--borde-suave); border-radius: var(--r-md); background: var(--superficie); padding: 0 14px; }
+.pregunta[open] { padding-bottom: 14px; }
+.pregunta summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-block-size: var(--toque); cursor: pointer; }
+.pregunta > * + * { margin-top: 10px; }
+.barras li { display: grid; grid-template-columns: 5.5em 1fr 2.5em; gap: 10px; align-items: center; font-size: var(--md); }
+.barras li.bien .barra-nombre { color: var(--ok); font-weight: 800; }
+.barras li.bien progress::-webkit-progress-value { background: var(--ok); }
+.barras li.bien progress::-moz-progress-bar { background: var(--ok); }
+.barra-cifra { text-align: end; font-variant-numeric: tabular-nums; }
+.fotos img { inline-size: 100%; border-radius: var(--r-sm); margin-top: 8px; }
 
 /* ── Movimiento ─────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {

@@ -991,6 +991,105 @@ finally:
 ok(len(veces) == 2 and una[0] != dos[0] and una[0] == otra_vez[0],
    f"pasar de página o volver a un documento reutiliza el PDF ya armado ({len(veces)} armados para 4 peticiones)")
 
+# ── 9. Marcas imperfectas, clave corregida, códigos en partes y número de estudiante (3.25) ─────────────────
+print("9. Marcas imperfectas, clave corregida después de imprimir, varios códigos y número de estudiante")
+import exportar_pdf as _exportar  # noqa: E402
+import listas  # noqa: E402
+
+QS_M = [{"num": i, "type": "multichoice", "data": {"stem": f"Pregunta {i}", "options": {"A": "a", "B": "b", "C": "c", "D": "d"}}, "points": 1}
+        for i in range(1, 41)]
+CL_M = {i: {"type": "multichoice", "answer": "ABCD"[i % 4]} for i in range(1, 41)}
+pedir_enlace = lambda qs, clave, **datos_: rutas_pdf._enlace_corregir_sync(rutas_pdf.CorregirEnlaceRequest(
+    filename="m", total_points=len(qs), questions=qs, answer_key={str(k): v for k, v in clave.items()}, datos={**BASE, **datos_}), clave)
+abrir_enlace = lambda r: omr.desempaquetar_enlace(r["url"].split("#d=")[1].split("&")[0])
+
+
+def foto_marcada(pdf_, filas, pagina, dibujar, az, nombre, ppm=5, dif=0.7, sueltas=()):
+    """Una foto de la página con las marcas que dibuje `dibujar(ImageDraw, x_px, y_px, radio_px, fila)`."""
+    from PIL import ImageDraw
+    img = omr_foto.rellenar(omr_foto.pagina_en_grises(pdf_, pagina, ppm), [], pagina, {}, ppm, az, sueltas=sueltas)
+    d = ImageDraw.Draw(img)
+    for i, f in enumerate(filas):
+        if f[5] == pagina:
+            dibujar(d, i, f, lambda j, f=f: tuple(v * ppm for v in omr.centro_de_burbuja(f[5:], j)), omr.RADIO_BURBUJA * ppm)
+    foto = omr_foto.poner_en_mesa(img, (int(215.9 * ppm * 1.12), int(279.4 * ppm * 1.12)), az, dif)
+    ruta = TMP / f"{nombre}.gray"
+    ruta.write_bytes(foto.tobytes())
+    return {"nombre": nombre, "gris": str(ruta), "w": foto.width, "h": foto.height}
+
+
+if NODE:
+    d_m = abrir_enlace(pedir_enlace(QS_M, CL_M))
+    filas_m_ = d_m["ver"][0]["f"]
+    pdf_m_ = _exportar.generar_pdf(QS_M, CL_M, 40, datos()).pdf
+    elegida = {i: (i * 7) % 4 for i in range(len(filas_m_)) if i % 8 != 5}        # una de cada ocho queda en blanco
+
+    def equis(d, i, f, centro, r):
+        if i in elegida:
+            x, y = centro(elegida[i])
+            for dx in (-1, 1):
+                d.line([x - dx * r * 0.75, y - r * 0.75, x + dx * r * 0.75, y + r * 0.75], fill=40, width=max(2, int(r * 0.28)))
+
+    def chulo(d, i, f, centro, r):
+        if i in elegida:
+            x, y = centro(elegida[i])
+            d.line([x - r * 0.75, y, x - r * 0.15, y + r * 0.65, x + r * 0.95, y - r * 0.85], fill=40, width=max(2, int(r * 0.28)), joint="curve")
+
+    for nombre, forma in (("una X", equis), ("un chulo", chulo)):
+        leidas = node("omr_leer.mjs", [{**foto_marcada(pdf_m_, filas_m_, 0, forma, random.Random(70 + k), f"marca{k}{forma.__name__}"), "datos": d_m}
+                                       for k in range(4)])
+        pares = [(f, [filas_m_[f["fila"]][0][elegida[f["fila"]]]] if f["fila"] in elegida else []) for r in leidas if r["ok"] for f in r["filas"]]
+        marcadas = [(f, e) for f, e in pares if e]
+        bien = sum(1 for f, e in marcadas if f["marcadas"] == e)
+        ok(bien >= len(marcadas) * 0.9, f"con {nombre} se lee la respuesta en {bien} de {len(marcadas)} filas")
+        ok(all(f["marcadas"] in ([], e) for f, e in marcadas), f"con {nombre} nunca se toma otra letra")
+        ok(all(f["dudosa"] for f, e in marcadas if f["marcadas"] != e), f"con {nombre}, lo que no se leyó queda señalado")
+        ok(sum(1 for f, e in pares if not e and f["marcadas"]) <= 1, f"con {nombre}, las filas en blanco siguen en blanco")
+
+    # El docente acepta una segunda respuesta DESPUÉS de imprimir: la hoja ya impresa se sigue leyendo
+    cl_dos = {**CL_M, 2: {"type": "multichoice", "answer": "A | C"}}
+    d_dos = abrir_enlace(pedir_enlace(QS_M, cl_dos))
+    impreso = _exportar.preparar_plan(QS_M, CL_M, 40, datos())[0].corregible.examen
+
+    def lleno(d, i, f, centro, r):
+        x, y = centro(0)
+        d.ellipse([x - r * 0.85, y - r * 0.85, x + r * 0.85, y + r * 0.85], fill=30)
+
+    res = node("omr_leer.mjs", [{**foto_marcada(pdf_m_, filas_m_, 0, lleno, random.Random(5), "vieja"), "datos": d_dos}])[0]
+    ok(res["ok"] and res["examen"] == impreso and all(f["marcadas"] == ["A"] and not f["dudosa"] for f in res["filas"]),
+       f"tras aceptar una segunda respuesta, el código nuevo lee la hoja ya impresa ({res.get('motivo') or 'leída'})")
+
+    # Número de estudiante en vez de cédula
+    d_n = abrir_enlace(pedir_enlace(QS_M, CL_M, identificacion="numero", cifras_numero=8))
+    pdf_n = _exportar.generar_pdf(QS_M, CL_M, 40, datos(cifras_numero=8)).pdf
+    rej = d_n["ver"][0]["c"][0]
+    numero = "00451207"
+    marcas_num = [(rej[3 + 2 * i] / 10, rej[4 + 2 * i] / 10 + int(c) * rej[2] / 100, 0.9) for i, c in enumerate(numero)]
+    res = node("omr_leer.mjs", [{**foto_marcada(pdf_n, d_n["ver"][0]["f"], 0, lleno, random.Random(6), "numero", sueltas=marcas_num), "datos": d_n}])[0]
+    ok(rej[1] == 2 and res["ok"] and res["cedula"].get("numero") == numero and not res["cedula"]["dudosa"],
+       f"el número de estudiante se lee de su cuadrícula ({res.get('cedula', res.get('motivo'))})")
+
+    # Una evaluación grande: varios códigos que el teléfono junta
+    QS_G = [{"num": i, "type": "multichoice", "data": {"stem": f"Pregunta número {i}", "options": {"A": "a", "B": "b", "C": "c", "D": "d"}}, "points": 1}
+            for i in range(1, 161)]
+    CL_G = {i: {"type": "multichoice", "answer": "ABCD"[i % 4]} for i in range(1, 161)}
+    r = rutas_pdf._enlace_corregir_sync(rutas_pdf.CorregirEnlaceRequest(
+        filename="g", total_points=160, questions=QS_G, answer_key={str(k): v for k, v in CL_G.items()}, datos=BASE,
+        versiones=[{"etiqueta": e, "nums": list(range(1, 161)), "total_points": 160} for e in "ABC"]), CL_G)
+    urls = [c["url"] for c in r["codigos"]]
+    ok(len(urls) > 1 and all(c.get("parte") for c in r["codigos"]) and all(len(u.split("#")[1]) <= rutas_pdf.LIMITE_QR for u in urls),
+       f"una evaluación grande sale en {len(urls)} códigos, cada uno legible")
+    ok(r["url"].split("#")[1].startswith("d="), "y «Copiar enlace» da el enlace entero")
+    junto = node("omr_partes.mjs", list(reversed(urls)))
+    ok(junto["texto"] == r["url"].split("#")[1] and junto["faltaban"] == len(urls) - 1,
+       "el teléfono los junta, en cualquier orden, y queda el mismo enlace")
+
+    ok(len(listas.leer_lista([["MATRÍCULA", "NOMBRE"], ["004512", "Pérez, Ana"]])["estudiantes"]) == 1
+       and len(listas.leer_lista([["Número de estudiante", "Nombre"], ["4513", "Gómez, Luis"]])["estudiantes"]) == 1,
+       "la lista del grupo puede traer matrícula o número de estudiante")
+    las_dos = listas.leer_lista([["MATRÍCULA", "CÉDULA", "NOMBRE"], ["004512", "8-123-456", "Pérez, Ana"]])
+    ok(las_dos["estudiantes"][0]["cedula"] == "8-123-456", "con matrícula y cédula en la lista, manda la cédula")
+
 print()
 if fallas:
     print(f"{len(fallas)} FALLA(S):")

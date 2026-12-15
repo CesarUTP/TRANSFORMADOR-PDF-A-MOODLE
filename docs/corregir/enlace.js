@@ -1,7 +1,7 @@
 // enlace.js — lo que el código QR lleva en el «#» de la dirección: JSON con deflate y base64 (ver backend/omr.py).
 // El enlace puede venir de cualquiera: se valida toda su forma y se limita lo que se descomprime.
 
-const MAX_TEXTO = 12000;            // caracteres del «#» (un QR no pasa de ~3000)
+const MAX_TEXTO = 30000;            // caracteres del «#», ya juntadas las partes si venía en varios códigos
 const MAX_DESCOMPRIMIDO = 600000;   // bytes de JSON (una evaluación de 600 filas ocupa ~40 000)
 const PAPELES = ['carta', 'legal', 'a4'];
 
@@ -19,6 +19,14 @@ export function validar(datos) {
   for (const v of datos.ver) {
     if (!v || !esTexto(v.e, 20) || !esNumero(v.m, 1e8) || !entero(v.i, 4095) || !Array.isArray(v.f) || v.f.length < 1 || v.f.length > 650) malo('versión');
     if (v.c !== undefined) validarRejillas(v.c, malo);
+    if (v.a !== undefined && (!Array.isArray(v.a) || v.a.length > 4 || v.a.some((x) => !entero(x, 4095)))) malo('versión');
+    if (v.alt !== undefined) {
+      const { a, f, c } = v.alt || {};
+      if (!Array.isArray(a) || a.length > 4 || a.some((x) => !entero(x, 4095))) malo('disposición');
+      if (!Array.isArray(f) || f.length !== v.f.length || f.some((p) => !Array.isArray(p) || p.length !== 4 || p.some((x) => !entero(x, 4000)))) malo('disposición');
+      if (c !== undefined) validarRejillas(c, malo);
+    }
+    if (v.q !== undefined && (!Array.isArray(v.q) || v.q.length !== v.f.length || v.q.some((x) => !esTexto(x, 20)))) malo('preguntas');
     if (v.w !== undefined && (!Array.isArray(v.w) || v.w.length > 300
       || v.w.some((x) => !Array.isArray(x) || !esTexto(x[0], 8) || !esNumero(x[1], 1e8)))) malo('escritas');
     for (const f of v.f) {
@@ -34,11 +42,14 @@ export function validar(datos) {
   return datos;
 }
 
-/** La cuadrícula de la cédula: por hoja, [hoja, vertical, paso, x1, y1, …] (13 columnas en la primera, 4 filas en las demás). */
+/** La cuadrícula de la identificación: por hoja, [hoja, modo, paso, x1, y1, …]. Modo 1: la cédula (13 columnas en la
+ *  primera hoja); modo 2: el número de estudiante (una columna por cifra, de 4 a 12); modo 0: las 4 últimas cifras. */
 function validarRejillas(c, malo) {
   if (!Array.isArray(c) || c.length > 8) malo('cédula');
   for (const r of c) {
-    if (!Array.isArray(r) || (r[1] !== 0 && r[1] !== 1) || r.length !== 3 + 2 * (r[1] ? 13 : 4)) malo('cédula');
+    if (!Array.isArray(r) || ![0, 1, 2].includes(r[1])) malo('cédula');
+    const n = (r.length - 3) / 2;
+    if (r[1] === 2 ? !(Number.isInteger(n) && n >= 4 && n <= 12) : n !== (r[1] ? 13 : 4)) malo('cédula');
     if (!entero(r[0], 7) || !entero(r[2], 1500) || r[2] < 1 || r.slice(3).some((x) => !entero(x, 4000))) malo('cédula');
   }
 }

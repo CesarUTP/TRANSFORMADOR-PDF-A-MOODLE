@@ -14,6 +14,7 @@ export const MAX_OPCIONES = 10;
 /** Un nombre de examen que sirve también de nombre de archivo (sin extensión, que la pone la descarga). */
 export function nombreDeExamen(texto) {
   const limpio = String(texto == null ? '' : texto)
+    .replace(/(\S)[ \t]*:[ \t]+(?=\S)/g, '$1 · ')          // «Quiz: tema» → «Quiz · tema» (los dos puntos no valen en un archivo)
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
     .replace(/\s+/g, ' ').trim()
     .replace(/^\.+/, '')

@@ -198,9 +198,13 @@ class DatosExamen:
     hoja_corregible: bool = False
     hoja_version: int = 0
     cedula_burbujas: bool = True             # la hoja corregible lleva la cuadrícula de cédula (3.20)
+    cifras_numero: int = 0                   # >0: en vez de la cédula, un número de estudiante de tantas cifras
     # (paso entre burbujas, alto del renglón, renglones por bloque, tope de columnas) de la hoja corregible; lo elige
     # `preparar_plan` midiendo
     diseno_hoja: Optional[Tuple[float, float, int, int]] = None
+    # Arma la hoja como si todas las preguntas de opción tuvieran una sola correcta (así pudo imprimirse antes de que el
+    # docente aceptara una segunda): la indicación de la parte cambia de largo y con ella dónde caen las burbujas.
+    indicacion_de_una: bool = False
 
 
 class PuntosNoEnteros(ValueError):
@@ -463,6 +467,7 @@ class FilaCorregible:
     multiple: bool                    # varias correctas: casillas cuadradas en vez de círculos
     huella: str = ""                  # lo que se lee en el papel para esta fila (identifica la impresión: ver omr.id_de_papel)
     pregunta: int = 0                 # el número de la pregunta de la que sale
+    q: str = ""                       # la misma fila en el examen completo («7», «7.2»): igual en todas las versiones
 
 
 @dataclass
@@ -478,6 +483,7 @@ class HojaCorregible:
     cedula: bool = False              # lleva la cuadrícula de cédula
     rejillas: List[List[int]] = field(default_factory=list)   # dónde quedó, por hoja (se llena al medir; ver omr.py)
     escritas: List[Tuple[int, float]] = field(default_factory=list)   # (número, puntos) de lo que se califica a mano
+    numero: int = 0                   # cifras del número de estudiante (0 = cédula)
 
 
 # La cuadrícula de la cédula: sus rótulos y lo que se le pide al estudiante (los dibuja `exportar_pdf`).
@@ -491,6 +497,10 @@ AYUDA_CEDULA_LETRA = ("Si su cédula lleva PE, E, N, AV o PI, márquelo en la co
                       "deje esas casillas en blanco. Con cédula provisional, escríbala igual.")
 CEDULA_CORTA = ("Repita las 4 últimas", "cifras de su cédula")                            # arriba de las hojas siguientes
 CEDULA_CORTA_AYUDA = ("Una cifra por fila.", "Si tiene menos, ponga", "ceros delante.")
+# Con número de estudiante en vez de cédula.
+TITULO_NUMERO = "NÚMERO DE ESTUDIANTE"
+AYUDA_NUMERO = (AYUDA_CEDULA[0], "Si su número tiene menos cifras que casillas, ponga ceros delante.", "Ej.: el número 4567 se escribe así:")
+NUMERO_CORTO = ("Repita las 4 últimas", "cifras de su número")
 
 
 @dataclass
@@ -499,6 +509,7 @@ class RejillaCedula:
     cómo llenarla."""
     lado: List[Any] = field(default_factory=list)
     tras: List[Any] = field(default_factory=list)      # lo que va debajo del ejemplo dibujado
+    numero: int = 0                                    # cifras de un número de estudiante, en vez de la cédula
 
 
 @dataclass
@@ -1514,6 +1525,7 @@ class _Armador:
                     en_burbujas.add(id(p))
                     for x in f:
                         x.pregunta = n
+                        x.q = f"{p.num}{x.etiqueta[len(str(n)):]}"      # las opciones se barajan por `p.num`: mismas letras
                     filas += f
         self._corr_ids = en_burbujas if filas else None
         return filas, a_mano
@@ -1523,7 +1535,7 @@ class _Armador:
         return HojaCorregible(
             filas=filas, papel=d.papel, examen=0, version=d.hoja_version, cedula=d.cedula_burbujas,
             total=round(sum(f.pts for f in filas), 2), manual=round(sum(pts for _n, _p, pts in a_mano), 2),
-            escritas=[(n, pts) for n, _p, pts in a_mano])
+            escritas=[(n, pts) for n, _p, pts in a_mano], numero=d.cifras_numero if d.cedula_burbujas else 0)
 
     # ---- partes del examen ----
     def partes(self) -> List[Tuple[Optional[str], List[Tuple[Pregunta, float]]]]:
@@ -1643,6 +1655,8 @@ class _Armador:
             return "MARQUE CON UNA X LA CASILLA DE LA OPCIÓN ESCOGIDA."
         if tipo == "multichoice":
             varias = [len(q.resolver_correctas()[0]) > 1 for q, _ in grupo if isinstance(q, PreguntaMultichoice)]
+            if self.datos.indicacion_de_una:
+                varias = [False]
             if all(varias):
                 return "RELLENE POR COMPLETO EL CUADRO DE CADA OPCIÓN CORRECTA."
             if not any(varias):
@@ -2007,12 +2021,12 @@ class _Armador:
                 examen.bloques = self.cabecera(total, modo="folleto") + self._antes_de_empezar(total, True) + partes_del_examen(True)
             quiere_corregible = d.hoja_corregible and ("hoja" in pedidos or "clave" in pedidos)
             if quiere_corregible and d.plegado:
-                self.avisos_hoja.append("La hoja corregible con el celular no se imprime en modo folleto (sus marcas tienen un lugar fijo): "
+                self.avisos_hoja.append("La hoja para el celular no se imprime en modo folleto (sus marcas tienen un lugar fijo): "
                                         "sale la hoja de respuestas de siempre.")
                 quiere_corregible = False
             filas, a_mano = self.filas_corregibles() if quiere_corregible else ([], [])
             if quiere_corregible and not filas:
-                self.avisos_hoja.append("Ninguna pregunta se puede corregir con la cámara (solo opción múltiple, verdadero o falso, "
+                self.avisos_hoja.append("Ninguna pregunta se puede calificar con la cámara (solo opción múltiple, verdadero o falso, "
                                         "emparejamiento y «Completar» con opciones): la hoja de respuestas sale como siempre.")
             corregible = bool(filas)
             por_pregunta: Optional[Dict[int, List[FilaCorregible]]] = None
@@ -2035,9 +2049,11 @@ class _Armador:
                 encima = [self._p("CLAVE DE RESPUESTAS" if llena else "HOJA DE RESPUESTAS", "titulo"), texto]
                 if d.cedula_burbujas:
                     izq = lambda estilo: replace(self.est[estilo], alinear=0)
-                    lado = [Espacio(20), self._p("Escriba y rellene su cédula", "rotulo"), Espacio(4)]
+                    n_cifras = d.cifras_numero
+                    lado = [Espacio(20), self._p("Escriba y rellene su número" if n_cifras else "Escriba y rellene su cédula", "rotulo"), Espacio(4)]
                     ayuda = lambda t: Parrafo(replace(izq("datos"), despues=4), t)
-                    encima += [Espacio(2), RejillaCedula(lado + [ayuda(t) for t in AYUDA_CEDULA], [ayuda(AYUDA_CEDULA_LETRA)]), Espacio(4)]
+                    encima += [Espacio(2), RejillaCedula(lado + [ayuda(t) for t in (AYUDA_NUMERO if n_cifras else AYUDA_CEDULA)],
+                                                         [] if n_cifras else [ayuda(AYUDA_CEDULA_LETRA)], n_cifras), Espacio(4)]
                 # Con la cédula abajo, arriba bastan el nombre y el grupo.
                 return self.cabecera(total, modo="hoja", linea=d.cedula_burbujas) + encima + self.hoja_respuestas(llena, por_pregunta)
 

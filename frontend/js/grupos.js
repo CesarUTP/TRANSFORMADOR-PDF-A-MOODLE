@@ -80,7 +80,7 @@ function pintar(listo, error = '') {
     </div>
     ${error ? `<p class="gr-vacio" role="alert">${esc_html(error)}</p>`
     : !listo ? '<p class="gr-vacio">Cargando…</p>'
-    : !lista.length ? '<p class="gr-vacio">Sube la lista oficial de un grupo (Excel) para que, al corregir con el celular, cada hoja salga con el nombre de su estudiante.</p>'
+    : !lista.length ? '<p class="gr-vacio">Sube la lista oficial de un grupo (Excel) para que, al calificar con el celular, cada hoja salga con el nombre de su estudiante.</p>'
     : `<ul class="gr-lista">${lista.map(fila).join('')}</ul>
       <div class="gr-pie"${n ? '' : ' hidden'}>
         <button type="button" class="btn btn-danger-soft btn-sm" data-accion="borrarGrupos"><i data-lucide="trash-2" class="ico-14"></i> <span id="gr-borrar-texto">Borrar ${n === 1 ? 'el grupo elegido' : `los ${n} grupos elegidos`}</span></button>

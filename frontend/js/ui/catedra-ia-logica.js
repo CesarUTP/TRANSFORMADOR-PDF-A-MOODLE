@@ -129,11 +129,11 @@ export const OPCIONES = {
     ['equilibrada', 'Equilibrada', 'Recomendada: al menos 6 de cada 10 preguntas piden aplicar, analizar o evaluar.'],
     ['exigente', 'Más exigente', 'Sobre todo casos y análisis.']],
   // El tercer texto dice qué cambia en la evaluación al marcarla (lo mismo que pide asistente_ia._EXTRA_EN_ENCARGO).
-  extras: [['casos_reales', 'Casos prácticos', 'Las preguntas plantean situaciones reales en las que se aplica lo de la asignatura, en vez de pedir definiciones.'],
-    ['calculos', 'Cálculos', 'Más o menos una de cada cuatro pide calcular con los datos del enunciado; con «Una mezcla» se suman preguntas numéricas. Cada cálculo llega marcado para que lo compruebes.'],
-    ['codigo', 'Código', 'Más o menos una de cada cuatro muestra un fragmento de código (de 3 a 15 líneas) para leerlo, predecir su resultado o encontrar el error.'],
-    ['formulas', 'Fórmulas', 'Más o menos una de cada cuatro pide usar o reconocer las fórmulas del tema. Se ven como fórmulas en el editor, en Moodle y en el papel.'],
-    ['retroalimentacion', 'Retroalimentación para el estudiante', 'Cada pregunta trae dos o tres frases: por qué la respuesta es la correcta y qué confusión revela el error más común. En Moodle la ve al revisar su intento.']],
+  extras: [['casos_reales', 'Casos prácticos', 'Situaciones reales en vez de pedir definiciones.'],
+    ['calculos', 'Cálculos', 'Una de cada cuatro pide calcular; llega marcada para revisar.'],
+    ['codigo', 'Código', 'Una de cada cuatro trae un fragmento de código para analizar.'],
+    ['formulas', 'Fórmulas', 'Una de cada cuatro usa o reconoce las fórmulas del tema.'],
+    ['retroalimentacion', 'Retroalimentación', 'Explica cada respuesta; en Moodle se ve al revisar el intento.']],
 };
 
 // El campo que se abre al marcar cada opción de «¿Algo más?» (todos opcionales). Los casos usan `contextoCasos`.
@@ -360,6 +360,32 @@ export function repartoDe(r) {
   if (r.tipos === 'personalizado') return Object.fromEntries(TIPOS.map(([t]) => [t, r.cantidades[t] || 0]).filter(([, n]) => n > 0));
   if (r.tipos === 'complementar' && esAgregar(r)) return repartoComplementario(total, r.previas, r.extras.includes('calculos'));
   return repartoMezcla(total, r.extras.includes('calculos'));
+}
+
+/** La línea de «Cómo es cada pregunta» plegado: «4 opciones, una correcta · 5 parejas y 1 opción de más · 3 espacios». */
+export function resumenDeForma(r) {
+  const reparto = repartoDe(r);
+  return [...new Set(formasQueAplican(r).map(k => FORMA[k].tipo))].map(t => formaEnTexto(t, r.forma, reparto[t])).join(' · ');
+}
+
+/** El mismo mínimo que asistente_ia.PALABRAS_POR_PREGUNTA_MIN: con menos, Cato completa con su conocimiento. */
+export const PALABRAS_POR_PREGUNTA_MIN = 40;
+
+/**
+ * ¿El material alcanza para las preguntas pedidas? Se avisa antes del resumen: {palabras, total, caben} o null. Con un
+ * PDF escaneado no se sabe cuánto trae, y sin material (solo el tema) no hay nada que medir.
+ */
+export function materialCorto(r, archivos = []) {
+  let n;
+  if (r.origen === 'texto') n = palabras(r.texto);
+  else if (r.origen === 'material') {
+    const listos = archivos.filter(a => a.estado === 'listo');
+    if (!listos.length || listos.some(a => a.info?.escaneado)) return null;
+    n = listos.reduce((s, a) => s + (a.info?.palabras || 0), 0);
+  } else return null;
+  const total = Object.values(repartoDe(r)).reduce((a, x) => a + x, 0);
+  if (!total || n >= PALABRAS_POR_PREGUNTA_MIN * total) return null;
+  return { palabras: n, total, caben: Math.max(1, Math.floor(n / PALABRAS_POR_PREGUNTA_MIN)) };
 }
 
 /** Las formas que aplican a lo que se va a pedir (solo de los tipos que tienen alguna pregunta). */

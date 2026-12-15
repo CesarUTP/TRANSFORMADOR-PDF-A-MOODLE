@@ -19,6 +19,8 @@
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
+  <symbol id="i-barras" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-luz" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-atras" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
   <symbol id="i-entrar" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
@@ -48,6 +50,7 @@
   <div class="cuerpo">
     <h1 tabindex="-1">¿Qué vas a calificar?</h1>
     <p class="aviso aviso-mal" id="inicio-error" role="alert" hidden></p>
+    <p class="aviso aviso-dudoso" id="inicio-respaldo" hidden>En iPhone, Safari puede borrar lo guardado si pasas varios días sin abrir esta página. Instálala o guarda una copia en Ajustes.</p>
     <div class="caminos">
       <button type="button" class="camino camino-principal" data-nueva>
         <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg></span>
@@ -63,7 +66,7 @@
     <section id="como" aria-labelledby="como-titulo">
       <h2 id="como-titulo">Cómo funciona</h2>
       <ol class="pasos">
-        <li><span>En Cátedra, abre <b>Exportar</b> y elige <b>Corregir con el celular</b>.</span></li>
+        <li><span>En Cátedra, abre <b>Exportar → Respuestas</b>, elige la hoja que califica el celular y haz clic en <b>Conectar el teléfono</b>.</span></li>
         <li><span>Aquí, toca <b>Una evaluación nueva</b> y apunta al código.</span></li>
         <li><span>Apunta a cada hoja, confirma quién es y aprueba su nota.</span></li>
       </ol>
@@ -73,7 +76,7 @@
       <div class="instalar-texto"><h2 id="instalar-titulo-a">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
       <button type="button" class="boton" data-instalar>Instalar</button>
     </section>
-    <p class="nota-pie">Las fotos no se guardan. Las notas se quedan en este teléfono, salvo que las envíes por correo.</p>
+    <p class="nota-pie">Las fotos y las notas se quedan en este teléfono. Las notas solo salen si las envías por correo.</p>
   </div>
 </main>
 
@@ -139,9 +142,11 @@
     </div>
     <ul class="menu">
       <li><button type="button" id="eval-notas"><svg class="ico" aria-hidden="true"><use href="#i-notas"/></svg><span>Ver las notas</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
+      <li><button type="button" id="eval-preguntas"><svg class="ico" aria-hidden="true"><use href="#i-barras"/></svg><span>Preguntas: aciertos y anular</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
       <li><button type="button" id="eval-descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg><span>Descargar o enviar</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
       <li><button type="button" id="eval-lista"><svg class="ico" aria-hidden="true"><use href="#i-personas"/></svg><span>Agregar lista de estudiantes</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
     </ul>
+    <fieldset class="grupo-campos" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
     <button type="button" class="boton boton-peligro-texto" id="olvidar"><svg class="ico" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar de este teléfono</button>
   </div>
   <div class="pie-fijo">
@@ -173,16 +178,18 @@
       <p class="quien-aviso" id="quien-aviso" hidden></p>
       <div class="puntaje"><output id="puntos">0</output><span> / <span id="de">0</span> pts</span></div>
       <p class="detalle" id="detalle"></p>
-      <p class="ayuda" id="toque">Toca una burbuja para corregirla.</p>
+      <p class="ayuda" id="toque">Toca la foto para corregir una respuesta.</p>
       <div class="acciones">
         <button type="button" class="boton boton-principal" id="siguiente">Siguiente hoja</button>
+        <button type="button" class="boton" id="ver-respuestas">Revisar respuestas</button>
         <button type="button" class="boton" id="repetir">Volver a leer</button>
       </div>
     </div>
     <div class="acciones" id="acciones-vivo">
-      <label class="boton" for="archivo"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg>Usar una foto
-        <input type="file" id="archivo" accept="image/*" class="oculto">
+      <label class="boton" for="archivo"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg>Fotos o PDF
+        <input type="file" id="archivo" accept="image/*,application/pdf" multiple class="oculto">
       </label>
+      <button type="button" class="boton" id="linterna" aria-pressed="false" hidden><svg class="ico" aria-hidden="true"><use href="#i-luz"/></svg>Linterna</button>
     </div>
   </div>
 </main>
@@ -195,17 +202,33 @@
     <span class="hueco"></span>
   </header>
   <div class="cuerpo">
+    <p class="aviso aviso-dudoso" id="lote-resultado" role="status" hidden></p>
     <p class="resumen" id="lista-resumen"></p>
-    <p class="ayuda" id="lista-vacia">Todavía no corregiste ninguna hoja.</p>
+    <button type="button" class="boton" id="aprobar-todas" hidden></button>
+    <p class="ayuda" id="lista-vacia">Todavía no calificaste ninguna hoja.</p>
     <ol class="lista-hojas" id="lista-hojas"></ol>
     <details class="faltan" id="faltan" hidden><summary id="faltan-titulo"></summary><ul id="faltan-lista"></ul></details>
-    <fieldset class="grupo-campos" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
-    <p class="ayuda" id="sin-lista">Sin lista de estudiantes, las hojas se guardan por cédula. Para ver los nombres, en Cátedra elige el grupo en «Corregir con el celular» y lee el código.</p>
+    <p class="ayuda" id="sin-lista">Sin lista de estudiantes, las hojas se guardan por cédula. Para ver los nombres, en Cátedra marca el grupo al conectar el teléfono y lee el código.</p>
     <button type="button" class="boton boton-principal" id="ir-descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg>Descargar o enviar las notas</button>
     <div class="acciones">
       <button type="button" class="boton" id="copiar">Copiar tabla</button>
       <button type="button" class="boton boton-peligro" id="borrar">Borrar las notas</button>
     </div>
+  </div>
+</main>
+
+<!-- Cómo contestaron cada pregunta, y qué hacer con una que salió mal -->
+<main id="vista-preguntas" class="vista" hidden>
+  <header class="cabecera">
+    <button type="button" class="boton-icono" data-volver aria-label="Volver"><svg class="ico" aria-hidden="true"><use href="#i-atras"/></svg></button>
+    <div class="cabecera-texto" tabindex="-1"><strong>Preguntas</strong></div>
+    <span class="hueco"></span>
+  </header>
+  <div class="cuerpo">
+    <p class="resumen" id="preguntas-resumen"></p>
+    <label class="casilla"><input type="checkbox" id="preguntas-orden"><span>Primero las de menos acierto</span></label>
+    <ul class="preguntas" id="preguntas-lista"></ul>
+    <p class="ayuda">Anular una pregunta o aceptar otra respuesta cambia las notas en este teléfono, también las ya aprobadas. La clave de tu computadora no se toca.</p>
   </div>
 </main>
 
@@ -255,8 +278,9 @@
     <button type="button" class="boton" id="compartir" hidden>Compartir el archivo</button>
     <p class="ayuda">Los archivos que descargas se arman en este teléfono: no hace falta internet.</p>
   </form>
+  <details class="plegado" id="correo-caja">
+  <summary><h2 id="correo-titulo">Enviar por correo</h2></summary>
   <form class="bloque" id="correo-form" novalidate aria-labelledby="correo-titulo">
-    <h2 id="correo-titulo">Enviar por correo</h2>
     <div class="dato" id="correo-paso-direccion">
       <label for="correo">Tu correo</label>
       <input type="email" class="campo ancho" id="correo" name="correo" autocomplete="email" maxlength="254" enterkeyhint="send" aria-describedby="correo-ayuda">
@@ -281,6 +305,7 @@
     <p class="estado" id="correo-estado" role="status"></p>
     <p class="ayuda">Al enviar, las notas, los nombres, las cédulas y los correos pasan por el servidor de Cátedra y por Gmail. El servidor no los guarda, pero queda una copia del mensaje en la cuenta de Cátedra que lo envía.</p>
   </form>
+  </details>
   </div>
 </main>
 
@@ -303,6 +328,11 @@
       <div class="instalar-texto"><h2 id="instalar-titulo-b">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
       <button type="button" class="boton" data-instalar>Instalar</button>
     </section>
+    <section aria-labelledby="escanear-titulo">
+      <h2 id="escanear-titulo">Al escanear</h2>
+      <label class="casilla"><input type="checkbox" id="ajuste-sonido"><span>Sonar al leer una hoja</span></label>
+      <label class="casilla"><input type="checkbox" id="ajuste-fotos"><span>Guardar una foto de cada hoja (para un reclamo)</span></label>
+    </section>
     <section aria-labelledby="grupos-titulo">
       <h2 id="grupos-titulo">Listas de estudiantes</h2>
       <p class="ayuda" id="grupos-vacio">No hay listas en este teléfono.</p>
@@ -310,7 +340,12 @@
     </section>
     <section aria-labelledby="datos-titulo">
       <h2 id="datos-titulo">Tus datos</h2>
-      <p class="ayuda">Las fotos se leen en este teléfono y no se guardan. Las evaluaciones, las listas y las notas viven solo aquí: si borras los datos del navegador, se pierden. Descarga las notas cuando termines.</p>
+      <p class="ayuda">Las evaluaciones, las listas, las notas y las fotos viven solo en este teléfono: si borras los datos del navegador, se pierden. Guarda una copia para no perderlas o para pasarlas a otro teléfono (las fotos no van en la copia).</p>
+      <div class="acciones">
+        <button type="button" class="boton" id="copia-guardar">Guardar copia</button>
+        <label class="boton" for="copia-archivo">Restaurar copia<input type="file" id="copia-archivo" accept="application/json,.json" class="oculto"></label>
+      </div>
+      <p class="estado" id="copia-estado" role="status"></p>
     </section>
   </div>
 </main>
@@ -327,6 +362,10 @@
     <div class="puntaje grande" aria-live="polite"><output id="nota-puntos">0</output><span> / <span id="nota-de">0</span> pts</span></div>
     <p class="ayuda" id="nota-desglose"></p>
     <ul class="avisos" id="nota-avisos"></ul>
+    <div class="acciones">
+      <button type="button" class="boton" id="nota-respuestas">Respuestas</button>
+    </div>
+    <details class="faltan fotos" id="nota-fotos" hidden><summary>Fotos de la hoja</summary><div id="nota-fotos-lista"></div></details>
     <section id="nota-mano" aria-labelledby="nota-mano-titulo" hidden>
       <h2 id="nota-mano-titulo">Puntos a mano</h2>
       <ul class="escritas" id="nota-escritas"></ul>
@@ -348,10 +387,24 @@
     </button>
   </div>
   <div class="ventana-cuerpo">
-    <label class="ayuda" for="buscar">Busca por nombre o cédula, o escribe la cédula</label>
+    <label class="ayuda" for="buscar" id="buscar-ayuda">Busca por nombre o cédula, o escribe la cédula</label>
     <input type="search" class="campo ancho" id="buscar" autocomplete="off" autofocus>
     <ul class="opciones" id="elegir-lista"></ul>
   </div>
+</dialog>
+
+<dialog id="respuestas" class="ventana" aria-labelledby="respuestas-titulo">
+  <div class="ventana-cab">
+    <div class="barra-texto"><h1 id="respuestas-titulo">Respuestas</h1><span class="ayuda" id="respuestas-nombre"></span></div>
+    <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div class="ventana-cuerpo">
+    <label class="casilla"><input type="checkbox" id="respuestas-solo"><span>Solo las que hay que revisar</span></label>
+    <p class="ayuda">Toca una letra para marcarla o quitarla. Verde: vale. Rojo: no vale. Con borde verde: la que debía marcar.</p>
+    <p class="ayuda" id="respuestas-vacio" hidden>No hay ninguna en duda.</p>
+    <ol class="respuestas" id="respuestas-lista"></ol>
+  </div>
+  <div class="ventana-pie"><button type="button" class="boton boton-principal" data-cerrar>Listo</button></div>
 </dialog>
 
 <dialog id="pegar-ventana" class="ventana" aria-labelledby="pegar-titulo">
@@ -379,7 +432,7 @@
       <li><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Abre <b>Cátedra</b> desde el ícono nuevo.</span></li>
     </ol>
     <p data-para="otro">Abre el menú del navegador y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>
-    <p class="aviso aviso-dudoso" id="instalar-datos" hidden>En iPhone la aplicación guarda sus datos aparte de Safari. Si ya tienes notas aquí, descárgalas antes: en la aplicación tendrás que leer de nuevo el código.</p>
+    <p class="aviso aviso-dudoso" id="instalar-datos" hidden>En iPhone la aplicación guarda sus datos aparte de Safari. Si ya tienes notas aquí, guarda antes una copia en Ajustes y restáurala en la aplicación.</p>
   </div>
 </dialog>
 

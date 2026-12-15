@@ -1,5 +1,5 @@
 {
-  "version": "3.24",
+  "version": "3.25",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.24: mejoras de seguridad y estabilidad en la conversión de documentos, la ventana de la app, la corrección con el celular y el envío de reportes. Se recomienda actualizar."
+  "notas": "Versión 3.25: calificar con el celular tolera mejor las marcas y deja revisar respuestas, anular preguntas, leer varias hojas o un PDF y usar número de estudiante. Cato y Exportar se rediseñaron."
 }

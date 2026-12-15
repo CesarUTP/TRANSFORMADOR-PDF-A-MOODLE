@@ -158,3 +158,27 @@ export function examenConPuntos(examen, resultado) {
     questions: examen.questions.map(q => ({ ...q, points: resultado.porNum[q.num] !== undefined ? resultado.porNum[q.num] : q.points })),
   };
 }
+
+const conComa = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
+const cuantas = n => `${n} pregunta${n === 1 ? '' : 's'}`;
+
+/**
+ * Lo que se le dice al docente sobre el resultado de `puntosParaPdf` (`editadas`: cuántas cambió a mano):
+ * [{ texto, clase }]. La primera línea compara el papel con Moodle con un ejemplo, sin alarmar.
+ */
+export function notasDePuntos(r, editadas = 0) {
+  const ej = r.diferencias[0];
+  const mismoTotal = r.total === r.totalEditor;
+  let principal = `Cada pregunta vale lo mismo que en Moodle: ${conComa(r.total)} puntos en total.`;
+  if (ej) {
+    principal = `En el papel, la pregunta ${ej.num} vale ${conComa(ej.pdf)}; en Moodle, ${conComa(ej.moodle)}. `
+      + (mismoTotal ? `El total no cambia: ${conComa(r.total)} puntos.` : `El papel suma ${conComa(r.total)} puntos y Moodle ${conComa(r.totalEditor)}.`);
+  } else if (!mismoTotal) {
+    principal = `El papel suma ${conComa(r.total)} puntos y Moodle ${conComa(r.totalEditor)}.`;
+  }
+  const notas = [{ texto: principal, clase: 'pts-principal' }];
+  if (editadas) notas.push({ texto: `Cambiaste a mano ${cuantas(editadas)}: el total del papel es la suma de la lista.`, clase: '' });
+  else if (!r.uniforme) notas.push({ texto: 'Esos puntos no se reparten en partes iguales dentro de cada tipo: las primeras preguntas de un tipo valen 1 punto más.', clase: '' });
+  if (r.ceros > 0) notas.push({ texto: `${cuantas(r.ceros)} en 0 puntos: el total es menor que el número de preguntas. Sube el total del papel.`, clase: 'pts-alerta' });
+  return notas;
+}

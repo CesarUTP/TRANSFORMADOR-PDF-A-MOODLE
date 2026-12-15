@@ -105,26 +105,47 @@ def id_de_papel(papel: str, filas: Sequence[Any], posiciones: Dict[str, List[int
     """El identificador de UNA versión impresa (0 a 4095): sale solo de lo que quedó EN EL PAPEL —cada fila de burbujas
     con sus letras, lo que se lee junto a ellas (`huella`: enunciado y opciones en el orden impreso) y dónde cayó—. Si
     después de imprimir cambia cualquiera de esas cosas, deja de coincidir y el celular avisa en vez de calificar mal.
-    La clave y los puntos NO entran: corregir una respuesta equivocada en Cátedra y volver a escanear el código sirve
-    para las hojas ya impresas."""
-    lo_impreso = [papel, [[f.etiqueta, "".join(f.letras), bool(f.multiple), f.huella, posiciones[f.etiqueta]] for f in filas]]
-    if rejillas:                    # sin cuadrícula de cédula el identificador es el de siempre: las hojas viejas valen
+    La clave y los puntos NO entran: corregir una respuesta equivocada en Cátedra, o aceptar una segunda, y volver a
+    escanear el código sirve para las hojas ya impresas."""
+    return _huella_corta([papel, [[f.etiqueta, "".join(f.letras), f.huella, posiciones[f.etiqueta]] for f in filas]], rejillas)
+
+
+def ids_anteriores(papel: str, filas: Sequence[Any], posiciones: Dict[str, List[int]], rejillas: Sequence[Sequence[int]] = ()) -> List[int]:
+    """Los identificadores que una Cátedra de la 3.17 a la 3.24 pudo haber impreso en esta misma hoja. Aquellos sí
+    contaban si cada fila era de una o de varias correctas: se prueba como está la clave ahora y con todas de una (lo
+    que tenía una hoja impresa antes de aceptar una segunda respuesta)."""
+    salida: List[int] = []
+    for multiple in (None, False):
+        con = _huella_corta([papel, [[f.etiqueta, "".join(f.letras), bool(f.multiple) if multiple is None else multiple,
+                                      f.huella, posiciones[f.etiqueta]] for f in filas]], rejillas)
+        if con not in salida:
+            salida.append(con)
+    return salida
+
+
+def _huella_corta(lo_impreso: list, rejillas: Sequence[Sequence[int]]) -> int:
+    if rejillas:                    # sin cuadrícula de cédula no se añade nada
         lo_impreso.append(list(rejillas))
     crudo = json.dumps(lo_impreso, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "replace")
     return int.from_bytes(hashlib.sha256(crudo).digest()[:2], "big") % MAX_ID
 
 
 def empaquetar_enlace(titulo: str, papel: str, versiones: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """`versiones`: [{"etiqueta": «A», "id": 0–4095, "filas": [{letras, correctas, pts, etiqueta, multiple, pos}], "manual": puntos}].
-    `pos` = [hoja, x, y, paso] de la primera burbuja de la fila, en décimas de milímetro.
+    """`versiones`: [{"etiqueta": «A», "id": 0–4095, "filas": [{letras, correctas, pts, etiqueta, multiple, pos, q}], "manual": puntos,
+    "anteriores": [ids]}]. `pos` = [hoja, x, y, paso] de la primera burbuja de la fila, en décimas de milímetro. `q` es la
+    pregunta en el examen completo: con varias versiones viaja para que el teléfono las junte.
     Devuelve {"datos": texto para el «#» de la dirección, "bytes": su largo}."""
+    varias = len(versiones) > 1
     cuerpo = {
         "v": VERSION_ENLACE, "t": titulo[:80], "pp": papel,
         "ver": [{"e": v["etiqueta"][:20], "i": v["id"],
                  "f": [[f["letras"], f["correctas"], _cent(f["pts"]), f["etiqueta"], 1 if f["multiple"] else 0, *f["pos"]] for f in v["filas"]],
                  "m": _cent(v.get("manual", 0.0)),
                  **({"c": v["cedula"]} if v.get("cedula") else {}),
-                 **({"w": [[str(n), _cent(p)] for n, p in v["escritas"]]} if v.get("escritas") else {})} for v in versiones],
+                 **({"w": [[str(n), _cent(p)] for n, p in v["escritas"]]} if v.get("escritas") else {}),
+                 **({"a": anteriores} if (anteriores := [x for x in v.get("anteriores", ()) if x != v["id"]]) else {}),
+                 **({"alt": v["alterna"]} if v.get("alterna") else {}),
+                 **({"q": [f["q"] for f in v["filas"]]} if varias else {})} for v in versiones],
     }
     return _comprimir(cuerpo)
 
@@ -163,8 +184,22 @@ def version_de_hoja(hoja: Any, etiqueta: str, posiciones: Dict[str, List[int]]) 
     """Lo que el enlace lleva de una versión: sus filas (letras, correctas, puntos, dónde están) y lo que se califica a
     mano. `hoja` es la `HojaCorregible` del plan y `posiciones` lo que midió el dibujante."""
     return {"etiqueta": etiqueta, "id": hoja.examen, "manual": hoja.manual, "cedula": hoja.rejillas, "escritas": hoja.escritas,
+            "anteriores": ids_anteriores(hoja.papel, hoja.filas, posiciones, hoja.rejillas),
             "filas": [{"letras": "".join(f.letras), "correctas": "".join(f.correctas), "pts": f.pts,
-                       "etiqueta": f.etiqueta, "multiple": f.multiple, "pos": posiciones[f.etiqueta]} for f in hoja.filas]}
+                       "etiqueta": f.etiqueta, "multiple": f.multiple, "pos": posiciones[f.etiqueta], "q": f.q or f.etiqueta}
+                      for f in hoja.filas]}
+
+
+def anadir_alterna(version: Dict[str, Any], hoja: Any, posiciones: Dict[str, List[int]]) -> None:
+    """A la versión del enlace le añade dónde quedaban las burbujas de la otra forma en que pudo imprimirse (`hoja` y
+    `posiciones`: la medida como si todas fueran de una sola correcta), si difiere. El celular la usa cuando la tira de
+    la hoja dice uno de sus identificadores."""
+    f = [posiciones[fila["etiqueta"]] for fila in version["filas"]]
+    if f == [fila["pos"] for fila in version["filas"]] and hoja.rejillas == version["cedula"]:
+        return
+    ids = [hoja.examen, *ids_anteriores(hoja.papel, hoja.filas, posiciones, hoja.rejillas)]
+    version["alterna"] = {"a": list(dict.fromkeys(ids)), "f": f,
+                          **({"c": hoja.rejillas} if hoja.rejillas != version["cedula"] else {})}
 
 
 # ── Cuánto vale lo que marca el estudiante ────────────────────────────────────

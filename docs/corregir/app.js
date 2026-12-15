@@ -1,22 +1,32 @@
 // app.js — el asistente para calificar en el teléfono: las pantallas, la cámara en vivo, la lectura de cada hoja y las notas.
-// La cámara y la lectura ocurren en este aparato: las imágenes no se guardan ni salen de él. Lo único que se envía son
+// La cámara y la lectura ocurren en este aparato: las imágenes no salen de él (y solo se guardan si el docente activa las
+// fotos en Ajustes). Lo único que se envía son
 // las notas, y solo si el docente pide el reporte por correo (ver correo.js y la CSP: nada fuera de esta misma página).
 
-import { decodificar, validar } from './enlace.js';
-import { conCambio, corregirImagen, totales } from './calificar.js';
+import { decodificar } from './enlace.js';
+import { huellaDeLectura, loQueCalifica, mismaHoja, mismaImpresion, totales, valorDeFila } from './calificar.js';
 import { desdeRGBA, proyectar, homografiaEn } from './omr.js';
 import { RADIO_BURBUJA } from './disposicion.js';
-import { buscarEstudiante, cambiaLista, claveDeLectura, claveDeTexto, decodificarGrupo, estudiantesDe, formatoCedula, partesQueFaltan, ponerParte, quitarGrupo, terminaEn } from './grupo.js';
-import { desdeHojaVieja, escritasDe, notaDe, nuevoRegistro, ponerPagina } from './registro.js';
+import { buscarEstudiante, cambiaLista, claveDeLectura, claveDeNumero, claveDeTexto, decodificarGrupo, estudiantesDe, formatoCedula, partesQueFaltan, ponerParte, quitarGrupo, terminaEn } from './grupo.js';
+import { escritasDe, notaDe, nuevoRegistro, ponerPagina } from './registro.js';
 import { armarInforme, paraMoodle } from './informe.js';
 import { crearArchivo } from './archivos.js';
 import { iniciarCorreo } from './correo.js';
 import { partesDeCodigo } from './codigo.js';
 import { crearEscaner } from './escaner.js';
 import { iniciarInstalacion } from './instalar.js';
+import { porNumero } from './cedula.js';
+import { copiaDe, limpiar, paraGuardar, restaurar } from './guardado.js';
+import { borrarFotos, borrarTodasLasFotos, guardarFoto, leerFotos, moverFotos } from './fotos.js';
+import { jpegsDePdf, MAX_PAGINAS } from './lote.js';
+import { crearLector } from './lector.js';
+import { sumarParte } from './partes.js';
+import { iniciarPreguntas, iniciarRespuestas } from './revisar.js';
+import { mantenerDespierta, pitido, prepararLinterna, prepararSonido } from './extras.js';
 
 const $ = (id) => document.getElementById(id);
 const ALMACEN = 'catedra.corregir.v1';
+const PARTES = 'catedra.corregir.partes';   // los trozos de una evaluación que llega en varios códigos
 const MAX_LADO = 1600;            // la imagen que se analiza (el video puede ser más grande)
 const PERIODO_MS = 260;           // cada cuánto se mira un cuadro del video
 const ESTABLE = 3;                // cuántas lecturas iguales seguidas hacen falta para dar la hoja por leída
@@ -40,56 +50,55 @@ function boton(texto, clase, alPulsar) {
 
 // ── Lo guardado en este teléfono ──────────────────────────────────────────────
 function leer() {
-  const vacio = { evaluaciones: {}, grupos: {}, ultima: '', correo: null };
-  try {
-    const guardado = JSON.parse(localStorage.getItem(ALMACEN));
-    if (!guardado || typeof guardado.evaluaciones !== 'object') return vacio;
-    const buenas = {};
-    for (const [k, e] of Object.entries(guardado.evaluaciones)) {
-      try {
-        const datos = validar(e.datos);
-        const objetos = (x) => (Array.isArray(x) ? x : []).filter((r) => r && typeof r === 'object');
-        const registros = Array.isArray(e.registros) ? objetos(e.registros).filter((r) => r.paginas && r.manual && datos.ver[r.version])
-          : objetos(e.hojas).map((hoja) => desdeHojaVieja(hoja, datos.ver));       // lo guardado por el corrector de antes
-        buenas[k] = { datos, registros, grupos: (Array.isArray(e.grupos) ? e.grupos : []).map(String),
-          siguiente: Number(e.siguiente) || registros.length + 1, guardada: e.guardada || 0,
-          sobre: Number(e.sobre) > 0 ? Number(e.sobre) : 100, columna: typeof e.columna === 'string' ? e.columna.slice(0, 80) : '' };
-      } catch { /* una evaluación dañada se descarta sola */ }
-    }
-    const grupos = guardado.grupos && typeof guardado.grupos === 'object' ? guardado.grupos : {};
-    const correo = typeof guardado.correo?.correo === 'string' && typeof guardado.correo?.permiso === 'string' ? guardado.correo : null;
-    return { evaluaciones: buenas, grupos, ultima: String(guardado.ultima || ''), correo };
-  } catch { return vacio; }
+  try { return limpiar(JSON.parse(localStorage.getItem(ALMACEN))); } catch { return limpiar(null); }
 }
 function guardar() {
-  try { localStorage.setItem(ALMACEN, JSON.stringify(almacen)); } catch { avisar('No se pudo guardar en este teléfono (¿sin espacio o en modo privado?).'); }
+  try { localStorage.setItem(ALMACEN, JSON.stringify(paraGuardar(almacen))); } catch { avisar('No se pudo guardar en este teléfono (¿sin espacio o en modo privado?).'); }
 }
 let almacen = leer();
 let clave = null;                 // la llave de la evaluación abierta (almacen.evaluaciones[clave])
 
 const evaluacion = () => (clave ? almacen.evaluaciones[clave] : null);
 const versionDe = (reg) => evaluacion().datos.ver[reg.version];
-const estudiantes = () => estudiantesDe(almacen.grupos, evaluacion()?.grupos);
+const notaActual = (reg) => notaDe(reg, versionDe(reg), evaluacion().ajustes);
+/** Con qué se identifica un estudiante en esta evaluación: su cédula o un número. */
+const identificacion = (e = evaluacion()) => (porNumero(e.datos)
+  ? { nombre: 'número', Nombre: 'Número', el: 'el número', El: 'El número', este: 'Este número' }
+  : { nombre: 'cédula', Nombre: 'Cédula', el: 'la cédula', El: 'La cédula', este: 'Esta cédula' });
+/** Los de la lista, con su número como lo da la hoja (sin ceros delante); `escrito` es como venía. */
+const estudiantes = () => {
+  const lista = estudiantesDe(almacen.grupos, evaluacion()?.grupos);
+  if (!evaluacion() || !porNumero(evaluacion().datos)) return lista;
+  return lista.map((x) => ({ ...x, cedula: claveDeNumero(x.cedula) ?? x.cedula, escrito: x.cedula }));
+};
+const escrita = (cedula) => estudiantes().find((x) => x.cedula === cedula)?.escrito || formatoCedula(cedula);
 // El mismo papel impreso y el mismo título: la misma evaluación (aunque después se corrija la clave).
 const llaveDe = (datos) => `${datos.ver.map((v) => v.i).join('.')}:${datos.t}`;
-const nombreDe = (reg) => reg.nombre || (reg.cedula ? formatoCedula(reg.cedula) : 'Sin nombre');
+const nombreDe = (reg) => reg.nombre || (reg.cedula ? escrita(reg.cedula) : 'Sin nombre');
 
-/** Guarda (o reemplaza) el registro de un estudiante: hay uno solo por cédula. */
+let persistencia = false;
+/** Guarda (o reemplaza) el registro de un estudiante: hay uno solo por cédula. `sustituye` son registros que este
+ *  reemplaza (una hoja que estaba sin nombre o mal asignada). */
 function guardarRegistro(reg, estado) {
   const e = evaluacion();
-  const copia = { ...reg, estado, hora: Date.now() };
+  const { sustituye = [], ...limpio } = reg;
+  const copia = { ...limpio, estado, hora: Date.now() };
   const i = e.registros.findIndex((r) => r.id === copia.id);
   if (i >= 0) e.registros[i] = copia; else { e.registros.push(copia); e.siguiente++; }
-  if (copia.cedula) e.registros = e.registros.filter((r) => r.id === copia.id || r.cedula !== copia.cedula);
+  const sobran = e.registros.filter((r) => r.id !== copia.id && (sustituye.includes(r.id) || (copia.cedula && r.cedula === copia.cedula)));
+  e.registros = e.registros.filter((r) => !sobran.includes(r));
+  // las fotos siguen a la nota; las de otra versión de la evaluación eran de otra hoja
+  for (const r of sobran) if (r.version === copia.version) moverFotos(clave, r.id, copia.id); else borrarFotos(`${clave}|${r.id}|`);
   guardar();
   actualizarContador();
+  if (!persistencia) { persistencia = true; navigator.storage?.persist?.().catch(() => {}); }    // que el navegador no lo borre
 }
-const idNuevo = () => `r${evaluacion().siguiente}-${Date.now().toString(36)}`;
+const idNuevo = () => `r${evaluacion().siguiente}-${Math.random().toString(36).slice(2, 8)}`;
 
 // ── Pantallas ─────────────────────────────────────────────────────────────────
 // Cada una queda en el historial del navegador: el «atrás» del teléfono vuelve a la anterior.
-const VISTAS = ['inicio', 'escanear', 'guardadas', 'evaluacion', 'camara', 'lista', 'descargar', 'ajustes'];
-const DE_UNA_EVALUACION = ['evaluacion', 'camara', 'lista', 'descargar'];
+const VISTAS = ['inicio', 'escanear', 'guardadas', 'evaluacion', 'camara', 'lista', 'preguntas', 'descargar', 'ajustes'];
+const DE_UNA_EVALUACION = ['evaluacion', 'camara', 'lista', 'preguntas', 'descargar'];
 let vista = '';
 
 function mostrar(nombre) {
@@ -108,6 +117,7 @@ function mostrar(nombre) {
 const profundidad = () => history.state?.n || 0;
 function ir(nombre) {
   $('inicio-error').hidden = true;
+  if (nombre !== 'lista') resultadoDeLote = '';
   history.pushState({ vista: nombre, clave, n: profundidad() + 1 }, '');
   mostrar(nombre);
 }
@@ -162,6 +172,8 @@ function pintarInicio() {
   const n = Object.keys(almacen.evaluaciones).length;
   $('inicio-guardadas').textContent = n ? `${plural(n, 'evaluación', 'evaluaciones')} en este teléfono.` : 'Todavía no hay ninguna.';
   $('como').hidden = !!n;
+  // Safari puede borrar lo guardado de una página que no se abre en varios días.
+  $('inicio-respaldo').hidden = !(instalacion.esApple() && !instalacion.instalada() && Object.values(almacen.evaluaciones).some((e) => e.registros.length));
   pintarInstalacion();
 }
 
@@ -195,14 +207,30 @@ function pintarEvaluacion() {
   const suyos = e.grupos.filter((k) => almacen.grupos[k]);
   const incompletas = suyos.filter((k) => partesQueFaltan(almacen.grupos[k]).length)
     .map((k) => `La lista de ${almacen.grupos[k].g} está incompleta: falta el código ${partesQueFaltan(almacen.grupos[k]).join(' y ')}.`);
+  const claves = Object.keys(almacen.grupos);
+  $('grupos-de-esta').hidden = !claves.length;
+  $('grupos-opciones').replaceChildren(...claves.map((k) => {
+    const casilla = crear('input');
+    casilla.type = 'checkbox';
+    casilla.checked = e.grupos.includes(k);
+    casilla.addEventListener('change', () => {
+      e.grupos = casilla.checked ? [...e.grupos, k] : e.grupos.filter((x) => x !== k);
+      guardar(); pintarCabecera(); pintarEvaluacion();
+    });
+    const sin = partesQueFaltan(almacen.grupos[k]);
+    return crear('label', 'casilla', '', [casilla, crear('span', '', `${almacen.grupos[k].g} · ${almacen.grupos[k].m}${sin.length ? ' (incompleta: falta un código)' : ''}`)]);
+  }));
   $('eval-aviso').hidden = !!suyos.length && !incompletas.length;
   $('eval-aviso-texto').textContent = incompletas.join(' ')
-    || 'Sin lista de estudiantes: las notas se guardan por cédula. Si Cátedra muestra más de un código, lee también el de la lista.';
+    || `Sin lista de estudiantes: las notas se guardan por ${identificacion().nombre}. Si Cátedra muestra más de un código, lee también el de la lista.`;
 }
 
 function pintarAjustes() {
   const tema = window.catedraTema.leer();
   for (const radio of document.querySelectorAll('input[name="tema"]')) radio.checked = radio.value === tema;
+  $('ajuste-sonido').checked = almacen.sonido;
+  $('ajuste-fotos').checked = almacen.fotos;
+  $('copia-estado').textContent = '';
   const claves = Object.keys(almacen.grupos);
   $('grupos-vacio').hidden = !!claves.length;
   $('grupos-lista').replaceChildren(...claves.map((k) => {
@@ -219,7 +247,9 @@ function pintarAjustes() {
 function borrarGrupo(k) {
   const g = almacen.grupos[k];
   if (!g || !confirm(`¿Borrar de este teléfono la lista y las notas del grupo ${g.g}? Si todavía no descargaste las notas, hazlo antes: no se pueden recuperar.`)) return;
+  const antes = Object.entries(almacen.evaluaciones).flatMap(([ev, e]) => e.registros.map((r) => [ev, r.id]));
   quitarGrupo(almacen, k);
+  for (const [ev, id] of antes) if (!almacen.evaluaciones[ev].registros.some((r) => r.id === id)) borrarFotos(`${ev}|${id}|`);
   guardar();
   pintarAjustes();
 }
@@ -235,7 +265,9 @@ function abrirEvaluacion(k, poner = ir) {
 
 /** De la evaluación a la cámara de hojas. */
 function abrirCamara() {
+  if (almacen.sonido) prepararSonido();
   actual = null;
+  recien = null;
   descongelar();
   pintarCabecera();
   actualizarContador();
@@ -267,7 +299,7 @@ function pedirCodigo(deEvaluacion = null) {
   listasSueltas = [];
   $('qr-listo').hidden = true;
   decirQr(deEvaluacion ? 'Apunta al código de la lista. Si no se ve, toca «Siguiente» en la computadora.'
-    : 'En la computadora abre Exportar → Corregir con el celular y apunta al código de la pantalla.');
+    : 'En la computadora abre Exportar → Respuestas → Conectar el teléfono y apunta al código de la pantalla.');
   ir('escanear');
 }
 
@@ -275,17 +307,29 @@ function pedirCodigo(deEvaluacion = null) {
  *  si no se quiso reemplazar lo que ya estaba, o null si no se pudo leer. El código puede venir de cualquiera (un
  *  enlace enviado por otra persona): cambiar la clave o una lista guardada se pregunta. */
 async function recibir(partes, destino) {
-  let datos = null;
+  let datos = null, trozo = null;
   const listas = [];
   try {
-    for (const p of partes) {
+    for (let p of partes) {
+      if (p[0] === 'p') {                                  // un trozo: se junta con los que ya llegaron
+        const suma = sumarParte(leerPartes(), p);
+        if (!suma) return null;
+        try { localStorage.setItem(PARTES, JSON.stringify(suma.guardadas)); } catch { return null; }
+        if (!suma.texto) {
+          if (suma.faltan.length) trozo = suma; else return null;
+          continue;
+        }
+        p = suma.texto;
+      }
       if (p[0] === 'd') datos = await decodificar(p.slice(2));
       else listas.push(await decodificarGrupo(p.slice(2)));
     }
   } catch { return null; }
+  if (trozo && !listas.length) return { trozo };
   almacen = leer();
-  const anterior = datos && almacen.evaluaciones[llaveDe(datos)];
-  if (anterior && JSON.stringify(anterior.datos) !== JSON.stringify(datos)) {
+  const conocida = datos && Object.keys(almacen.evaluaciones).find((x) => mismaImpresion(almacen.evaluaciones[x].datos, datos));
+  const anterior = conocida && almacen.evaluaciones[conocida];
+  if (anterior && loQueCalifica(anterior.datos) !== loQueCalifica(datos)) {
     const n = anterior.registros.length;
     const calificadas = n === 1 ? ' Ya tiene 1 hoja calificada.' : n ? ` Ya tiene ${n} hojas calificadas.` : '';
     if (!confirm(`Este código cambia la clave o los puntos de «${datos.t}».${calificadas} ¿Usar los del código? Acepta solo si lo generaste tú.`)) return { cancelado: true };
@@ -300,10 +344,10 @@ async function recibir(partes, destino) {
   const nuevos = [...new Set(listas.map((d) => d.k))];
   let k = destino;
   if (datos) {
-    k = llaveDe(datos);
+    k = conocida || llaveDe(datos);
     const previo = almacen.evaluaciones[k];
     almacen.evaluaciones[k] = { datos, registros: previo?.registros || [], grupos: previo?.grupos || [], siguiente: previo?.siguiente || 1, guardada: Date.now(),
-      sobre: previo?.sobre || 100, columna: previo?.columna || '' };
+      sobre: previo?.sobre || 100, columna: previo?.columna || '', ajustes: previo?.ajustes || {} };
   }
   const e = almacen.evaluaciones[k];
   const todas = [...new Set([...listasSueltas, ...nuevos])];
@@ -313,13 +357,20 @@ async function recibir(partes, destino) {
   return { k: e ? k : null, nuevos, conEvaluacion: !!datos };
 }
 
+function leerPartes() {
+  try { return JSON.parse(localStorage.getItem(PARTES)) || {}; } catch { return {}; }
+}
+
+const avisoDeTrozo = (t) => `Parte ${t.parte} de ${t.de} recibida. Falta ${t.faltan.length === 1 ? 'la parte' : 'las partes'} ${t.faltan.join(' y ')}: en la computadora toca «Siguiente» y apunta.`;
+
 /** Un código leído con la cámara, de una foto o pegado. true si ya no hace falta seguir leyendo. */
 async function abrirCodigo(texto, decir) {
   const partes = partesDeCodigo(texto);
-  if (!partes) { decir('Ese código no es de Cátedra. Usa el que sale en «Corregir con el celular».', 'mal'); return false; }
+  if (!partes) { decir('Ese código no es de Cátedra. Usa el que sale al conectar el teléfono (Exportar → Respuestas).', 'mal'); return false; }
   const r = await recibir(partes, paraEvaluacion);
   if (!r) { decir('No se pudo leer ese código. Vuelve a generarlo en Cátedra.', 'mal'); return false; }
   if (r.cancelado) { decir('No se cambió nada: sigue lo que ya tenías.', 'mal'); return false; }
+  if (r.trozo) { decir(avisoDeTrozo(r.trozo), 'bien'); return false; }
   const recibidas = r.nuevos.map((g) => almacen.grupos[g].g).join(', ');
   if (r.conEvaluacion) {
     cerrarVentanas();
@@ -350,11 +401,16 @@ function pintarInstalacion() {
 }
 
 const PINTAR = { inicio: pintarInicio, guardadas: pintarGuardadas, evaluacion: pintarEvaluacion, camara: () => pintarCabecera(),
-  lista: () => pintarLista(), descargar: () => pintarDescarga(), ajustes: pintarAjustes };
+  lista: () => pintarLista(), preguntas: () => preguntas.pintar(), descargar: () => pintarDescarga(), ajustes: pintarAjustes };
+const preguntas = iniciarPreguntas({ crear, boton, evaluacion, alCambiar: () => guardar() });
+let resultadoDeLote = '';
 
 // ── Cámara ────────────────────────────────────────────────────────────────────
 let flujo = null, temporizador = 0, trabajo = null, previa = null, estables = 0, congelado = null;
 let abriendo = false, turnoCamara = 0, avisoHasta = 0;
+let leyendo = false, tanda = 0, enLote = false;
+let recien = null, vacios = 0;    // la última hoja guardada: mientras siga delante de la cámara no se vuelve a leer
+const lector = crearLector();
 
 const apagar = (s) => { for (const pista of s.getTracks()) pista.stop(); };
 
@@ -390,6 +446,8 @@ async function iniciarCamara() {
     if (turno !== turnoCamara) { apagar(s); return; }
     flujo = s;
     $('video').srcObject = flujo;
+    prepararLinterna($('linterna'), flujo);
+    mantenerDespierta(true);
     await $('video').play();
     await videoAsentado($('video'), turno);
     if (turno !== turnoCamara) return;
@@ -414,6 +472,9 @@ async function iniciarCamara() {
 
 function detenerCamara() {
   turnoCamara++;
+  tanda++;
+  prepararLinterna($('linterna'), null);
+  mantenerDespierta(false);
   clearTimeout(temporizador);
   if (flujo) apagar(flujo);
   flujo = null;
@@ -426,47 +487,70 @@ function estado(texto, bien = false) {
   e.classList.toggle('bien', bien);
 }
 
-function cuadro(fuente, ancho, alto) {
+/** La imagen reducida. Una foto subida usa su propio lienzo: el de la cámara se pisa en el siguiente cuadro. */
+function cuadro(fuente, ancho, alto, lienzo = (trabajo ||= document.createElement('canvas'))) {
   const escala = Math.min(1, MAX_LADO / Math.max(ancho, alto));
   const w = Math.round(ancho * escala), h = Math.round(alto * escala);
-  trabajo ||= document.createElement('canvas');
-  if (trabajo.width !== w || trabajo.height !== h) { trabajo.width = w; trabajo.height = h; }
-  const ctx = trabajo.getContext('2d', { willReadFrequently: true });
+  if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(fuente, 0, 0, w, h);
   return { ctx, w, h };
 }
 
-function bucle() {
+async function bucle() {
   clearTimeout(temporizador);
-  if (!flujo || congelado) return;
+  if (!flujo || congelado || leyendo || enLote) return;
   const v = $('video');
   if (v.videoWidth) {
+    const mia = tanda;
     const { ctx, w, h } = cuadro(v, v.videoWidth, v.videoHeight);
-    let r;
-    try {
-      r = corregirImagen(desdeRGBA(ctx.getImageData(0, 0, w, h).data, w, h), evaluacion().datos);
-    } catch {
-      r = { ok: false, motivo: 'marcas' };                      // un cuadro raro no detiene la cámara: se sigue con el próximo
-    }
-    if (!r.ok) {
-      estables = 0; previa = null;
-      $('escena').classList.remove('leyendo');
-      if (Date.now() >= avisoHasta) estado(MOTIVOS[r.motivo] || MOTIVOS.marcas);      // un aviso recién dado se deja leer
-    } else {
-      $('escena').classList.add('leyendo');
-      const firma = `${r.version}/${r.hoja}/${r.filas.map((f) => f.marcadas.join('')).join('|')}`;
-      estables = firma === previa ? estables + 1 : 1;
-      previa = firma;
-      estado(`Hoja ${r.hoja + 1} de ${r.hojas}: leyendo… mantén firme el teléfono.`, true);
-      if (estables >= ESTABLE) return congelar(r, ctx, w, h);
-    }
+    leyendo = true;
+    const r = await lector(desdeRGBA(ctx.getImageData(0, 0, w, h).data, w, h), evaluacion().datos);
+    leyendo = false;
+    if (mia === tanda && flujo && !congelado && atender(r, ctx, w, h)) return;
   }
-  temporizador = setTimeout(bucle, PERIODO_MS);
+  if (flujo && !congelado) temporizador = setTimeout(bucle, PERIODO_MS);
+}
+
+/** Lo que se hace con la lectura de un cuadro. true si la hoja quedó congelada. */
+function atender(r, ctx, w, h) {
+  const sinEspera = Date.now() >= avisoHasta;                  // un aviso recién dado se deja leer
+  if (!r.ok) {
+    estables = 0; previa = null;
+    if (recien && ++vacios >= 2) recien = null;                // la guardada ya no está delante
+    $('escena').classList.remove('leyendo');
+    if (sinEspera) estado(MOTIVOS[r.motivo] || MOTIVOS.marcas);
+    return false;
+  }
+  vacios = 0;
+  if (recien) {
+    if (mismaHoja(recien, huellaDeLectura(r))) {
+      $('escena').classList.remove('leyendo');
+      if (sinEspera) estado('Esta hoja ya quedó guardada. Apunta a la siguiente.', true);
+      return false;
+    }
+    recien = null;
+  }
+  $('escena').classList.add('leyendo');
+  const firma = `${r.version}/${r.hoja}/${r.filas.map((f) => f.marcadas.join('')).join('|')}`;
+  estables = firma === previa ? estables + 1 : 1;
+  previa = firma;
+  estado(`Hoja ${r.hoja + 1} de ${r.hojas}: leyendo… mantén firme el teléfono.`, true);
+  if (estables < ESTABLE) return false;
+  congelar(r, ctx, w, h);
+  return true;
+}
+
+/** Lo anulado o lo que se aceptó de más cambia los puntos de lo leído. */
+function conAjustes(r) {
+  const { ajustes } = evaluacion();
+  r.filas = r.filas.map((f) => ({ ...f, puntos: valorDeFila(f, f.marcadas, ajustes[f.q]) }));
+  return r;
 }
 
 const MOTIVOS = {
   marcas: 'Encuadra la hoja completa: que se vean todas las marcas negras (esquinas y costados), con buena luz y la hoja plana.',
-  codigo: 'Veo la hoja pero no leo su código: acércate un poco y evita las sombras.',
+  codigo: 'Veo la hoja pero no leo su código: destapa las cuatro esquinas, acércate un poco y evita las sombras.',
   costados: 'Veo la hoja, pero las marcas no calzan: ponla plana y que se vean todas las marcas negras (esquinas y costados).',
   otra: 'Esta hoja no coincide con el código que escaneaste: es de otra evaluación, o cambió algo de lo impreso. Escanea el código QR que le corresponde.',
   sinburbujas: 'Esta página no tiene burbujas: su puntaje se anota a mano. Apunta a la siguiente.',
@@ -479,37 +563,55 @@ function congelar(r, ctx, w, h) {
   clearTimeout(temporizador);
   const foto = $('foto');
   foto.width = w; foto.height = h;
-  foto.getContext('2d').drawImage(trabajo, 0, 0);
-  congelado = { r, w, h, base: foto.getContext('2d').getImageData(0, 0, w, h) };
+  foto.getContext('2d').drawImage(ctx.canvas, 0, 0);
+  congelado = { r: conAjustes(r), w, h, base: foto.getContext('2d').getImageData(0, 0, w, h), foto: almacen.fotos ? miniatura(ctx.canvas) : null };
   $('video').hidden = true; foto.hidden = false; $('guia').hidden = true;
   $('acciones-vivo').hidden = true; $('resultado').hidden = false;
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(40);      // sin un toque previo el navegador lo bloquea
+  if (almacen.sonido) pitido();
   const { quien, aviso } = identificar(r);
   actual = { reg: borradorDe(quien, r), aviso };
   pintarResultado();
-  if (!notaDe(actual.reg, versionDe(actual.reg)).faltanPaginas.length) abrirNota(actual.reg, true);
+  if (!notaActual(actual.reg).faltanPaginas.length) abrirNota(actual.reg, true);
+}
+
+/** La foto pequeña que se guarda si el docente la pide. */
+function miniatura(lienzo) {
+  const escala = Math.min(1, 1000 / Math.max(lienzo.width, lienzo.height));
+  const chico = document.createElement('canvas');
+  chico.width = Math.round(lienzo.width * escala); chico.height = Math.round(lienzo.height * escala);
+  chico.getContext('2d').drawImage(lienzo, 0, 0, chico.width, chico.height);
+  return new Promise((listo) => chico.toBlob(listo, 'image/jpeg', 0.6));
+}
+
+/** La foto de la hoja que se está viendo pasa al registro que se acaba de guardar. */
+function archivarFoto(id) {
+  if (!congelado?.foto) return;
+  const hoja = congelado.r.hoja, deQuien = clave;
+  congelado.foto.then((blob) => blob && guardarFoto(deQuien, id, hoja, blob));
 }
 
 /** De quién es la hoja: por la cédula de la primera, por las 4 últimas cifras de las siguientes. */
 function identificar(r) {
   const lista = estudiantes();
+  const id = identificacion();
   const aMedias = evaluacion().registros.filter((x) => x.estado === 'curso' && x.version === r.version && !x.paginas[r.hoja]);
   const c = r.cedula;
   if (c?.completa) {
     const leida = claveDeLectura(c);
-    if (c.vacia) return { quien: null, aviso: 'La cédula está en blanco: elige quién es.' };
+    if (c.vacia) return { quien: null, aviso: `${id.El} está en blanco: elige quién es.` };
     const m = buscarEstudiante(lista, leida);
-    if (m.tipo === 'exacta') return { quien: m.estudiante, aviso: c.dudosa ? 'La cédula se leyó con dudas: confirma que es.' : '' };
+    if (m.tipo === 'exacta') return { quien: m.estudiante, aviso: c.dudosa ? `${id.El} se leyó con dudas: confirma que es.` : '' };
     if (m.tipo === 'cercana') return { quien: m.estudiante, aviso: `En la hoja se lee ${formatoCedula(leida)}: confirma que es.` };
     if (leida && !leida.includes('?')) {
-      return { quien: { cedula: leida }, aviso: lista.length ? 'Esta cédula no está en la lista.' : c.dudosa ? 'Revisa la cédula: se leyó con dudas.' : '' };
+      return { quien: { cedula: leida }, aviso: lista.length ? `${id.este} no está en la lista.` : c.dudosa ? `Revisa ${id.el}: se leyó con dudas.` : '' };
     }
-    return { quien: null, aviso: 'No se pudo leer la cédula: elige quién es.' };
+    return { quien: null, aviso: `No se pudo leer ${id.el}: elige quién es.` };
   }
   if (c && !c.vacia) {
     let candidatos = aMedias.filter((x) => terminaEn(x.cedula, c.ultimas));
     if (!candidatos.length) candidatos = lista.filter((x) => terminaEn(x.cedula, c.ultimas));
-    if (candidatos.length === 1) return { quien: candidatos[0], aviso: '' };
+    if (candidatos.length === 1) return { quien: candidatos[0], aviso: c.dudosa ? 'Las 4 cifras se leyeron con dudas: confirma que es.' : '' };
     return { quien: null, aviso: candidatos.length ? 'Varios estudiantes terminan así: elige quién es.' : 'No encuentro a quién pertenecen esas cifras: elige quién es.' };
   }
   // sin cuadrícula (o en blanco): la única que está a medias
@@ -522,9 +624,18 @@ function borradorDe(quien, r) {
   const e = evaluacion();
   const previo = quien?.id ? e.registros.find((x) => x.id === quien.id)
     : quien?.cedula ? e.registros.find((x) => x.cedula === quien.cedula) : null;
-  const base = previo && previo.version === r.version
+  let base = previo && previo.version === r.version
     ? { ...previo, nombre: quien.nombre || previo.nombre, correo: quien.correo || previo.correo, grupo: quien.grupo || previo.grupo }
     : { ...nuevoRegistro(previo?.id || idNuevo(), r.version, quien || previo || {}) };
+  // Una hoja siguiente que se leyó antes que la primera quedó sin nombre: al saber quién es, se junta.
+  if (quien?.cedula) {
+    const sueltas = e.registros.filter((x) => x.id !== base.id && !x.cedula && x.estado === 'curso' && x.version === r.version
+      && !x.paginas[r.hoja] && x.ultimas && terminaEn(quien.cedula, x.ultimas));
+    if (sueltas.length === 1) {
+      base = { ...base, paginas: { ...sueltas[0].paginas, ...base.paginas }, manual: { ...sueltas[0].manual, ...base.manual }, sustituye: [sueltas[0].id] };
+    }
+  }
+  if (!base.cedula && r.cedula?.ultimas) base.ultimas = r.cedula.ultimas;
   return ponerPagina(base, r);
 }
 
@@ -536,7 +647,8 @@ function reanudar() {
 
 function descongelar() {
   congelado = null;
-  estables = 0; previa = null; avisoHasta = 0;
+  tanda++;
+  estables = 0; previa = null; avisoHasta = 0; vacios = 0;
   $('video').hidden = false; $('foto').hidden = true; $('guia').hidden = false;
   $('acciones-vivo').hidden = false; $('resultado').hidden = true;
   $('escena').classList.remove('leyendo');
@@ -557,8 +669,10 @@ function pintarResultado() {
   ctx.lineCap = 'round';
   const ancho = Math.max(2, w / 360);
   for (const f of r.filas) {
+    const ajuste = evaluacion().ajustes[f.q];
     for (let j = 0; j < f.letras.length; j++) {
-      const letra = f.letras[j], marcada = f.marcadas.includes(letra), esCorrecta = f.correctas.includes(letra);
+      const letra = f.letras[j], marcada = f.marcadas.includes(letra);
+      const esCorrecta = ajuste?.anulada ? marcada : (ajuste?.valen || f.correctas).includes(letra);
       const { X, Y, radio } = centro(r, f.fila, j);
       if (marcada) {
         ctx.fillStyle = f.dudosa && !f.manual ? 'rgba(245,158,11,.55)' : esCorrecta ? 'rgba(16,185,129,.55)' : 'rgba(244,63,94,.6)';
@@ -574,18 +688,48 @@ function pintarResultado() {
   $('puntos').textContent = formato(t.puntos);
   $('de').textContent = formato(t.de);
   const ver = versionDe(actual.reg);
-  const faltan = notaDe(actual.reg, ver).faltanPaginas;
+  const faltan = notaActual(actual.reg).faltanPaginas;
   $('quien-nombre').textContent = nombreDe(actual.reg);
-  $('quien-detalle').textContent = [r.hojas > 1 ? `Hoja ${r.hoja + 1} de ${r.hojas}` : '', actual.reg.nombre && actual.reg.cedula ? formatoCedula(actual.reg.cedula) : '',
+  $('quien-detalle').textContent = [r.hojas > 1 ? `Hoja ${r.hoja + 1} de ${r.hojas}` : '', actual.reg.nombre && actual.reg.cedula ? escrita(actual.reg.cedula) : '',
     evaluacion().datos.ver.length > 1 ? `Versión ${ver.e}` : ''].filter(Boolean).join(' · ');
   $('quien-aviso').textContent = actual.aviso;
   $('quien-aviso').hidden = !actual.aviso;
-  const dudosas = t.dudosas ? `${plural(t.dudosas, 'burbuja', 'burbujas')} para revisar (en amarillo)` : '';
-  $('detalle').textContent = [dudosas, t.sinMarca ? `${t.sinMarca} sin marcar` : ''].filter(Boolean).join(' · ');
+  const dudosas = t.dudosas ? `${plural(t.dudosas, 'respuesta', 'respuestas')} para revisar (en amarillo)` : '';
+  $('detalle').textContent = [dudosas, sinMarcarEn(r.filas.filter((f) => !f.marcadas.length).map((f) => f.etiqueta))].filter(Boolean).join(' · ');
   $('siguiente').textContent = faltan.length ? 'Siguiente hoja' : 'Ver calificación';
-  estado(t.dudosas ? 'Revisa las burbujas en amarillo.' : faltan.length ? `Falta ${plural(faltan.length, 'hoja', 'hojas')} de este estudiante.` : 'Listo.', !t.dudosas);
+  estado(t.dudosas ? 'Revisa las respuestas en amarillo.' : faltan.length ? `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${plural(faltan.length, 'hoja', 'hojas')} de este estudiante.` : 'Listo.', !t.dudosas);
 }
 
+const sinMarcarEn = (numeros) => (!numeros.length ? ''
+  : `Sin marcar: ${numeros.slice(0, 8).join(', ')}${numeros.length > 8 ? ` y ${numeros.length - 8} más` : ''}`);
+
+// ── Corregir las respuestas leídas ───────────────────────────────────────────
+const abrirRespuestas = iniciarRespuestas({ crear, boton });
+
+/** El cuadro congelado, con las respuestas que el docente puso en el registro. */
+function alDia(reg) {
+  const { r } = congelado;
+  const pagina = reg.paginas[r.hoja];
+  const marcas = new Map(pagina.marcas);
+  r.filas = r.filas.map((f) => {
+    const letras = marcas.get(f.fila) ?? '';
+    const dudosa = !!pagina.dudas?.includes(f.fila);
+    if (letras === f.marcadas.join('')) return { ...f, dudosa };
+    return { ...f, marcadas: [...letras], dudosa, manual: true };
+  });
+  conAjustes(r);
+}
+
+/** Las respuestas de la hoja que se está escaneando (`fila` = {hoja, i} para llegar a una). */
+function respuestasDelCuadro(fila = null) {
+  abrirRespuestas(actual.reg, { version: versionDe(actual.reg), ajustes: evaluacion().ajustes, fila, alCambiar: (reg) => {
+    actual.reg = reg;
+    alDia(reg);
+    pintarResultado();
+  } });
+}
+
+// Tocar la foto abre las respuestas en la fila más cercana: en la pantalla las burbujas son muy chicas para el dedo.
 $('foto').addEventListener('click', (ev) => {
   if (!congelado) return;
   const lienzo = $('foto'), caja = lienzo.getBoundingClientRect();
@@ -598,15 +742,12 @@ $('foto').addEventListener('click', (ev) => {
     for (let j = 0; j < f.letras.length; j++) {
       const c = centro(congelado.r, f.fila, j);
       const d = Math.hypot(c.X - x, c.Y - y);
-      if (d < c.radio * 1.6 && (!mejor || d < mejor.d)) mejor = { d, f, letra: f.letras[j] };
+      if (d < c.radio * 4 && (!mejor || d < mejor.d)) mejor = { d, f };
     }
   }
-  if (!mejor) return;
-  const i = congelado.r.filas.indexOf(mejor.f);
-  congelado.r.filas[i] = conCambio(mejor.f, mejor.letra);
-  actual.reg = ponerPagina(actual.reg, congelado.r);
-  pintarResultado();
+  respuestasDelCuadro(mejor ? { hoja: congelado.r.hoja, i: mejor.f.fila } : null);
 });
+$('ver-respuestas').addEventListener('click', () => respuestasDelCuadro());
 
 // ── La ventana de la calificación ─────────────────────────────────────────────
 let enVentana = null;             // {reg, escaneando}
@@ -621,9 +762,10 @@ function abrirNota(reg, escaneando) {
 function pintarNota(todo) {
   const { reg, escaneando } = enVentana;
   const ver = versionDe(reg);
-  const n = notaDe(reg, ver);
+  const n = notaActual(reg);
+  const id = identificacion();
   $('nota-titulo').textContent = reg.nombre || 'Sin nombre';
-  $('nota-cedula').textContent = reg.cedula ? `Cédula ${formatoCedula(reg.cedula)}` : 'Sin cédula';
+  $('nota-cedula').textContent = reg.cedula ? `${id.Nombre} ${escrita(reg.cedula)}` : `Sin ${id.nombre}`;
   $('nota-puntos').textContent = formato(n.puntos);
   $('nota-de').textContent = formato(n.de);
   $('nota-desglose').textContent = [escritasDe(ver).length ? `Burbujas ${formato(n.burbujas)} · a mano ${formato(n.mano)}` : '',
@@ -633,17 +775,50 @@ function pintarNota(todo) {
   // al escanear, también la propia; desde la lista, solo la de OTRO registro con esa cédula
   const previo = evaluacion().registros.find((x) => x.estado === 'aprobado'
     && ((escaneando && x.id === reg.id) || (reg.cedula && x.id !== reg.id && x.cedula === reg.cedula)));
-  if (previo) avisos.push(`Ya tenía ${formato(notaDe(previo, versionDe(previo)).puntos)} aprobada: al guardar, se reemplaza.`);
+  if (previo) avisos.push(`Ya tenía ${formato(notaActual(previo).puntos)} aprobada: al guardar, se reemplaza.`);
   if (n.faltanPaginas.length) avisos.push(`Falta escanear ${n.faltanPaginas.map((p) => `la hoja ${p + 1}`).join(' y ')}.`);
-  if (n.dudosas) avisos.push(`${plural(n.dudosas, 'burbuja dudosa', 'burbujas dudosas')}: revísalas en la foto.`);
+  if (n.dudosas) avisos.push(`${plural(n.dudosas, 'respuesta dudosa', 'respuestas dudosas')}: míralas en «Respuestas».`);
+  if (n.sinMarcar.length) avisos.push(`${sinMarcarEn(n.sinMarcar)}.`);
   if (n.faltanMano.length) avisos.push(`Falta anotar ${plural(n.faltanMano.length, 'puntaje', 'puntajes')} a mano.`);
   $('nota-avisos').replaceChildren(...avisos.map((a) => crear('li', '', a)));
   $('nota-aprobar').classList.toggle('falta', !!(n.faltanMano.length || n.faltanPaginas.length));
   $('nota-repetir').hidden = !escaneando;
   $('nota-borrar').hidden = escaneando;
   $('nota-pendiente').textContent = n.faltanPaginas.length && escaneando ? 'Seguir después' : 'Dejar pendiente';
-  if (todo) pintarEscritas(ver);
+  if (todo) { pintarEscritas(ver); pintarFotos(reg); }
 }
+
+let urlsDeFotos = [];
+async function pintarFotos(reg) {
+  for (const u of urlsDeFotos) URL.revokeObjectURL(u);
+  urlsDeFotos = [];
+  $('nota-fotos').hidden = true;
+  $('nota-fotos').open = false;
+  const fotos = await leerFotos(clave, reg.id);
+  if (enVentana?.reg.id !== reg.id || !fotos.length) return;
+  $('nota-fotos-lista').replaceChildren(...fotos.sort((a, b) => a.hoja - b.hoja).map((f) => {
+    const url = URL.createObjectURL(f.blob);
+    urlsDeFotos.push(url);
+    return Object.assign(crear('img'), { src: url, alt: `Hoja ${f.hoja + 1} de ${nombreDe(reg)}`, loading: 'lazy' });
+  }));
+  $('nota-fotos').hidden = false;
+}
+
+$('nota-respuestas').addEventListener('click', () => {
+  const { escaneando } = enVentana;
+  abrirRespuestas(enVentana.reg, { version: versionDe(enVentana.reg), ajustes: evaluacion().ajustes, alCambiar: (reg) => {
+    enVentana.reg = { ...reg, manual: enVentana.reg.manual };
+    if (escaneando) {
+      actual.reg = enVentana.reg;
+      alDia(actual.reg);
+      pintarResultado();
+    } else {                                      // de una ya guardada, el cambio queda de una vez
+      const guardado = evaluacion().registros.find((x) => x.id === reg.id);
+      if (guardado) { guardado.paginas = reg.paginas; guardado.hora = Date.now(); guardar(); pintarLista(); }
+    }
+    pintarNota(false);
+  } });
+});
 
 /** Una fila por pregunta escrita: 0, la mitad, completo, o el valor exacto. */
 function pintarEscritas(ver) {
@@ -693,11 +868,14 @@ function cerrarNota() {
 
 function decidir(estadoNuevo) {
   const { reg, escaneando } = enVentana;
-  const falta = notaDe(reg, versionDe(reg)).faltanPaginas.length;
-  guardarRegistro(reg, falta && estadoNuevo === 'pendiente' && escaneando ? 'curso' : estadoNuevo);
+  const falta = notaActual(reg).faltanPaginas.length;
+  const limpio = estadoNuevo === 'aprobado' ? { ...reg, revisar: false } : reg;
+  guardarRegistro(limpio, falta && estadoNuevo === 'pendiente' && escaneando ? 'curso' : estadoNuevo);
   const quien = nombreDe(reg);
   cerrarNota();
   if (escaneando) {
+    archivarFoto(reg.id);
+    recien = huellaDeLectura(congelado.r);
     actual = null;
     reanudar();
     avisar(estadoNuevo === 'aprobado' ? `Guardada la nota de ${quien}. Apunta a la siguiente.` : `${quien} quedó pendiente. Apunta a la siguiente.`, true);
@@ -705,7 +883,7 @@ function decidir(estadoNuevo) {
 }
 
 $('nota-aprobar').addEventListener('click', () => {
-  const n = notaDe(enVentana.reg, versionDe(enVentana.reg));
+  const n = notaActual(enVentana.reg);
   if (!n.faltanMano.length && !n.faltanPaginas.length) return decidir('aprobado');
   // Falta algo: se lleva la vista a lo primero que falta.
   const campo = [...$('nota-escritas').querySelectorAll('input')].find((c) => !c.value.trim() || c.getAttribute('aria-invalid') === 'true');
@@ -717,6 +895,7 @@ $('nota-borrar').addEventListener('click', () => {
   const { reg } = enVentana;
   if (!confirm(`¿Borrar la calificación de ${nombreDe(reg)} de este teléfono?`)) return;
   evaluacion().registros = evaluacion().registros.filter((x) => x.id !== reg.id);
+  borrarFotos(`${clave}|${reg.id}|`);
   guardar(); actualizarContador(); cerrarNota(); pintarLista();
 });
 $('nota-cerrar').addEventListener('click', cerrarNota);
@@ -728,6 +907,7 @@ let alElegir = null;
 function elegirEstudiante(hecho) {
   alElegir = hecho;
   $('buscar').value = '';
+  $('buscar-ayuda').textContent = `Busca por nombre o ${identificacion().nombre}, o escribe ${identificacion().el}`;
   pintarEleccion();
   $('elegir').showModal();
 }
@@ -738,14 +918,14 @@ function pintarEleccion() {
   const buscado = llano(texto).split(/\s+/).filter(Boolean);
   const conNota = new Set(evaluacion().registros.filter((r) => r.estado === 'aprobado').map((r) => r.cedula));
   const hallados = estudiantes().filter((e) => {
-    const donde = `${llano(e.nombre)} ${formatoCedula(e.cedula).toLowerCase()}`;
+    const donde = `${llano(e.nombre)} ${(e.escrito || formatoCedula(e.cedula)).toLowerCase()}`;
     return buscado.every((p) => donde.includes(p));
   }).sort((a, b) => conNota.has(a.cedula) - conNota.has(b.cedula)).slice(0, 60);
   const items = hallados.map((e) => boton('', 'opcion', () => elegido(e)));
   items.forEach((b, i) => b.append(crear('strong', '', hallados[i].nombre),
-    crear('span', 'ayuda', `${formatoCedula(hallados[i].cedula)}${conNota.has(hallados[i].cedula) ? ' · ya tiene nota' : ''}`)));
-  const escrita = claveDeTexto(texto);
-  if (escrita && !hallados.some((e) => e.cedula === escrita)) items.push(boton(`Usar la cédula ${formatoCedula(escrita)}`, 'opcion', () => elegido({ cedula: escrita })));
+    crear('span', 'ayuda', `${hallados[i].escrito || formatoCedula(hallados[i].cedula)}${conNota.has(hallados[i].cedula) ? ' · ya tiene nota' : ''}`)));
+  const tecleada = porNumero(evaluacion().datos) ? claveDeNumero(texto) : claveDeTexto(texto);
+  if (tecleada && !hallados.some((e) => e.cedula === tecleada)) items.push(boton(`Usar ${identificacion().el} ${formatoCedula(tecleada)}`, 'opcion', () => elegido({ cedula: tecleada })));
   items.push(boton('Dejar sin nombre', 'opcion', () => elegido({})));
   $('elegir-lista').replaceChildren(...items.map((b) => crear('li', '', '', [b])));
 }
@@ -762,8 +942,11 @@ function cambiarEstudiante() {
     const reg = desdeVentana ? enVentana.reg : actual.reg;
     const otro = quien.cedula ? evaluacion().registros.find((x) => x.cedula === quien.cedula && x.id !== reg.id) : null;
     // si ese estudiante ya tenía hojas (de la misma versión), se juntan; lo recién leído manda
-    const base = otro && otro.version === reg.version ? { ...otro, paginas: { ...otro.paginas, ...reg.paginas }, manual: { ...otro.manual, ...reg.manual } } : { ...reg };
-    const nuevo = { ...base, cedula: quien.cedula || '', nombre: quien.nombre || '', correo: quien.correo || '', grupo: quien.grupo || '' };
+    const juntar = otro && otro.version === reg.version;
+    const base = juntar ? { ...otro, paginas: { ...otro.paginas, ...reg.paginas }, manual: { ...otro.manual, ...reg.manual } } : { ...reg };
+    const nuevo = { ...base, cedula: quien.cedula || '', nombre: quien.nombre || '', correo: quien.correo || '', grupo: quien.grupo || '', revisar: false };
+    // el registro que se había abierto queda dentro del otro: no debe seguir como una hoja «Sin nombre» aparte
+    if (juntar) nuevo.sustituye = [...new Set([...(reg.sustituye || []), reg.id])];
     if (desdeVentana) {
       const escaneando = enVentana.escaneando;
       if (escaneando) { actual = { reg: nuevo, aviso: '' }; pintarResultado(); }
@@ -783,13 +966,15 @@ $('elegir-cerrar').addEventListener('click', () => $('elegir').close());
 // ── Seguir con la siguiente ───────────────────────────────────────────────────
 function siguiente() {
   if (!congelado || !actual) return;
-  const faltan = notaDe(actual.reg, versionDe(actual.reg)).faltanPaginas;
+  const faltan = notaActual(actual.reg).faltanPaginas;
   if (!faltan.length) return abrirNota(actual.reg, true);
   guardarRegistro(actual.reg, 'curso');
+  archivarFoto(actual.reg.id);
+  recien = huellaDeLectura(congelado.r);
   const quien = nombreDe(actual.reg);
   actual = null;
   reanudar();
-  avisar(`Falta ${plural(faltan.length, 'hoja', 'hojas')} de ${quien}: apunta a la siguiente.`, true);
+  avisar(`${faltan.length === 1 ? 'Falta' : 'Faltan'} ${plural(faltan.length, 'hoja', 'hojas')} de ${quien}: apunta a la siguiente.`, true);
 }
 
 function actualizarContador() {
@@ -813,12 +998,14 @@ function pintarLista() {
   const conRegistro = new Set(registros.map((r) => r.cedula).filter(Boolean));
   const faltan = lista.filter((x) => !conRegistro.has(x.cedula)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   $('lista-detalle').textContent = e.datos.t || '';
+  $('lote-resultado').textContent = resultadoDeLote;
+  $('lote-resultado').hidden = !resultadoDeLote;
   $('lista-resumen').textContent = [plural(calificadas.length, 'con nota', 'con nota'),
     registros.length - calificadas.length ? `${registros.length - calificadas.length} por terminar` : '', lista.length ? `faltan ${faltan.length}` : ''].filter(Boolean).join(' · ');
   $('lista-vacia').hidden = !!registros.length;
   $('lista-hojas').replaceChildren(...registros.map((r) => {
-    const n = notaDe(r, versionDe(r));
-    const nota = [r.nombre && r.cedula ? formatoCedula(r.cedula) : '', ETIQUETA_ESTADO[r.estado], e.datos.ver.length > 1 ? `versión ${versionDe(r).e}` : '',
+    const n = notaActual(r);
+    const nota = [r.nombre && r.cedula ? escrita(r.cedula) : '', ETIQUETA_ESTADO[r.estado], e.datos.ver.length > 1 ? `versión ${versionDe(r).e}` : '',
       n.dudosas ? plural(n.dudosas, 'dudosa', 'dudosas') : ''].filter(Boolean).join(' · ');
     const b = boton('', `fila ${r.estado === 'aprobado' ? '' : 'sin-terminar'}`, () => abrirNota(r, false));
     b.append(crear('span', '', '', [crear('span', 'nombre', nombreDe(r)), crear('span', 'nota', nota || 'aprobada')]), crear('span', 'cifra', `${formato(n.puntos)} / ${formato(n.de)}`));
@@ -826,29 +1013,41 @@ function pintarLista() {
   }));
   $('faltan').hidden = !faltan.length;
   $('faltan-titulo').textContent = `Faltan ${faltan.length} por escanear`;
-  $('faltan-lista').replaceChildren(...faltan.map((x) => crear('li', '', `${x.nombre} · ${formatoCedula(x.cedula)}`)));
+  $('faltan-lista').replaceChildren(...faltan.map((x) => crear('li', '', `${x.nombre} · ${x.escrito || formatoCedula(x.cedula)}`)));
+  const listas = sinDudas();
+  $('aprobar-todas').hidden = !listas.length;
+  $('aprobar-todas').textContent = listas.length === 1 ? 'Aprobar la que no tiene dudas' : `Aprobar las ${listas.length} sin dudas`;
+  $('sin-lista').textContent = `Sin lista de estudiantes, las hojas se guardan por ${identificacion().nombre}. Para ver los nombres, en Cátedra marca el grupo al conectar el teléfono y lee el código.`;
   const claves = Object.keys(almacen.grupos);
-  $('grupos-de-esta').hidden = !claves.length;
-  $('grupos-opciones').replaceChildren(...claves.map((k) => {
-    const casilla = crear('input');
-    casilla.type = 'checkbox';
-    casilla.checked = e.grupos.includes(k);
-    casilla.addEventListener('change', () => {
-      e.grupos = casilla.checked ? [...e.grupos, k] : e.grupos.filter((x) => x !== k);
-      guardar(); pintarCabecera(); pintarLista();
-    });
-    const sin = partesQueFaltan(almacen.grupos[k]);
-    return crear('label', 'casilla', '', [casilla, crear('span', '', `${almacen.grupos[k].g} · ${almacen.grupos[k].m}${sin.length ? ' (incompleta: falta un código)' : ''}`)]);
-  }));
   $('sin-lista').hidden = !!claves.length;
 }
 
+/** Las pendientes que no tienen nada que mirar: identificadas, completas y sin respuestas dudosas. */
+function sinDudas() {
+  const enLista = new Set(estudiantes().map((x) => x.cedula));
+  return evaluacion().registros.filter((r) => {
+    if (r.estado !== 'pendiente' || r.revisar || !r.cedula || (enLista.size && !enLista.has(r.cedula))) return false;
+    const n = notaActual(r);
+    return !n.dudosas && !n.faltanPaginas.length && !n.faltanMano.length;
+  });
+}
+
+$('aprobar-todas').addEventListener('click', () => {
+  const listas = sinDudas();
+  if (!confirm(`¿Aprobar ${plural(listas.length, 'nota', 'notas')} sin dudas?`)) return;
+  for (const r of listas) r.estado = 'aprobado';
+  guardar();
+  pintarLista();
+});
+
 async function copiarTabla() {
-  const filas = [['Cédula', 'Nombre', 'Burbujas', 'A mano', 'Total', 'De', 'Estado'], ...ordenados().map((r) => {
-    const n = notaDe(r, versionDe(r));
-    return [r.cedula ? formatoCedula(r.cedula) : '', r.nombre, n.burbujas, n.mano, n.puntos, n.de, ETIQUETA_ESTADO[r.estado] || 'aprobada'];
+  const filas = [[identificacion().Nombre, 'Nombre', 'Burbujas', 'A mano', 'Total', 'De', 'Estado'], ...ordenados().map((r) => {
+    const n = notaActual(r);
+    return [r.cedula ? escrita(r.cedula) : '', r.nombre, n.burbujas, n.mano, n.puntos, n.de, ETIQUETA_ESTADO[r.estado] || 'aprobada'];
   })];
-  const texto = filas.map((f) => f.map((x) => String(x).replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
+  // una hoja de cálculo tomaría por fórmula lo que empiece por = + - @
+  const celda = (x) => (typeof x === 'string' ? x.replace(/[\t\r\n]/g, ' ').replace(/^(?=\s*[=+\-@])/, "'") : String(x));
+  const texto = filas.map((f) => f.map(celda).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'No se pudo copiar'; }
   setTimeout(() => { $('copiar').textContent = 'Copiar tabla'; }, 1800);
 }
@@ -867,7 +1066,7 @@ function informeElegido() {
   const e = evaluacion();
   const grupo = grupoElegido();
   return armarInforme(e, estudiantes(), {
-    grupo, sobre: escala() || e.sobre || 100, formato: formatoCedula,
+    grupo, sobre: escala() || e.sobre || 100, formato: escrita,
     nombreDeGrupo: (grupo ? [grupo] : e.grupos).filter((k) => almacen.grupos[k]).map((k) => almacen.grupos[k].g).join(', '),
     fecha: new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }),
   });
@@ -955,20 +1154,93 @@ $('compartir').addEventListener('click', async () => {
 });
 $('ir-descargar').addEventListener('click', () => ir('descargar'));
 
-// ── Una foto en vez de la cámara en vivo ──────────────────────────────────────
+// ── Fotos o un PDF del escáner, en vez de la cámara en vivo ──────────────────
+/** Las imágenes de lo elegido: cada foto, y cada página de un PDF. */
+async function imagenesDe(archivos) {
+  const imagenes = [], sinPaginas = [];
+  for (const a of archivos) {
+    if (a.type !== 'application/pdf' && !/\.pdf$/i.test(a.name)) { imagenes.push(a); continue; }
+    const paginas = jpegsDePdf(await a.arrayBuffer());
+    if (!paginas.length) sinPaginas.push(a.name);
+    imagenes.push(...paginas.map((bytes) => new Blob([bytes], { type: 'image/jpeg' })));
+  }
+  return { imagenes: imagenes.slice(0, MAX_PAGINAS), sinPaginas };
+}
+
+async function leerImagen(blob) {
+  const bmp = await createImageBitmap(blob);
+  const { ctx, w, h } = cuadro(bmp, bmp.width, bmp.height, document.createElement('canvas'));
+  bmp.close?.();
+  const r = await lector(desdeRGBA(ctx.getImageData(0, 0, w, h).data, w, h), evaluacion().datos);
+  return { r, ctx, w, h };
+}
+
+const AYUDA_PDF = 'no trae sus páginas como fotos (JPEG). Escanéalo en color o en grises, o usa fotos.';
+
 $('archivo').addEventListener('change', async (ev) => {
-  const archivo = ev.target.files?.[0];
+  const elegidos = [...(ev.target.files || [])];
   ev.target.value = '';
-  if (!archivo || !evaluacion()) return;
+  if (!elegidos.length || !evaluacion() || enLote) return;
+  // mientras se leen, la cámara espera: si no, podría dejar congelado un cuadro suyo en medio
+  enLote = true;
+  tanda++;
+  clearTimeout(temporizador);
+  $('archivo').disabled = true;
   try {
-    const bmp = await createImageBitmap(archivo);
-    const { ctx, w, h } = cuadro(bmp, bmp.width, bmp.height);
-    bmp.close?.();
-    const r = corregirImagen(desdeRGBA(ctx.getImageData(0, 0, w, h).data, w, h), evaluacion().datos);
+    await leerElegidos(elegidos, clave);
+  } finally {
+    enLote = false;
+    $('archivo').disabled = false;
+    if (vista === 'camara' && !congelado) bucle();
+  }
+});
+
+async function leerElegidos(elegidos, donde) {
+  let imagenes, sinPaginas;
+  try { ({ imagenes, sinPaginas } = await imagenesDe(elegidos)); } catch { return avisar('No se pudo leer ese archivo.'); }
+  if (!imagenes.length) return avisar(sinPaginas.length ? `«${sinPaginas[0]}» ${AYUDA_PDF}` : 'No hay imágenes que leer.');
+  if (imagenes.length > 1 || sinPaginas.length) return leerLote(imagenes, sinPaginas, donde);
+  try {
+    const { r, ctx, w, h } = await leerImagen(imagenes[0]);
+    if (clave !== donde || vista !== 'camara') return;
     if (!r.ok) return avisar(MOTIVOS[r.motivo] || MOTIVOS.marcas);
+    recien = null;
     congelar(r, ctx, w, h);
   } catch { avisar('No se pudo leer esa foto.'); }
-});
+}
+
+/** Muchas hojas de una vez: cada una queda pendiente, para que el docente las apruebe. */
+async function leerLote(imagenes, sinPaginas, donde) {
+  let leidas = 0;
+  const fallos = [];
+  for (let i = 0; i < imagenes.length && clave === donde && vista === 'camara'; i++) {
+    avisar(`Leyendo ${i + 1} de ${imagenes.length}… no salgas de esta pantalla.`, true);
+    try {
+      const { r, ctx } = await leerImagen(imagenes[i]);
+      if (clave !== donde) break;
+      if (!r.ok) { if (r.motivo !== 'sinburbujas') fallos.push(i + 1); continue; }
+      conAjustes(r);
+      const { quien, aviso } = identificar(r);
+      const antes = quien?.cedula ? evaluacion().registros.find((x) => x.cedula === quien.cedula) : null;
+      const reg = borradorDe(quien, r);
+      const igual = antes?.estado === 'aprobado' && JSON.stringify(antes.paginas[r.hoja]?.marcas) === JSON.stringify(reg.paginas[r.hoja].marcas);
+      reg.revisar = !igual && (reg.revisar || !!aviso);
+      guardarRegistro(reg, notaActual(reg).faltanPaginas.length ? 'curso' : igual ? 'aprobado' : 'pendiente');
+      if (almacen.fotos) {
+        const blob = await miniatura(ctx.canvas);
+        if (blob) await guardarFoto(donde, reg.id, r.hoja, blob);
+      }
+      leidas++;
+    } catch { fallos.push(i + 1); }
+  }
+  if (clave !== donde || vista !== 'camara') return;
+  resultadoDeLote = [`Leídas ${leidas} de ${plural(imagenes.length, 'hoja', 'hojas')}.`,
+    fallos.length ? `Sin leer: ${fallos.length === 1 ? 'la imagen' : 'las imágenes'} ${fallos.slice(0, 10).join(', ')}${fallos.length > 10 ? '…' : ''}. Vuelve a tomarlas.` : '',
+    sinPaginas.length ? `«${sinPaginas[0]}» ${AYUDA_PDF}` : ''].filter(Boolean).join(' ');
+  estado('');
+  avisoHasta = 0;
+  ir('lista');
+}
 
 /** Un aviso que la cámara en vivo no pisa enseguida. */
 function avisar(texto, bien = false) {
@@ -992,6 +1264,32 @@ $('eval-descargar').addEventListener('click', () => ir('descargar'));
 $('eval-leer-lista').addEventListener('click', () => pedirCodigo(clave));
 $('eval-lista').addEventListener('click', () => pedirCodigo(clave));
 $('ir-lista').addEventListener('click', () => ir('lista'));
+$('eval-preguntas').addEventListener('click', () => { preguntas.olvidar(); ir('preguntas'); });
+$('ajuste-sonido').addEventListener('change', () => { almacen.sonido = $('ajuste-sonido').checked; guardar(); });
+$('ajuste-fotos').addEventListener('change', () => {
+  almacen.fotos = $('ajuste-fotos').checked;
+  guardar();
+  if (!almacen.fotos && confirm('¿Borrar también las fotos que ya estaban guardadas en este teléfono?')) borrarTodasLasFotos();
+});
+$('copia-guardar').addEventListener('click', () => {
+  const dia = new Date().toLocaleDateString('sv');                      // 2026-12-31
+  guardarArchivo({ nombre: `catedra-copia-${dia}.json`, mime: 'application/json', bytes: JSON.stringify(copiaDe(almacen)) });
+  $('copia-estado').textContent = 'Copia guardada. Ponla en un lugar seguro: lleva nombres y notas.';
+});
+$('copia-archivo').addEventListener('change', async (ev) => {
+  const archivo = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!archivo) return;
+  try {
+    if (archivo.size > 20e6) throw new Error('demasiado grande');
+    const copia = JSON.parse(await archivo.text());
+    if (!confirm('¿Sumar a este teléfono las evaluaciones y notas de la copia? Acepta solo si la guardaste tú.')) return;
+    const { evaluaciones: n, notas } = restaurar(almacen, copia);
+    guardar();
+    pintarAjustes();
+    $('copia-estado').textContent = `Se sumaron ${plural(n, 'evaluación', 'evaluaciones')} y ${plural(notas, 'nota', 'notas')}.`;
+  } catch { $('copia-estado').textContent = 'Ese archivo no es una copia de Cátedra.'; }
+});
 $('qr-listo').addEventListener('click', volver);
 $('archivo-qr').addEventListener('change', (ev) => {
   const foto = ev.target.files?.[0];
@@ -1012,11 +1310,13 @@ $('pegar-forma').addEventListener('submit', async (ev) => {
 $('copiar').addEventListener('click', copiarTabla);
 $('borrar').addEventListener('click', () => {
   if (!confirm('¿Borrar todas las calificaciones de esta evaluación en este teléfono? Si todavía no las descargaste, no se pueden recuperar.')) return;
+  for (const r of evaluacion().registros) borrarFotos(`${clave}|${r.id}|`);
   evaluacion().registros = [];
   guardar(); actualizarContador(); pintarLista();
 });
 $('olvidar').addEventListener('click', () => {
-  if (!confirm('¿Quitar esta evaluación y sus notas de este teléfono? Para volver a corregir tendrás que escanear su código QR otra vez.')) return;
+  if (!confirm('¿Quitar esta evaluación y sus notas de este teléfono? Para volver a calificar tendrás que escanear su código QR otra vez.')) return;
+  borrarFotos(`${clave}|`);
   delete almacen.evaluaciones[clave]; guardar(); clave = null; volver();
 });
 document.addEventListener('visibilitychange', () => {
@@ -1033,17 +1333,25 @@ window.addEventListener('storage', (ev) => {
   if (vista !== 'camara' && vista !== 'descargar') PINTAR[vista]?.();
 });
 
+function avisoEnInicio(texto) {
+  const e = $('inicio-error');
+  e.hidden = false;
+  e.className = 'aviso aviso-dudoso';
+  e.textContent = `${texto} Toca «Una evaluación nueva» para leer los demás.`;
+}
+
 // ── Arranque: ¿viene un código en la dirección (leído con la cámara del teléfono)? ──
 function errorDeEnlace() {
   const e = $('inicio-error');
   e.hidden = false;
+  e.className = 'aviso aviso-mal';
   e.textContent = typeof DecompressionStream === 'undefined'
     ? 'El navegador de este teléfono es muy antiguo para abrir el código. Actualiza el teléfono o usa otro.'
-    : 'Ese código no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Corregir con el celular).';
+    : 'Ese código no se pudo leer. Vuelve a generarlo en Cátedra (Exportar → Respuestas → Conectar el teléfono).';
 }
 
 async function arrancar() {
-  const conCodigo = /^#[dg]=/.test(location.hash);
+  const conCodigo = /^#[dgp]=/.test(location.hash);
   const partes = conCodigo ? partesDeCodigo(location.hash) : null;
   history.replaceState({ vista: 'inicio', n: 0 }, '', location.pathname);      // las claves y la lista no se quedan en la barra de direcciones
   mostrar('inicio');
@@ -1051,11 +1359,12 @@ async function arrancar() {
   // Un código que solo trae listas, abierto desde la cámara del teléfono, es el segundo de la última evaluación.
   const r = partes && await recibir(partes, almacen.ultima);
   if (!r) return errorDeEnlace();
+  if (r.trozo) return avisoEnInicio(avisoDeTrozo(r.trozo));
   if (r.cancelado || !r.k) return;
   abrirEvaluacion(r.k);
 }
 
 // Un segundo código puede abrirse en esta misma pestaña: solo cambia lo que va tras el «#» y la página no se recarga.
-window.addEventListener('hashchange', () => { if (/^#[dg]=/.test(location.hash)) { cerrarVentanas(); arrancar(); } });
+window.addEventListener('hashchange', () => { if (/^#[dgp]=/.test(location.hash)) { cerrarVentanas(); arrancar(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 arrancar();

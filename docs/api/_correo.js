@@ -67,7 +67,7 @@ export function correoDeReporte({ informe, adjuntos, enlace }) {
     `${conNota.length} de ${total} con nota aprobada. Promedio: ${promedio} sobre ${informe.sobre}.`,
     enlace ? `Descargar reporte:\n${enlace}` : sinBoton,
     `Adjuntos: ${nombres.join(', ')}`,
-    'Enviado desde el corrector de Cátedra a pedido de quien confirmó este correo.',
+    'Enviado desde «Calificar hojas» de Cátedra a pedido de quien confirmó este correo.',
   ].join('\n\n');
 
   const html = marco({
@@ -84,7 +84,7 @@ ${cifra(sinNota, 'sin nota todavía')}
       enlace ? boton(enlace, 'Descargar reporte') : parrafo(sinBoton),
       parrafo(`También van adjuntos:<br>${nombres.map((n) => esc(n)).join('<br>')}`, 13, SUAVE, '0'),
     ].join('\n'),
-    pie: `Recibes este correo porque pediste el reporte desde el corrector de Cátedra. El servidor no las guarda; queda una copia de este mensaje en la cuenta de Cátedra que lo envía. ${enlace ? 'El botón y los adjuntos las llevan: reenvía este correo solo a quien deba verlas.' : 'Los adjuntos las llevan: reenvía este correo solo a quien deba verlas.'}`,
+    pie: `Recibes este correo porque pediste el reporte desde «Calificar hojas» de Cátedra. El servidor no las guarda; queda una copia de este mensaje en la cuenta de Cátedra que lo envía. ${enlace ? 'El botón y los adjuntos las llevan: reenvía este correo solo a quien deba verlas.' : 'Los adjuntos las llevan: reenvía este correo solo a quien deba verlas.'}`,
   });
   return { texto, html };
 }
@@ -95,7 +95,7 @@ export function correoDeCodigo(codigo) {
     avance: 'Vale 15 minutos.',
     cuerpo: [
       titulo('Confirma tu correo'),
-      parrafo('Escribe este código en el corrector para recibir las notas.'),
+      parrafo('Escribe este código en «Calificar hojas» para recibir las notas.'),
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr><td align="center" bgcolor="${FONDO}" style="padding:18px 8px;border-radius:8px;font-family:'SFMono-Regular',Consolas,Menlo,monospace;font-size:30px;font-weight:700;letter-spacing:6px;color:${MARINO};">${esc(codigo)}</td></tr></table>`,
       parrafo('Vale 15 minutos.', 13, SUAVE, '0'),
     ].join('\n'),

@@ -100,6 +100,8 @@ function _abrir() {
       ? `Termina en ····${_estado.final}. Viene de un archivo .env (modo desarrollo).`
       : `Termina en ····${_estado.final}. Para cambiarla, pega una nueva abajo.`;
   }
+  // Los pasos para conseguirla, abiertos solo si todavía no hay ninguna.
+  document.getElementById('apikey-pasos').open = !_estado.configurada;
   inputLabel.textContent = _estado.configurada ? 'Pega aquí la nueva clave' : 'Pega aquí tu clave';
   input.value = '';
   _ocultarClave();

@@ -135,7 +135,7 @@ AVISO_TILDES = "Le faltan tildes (por ejemplo, «{palabra}»): corrígelas"
 AVISO_VARIAS_CORRECTAS = ("Pediste {pedidas} de selección múltiple con varias respuestas correctas y llegaron {llegaron}: "
                           "revisa sus claves en el editor.")
 PALABRAS_POR_PREGUNTA_MIN = 40       # menos que esto, el material no alcanza y la IA completa con lo que sabe
-AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cato tuvo que completar con su conocimiento. "
+AVISO_MATERIAL_CORTO = ("Tu material es corto para {n} preguntas: Cato {verbo} que completar con su conocimiento. "
                         "Comprueba los datos de cada pregunta, o pide menos preguntas.")
 
 
@@ -147,12 +147,12 @@ def no_cabe(minutos: int, duracion: Optional[int]) -> Optional[str]:
             "quita preguntas o dale más tiempo.")
 
 
-def material_corto(mats: List["Material"], total: int) -> Optional[str]:
+def material_corto(mats: List["Material"], total: int, creado: bool = False) -> Optional[str]:
     """El aviso si el material (con texto) tiene menos de PALABRAS_POR_PREGUNTA_MIN palabras por pregunta."""
     palabras = sum(m.palabras for m in mats)
     if not mats or any(m.escaneado for m in mats) or not total or palabras >= PALABRAS_POR_PREGUNTA_MIN * total:
         return None
-    return AVISO_MATERIAL_CORTO.format(n=total)
+    return AVISO_MATERIAL_CORTO.format(n=total, verbo="tuvo" if creado else "tendrá")
 
 
 class ErrorEncargo(HTTPException):
@@ -1927,7 +1927,7 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
         avisos_generales: List[str] = []
         if enc["origen"] == "tema":
             avisos_generales.append(AVISO_SIN_MATERIAL)
-        corto = material_corto(mats, total)
+        corto = material_corto(mats, total, creado=True)
         if corto:
             avisos_generales.append(corto)
         # Lo que la IA advirtió en el resumen (el material no corresponde al tema, no alcanza…) sigue a la vista en el editor.

@@ -2,6 +2,7 @@
 // Sin DOM: lo usan el teléfono, la función que envía el reporte y la página del botón «Descargar reporte».
 
 import { notaDe } from './registro.js';
+import { porNumero } from './cedula.js';
 
 export const ESTADOS_INFORME = ['aprobada', 'pendiente', 'faltan hojas', 'sin escanear'];
 const DE_REGISTRO = { aprobado: 'aprobada', pendiente: 'pendiente', curso: 'faltan hojas' };
@@ -22,6 +23,7 @@ export function validarInforme(d) {
   if (!(typeof d.sobre === 'number' && d.sobre > 0 && d.sobre <= 1000)) malo();
   return {
     titulo: texto(d.titulo, 160), grupo: texto(d.grupo, 200), fecha: texto(d.fecha, 60), sobre: d.sobre,
+    ...(d.rotulo === 'Número' ? { rotulo: 'Número' } : {}),     // con qué se identifican: si no, la cédula
     filas: d.filas.map((f) => {
       if (!f || typeof f !== 'object' || !ESTADOS_INFORME.includes(f.estado)) malo();
       return { cedula: texto(f.cedula, 40), nombre: texto(f.nombre, 160), correo: texto(f.correo, 210), estado: f.estado,
@@ -35,7 +37,7 @@ export function validarInforme(d) {
 const CAMPOS = ['cedula', 'nombre', 'correo', 'estado', 'burbujas', 'mano', 'total', 'de', 'nota'];
 
 export function compactar(informe, columna = '') {
-  return { v: 1, t: informe.titulo, g: informe.grupo, f: informe.fecha, s: informe.sobre, c: columna,
+  return { v: 1, t: informe.titulo, g: informe.grupo, f: informe.fecha, s: informe.sobre, c: columna, ...(informe.rotulo === 'Número' ? { n: 1 } : {}),
     x: informe.filas.map((f) => CAMPOS.map((k) => (k === 'estado' ? ESTADOS_INFORME.indexOf(f.estado) : f[k]))) };
 }
 
@@ -46,7 +48,7 @@ export function expandir(d) {
     if (!Array.isArray(x) || x.length !== CAMPOS.length) malo();
     return Object.fromEntries(CAMPOS.map((k, i) => [k, k === 'estado' ? ESTADOS_INFORME[x[i]] : x[i]]));
   });
-  return { informe: validarInforme({ titulo: d.t, grupo: d.g, fecha: d.f, sobre: d.s, filas }), columna: texto(d.c, 80) };
+  return { informe: validarInforme({ titulo: d.t, grupo: d.g, fecha: d.f, sobre: d.s, filas, rotulo: d.n ? 'Número' : '' }), columna: texto(d.c, 80) };
 }
 
 /**
@@ -55,14 +57,14 @@ export function expandir(d) {
  * Devuelve {titulo, grupo, sobre, fecha, filas: [{cedula, nombre, correo, burbujas, mano, total, de, nota, estado}]};
  * `cedula` ya va escrita como en el documento de identidad (la da `formato`).
  */
-export function armarInforme({ datos, registros }, estudiantes, { grupo = '', nombreDeGrupo = '', sobre = 100, fecha = '', formato = (c) => c } = {}) {
+export function armarInforme({ datos, registros, ajustes }, estudiantes, { grupo = '', nombreDeGrupo = '', sobre = 100, fecha = '', formato = (c) => c } = {}) {
   const deGrupo = estudiantes.filter((e) => !grupo || e.grupo === grupo);
   const porCedula = new Map(registros.filter((r) => r.cedula).map((r) => [r.cedula, r]));
   const listados = new Set(estudiantes.map((e) => e.cedula).filter(Boolean));
   const fila = (cedula, nombre, correo, reg) => {
     const base = { cedula: cedula ? formato(cedula) : '', nombre: nombre || '', correo: correo || '' };
     if (!reg) return { ...base, burbujas: null, mano: null, total: null, de: null, nota: null, estado: 'sin escanear' };
-    const n = notaDe(reg, datos.ver[reg.version]);
+    const n = notaDe(reg, datos.ver[reg.version], ajustes);
     const estado = DE_REGISTRO[reg.estado];
     return { ...base, burbujas: n.burbujas, mano: n.mano, total: n.puntos, de: n.de,
       nota: estado === 'aprobada' && n.de > 0 ? redondear((n.puntos / n.de) * sobre) : null, estado };
@@ -73,7 +75,8 @@ export function armarInforme({ datos, registros }, estudiantes, { grupo = '', no
   filas.sort((a, b) => !a.nombre - !b.nombre || a.nombre.localeCompare(b.nombre, 'es') || a.cedula.localeCompare(b.cedula, 'es'));
   // cortados a lo que admite el envío por correo: con muchos grupos la lista de nombres sale larga
   const corto = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return { titulo: corto(datos.t || 'Evaluación', 160), grupo: corto(nombreDeGrupo, 200), sobre, fecha, filas };
+  return { titulo: corto(datos.t || 'Evaluación', 160), grupo: corto(nombreDeGrupo, 200), sobre, fecha, filas,
+    ...(porNumero(datos) ? { rotulo: 'Número' } : {}) };
 }
 
 const CORREO = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;

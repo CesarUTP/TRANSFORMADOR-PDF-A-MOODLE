@@ -8,7 +8,7 @@
  * páginas (backend/seguridad.py) no deja correr scripts en línea.
  */
 import { autoDistributePoints, aplicarPuntosPorTipo, fmtPoints, puntajeComunDe, puntajeValido, puntosPorTipo, sumaDePuntos, DEFAULT_TYPE_WEIGHTS, leerPuntos } from './puntos.js';
-import { alternativasDeTotal, esEntero, examenConPuntos, puntosParaPdf, repartirEnteros } from './puntos-pdf.js';
+import { alternativasDeTotal, esEntero, examenConPuntos, notasDePuntos, puntosParaPdf, repartirEnteros } from './puntos-pdf.js';
 import { questionIssues } from './validacion.js';
 import { construirClozeDesdeSegmentos, huecoDeEstructura, indicesUtilizables, parseClozeSegments } from './editor/cloze-segmentos.js';
 import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './editor/respuesta-indices.js';
@@ -25,7 +25,7 @@ import { aSvg, capacidad, codificar, versionPara } from './ui/qr-logica.js';
 import { resumenDeEnlace } from './ui/corregir-logica.js';
 import { alturas, costoDeUso, dinero, etiquetaDePunto, fechaDeUso, lecturaDePunto } from './ui/consumo-logica.js';
 import { DIAS, MESES, hoyIso, isoDe, moverConTecla, nombreLargo, partesDe, semanasDe, sumarDias, sumarMeses, tituloDe } from './ui/calendario-logica.js';
-import { ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, documentosDe, pasosDePlegado, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
+import { ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, comoContestan, documentosDe, pasosDePlegado, resumenDePie, segunContestan, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
 import { COLORES, activas, archivadas, avisoDeLimite, examenesDe, existeNombre, fechaCorta, filtrarExamenes, formatoBytes, nombreSugerido, normalizar as normalizarMateria, ordenarMaterias, planDelAsistente, sugerirMaterias, textoUso, variableDeColor } from './materias-logica.js';
 import { pestanaTrasTecla } from './ui/pestanas.js';
 import { CLAVE_VISTOS, TOURS, contextoDeAyuda, debeOfrecer, leerVistos, marcarVisto, nombreDeTour, pasosVisibles } from './ui/tour-logica.js';
@@ -1738,6 +1738,7 @@ prueba('desde cero: el nombre sirve de nombre de archivo, sin extensión', () =>
   igual(['  Parcial   1 ', 'Parcial 2.1', 'a/b:c*d?', '...oculto', 'tarea.xml', 'x.pdf.DOCX', '', null].map(nombreDeExamen),
     ['Parcial 1', 'Parcial 2.1', 'a-b-c-d-', 'oculto', 'tarea', 'x', NOMBRE_SIN_TITULO, NOMBRE_SIN_TITULO]);
   igual(nombreDeExamen('n'.repeat(300)).length, 120);
+  igual(['Quiz: tema', 'Parcial : unidad 2', 'Guía 3:1', 'a: '].map(nombreDeExamen), ['Quiz · tema', 'Parcial · unidad 2', 'Guía 3-1', 'a-']);
 });
 prueba('desde cero: empieza vacío y con los puntos repartiéndose solos', () => {
   const m = metaDesdeCero({ materia_id: 7 });
@@ -2138,6 +2139,23 @@ prueba('Cato: selección múltiple con una o varias respuestas correctas (pedido
   const breve = ia.respuestasEnBreve(c).find(([id]) => id === 'tipos')[2];
   igual(breve.includes('selección múltiple con 4 opciones, 6 con varias correctas'), true, breve);
 });
+prueba('Cato: el panel plegado dice en una línea cómo es cada pregunta', () => {
+  const r0 = ia.respuestasIniciales();
+  const r = { ...r0, tipos: 'personalizado', cantidades: { ...r0.cantidades, multichoice: 4, matching: 1, cloze: 1 } };
+  igual(ia.resumenDeForma(r), '4 opciones, una correcta · 5 parejas y 1 opción de más · 3 espacios');
+  igual(ia.resumenDeForma({ ...r, cantidades: { ...r0.cantidades, essay: 2 } }), '', 'el desarrollo no tiene forma que elegir');
+});
+prueba('Cato: avisa antes del resumen si el material es corto', () => {
+  const r0 = ia.respuestasIniciales();
+  const r = { ...r0, tipos: 'solo_mc', cantidad: '20' };
+  const de = palabras => [{ estado: 'listo', info: { palabras } }];
+  igual(ia.materialCorto(r, de(800)), null, '40 palabras por pregunta: alcanza');
+  igual(ia.materialCorto(r, de(410)), { palabras: 410, total: 20, caben: 10 });
+  igual(ia.materialCorto(r, [...de(100), ...de(100)]).caben, 5, 'suma los archivos');
+  igual(ia.materialCorto(r, [{ estado: 'listo', info: { palabras: 0, escaneado: true } }]), null, 'escaneado: no se sabe cuánto trae');
+  igual(ia.materialCorto({ ...r, origen: 'tema' }, []), null, 'sin material no hay nada que medir');
+  igual(ia.materialCorto({ ...r, origen: 'texto', texto: 'palabra '.repeat(40) }, []).caben, 1);
+});
 prueba('Cato: «¿Algo más?» dice qué cambia cada opción y deja dar un detalle (pedido del docente)', () => {
   igual(ia.OPCIONES.extras.every(([, , efecto]) => efecto && efecto.length > 30), true, 'cada opción explica qué cambia en la evaluación');
   igual(Object.keys(ia.DETALLE_EXTRA).sort(), ia.OPCIONES.extras.map(([v]) => v).sort(), 'cada opción tiene su campo al marcarla');
@@ -2354,6 +2372,29 @@ prueba('vista previa: el número de página se escribe, se acota y no se pisa mi
     delete globalThis.document.activeElement;        // vuelve el del navegador (o ninguno, en Node)
   }
 });
+prueba('exportar: «¿Cómo contestan?» es una pregunta con tres respuestas y guarda lo de siempre', () => {
+  igual([comoContestan('examen_y_clave', false), comoContestan('folleto_hoja_clave', false), comoContestan('folleto_hoja_clave', true)], ['misma', 'aparte', 'celular']);
+  igual([comoContestan('examen_y_clave', true), comoContestan('solo_clave', false), comoContestan(undefined, undefined)], ['misma', 'misma', 'misma']);
+  igual(['misma', 'aparte', 'celular'].map(c => Object.values(segunContestan(c))),
+    [['examen_y_clave', false], ['folleto_hoja_clave', false], ['folleto_hoja_clave', true]]);
+  igual(['misma', 'aparte', 'celular'].map(c => { const r = segunContestan(c); return comoContestan(r.contenido, r.hoja_corregible); }), ['misma', 'aparte', 'celular']);
+});
+
+prueba('exportar: el pie plegado dice qué lleva y dónde va', () => {
+  igual(resumenDePie([], true, 'derecha'), 'Número de página · derecha');
+  igual(resumenDePie(['fecha', 'materia'], false, 'centro'), 'Materia, Fecha · centro');
+  igual(resumenDePie([], false, 'izquierda'), 'Sin pie');
+});
+
+prueba('puntos enteros: la primera línea compara el papel con Moodle sin alarmar', () => {
+  const base = { total: 100, totalEditor: 100, diferencias: [], ceros: 0, uniforme: true };
+  igual(notasDePuntos(base).map(n => n.texto), ['Cada pregunta vale lo mismo que en Moodle: 100 puntos en total.']);
+  const difiere = { ...base, diferencias: [{ num: 1, moodle: 10.5, pdf: 10 }] };
+  igual(notasDePuntos(difiere)[0].texto, 'En el papel, la pregunta 1 vale 10; en Moodle, 10,5. El total no cambia: 100 puntos.');
+  igual(notasDePuntos({ ...difiere, total: 105 })[0].texto, 'En el papel, la pregunta 1 vale 10; en Moodle, 10,5. El papel suma 105 puntos y Moodle 100.');
+  igual(notasDePuntos({ ...difiere, ceros: 2 }, 1).map(n => n.clase), ['pts-principal', '', 'pts-alerta']);
+});
+
 prueba('corregir con el celular: lo que dice la ventana sobre lo que califica la cámara', () => {
   igual(resumenDeEnlace(null), '');
   igual(resumenDeEnlace({ versiones: [] }), '');

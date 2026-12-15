@@ -132,7 +132,6 @@ function formularioHtml() {
   const formas = [...new Set(Object.values(L.FORMA).map(f => f.tipo))].map(grupoDeForma).join('');
 
   return `<div class="ia-avance">
-      <button type="button" id="ia-atras" class="btn btn-ghost btn-sm"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
       <div class="ia-avance-barra">
         <label for="ia-avance" class="sr-only">Avance de las preguntas</label>
         <progress id="ia-avance" max="${L.PREGUNTAS.length}" value="1"></progress>
@@ -186,6 +185,11 @@ function formularioHtml() {
     ${pregunta('tipos', `<fieldset class="ia-grupo"><legend class="sr-only">Cuántas preguntas y de qué tipos</legend>
         ${opciones('tipos', [L.OPCION_COMPLEMENTAR, ...L.OPCIONES.tipos])}</fieldset>
       <p id="ia-cuenta" class="ia-cuenta" role="status"></p>
+      <div id="ia-material-corto" class="callout is-warning ia-material-corto" hidden>
+        <i data-lucide="alert-triangle" aria-hidden="true"></i>
+        <div><p id="ia-material-corto-texto"></p>
+          <button type="button" id="ia-material-usar" class="btn btn-ghost btn-sm"></button></div>
+      </div>
       <div id="ia-total-caja" class="ia-tabla">
         <div class="ia-tipo-fila">
           <span class="ia-tipo-nombre"><span><strong>Preguntas</strong><small id="ia-total-ayuda" class="ia-tipo-nota"></small></span></span>
@@ -196,10 +200,11 @@ function formularioHtml() {
       <div id="ia-cantidades" class="ia-tabla" hidden>
         ${cantidades}
       </div>
-      <div id="ia-formas" class="ia-tabla">
-        <p class="ia-tabla-titulo">Cómo es cada pregunta</p>
+      <details id="ia-formas" class="ia-tabla ia-formas">
+        <summary><span class="ia-formas-texto"><span class="ia-tabla-titulo">Cómo es cada pregunta</span><small id="ia-formas-resumen"></small></span>
+          <span class="ia-formas-accion" aria-hidden="true"></span></summary>
         ${formas}
-      </div>`, 'Cada pareja de un emparejamiento y cada espacio de un completar cuentan como un ítem.')}
+      </details>`, 'Cada pareja de un emparejamiento y cada espacio de un completar cuentan como un ítem.')}
 
     ${pregunta('casos', `<fieldset class="ia-grupo"><legend class="sr-only">Si algunas preguntas comparten un caso</legend>
         ${opciones('casos', L.OPCIONES.casos)}</fieldset>`)}
@@ -222,6 +227,7 @@ function formularioHtml() {
       </details>`, 'Todo es opcional. Cada opción dice qué cambia en tu evaluación; al marcarla, puedes darme un detalle.')}
 
     <div class="ia-nav">
+      <button type="button" id="ia-atras" class="btn btn-ghost"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
       <button type="submit" id="ia-siguiente" class="btn btn-primary"><span>Siguiente</span> <i data-lucide="arrow-right" class="ico-16" aria-hidden="true"></i></button>
     </div>
   </form>
@@ -350,6 +356,15 @@ function actualizar() {
   const aplican = L.formasQueAplican(r);
   f.querySelectorAll('[data-forma-tipo]').forEach(el => { el.hidden = !aplican.some(k => L.FORMA[k].tipo === el.dataset.formaTipo); });
   $('ia-formas').hidden = !aplican.length;
+  $('ia-formas-resumen').textContent = L.resumenDeForma(r);
+  const corto = L.materialCorto(r, S.archivos);
+  $('ia-material-corto').hidden = !corto;
+  if (corto) {
+    $('ia-material-corto-texto').textContent = `Tu material es corto para ${corto.total} preguntas (trae unas ${corto.palabras} palabras): tendré que completar con mi conocimiento. Con lo que trae caben unas ${corto.caben}.`;
+    const usar = $('ia-material-usar');
+    usar.hidden = personalizado;
+    usar.textContent = `Usar ${corto.caben}`;
+  }
   const nMc = reparto.multichoice || 0;
   $('ia-mc-varias-caja').hidden = r.forma.mc_correctas !== 'cuantas';
   $('ia-mc-varias-texto').textContent = L.textoCuantas(nMc);
@@ -415,6 +430,7 @@ function mostrarErrores(errores, { enfocarCaja = false } = {}) {
   caja.hidden = false;
   crearIconos(caja);
   errores.forEach(e => e.campo && $(e.campo)?.setAttribute('aria-invalid', 'true'));
+  errores.forEach(e => e.campo && $(e.campo)?.closest('details')?.setAttribute('open', ''));
   const primero = !enfocarCaja && errores[0]?.campo && $(errores[0].campo);
   (primero && !primero.closest('[hidden]') ? primero : caja).focus();
 }
@@ -691,7 +707,7 @@ function pintarResumen({ enfocar = true } = {}) {
     <header class="ia-res-cab">
       <h3 id="ia-resumen-titulo" class="ia-resumen-titulo" tabindex="-1">Resumen de tus decisiones</h3>
       <p class="ia-resumen-meta">${yaTiene ? `Las nuevas se suman a las ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'} que ya tiene tu evaluación.`
-    : `Se llamará «${esc_html(res.titulo)}».`}</p>
+    : `Se llamará «${esc_html(nombreDeExamen(res.titulo))}».`}</p>
     </header>
     ${res.advertencia ? `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(res.advertencia)}</p></div>` : ''}
     <div class="ia-res-grid">
@@ -722,6 +738,7 @@ function pintarResumen({ enfocar = true } = {}) {
     </details>
     <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Lo que no pude comprobar sale marcado como «Revisar», con el motivo.</p>
     <div class="ia-nav">
+      <button type="button" id="ia-res-atras" class="btn btn-ghost"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
       <button type="button" id="ia-crear" class="btn btn-primary"><i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> ${yaTiene ? 'Agregar las preguntas' : 'Crear la evaluación'}</button>
     </div>`;
   // La cascada de entrada solo cuando el resumen llega (no al ajustar con − y +, que lo vuelve a dibujar).
@@ -811,7 +828,7 @@ function cargarEnEditor(datos) {
   // Una evaluación escrita desde cero y sin nombre toma el que propuso Cato, y el tipo de actividad elegido.
   if (meta.desde_cero) {
     if (!String(meta.nombre || '').trim() && datos.filename) {
-      meta.nombre = datos.filename;
+      meta.nombre = nombreDeExamen(datos.filename);
       meta.filename = nombreDeExamen(datos.filename) || NOMBRE_SIN_TITULO;
     }
     if (!String(meta.actividad || '').trim()) meta.actividad = L.elegido(S.r.evaluacion, S.r.evaluacionOtro) || null;
@@ -886,6 +903,17 @@ function armar() {
     const cambiar = e.target.closest('[data-cambiar]');
     if (cambiar) { S.volverAlResumen = true; irA(preguntas().findIndex(p => p.id === cambiar.dataset.cambiar)); return; }
     if (e.target.closest('#ia-crear')) { crear(); return; }
+    if (e.target.closest('#ia-res-atras')) { S.volverAlResumen = false; irA(preguntas().length - 1); return; }
+    if (e.target.closest('#ia-material-usar')) {
+      const corto = L.materialCorto(S.r, S.archivos);
+      if (corto) {
+        S.r.cantidad = String(corto.caben);
+        $('ia-cantidad').value = S.r.cantidad;
+        actualizar();
+        $('ia-cantidad').focus();
+      }
+      return;
+    }
     if (e.target.closest('#ia-cancelar') && S.abort) S.abort.abort();
   });
   $('btn-ia-cerrar').addEventListener('click', cerrarCatedraIA);

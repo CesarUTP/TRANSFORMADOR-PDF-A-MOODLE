@@ -84,6 +84,7 @@ export function xlsx(informe) {
   };
   const renglon = (n, valores, estilo) => `<row r="${n}">${valores.map((v, i) => celda(`${letraDe(i)}${n}`, v, estilo)).join('')}</row>`;
   const titulos = [...COLUMNAS];
+  titulos[1] = informe.rotulo || 'Cédula';
   titulos[7] = `Nota sobre ${cifra(informe.sobre)}`;
   const subtitulo = [informe.grupo, informe.fecha].filter(Boolean).join(' · ');
   const filas = [renglon(1, [informe.titulo], 1), renglon(2, [subtitulo], 0), renglon(4, titulos, 2),
@@ -164,7 +165,7 @@ export function pdf(informe) {
     const aprobadas = informe.filas.filter((f) => f.estado === 'aprobada').length;
     texto(margen, y, recortar([informe.grupo, informe.fecha, `${aprobadas} de ${informe.filas.length} con nota`, `Nota sobre ${cifra(informe.sobre)}`].filter(Boolean).join('   ·   '), total, 9), 9);
     y -= 24;
-    celdas(CAMPOS.map((c) => c[0]), true);
+    celdas(CAMPOS.map((c, i) => (i === 1 ? informe.rotulo || c[0] : c[0])), true);
     linea(y - 5, 0);
     y -= 18;
   };

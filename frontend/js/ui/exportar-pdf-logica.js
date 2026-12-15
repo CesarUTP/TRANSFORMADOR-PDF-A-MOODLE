@@ -40,6 +40,26 @@ export function resumenDePapel({ paginas = 0, plegado = false } = {}) {
   return `${paginas} páginas: ${hoja(Math.ceil(paginas / 2))} a doble cara (${paginas} a una cara).`;
 }
 
+/**
+ * «¿Cómo contestan los estudiantes?» (3.25) es una sola pregunta con tres respuestas; por dentro siguen siendo
+ * `contenido` y `hoja_corregible`, que es lo que se guarda y lo que entiende el servidor.
+ */
+export function comoContestan(contenido, corregible) {
+  if (contenido !== 'folleto_hoja_clave') return 'misma';
+  return corregible ? 'celular' : 'aparte';
+}
+
+export function segunContestan(como) {
+  return { contenido: como === 'aparte' || como === 'celular' ? 'folleto_hoja_clave' : 'examen_y_clave', hoja_corregible: como === 'celular' };
+}
+
+/** La línea del panel plegado «Pie de página»: «Materia, Número de página · derecha», o «Sin pie». */
+export function resumenDePie(campos, numero, posicion) {
+  const marcados = PIE_CAMPOS.filter(({ id }) => (campos || []).includes(id)).map(x => x.nombre);
+  if (numero) marcados.push('Número de página');
+  return marcados.length ? `${marcados.join(', ')} · ${posicion}` : 'Sin pie';
+}
+
 /** El «modo folleto» es solo del PDF: con «Word» no se ofrece, y con «PDF y Word» el Word sale normal. */
 export function admiteFolleto(formato = 'pdf') {
   return formato !== 'word';
@@ -234,7 +254,7 @@ export const FUENTES_NOMBRES = { dejavu: 'DejaVu Sans', arial: 'Arial', times: '
 export const ACTIVIDADES = ['Parcial', 'Quiz', 'Prueba corta', 'Examen final', 'Taller', 'Evaluación diagnóstica'];
 
 /** Lo que se recuerda entre exámenes (no la fecha: cambia cada vez). */
-const GUARDADOS = ['institucion', 'facultad', 'departamento', 'rotulo_docente', 'logo_izquierdo', 'logo_derecho', 'materia', 'docente', 'actividad', 'grupo', 'instrucciones', 'contenido', 'formato', 'papel', 'margenes', 'fuente_titulos', 'tam_titulos', 'fuente_preguntas', 'tam_preguntas', 'campos_estudiante', 'partes', 'mezclar', 'puntos_por_pregunta', 'puntos_enteros', 'renglones_ensayo', 'procedimiento_numerica', 'procedimiento_corta', 'renglones_procedimiento', 'orden_partes', 'textos_partes', 'plegado', 'letra_plegado', 'cuadro_puntos', 'saltos_partes', 'estilo', 'densidad', 'columnas', 'opciones_en_linea', 'fondo_recuadros', 'hoja_estilo', 'pie_campos', 'pie_numero', 'pie_posicion', 'antes_de_empezar', 'antes_materiales', 'antes_extra', 'clave_comentada', 'hoja_corregible'];
+const GUARDADOS = ['institucion', 'facultad', 'departamento', 'rotulo_docente', 'logo_izquierdo', 'logo_derecho', 'materia', 'docente', 'actividad', 'grupo', 'instrucciones', 'contenido', 'formato', 'papel', 'margenes', 'fuente_titulos', 'tam_titulos', 'fuente_preguntas', 'tam_preguntas', 'campos_estudiante', 'partes', 'mezclar', 'puntos_por_pregunta', 'puntos_enteros', 'renglones_ensayo', 'procedimiento_numerica', 'procedimiento_corta', 'renglones_procedimiento', 'orden_partes', 'textos_partes', 'plegado', 'letra_plegado', 'cuadro_puntos', 'saltos_partes', 'estilo', 'densidad', 'columnas', 'opciones_en_linea', 'fondo_recuadros', 'hoja_estilo', 'pie_campos', 'pie_numero', 'pie_posicion', 'antes_de_empezar', 'antes_materiales', 'antes_extra', 'clave_comentada', 'hoja_corregible', 'identificacion', 'cifras_numero'];
 
 const VACIOS = {
   institucion: '', facultad: '', departamento: '', rotulo_docente: 'facilitador', logo_izquierdo: '', logo_derecho: '', materia: '', docente: '', actividad: '', grupo: '', fecha: '', instrucciones: '', version: '',
@@ -242,7 +262,7 @@ const VACIOS = {
   procedimiento_numerica: false, procedimiento_corta: false, renglones_procedimiento: 4,
   documento: '', plegado: false, letra_plegado: 8.5, cuadro_puntos: false,
   estilo: 'clasico', densidad: 'normal', columnas: 1, opciones_en_linea: false, fondo_recuadros: 'blanco', hoja_estilo: 'burbujas',
-  pie_numero: true, pie_posicion: 'derecha', antes_de_empezar: false, antes_tiempo: '', clave_comentada: false, hoja_corregible: false,
+  pie_numero: true, pie_posicion: 'derecha', antes_de_empezar: false, antes_tiempo: '', clave_comentada: false, hoja_corregible: false, identificacion: 'cedula', cifras_numero: 8,
 };
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -414,6 +434,9 @@ export function valoresIniciales(guardado) {
   if (COLUMNAS.includes(col)) out.columnas = col;
   if (FONDOS_RECUADRO.includes(guardado.fondo_recuadros)) out.fondo_recuadros = guardado.fondo_recuadros;
   if (ESTILOS_HOJA.includes(guardado.hoja_estilo)) out.hoja_estilo = guardado.hoja_estilo;
+  if (guardado.identificacion === 'numero') out.identificacion = 'numero';
+  const cifras = Number(guardado.cifras_numero);
+  if (Number.isInteger(cifras) && cifras >= 4 && cifras <= 12) out.cifras_numero = cifras;
   for (const k of ['opciones_en_linea', 'pie_numero', 'antes_de_empezar', 'clave_comentada', 'hoja_corregible']) {
     if (typeof guardado[k] === 'boolean') out[k] = guardado[k];
   }

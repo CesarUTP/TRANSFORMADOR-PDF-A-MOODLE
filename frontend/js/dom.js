@@ -12,6 +12,8 @@ export const modalPanels = {
   about: document.getElementById('modal-panel-about'),
   review: document.getElementById('modal-panel-review'),
   extras: document.getElementById('modal-panel-extras'),
+  celular: document.getElementById('modal-panel-celular'),
+  materias: document.getElementById('modal-panel-materias'),
   format: document.getElementById('modal-panel-format'),
   prompt: document.getElementById('modal-panel-prompt'),
   moodle: document.getElementById('modal-panel-moodle'),

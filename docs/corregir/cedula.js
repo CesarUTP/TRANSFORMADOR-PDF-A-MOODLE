@@ -13,7 +13,7 @@ const CIFRAS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 export function lineasDe(rejilla) {
   const [hoja, vertical, paso, ...puntos] = rejilla;
   return puntos.length % 2 ? [] : Array.from({ length: puntos.length / 2 }, (_, i) => ({
-    letras: vertical && i === 0 ? LETRAS_CEDULA : CIFRAS,
+    letras: vertical === 1 && i === 0 ? LETRAS_CEDULA : CIFRAS,
     vertical: !!vertical,
     pos: [hoja, puntos[2 * i], puntos[2 * i + 1], paso],
   }));
@@ -29,18 +29,23 @@ export function leerCedula(img, hallazgo, rejillas, hoja, ajustes = AJUSTES) {
   const rejilla = (rejillas || []).find((r) => r[0] === hoja);
   if (!rejilla) return null;
   const lineas = lineasDe(rejilla);
-  const lectura = clasificar(medirBurbujas(img, hallazgo, lineas, hoja, ajustes, centroEnLinea), lineas, ajustes);
-  return deMarcas(!!rejilla[1], lectura);
+  const lectura = clasificar(medirBurbujas(img, hallazgo, lineas, hoja, ajustes, centroEnLinea), lineas, ajustes, false);
+  return deMarcas(rejilla[1], lectura);
 }
 
-/** De lo que se marcó en cada línea a la cédula. Dos marcas en una columna, una marca floja o una burbuja fuera de la
- *  foto dejan la lectura en duda: la cifra que no se sabe sale como «?». */
-export function deMarcas(vertical, lineas) {
+/** De lo que se marcó en cada línea a la identificación (`modo` como en la rejilla: 1 cédula, 2 número de estudiante,
+ *  0 las 4 últimas cifras). Dos marcas en una columna, una marca floja o una burbuja fuera de la foto dejan la lectura
+ *  en duda: la cifra que no se sabe sale como «?». */
+export function deMarcas(modo, lineas) {
   const cifra = (l) => (l.marcadas.length > 1 ? '?' : l.marcadas[0] || '');
   const texto = (desde, n) => lineas.slice(desde, desde + n).map(cifra).join('');
   const dudosa = lineas.some((l) => l.dudosa || l.marcadas.length > 1);
   const vacia = lineas.every((l) => !l.marcadas.length);
-  if (!vertical) return { completa: false, ultimas: texto(0, ULTIMAS), dudosa, vacia };
+  if (!Number(modo)) return { completa: false, ultimas: texto(0, ULTIMAS), dudosa, vacia };
+  if (Number(modo) === 2) return { completa: true, numero: texto(0, lineas.length), dudosa, vacia };
   const [p, t, a] = CAMPOS_CEDULA;
   return { completa: true, letra: cifra(lineas[0]), provincia: texto(1, p), tomo: texto(1 + p, t), asiento: texto(1 + p + t, a), dudosa, vacia };
 }
+
+/** ¿Los estudiantes de esta evaluación se identifican con un número (y no con la cédula)? */
+export const porNumero = (datos) => datos.ver.some((v) => v.c?.some((r) => r[1] === 2));
