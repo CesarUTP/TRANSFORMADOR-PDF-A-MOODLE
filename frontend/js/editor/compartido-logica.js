@@ -20,6 +20,20 @@ export function contextoDe(q) {
   return typeof c === 'string' ? c : null;
 }
 
+/** El formato del enunciado compartido de una pregunta (o undefined). */
+export const ricoCompartidoDe = q => q?.data?.rico?.contexto;
+
+/** Pone (o quita, con `texto` null) el enunciado compartido de una pregunta, con su formato. */
+export function ponerContexto(q, texto, rico) {
+  if (texto === null) delete q.data.contexto;
+  else q.data.contexto = texto;
+  if (rico && texto !== null) q.data.rico = { ...q.data.rico, contexto: rico };
+  else if (q.data.rico) {
+    delete q.data.rico.contexto;
+    if (!Object.keys(q.data.rico).length) delete q.data.rico;
+  }
+}
+
 const _imagenes = q => (q && q.data && Array.isArray(q.data.images) ? q.data.images : []);
 /** Las imágenes del enunciado compartido que lleva una pregunta. */
 export const imagenesDelEnunciado = q => _imagenes(q).filter(im => im && im.compartida);
@@ -52,7 +66,7 @@ export function tramosCompartidos(questions) {
     if (texto === null) return;
     const ultimo = tramos[tramos.length - 1];
     if (ultimo && ultimo.hasta === i - 1 && _mismoGrupo(questions[i - 1], q)) ultimo.hasta = i;
-    else tramos.push({ desde: i, hasta: i, texto });
+    else tramos.push({ desde: i, hasta: i, texto, ...(ricoCompartidoDe(q) && { rico: ricoCompartidoDe(q) }) });
   });
   return tramos;
 }
@@ -97,9 +111,10 @@ export function cambiarRango(questions, tramo, desde, hasta) {
   const a = Math.min(Math.max(desde, minimo), maximo);
   const b = Math.min(Math.max(hasta, a), maximo);
   const delEnunciado = imagenesDelEnunciado(questions[tramo.desde]);
-  for (let i = tramo.desde; i <= tramo.hasta; i++) { delete questions[i].data.contexto; ponerImagenes(questions[i], []); }
-  for (let i = a; i <= b; i++) { questions[i].data.contexto = tramo.texto; ponerImagenes(questions[i], delEnunciado); }
-  return { desde: a, hasta: b, texto: tramo.texto };
+  const rico = ricoCompartidoDe(questions[tramo.desde]);
+  for (let i = tramo.desde; i <= tramo.hasta; i++) { ponerContexto(questions[i], null); ponerImagenes(questions[i], []); }
+  for (let i = a; i <= b; i++) { ponerContexto(questions[i], tramo.texto, rico); ponerImagenes(questions[i], delEnunciado); }
+  return { desde: a, hasta: b, texto: tramo.texto, ...(rico && { rico }) };
 }
 
 /**
@@ -128,7 +143,7 @@ export function posicionesLibres(questions) {
 export function usarEnPregunta(res, pos) {
   const q = res.questions[pos];
   if (!res.compartido_pendiente || !q || contextoDe(q) !== null) return null;
-  q.data.contexto = res.compartido_pendiente.texto;
+  ponerContexto(q, res.compartido_pendiente.texto, res.compartido_pendiente.rico);
   ponerImagenes(q, res.compartido_pendiente.images || []);
   delete res.compartido_pendiente;
   return tramoEn(res.questions, pos);
@@ -137,7 +152,7 @@ export function usarEnPregunta(res, pos) {
 /** Quita el grupo: sus preguntas se quedan sin enunciado compartido; sus imágenes pasan a ser propias de cada una. */
 export function quitarTramo(questions, tramo) {
   for (let i = tramo.desde; i <= tramo.hasta; i++) {
-    delete questions[i].data.contexto;
+    ponerContexto(questions[i], null);
     _imagenes(questions[i]).forEach(im => { delete im.compartida; });
   }
 }
@@ -147,7 +162,7 @@ export function heredarContexto(questions, pos) {
   const q = questions[pos];
   const antes = questions[pos - 1];
   if (!q || contextoDe(q) !== null || !antes || !_mismoGrupo(antes, questions[pos + 1])) return false;
-  q.data.contexto = contextoDe(antes);
+  ponerContexto(q, contextoDe(antes), ricoCompartidoDe(antes));
   ponerImagenes(q, imagenesDelEnunciado(antes));
   return true;
 }

@@ -161,10 +161,23 @@ def _envolver_tramo(texto: str) -> str:
     return "".join(salida)
 
 
+_CON_CERCAS = re.compile(r"(^[ \t]{0,8}```[^\n]{0,40}\n(?:(?![ \t]{0,8}```)[^\n]*\n)*[ \t]{0,8}```[ \t]{0,8}$)", re.MULTILINE)
+
+
+_EN_LINEA = re.compile(r"(```[^`\n]{1,200}```|`[^`\n]{1,200}`)")
+
+
 def envolver(texto: Optional[str]) -> Optional[str]:
     """`texto` con sus fórmulas de texto plano envueltas en \\( … \\). Lo que ya está en LaTeX, el código y los
     corchetes quedan como están. Si no hay nada que envolver, devuelve el mismo texto."""
-    if not isinstance(texto, str) or not re.search(r"[\^_'*=]", texto) or parece_codigo(texto):
+    if not isinstance(texto, str) or not re.search(r"[\^_'*=]", texto):
+        return texto
+    trozos = _CON_CERCAS.split(texto) if "```" in texto else [texto]
+    if len(trozos) == 1 and "`" in texto:
+        trozos = _EN_LINEA.split(texto)
+    if len(trozos) > 1:                      # el código (entre ``` o `comillas invertidas`) no se toca; lo demás, sí
+        return "".join(t if k % 2 else envolver(t) for k, t in enumerate(trozos))
+    if parece_codigo(texto):
         return texto
     partes: List[str] = []
     ultimo = 0

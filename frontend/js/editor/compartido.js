@@ -3,7 +3,8 @@
  * preguntas, para que se vea qué va dentro y qué es independiente. Se crea desde las tarjetas para agregar
  * preguntas, se le agregan preguntas una a una y se puede plegar entero. La lógica está en compartido-logica.js.
  */
-import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imagenesQueTendria, limitesDeTramo, ponerImagenes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, usarEnPregunta } from './compartido-logica.js';
+import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imagenesQueTendria, limitesDeTramo, ponerImagenes, posicionEnCompartido, posicionesLibres, ponerContexto, quitarTramo, ricoCompartidoDe, rotuloDeTramo, tramoEn, usarEnPregunta } from './compartido-logica.js';
+import { atributoRico, ricoDe } from './campo-rico.js';
 import { bloqueDeImagenesHtml, imagenesDeEnunciado, MAX_POR_PREGUNTA } from './imagenes.js';
 import { reordenar } from './orden-logica.js';
 import { autoGrowTextarea, crearPreguntaNueva, irAPreguntaNueva, renderEditor, syncParseResultFromDOM, tarjetasParaCompartido } from './tarjetas.js';
@@ -63,7 +64,7 @@ export function abrirGrupoHtml(questions, tramo) {
       </div>
     </div>
     <textarea class="compartido-texto form-input" rows="3" aria-label="Texto del enunciado compartido (${rotulo})"
-      placeholder="${CAMPO}">${esc_html(tramo.texto)}</textarea>
+      placeholder="${CAMPO}"${atributoRico(tramo.rico)}>\n${esc_html(tramo.texto)}</textarea>
     ${bloqueDeImagenesHtml(imagenesDelEnunciado(questions[tramo.desde]))}
     <p class="card-note">${NOTA}</p>
   </section>`;
@@ -114,7 +115,7 @@ export function grupoPendienteHtml(questions, pendiente) {
           aria-label="Quitar el enunciado compartido" title="Quitar el enunciado compartido">${_icono('trash-2')}</button>
       </div>
     </div>
-    <textarea class="compartido-texto form-input" rows="3" aria-label="Texto del enunciado compartido" placeholder="${CAMPO}">${esc_html(pendiente.texto)}</textarea>
+    <textarea class="compartido-texto form-input" rows="3" aria-label="Texto del enunciado compartido" placeholder="${CAMPO}"${atributoRico(pendiente.rico)}>\n${esc_html(pendiente.texto)}</textarea>
     ${bloqueDeImagenesHtml(pendiente.images || [])}
     <p class="card-note">${NOTA}</p>
   </section>
@@ -159,7 +160,7 @@ export function agregarEnCompartido(boton) {
   if (typeof texto !== 'string') return;
   const nueva = crearPreguntaNueva(boton.dataset.tipo, res.questions.length + 1);
   if (!nueva) return;
-  nueva.pregunta.data.contexto = texto;
+  ponerContexto(nueva.pregunta, texto, tramo ? ricoCompartidoDe(res.questions[tramo.desde]) : res.compartido_pendiente.rico);
   ponerImagenes(nueva.pregunta, tramo ? imagenesDelEnunciado(res.questions[tramo.desde]) : res.compartido_pendiente.images || []);
   const pos = posicionEnCompartido(res.questions, tramo);
   const orden = [...res.questions];
@@ -324,7 +325,7 @@ export function quitarCompartido(boton) {
       syncParseResultFromDOM();
       estado.currentParseResult.questions.forEach(q => {
         if (contextoDe(q) !== null || !miembros.includes(huella(q))) return;
-        q.data.contexto = tramo.texto;
+        ponerContexto(q, tramo.texto, tramo.rico);
         ponerImagenes(q, imagenes);
       });
       _redibujar();
@@ -335,10 +336,10 @@ export function quitarCompartido(boton) {
 // ── Lo que se escribe o se adjunta en la cabecera ───────────────────────
 
 // El texto de un bloque pasa a todas sus preguntas (collectEditorData copia `data` tal cual).
-function _escribir(bloque, texto) {
+function _escribir(bloque, texto, rico) {
   if (bloque.classList.contains('es-pendiente')) {
     const pendiente = estado.currentParseResult?.compartido_pendiente;
-    if (pendiente) pendiente.texto = texto;
+    if (pendiente) { pendiente.texto = texto; pendiente.rico = rico || undefined; }
     return;
   }
   const grupo = bloque.closest('.grupo-compartido');
@@ -347,7 +348,7 @@ function _escribir(bloque, texto) {
     if (!q) return;
     // El grupo se reconoce por su texto: lo que estaba activo o plegado lo sigue estando.
     if (q.data.contexto === _activo && grupo.querySelector(':scope > .compartido-panel')) _activo = texto;
-    q.data.contexto = texto;
+    ponerContexto(q, texto, rico);
   });
   if (grupo.classList.contains('plegado')) _plegados.add(texto);
 }
@@ -371,7 +372,7 @@ export function prepararCompartidos(container) {
 
 export function registrarCompartidos(container) {
   container.addEventListener('input', e => {
-    if (e.target.classList.contains('compartido-texto')) _escribir(e.target.closest('.bloque-compartido'), e.target.value);
+    if (e.target.classList.contains('compartido-texto')) _escribir(e.target.closest('.bloque-compartido'), e.target.value, ricoDe(e.target));
     // Al agregar o quitar una imagen del enunciado que aún no tiene preguntas, se guarda con él.
     if (e.target.classList.contains('bloque-compartido') && e.target.classList.contains('es-pendiente')) {
       const pendiente = estado.currentParseResult?.compartido_pendiente;

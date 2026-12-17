@@ -41,6 +41,7 @@ from extractor import (DocumentoDemasiadoGrande, MAX_IMAGE_PAGES, comprobar_pagi
                        extract_text_from_txt, join_pages_with_markers, render_all_pages_as_images)
 from extractor_docx import DocxInvalido, leer_docx
 from extractor_pptx import PptxInvalido, leer_pptx_completo
+import formato_documento
 from formulas_sueltas import envolver
 from ia_cancelacion import ConversionCancelada, comprobar_cancelacion
 from ia_prompts import (PREAMBULO_CATO, COMPROBAR_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CREAR_EVALUACION,
@@ -1466,6 +1467,9 @@ def _solo_tildes(viejo: str, nuevo: str) -> Optional[str]:
     return "".join(salida)
 
 
+_CODIGO_ESCRITO = re.compile(r"(```[^`]{0,4000}```|`[^`\n]{1,200}`)")
+
+
 def aplicar_tildes(preguntas: List[Dict[str, Any]], datos: Dict[str, Any]) -> int:
     """Pone las tildes y eñes de los textos corregidos SOLO si, sin ellas, son idénticos al original (la corrección no
     puede cambiar ni una palabra). Devuelve cuántos textos cambiaron."""
@@ -1475,6 +1479,10 @@ def aplicar_tildes(preguntas: List[Dict[str, Any]], datos: Dict[str, Any]) -> in
         for i, contenedor, clave in _textos_de(q):
             viejo, nuevo = contenedor[clave], nuevos.get(i)
             corregido = _solo_tildes(viejo, nuevo) if nuevo else None
+            if corregido:                                # dentro del código no se ponen tildes
+                antes, despues = _CODIGO_ESCRITO.split(viejo), _CODIGO_ESCRITO.split(corregido)
+                if len(antes) == len(despues):
+                    corregido = "".join(antes[k] if k % 2 else t for k, t in enumerate(despues))
             if corregido and corregido != viejo:
                 contenedor[clave] = corregido
                 cambiados += 1
@@ -2040,6 +2048,13 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress: ProgressFn = None,
                 avisos_generales.append(AVISO_SIN_COMPROBACION)
 
         validas, omitidas = partition_questions(questions, answer_key)
+        try:                                                   # el código que escribió, como código
+            formato_documento.aplicar_a_la_ia(validas)
+            for v in answer_key.values():
+                if v.get("type") == "shortanswer" and isinstance(v.get("answer"), str):
+                    v["answer"] = formato_documento.sin_comillas_de_codigo(v["answer"])
+        except Exception as exc:  # noqa: BLE001 — es un retoque: sin él, la evaluación llega igual
+            logger.warning("Cato: no se pudo marcar el código: %s", exc)
         faltan = _faltantes(validas, filas)
         nums = {q["num"] for q in validas}
         titulo = _texto((cuerpo.get("resumen") or {}).get("titulo") if isinstance(cuerpo.get("resumen"), dict) else "", 70)

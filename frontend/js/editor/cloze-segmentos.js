@@ -13,6 +13,7 @@
  * historial o un borrador viejo) se parte el texto como siempre.
  */
 import { findClozeBrackets, splitAnswers, splitOptions } from '../util.js';
+import { cortar, desdePlano, plano, tieneFormato, unir } from './texto-rico-logica.js';
 
 const colapsar = (t) => String(t || '').split(/\s+/).filter(Boolean).join(' ');
 
@@ -55,7 +56,10 @@ export function huecoDeEstructura(huecos, letra, optionsRaw, keyAnswer) {
 // VACÍO: nunca se marca una opción por su cuenta (sin marca en el documento
 // no se inventa respuesta). El docente tiene que elegirla; mientras tanto
 // el espacio se ve como incompleto (ver questionIssues).
-export function parseClozeSegments(text, keyAnswer, huecos = null) {
+export function parseClozeSegments(text, keyAnswer, huecos = null, rico = null) {
+  // El formato solo se reparte entre los fragmentos si su texto es EXACTAMENTE el de la pregunta.
+  const doc = rico && plano(rico) === text ? rico : null;
+  const fragmento = (desde, hasta) => ({ type: 'text', value: text.slice(desde, hasta), ...(doc && { rico: cortar(doc, desde, hasta) }) });
   const keyMap = {}; // letra -> [respuestas correctas...]
   if (keyAnswer) {
     const keySlotRegex = /([A-Za-z])[\.:]\s*([^;\n]+)/g;
@@ -77,7 +81,8 @@ export function parseClozeSegments(text, keyAnswer, huecos = null) {
   const segments = [];
   let last = 0;
   brackets.forEach(({ start, end, letter: rawLetter, optionsRaw }) => {
-    if (start > last) segments.push({ type: 'text', value: text.slice(last, start) });
+    // Si el texto empieza por un espacio que está dentro de un bloque de código, un fragmento vacío lo recuerda.
+    if (start > last || (start === 0 && doc && doc[0].t === 'codigo')) segments.push(fragmento(last, start));
     const letter = rawLetter.toUpperCase();
     const propio = huecoDeEstructura(huecos, letter, optionsRaw, keyAnswer);
     const options = propio ? propio.options : splitOptions(optionsRaw);
@@ -99,7 +104,7 @@ export function parseClozeSegments(text, keyAnswer, huecos = null) {
     last = end;
   });
   if (last < (text || '').length || segments.length === 0) {
-    segments.push({ type: 'text', value: (text || '').slice(last) });
+    segments.push(fragmento(last, (text || '').length));
   }
   return segments;
 }
@@ -118,9 +123,13 @@ export function construirClozeDesdeSegmentos(segments) {
   let letterCode = 65; // 'A'
   const answerParts = [];
   const huecos = [];
+  // Con formato en algún fragmento, además del texto se arma el documento entero (el texto sale de él).
+  const conFormato = segments.some(s => s.rico);
+  let doc = [];
   segments.forEach(seg => {
     if (seg.type === 'text') {
       text += seg.value;
+      if (conFormato) doc = unir(doc, seg.rico || desdePlano(seg.value));
       return;
     }
     const letter = String.fromCharCode(letterCode++);
@@ -132,9 +141,14 @@ export function construirClozeDesdeSegmentos(segments) {
     seg.correctIndices.forEach(i => {
       if (nuevoIndice.has(i) && !correctIdx.includes(nuevoIndice.get(i))) correctIdx.push(nuevoIndice.get(i));
     });
-    text += `[${letter}: ${opts.join(' / ')}]`;
+    const hueco = `[${letter}: ${opts.join(' / ')}]`;
+    text += hueco;
+    // Un espacio dentro de un bloque de código es parte del código: no abre un renglón aparte.
+    if (conFormato) doc = unir(doc, [doc.at(-1)?.t === 'codigo' ? { t: 'codigo', x: hueco } : { t: 'p', c: [{ x: hueco }] }]);
     if (correctIdx.length) answerParts.push(`${letter}. ${correctIdx.map(i => opts[i]).join(' | ')}`);
     huecos.push({ letra: letter, options: opts, correct_idx: correctIdx });
   });
-  return { text, answer: answerParts.join('; '), huecos };
+  const salida = { text, answer: answerParts.join('; '), huecos };
+  if (conFormato && tieneFormato(doc)) Object.assign(salida, { text: plano(doc), rico: doc });
+  return salida;
 }

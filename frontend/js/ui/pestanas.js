@@ -37,10 +37,11 @@ export function crearPestanas(lista, alMostrar = () => {}) {
     // En un menú vertical las flechas de arriba y abajo hacen lo mismo que las de los lados.
     const vertical = lista.getAttribute('aria-orientation') === 'vertical';
     const tecla = vertical ? ({ ArrowDown: 'ArrowRight', ArrowUp: 'ArrowLeft' }[e.key] || e.key) : e.key;
-    const n = pestanaTrasTecla(tecla, botones.indexOf(e.target), botones.length);
+    const visibles = botones.filter(b => !b.hidden);       // una pestaña escondida no se recorre
+    const n = pestanaTrasTecla(tecla, visibles.indexOf(e.target), visibles.length);
     if (n === null) return;
     e.preventDefault();
-    mostrar(botones[n].id, { foco: true });
+    mostrar(visibles[n].id, { foco: true });
   });
 
   return {

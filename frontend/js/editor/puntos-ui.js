@@ -150,7 +150,7 @@ export function updatePointsAssignedLabel() {
   label.textContent = `${fmtPoints(sum)} / ${fmtPoints(total)} pts`;
   // Si la suma no coincide con el total, el botón lo señala (sin bloquear).
   const off = Math.abs(sum - total) > 0.009;
-  label.closest('.toolbar-btn')?.classList.toggle('is-off', off);
+  label.closest('.barra-boton')?.classList.toggle('is-off', off);
   label.title = off ? 'La suma de los puntos no coincide con el total de la evaluación' : '';
 }
 

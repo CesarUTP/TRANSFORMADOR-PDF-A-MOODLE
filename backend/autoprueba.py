@@ -135,7 +135,8 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         # logo de la pantalla de arranque, que el launcher lee del disco y sustituye en silencio si no está.
         otros = ["js/editor/tarjetas.js", "legal/avisos-terceros.txt", "img/logo-claro-grande.svg", "img/logo-oscuro-grande.svg",
                  "js/ui/profe-3d.js", "js/vendor/three/three-profe.js", "js/ui/tour.js", "js/vendor/driver/driver.js.iife.js",
-                 "js/ui/catedra-ia.js", "js/ui/catedra-ia-logica.js"]
+                 "js/ui/catedra-ia.js", "js/ui/catedra-ia-logica.js", "js/vendor/prosemirror/prosemirror.js",
+                 "js/vendor/mathlive/mathlive.js"]
         for r in refs + otros:
             _exigir(len(cliente.pedir("/" + r, con_token=False)) > 0, f"{r} está vacío")
 
@@ -150,6 +151,20 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
         xml = cliente.pedir("/api/generate_xml", json_={**compartido["examen"], "category": "autoprueba"})
         _exigir(b"<quiz>" in xml and b"10\xe2\x81\xb6" in xml, "el XML no salió completo")
         _exigir(json.loads(cliente.pedir("/api/history")), "no quedó guardado en Mis materias")
+
+    def formato_del_editor() -> None:
+        # 3.28: una pregunta con negrita, código y tabla sale con su formato en el XML, el PDF y el Word.
+        import texto_rico
+        doc = texto_rico.validar([{"t": "p", "c": [{"x": "Observe "}, {"x": "esto", "m": ["b"]}]},
+                                  {"t": "codigo", "x": "print(1)"},
+                                  {"t": "tabla", "enc": True, "filas": [[[{"x": "Proceso"}]], [[{"x": "P1"}]]]}])
+        q = {"num": 1, "type": "essay", "data": {"stem": texto_rico.plano(doc), "rico": {"stem": doc}}}
+        examen = {"filename": "formato.xml", "total_points": 1, "questions": [q],
+                  "answer_key": {"1": {"type": "essay", "answer": ""}}}
+        xml = cliente.pedir("/api/generate_xml", json_={**examen, "category": "autoprueba"})
+        _exigir(b"<strong>esto</strong>" in xml and b"<pre><code>print(1)" in xml and b"<table" in xml,
+                "el XML perdió el formato")
+        cliente.pedir("/api/exportar_examen", json_={**examen, "datos": {"formato": "ambos"}})
 
     def exportar() -> None:
         datos = {"formato": "ambos", "fuente_preguntas": "arial", "fuente_titulos": "times"}
@@ -212,6 +227,7 @@ def correr(url: str, token: str, carpeta_temporal: str, version: str) -> Dict[st
     prueba("Dibujar fórmulas", formulas)
     prueba("Exportar en PDF y Word", exportar)
     prueba("Vista previa del PDF", vista_previa)
+    prueba("Formato, código y tablas del editor", formato_del_editor)
     prueba("Leer un PDF y un Word", leer_documentos)
     prueba("Exportar versiones", en_zip_de_versiones)
     prueba("Leer el material de Cato", material_catedra_ia)

@@ -365,7 +365,8 @@ export function huellaDeExamen(questions) {
   const lista = (questions || []).map(q => {
     const d = (q && q.data) || {};
     return [q && q.num, q && q.type, d.stem || '', d.text || '', d.contexto || '', d.options || {}, d.col_a || [], d.col_b || [],
-      Array.isArray(d.images) ? d.images.map(im => (im && im.data ? im.data.length : 0)) : []];
+      Array.isArray(d.images) ? d.images.map(im => (im && im.data ? im.data.length : 0)) : [],
+      ...(d.rico ? [d.rico] : [])];          // el formato cambia el papel; sin formato, la huella de siempre
   });
   return hashCorto(JSON.stringify(lista));
 }

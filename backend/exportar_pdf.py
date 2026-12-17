@@ -47,10 +47,10 @@ from reportlab.platypus.doctemplate import LayoutError
 import omr
 import plegado
 from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y pruebas)
-    CONTENIDOS, DOCUMENTOS_DE, LETRA_PLEGADO, LETRA_PLEGADO_MAX, LETRA_PLEGADO_MIN, FUENTES, GRIS, GRIS_CLARO, GROSOR_RECUADRO, LIMITE_CAMPO, LIMITE_INDICACION_PARTE, LIMITE_INSTRUCCIONES, LIMITE_LOGO, LIMITE_NOMBRE_PARTE, LIMITE_VERSION, NOMBRE_PARTE,
+    CONTENIDOS, DOCUMENTOS_DE, LETRA_PLEGADO, LETRA_PLEGADO_MAX, LETRA_PLEGADO_MIN, FUENTES, GRIS, GRIS_CLARO, GRIS_CODIGO, GROSOR_RECUADRO, LIMITE_CAMPO, LIMITE_INDICACION_PARTE, LIMITE_INSTRUCCIONES, LIMITE_LOGO, LIMITE_NOMBRE_PARTE, LIMITE_VERSION, NOMBRE_PARTE,
     HUECO_ETIQUETA, HUECO_NUMERO, HUECO_NUMERO_RAYA, MARGENES, PAPELES, PASO_BURBUJAS, PASO_CORREGIBLE, PASO_HUECOS, RENGLONES_MAX, RENGLONES_MIN, ROTULOS, TAM_MAX, TAM_MIN,
     Burbujas, Columnas, CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen,
-    LineaEstudiante, LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, TablaHuecos,
+    LineaEstudiante, LogosCabecera, Marco, Opcion, Parrafo, Plan, PuntosNoEnteros, RejillaBurbujas, RejillaCedula, Recuadro, Sangrado, Seccion, Tabla, TablaHuecos,
     HojaCorregible, SaltoPagina, TablaPareo, TablaPuntos, construir_plan, familia_para, revisar_puntos_enteros,
     CEDULA_CORTA, CEDULA_CORTA_AYUDA, COLUMNAS_CEDULA, TITULO_CEDULA, EJEMPLO_CEDULA, TITULO_NUMERO, NUMERO_CORTO,
     BLOQUES_HOJA, COLUMNAS_HOJA, MEDIDAS_HOJA,
@@ -59,6 +59,7 @@ from plan_impreso import (  # noqa: F401  (varios se usan desde fuera: rutas y p
 
 _FAMILIA = "DejaVu"
 _GRIS = colors.HexColor(GRIS)
+ALTO_DE_FILA_QUE_SE_PARTE = 300          # pt
 _GRIS_CLARO = colors.HexColor(GRIS_CLARO)
 
 
@@ -661,6 +662,25 @@ class _Dibujante:
             return [self._fila_opciones(b)]
         if isinstance(b, Columnas):
             return self._columnas(b)
+        if isinstance(b, Tabla):
+            tabla = Table([[self._p(c) for c in fila] for fila in b.filas], colWidths=b.anchos, hAlign="LEFT",
+                          repeatRows=1 if b.encabezado else 0)
+            estilo = [("VALIGN", (0, 0), (-1, -1), "TOP"),
+                      ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                      ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
+            if not b.bordes:
+                estilo.append(("GRID", (0, 0), (-1, -1), 0.6, _GRIS_CLARO))
+            elif b.bordes == "horizontales":
+                estilo += [("LINEABOVE", (0, 0), (-1, -1), 0.6, _GRIS_CLARO), ("LINEBELOW", (0, -1), (-1, -1), 0.6, _GRIS_CLARO)]
+            if b.encabezado:
+                estilo.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(GRIS_CODIGO)))
+            tabla.setStyle(TableStyle(estilo))
+            # Una fila más alta que media página (una celda con muchísimo texto) se reparte entre dos; sin esto,
+            # la que no cabe en una hoja impedía dibujar el PDF.
+            tabla.wrap(sum(b.anchos), 1_000_000)
+            if max(tabla._rowHeights) > ALTO_DE_FILA_QUE_SE_PARTE:
+                tabla.splitInRow, tabla.repeatRows = 1, 0
+            return [tabla]
         if isinstance(b, TablaPareo):
             mitad = (g.ancho - g.sangria) / 2
             tabla = Table([[self._p(izq), self._p(der)] for izq, der in b.filas], colWidths=[mitad, mitad])

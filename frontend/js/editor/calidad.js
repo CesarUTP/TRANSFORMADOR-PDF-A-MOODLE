@@ -14,6 +14,7 @@
  */
 
 import { avisoDeMilesAmbiguo } from '../numero-logica.js';
+import { tieneFormato } from './texto-rico-logica.js';
 
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -102,6 +103,14 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
       if (dobles.length) {
         const [a, b] = dobles[0];
         avisos[i].push(`Las opciones ${a} y ${b} dicen lo mismo`);
+      }
+      // Si solo una opción se ve distinta (negrita, código…), el estudiante la elige sin saber la respuesta.
+      const letrasDeOpcion = Object.keys(opciones);
+      const conFormato = letrasDeOpcion.filter(l => d.rico?.options?.[l] && tieneFormato(d.rico.options[l]));
+      if (conFormato.length === 1 && letrasDeOpcion.length > 1) {
+        avisos[i].push(`Solo la opción ${conFormato[0]} lleva formato: puede delatar la respuesta`);
+      } else if (conFormato.length === letrasDeOpcion.length - 1 && letrasDeOpcion.length > 2) {
+        avisos[i].push(`Solo la opción ${letrasDeOpcion.find(l => !conFormato.includes(l))} no lleva formato: puede delatar la respuesta`);
       }
       const posicionales = Object.entries(opciones).filter(([, t]) => DEPENDE_DEL_ORDEN.test(String(t)));
       if (posicionales.length) {

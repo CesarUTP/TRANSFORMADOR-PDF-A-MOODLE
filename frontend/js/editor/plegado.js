@@ -85,9 +85,13 @@ function _actualizarBotonTodas() {
   const btn = document.getElementById('btn-plegar-todas');
   if (!btn) return;
   const hay = _tarjetas().some(c => !estaAbierta(c));
-  const texto = btn.querySelector('span');
-  if (texto) texto.textContent = hay ? 'Abrir todas' : 'Plegar todas';
-  btn.setAttribute('aria-label', hay ? 'Abrir todas las preguntas' : 'Plegar todas las preguntas');
+  // Solo icono: la flecha y el nombre dicen qué hará al pulsarlo.
+  const rotulo = hay ? 'Abrir todas las preguntas' : 'Plegar todas las preguntas';
+  if (btn.getAttribute('aria-label') === rotulo) return;
+  btn.setAttribute('aria-label', rotulo);
+  btn.title = rotulo;
+  btn.innerHTML = `<i data-lucide="${hay ? 'unfold-vertical' : 'fold-vertical'}" aria-hidden="true"></i>`;
+  crearIconos(btn);
 }
 
 // ── Resumen de una tarjeta plegada ──────────────────────────────────────

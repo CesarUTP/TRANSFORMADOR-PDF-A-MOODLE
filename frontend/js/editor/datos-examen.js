@@ -11,12 +11,29 @@ import { leerPuntos } from '../puntos.js';
 
 const $ = id => document.getElementById(id);
 
+let _plegadaDe = null;        // los datos de la evaluación cuya tarjeta está plegada (otra evaluación llega abierta)
+
+function _plegar(si) {
+  $('editor-datos-campos').hidden = si;
+  const b = $('btn-plegar-datos');
+  b.setAttribute('aria-expanded', String(!si));
+  b.title = si ? 'Mostrar' : 'Plegar';
+}
+
+/** El botón de la tarjeta: deja solo el título, o la vuelve a abrir. */
+export function alternarDatos() {
+  const si = !$('editor-datos-campos').hidden;
+  _plegadaDe = si ? estado.currentUploadMetadata : null;
+  _plegar(si);
+}
+
 /** Muestra u oculta la tarjeta y la pone al día (sin pisar lo que se está escribiendo en ella). */
 export function pintarDatosExamen() {
   const caja = $('editor-datos');
   const meta = estado.currentUploadMetadata;
   const si = !!(meta && meta.desde_cero);
   caja.hidden = !si;
+  if (si) _plegar(_plegadaDe === meta);
   if (!si || caja.contains(document.activeElement)) return;
   $('nuevo-nombre').value = meta.nombre || '';
   $('nuevo-puntos').value = meta.total_points;

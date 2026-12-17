@@ -17,12 +17,14 @@ import { estado, notificar } from '../estado.js';
 import { puntosEnMoodle } from '../puntos.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 import { showToast } from '../ui/toast.js';
+import { ponerRico, ricoDe } from './campo-rico.js';
+import { conservarFormato, enumerar, formatoAlReescribir } from './texto-rico-logica.js';
 import { crearIconos, esc_html, scrollBehavior } from '../util.js';
 import { FILTRO_REVISAR } from './procedencia.js';
 import { abrirTarjeta, abiertasEnOrden } from './plegado.js';
 import { togglePanel } from './paneles.js';
 import { scrollToEditorCard } from './panel.js';
-import { QUESTION_TYPE_DEFS, actualizarFormulas, collectEditorData, diffHtml, iconoDeTipo, pedirIA, proponerTexto,
+import { QUESTION_TYPE_DEFS, collectEditorData, diffHtml, iconoDeTipo, pedirIA, proponerTexto,
   renderEditor, syncParseResultFromDOM } from './tarjetas.js';
 import { huellaRevision, resumenDeRevision, textoDeRevision, vistaDePregunta } from './revision-logica.js';
 
@@ -197,6 +199,9 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
     showToast(`Las opciones incorrectas de la pregunta ${pos} ya estaban bien`, 'info');
     return;
   }
+  const campoDe = L => card.querySelector(`.q-opt[data-letter="${CSS.escape(L)}"]`);
+  const pierden = cambios.filter(([L, t]) => { const doc = ricoDe(campoDe(L)); return doc && conservarFormato(doc, t).perdido.length; })
+    .map(([L]) => L);
   const box = document.createElement('div');
   box.className = 'q-ia-propuesta';
   box.setAttribute('role', 'group');
@@ -206,20 +211,22 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
     <ul class="q-ia-opciones">${cambios.map(([L, t]) => `<li><span class="q-ia-letra">${esc_html(L)}</span><p class="q-ia-cambios-texto">${diffHtml(antes[L], t) ?? esc_html(t)}</p></li>`).join('')}</ul>
     ${datos.motivo ? `<p class="card-note"><strong>Motivo:</strong> ${esc_html(datos.motivo)}</p>` : ''}
     <p class="card-note">La correcta no cambia. Comprueba que cada opción nueva siga siendo incorrecta.</p>
+    ${pierden.length ? `<p class="q-ia-pierde">Si la aceptas, se pierde parte del formato de ${pierden.length === 1 ? 'la opción' : 'las opciones'} ${esc_html(enumerar(pierden))}.</p>` : ''}
     ${BOTONES('Aceptar')}`;
   ancla.appendChild(box);
   crearIconos(box);
-  const poner = (textos) => {
+  const poner = (textos, llevar = false) => {
     Object.entries(textos).forEach(([L, t]) => {
-      const el = card.querySelector(`.q-opt[data-letter="${CSS.escape(L)}"]`);
+      const el = campoDe(L);
       if (!el) return;
-      el.value = t;
+      const doc = llevar ? ricoDe(el) : null;
+      el.value = t;                                       // al deshacer, el campo recupera su formato
+      if (doc) ponerRico(el, conservarFormato(doc, t).doc);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.classList.remove('q-ia-aplicado');
       void el.offsetWidth;
       el.classList.add('q-ia-aplicado');
     });
-    actualizarFormulas(card);
   };
   box.querySelector('.q-ia-aceptar').addEventListener('click', () => {
     const ahora = _opcionesDe(card);
@@ -230,7 +237,7 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
     }
     box.remove();
     const previas = Object.fromEntries(cambios.map(([L]) => [L, antes[L]]));
-    poner(Object.fromEntries(cambios));
+    poner(Object.fromEntries(cambios), true);
     notificar('opciones mejoradas');
     card.querySelector(`.q-opt[data-letter="${CSS.escape(cambios[0][0])}"]`)?.focus({ preventScroll: true });
     showToast(`Opciones incorrectas aplicadas en la pregunta ${pos}`, 'success', {
@@ -312,10 +319,14 @@ function mostrarTipo(card, datos, pos, huella) {
   box.className = 'q-ia-propuesta q-ia-tipo';
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', `Pregunta ${pos} reescrita por la IA como ${nombre}`);
+  const idxActual = tarjetas().indexOf(card);
+  const actual = collectEditorData({ conImagenes: false }).questions[idxActual];
+  const { perdido } = formatoAlReescribir(actual && actual.data, datos.pregunta.data);
   box.innerHTML = `
     <p class="q-ia-cambios-titulo">${iconoDeTipo(datos.pregunta.type, 'q-tipo-icono')} La pregunta como ${esc_html(nombre.toLowerCase())} <span class="opcional">— no se aplica hasta que la aceptes</span></p>
     ${_vistaHtml(datos)}
     <p class="card-note">Al aceptarla reemplaza la pregunta ${pos}; conserva sus puntos, sus imágenes y su enunciado compartido. Queda para revisar.</p>
+    ${perdido.length ? `<p class="q-ia-pierde">Al aceptarla se pierde ${esc_html(enumerar(perdido))}.</p>` : ''}
     ${BOTONES('Aceptar y reemplazar')}`;
   ancla.appendChild(box);
   crearIconos(box);
@@ -349,6 +360,9 @@ function reemplazarPregunta(idx, datos) {
   ['contexto', 'images', 'page'].forEach(k => { if (vieja.data && vieja.data[k] !== undefined) data[k] = vieja.data[k]; else delete data[k]; });
   delete data.origen_respuesta;
   delete data.confianza;
+  const { rico } = formatoAlReescribir(vieja.data, data);
+  if (rico) data.rico = rico;
+  else delete data.rico;
   res.questions[idx] = { ...vieja, type: datos.pregunta.type, data };
   // «Completar» vale puntos enteros, al menos uno por espacio (Moodle suma los de sus espacios): como al agregar una.
   if (datos.pregunta.type === 'cloze') res.questions[idx].points = puntosEnMoodle(data.text || '', vieja.points).enMoodle;

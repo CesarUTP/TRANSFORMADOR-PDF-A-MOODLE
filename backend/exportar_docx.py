@@ -42,16 +42,17 @@ from reportlab.pdfbase import pdfmetrics
 
 from plan_impreso import (
     HUECO_ETIQUETA, HUECO_NUMERO, HUECO_NUMERO_RAYA,
-    FUENTES, GRIS, GRIS_CLARO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Burbujas, Columnas,
+    FUENTES, GRIS, GRIS_CLARO, GRIS_CODIGO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Burbujas, Columnas,
     CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen, LogosCabecera, Marco,
-    Opcion, Parrafo, Plan, RejillaBurbujas, Recuadro, SaltoPagina, Sangrado, Seccion, TablaHuecos, TablaPareo, TablaPuntos,
+    Opcion, Parrafo, Plan, RejillaBurbujas, Recuadro, SaltoPagina, Sangrado, Seccion, Tabla, TablaHuecos, TablaPareo, TablaPuntos,
     _DIR_FUENTES, GROSOR_RECUADRO,
 )
 
 # Cómo se llama cada tipo de letra en Word. DejaVu no viene con Word: se incrusta.
 NOMBRE_WORD = {"dejavu": "DejaVu Sans", "arial": "Arial", "times": "Times New Roman"}
-_RL_A_WORD = {"DejaVu": "DejaVu Sans", "LiberationSans": "Arial", "LiberationSerif": "Times New Roman"}
-_INCRUSTADAS = {"DejaVu Sans": "dejavu"}
+_RL_A_WORD = {"DejaVu": "DejaVu Sans", "LiberationSans": "Arial", "LiberationSerif": "Times New Roman",
+              "JetBrainsMono": "JetBrains Mono", "Courier": "Courier New"}
+_INCRUSTADAS = {"DejaVu Sans": "dejavu", **({"JetBrains Mono": "codigo"} if "codigo" in FUENTES else {})}
 _ALINEAR = {0: WD_ALIGN_PARAGRAPH.LEFT, 1: WD_ALIGN_PARAGRAPH.CENTER, 2: WD_ALIGN_PARAGRAPH.RIGHT}
 IDIOMA = "es-PA"
 
@@ -74,6 +75,9 @@ class Trozo:
     tam: Optional[float] = None
     color: Optional[str] = None
     imagen: Optional[Tuple[bytes, float, float, float]] = None   # una fórmula dibujada: (PNG, ancho, alto, valign)
+    subrayado: bool = False
+    tachado: bool = False
+    posicion: str = ""                # "sup" o "sub"
 
 
 _FORMULA = "\ufffc"                      # el carácter que representa un objeto dentro del texto
@@ -83,16 +87,19 @@ _BLANCOS = re.compile(r"[ \t\r\n\x0b\x0c]+")        # el espacio de no separaci�
 
 
 def leer_marcado(marcado: str) -> List[Trozo]:
-    """El marcado de un párrafo del plan (`<b>`, `<i>`, `<br/>`, `<font name size color>`) como trozos de texto.
+    """El marcado de un párrafo del plan (`<b>`, `<i>`, `<u>`, `<strike>`, `<super>`, `<sub>`, `<br/>`,
+    `<font name size color>`) como trozos de texto.
     Los blancos se juntan en uno y los de los extremos se quitan, igual que hace ReportLab al armar el PDF."""
     pila: List[Tuple[bool, bool, Optional[str], Optional[float], Optional[str]]] = [(False, False, None, None, None)]
+    extras: List[str] = []            # u, strike, super y sub abiertos
     crudos: List[Trozo] = []
     pos = 0
 
     def texto(t: str):
         if t:
             n, c, f, tam, col = pila[-1]
-            crudos.append(Trozo(html.unescape(t), n, c, f, tam, col))
+            posicion = "sup" if "super" in extras else "sub" if "sub" in extras else ""
+            crudos.append(Trozo(html.unescape(t), n, c, f, tam, col, None, "u" in extras, "strike" in extras, posicion))
 
     for m in _ETIQUETA.finditer(marcado):
         texto(marcado[pos:m.start()])
@@ -104,6 +111,11 @@ def leer_marcado(marcado: str) -> List[Trozo]:
             a = {x.group(1).lower(): x.group(2) if x.group(2) is not None else x.group(3) for x in _ATRIBUTO.finditer(resto)}
             datos = base64.b64decode(a["src"].split(",", 1)[1])
             crudos.append(Trozo(_FORMULA, imagen=(datos, float(a["width"]), float(a["height"]), float(a["valign"]))))
+        elif nombre in ("u", "strike", "super", "sub"):
+            if not cierre:
+                extras.append(nombre)
+            elif nombre in extras:
+                extras.remove(nombre)
         elif nombre in ("b", "i", "font"):
             if cierre:
                 if len(pila) > 1:
@@ -434,6 +446,14 @@ class _Docx:
             r.font.size = Pt(tam or t.tam)
         if t and t.color:
             r.font.color.rgb = RGBColor.from_string(t.color.lstrip("#").upper())
+        if t and t.subrayado:
+            r.underline = True
+        if t and t.tachado:
+            r.font.strike = True
+        if t and t.posicion == "sup":
+            r.font.superscript = True
+        elif t and t.posicion == "sub":
+            r.font.subscript = True
         self._usar(fuente, neg, cur)
         return r
 
@@ -524,6 +544,8 @@ class _Docx:
             self._tabla_puntos(b)
         elif isinstance(b, Opcion):
             self._opcion(b)
+        elif isinstance(b, Tabla):
+            self._tabla_texto(b)
         elif isinstance(b, TablaPareo):
             self._tabla_pareo(b)
         elif isinstance(b, TablaHuecos):
@@ -821,6 +843,30 @@ class _Docx:
             pr.append(v)
         v.set(qn("w:val"), donde)
         _ordenar(pr, _ORDEN_TCPR)
+
+    def _tabla_texto(self, b: Tabla) -> None:
+        t = self._tabla(b.anchos, len(b.filas), indent=self.cont, margen=(2, 5, 3, 5))
+        raya = (0.6, GRIS_CLARO)
+        for i, fila in enumerate(b.filas):
+            for j, p in enumerate(fila):
+                celda = t.rows[i].cells[j]
+                self._parrafo(p, celda)
+                self._vertical(celda, "top")
+                if not b.bordes:
+                    self._borde(celda, top=raya, left=raya, bottom=raya, right=raya)
+                elif b.bordes == "horizontales":
+                    self._borde(celda, top=raya, bottom=raya)
+                if b.encabezado and i == 0:
+                    sombra = OxmlElement("w:shd")
+                    for k, v in (("val", "clear"), ("color", "auto"), ("fill", GRIS_CODIGO.lstrip("#").upper())):
+                        sombra.set(qn("w:" + k), v)
+                    pr = celda._tc.get_or_add_tcPr()
+                    pr.append(sombra)
+                    _ordenar(pr, _ORDEN_TCPR)
+        if b.encabezado:
+            t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))      # se repite en la página siguiente
+        self._registrar("t", t)
+        self.prev_despues = 0.0
 
     def _tabla_pareo(self, b: TablaPareo) -> None:
         mitad = (self.geo.ancho - self.geo.sangria) / 2
@@ -1126,8 +1172,9 @@ def _rematar(docx: bytes, usos: Set[Tuple[str, bool, bool]]) -> bytes:
                 tabla.remove(viejo)
             fuente = etree.SubElement(tabla, f"{{{_NS_W}}}font", {f"{{{_NS_W}}}name": nombre})
             etree.SubElement(fuente, f"{{{_NS_W}}}charset", {f"{{{_NS_W}}}val": "00"})
-            etree.SubElement(fuente, f"{{{_NS_W}}}family", {f"{{{_NS_W}}}val": "swiss"})
-            etree.SubElement(fuente, f"{{{_NS_W}}}pitch", {f"{{{_NS_W}}}val": "variable"})
+            fija = _INCRUSTADAS[nombre] == "codigo"
+            etree.SubElement(fuente, f"{{{_NS_W}}}family", {f"{{{_NS_W}}}val": "modern" if fija else "swiss"})
+            etree.SubElement(fuente, f"{{{_NS_W}}}pitch", {f"{{{_NS_W}}}val": "fixed" if fija else "variable"})
             for b, i in sorted(variantes, key=lambda v: _ESTILOS_ARCHIVO[v]):
                 n += 1
                 clave = "{" + str(uuid.uuid4()).upper() + "}"

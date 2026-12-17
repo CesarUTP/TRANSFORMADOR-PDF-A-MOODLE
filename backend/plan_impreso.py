@@ -48,6 +48,7 @@ from modelo import (
     tramos_compartidos, imagenes_compartidas,
 )
 from patrones import entre_corchetes, entre_parentesis
+from texto_rico import apartar, coincide, plano as texto_plano, rico_de, tiene_formato, validar
 from xml_builder import compute_grades
 
 CONTENIDOS = ("examen_y_clave", "solo_examen", "solo_clave", "folleto_hoja_clave")
@@ -90,6 +91,14 @@ FUENTES = {
     "arial": ("LiberationSans", ["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf"]),
     "times": ("LiberationSerif", ["LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf", "LiberationSerif-Italic.ttf", "LiberationSerif-BoldItalic.ttf"]),
 }
+# La letra del código (monoespaciada). JetBrains Mono es la de la app; si no está, la Courier que trae todo lector.
+if (_DIR_FUENTES / "JetBrainsMono-Regular.ttf").exists():
+    FUENTES["codigo"] = ("JetBrainsMono", ["JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf",
+                                          "JetBrainsMono-Italic.ttf", "JetBrainsMono-BoldItalic.ttf"])
+MONO = FUENTES["codigo"][0] if "codigo" in FUENTES else "Courier"
+ANCHO_MONO = 0.6                           # en una monoespaciada cada carácter mide 0,6 de su tamaño
+GRIS_CODIGO = "#f2f2f2"
+SIGUE = "  \u21aa "                         # la línea de código que no cupo continúa en la siguiente
 TAM_MIN, TAM_MAX = 7.0, 20.0
 RENGLONES_MIN, RENGLONES_MAX = 2, 24
 GRIS = "#555555"
@@ -333,6 +342,15 @@ class TablaPareo:
 
 
 @dataclass
+class Tabla:
+    """Una tabla que el docente puso en un texto: con bordes y, si la tiene, su fila de títulos."""
+    filas: List[List[Parrafo]]
+    anchos: List[float]
+    encabezado: bool = False
+    bordes: str = ""            # "" todos · "horizontales" · "sin"
+
+
+@dataclass
 class TablaHuecos:
     """Un «Completar» en papel: una fila por espacio, con su número y la lista de sus opciones."""
     filas: List[Tuple[Parrafo, List[Parrafo]]]
@@ -558,6 +576,11 @@ class Plan:
 
 # ── Texto: de lo que escribió el docente al marcado de un párrafo ───────────
 
+# Las marcas de un texto con formato (texto_rico.MARCAS) en el marcado del plan.
+_ABRE = {"b": "<b>", "i": "<i>", "u": "<u>", "s": "<strike>", "sup": "<super>", "sub": "<sub>", "code": f'<font name="{MONO}">'}
+_CIERRA = {"b": "</b>", "i": "</i>", "u": "</u>", "s": "</strike>", "sup": "</super>", "sub": "</sub>", "code": "</font>"}
+
+
 _FORMULA_PAPEL = re.compile(entre_parentesis("+", grupo=True) + "|" + entre_corchetes("+", grupo=True))
 
 class Texto:
@@ -573,10 +596,16 @@ class Texto:
 
     def plano(self, s: Any) -> str:
         """El texto con las fórmulas convertidas y sin caracteres imposibles de imprimir (SIN escapar)."""
-        s = unicodedata.normalize("NFC", str(s if s is not None else ""))
-        s = s.replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ")
-        s, _, crudas = latex_texto.formulas_a_texto(s)
+        s, _, crudas = latex_texto.formulas_a_texto(self._normal(s))
         self.formulas_crudas += crudas
+        return self._imprimible(s)
+
+    @staticmethod
+    def _normal(s: Any) -> str:
+        s = unicodedata.normalize("NFC", str(s if s is not None else ""))
+        return s.replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ")
+
+    def _imprimible(self, s: str) -> str:
         out: List[str] = []
         for ch in s:
             if ch == "\n" or ord(ch) in _COBERTURA[_FAMILIA]:
@@ -619,6 +648,44 @@ class Texto:
         for marca, imagen in dibujos.items():
             t = t.replace(marca, imagen)
         return t
+
+    def rico(self, tramos: list, ancho: Optional[float] = None) -> str:
+        """El marcado de un renglón con formato: cada tramo con sus marcas (negrita, subrayado, código…)."""
+        partes, etiquetas = [], {}
+        for k, tramo in enumerate(tramos):
+            marcas = tramo.get("m")
+            if not marcas:
+                partes.append(tramo["x"])
+                continue
+            abre, cierra = f"qzA{k}Azq", f"qzC{k}Czq"
+            partes.append(f"{abre}{tramo['x']}{cierra}")
+            etiquetas[abre] = "".join(_ABRE[m] for m in marcas)
+            etiquetas[cierra] = "".join(_CIERRA[m] for m in reversed(marcas))
+        salida = self.marcado("".join(partes), ancho)
+        for marca, etiqueta in etiquetas.items():
+            salida = salida.replace(marca, etiqueta)
+        return salida
+
+    def codigo(self, texto: str, ancho: float, tam: float) -> str:
+        """Un bloque de código: monoespaciada, con su sangría. Una fórmula o un corchete se escriben tal cual; la
+        línea que no cabe en `ancho` sigue debajo."""
+        caben = max(24, int(ancho / (ANCHO_MONO * tam)) - 1)
+        lineas: List[str] = []
+        for linea in self._imprimible(self._normal(texto)).split("\n"):
+            sangria = min(len(linea) - len(linea.lstrip(" ")), caben // 3)
+            while len(linea) > caben:
+                corte = linea.rfind(" ", caben // 2, caben)
+                corte = corte if corte > 0 else caben
+                lineas.append(linea[:corte])
+                linea = " " * sangria + SIGUE + linea[corte:].lstrip(" ")
+            lineas.append(linea)
+        seguro = "<br/>".join((ln or " ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                              .replace(" ", "\u00a0") for ln in lineas)
+        cubre = _COBERTURA.get(MONO)
+        ajenos = (lambda ch: ord(ch) not in cubre) if cubre else (lambda ch: ord(ch) > 0xFF)   # Courier: solo Latin-1
+        seguro = re.sub(r"[^\x00-\x7f\u00a0]+", lambda m: "".join(
+            f'<font name="{_FAMILIA}">{ch}</font>' if ajenos(ch) else ch for ch in m.group(0)), seguro)
+        return f'<font name="{MONO}">{seguro}</font>'
 
     def _respaldo(self, trozo: str) -> str:
         """Los caracteres que la fuente elegida no tiene van con DejaVu, en el mismo párrafo."""
@@ -809,9 +876,131 @@ class _Armador:
     def _p(self, texto: str, estilo: str = "base") -> Parrafo:
         return Parrafo(self.est[estilo], texto)
 
-    def _enunciado(self, n: int, texto: str, puntos: float) -> Parrafo:
+    def _enunciado(self, n: int, p: Pregunta, texto: str, puntos: float) -> list:
+        doc = rico_de(p.rico, "stem", texto)
+        if doc:
+            return self._rico(doc, "enunciado", self.ancho_opciones, vineta=f"{n}.", cola=self._pts_de(puntos))
         cuerpo = self.txt.marcado(texto)
-        return Parrafo(self.est["enunciado"], f"{cuerpo}{self._pts_de(puntos)}", vineta=f"{n}.")
+        return [Parrafo(self.est["enunciado"], f"{cuerpo}{self._pts_de(puntos)}", vineta=f"{n}.")]
+
+    # ---- textos con formato ----
+    def _rico(self, doc: list, estilo: str, ancho: float, vineta: Optional[str] = None, prefijo: str = "",
+              cola: str = "", huecos: Optional[Dict[str, Tuple[str, str]]] = None) -> list:
+        """Los bloques de un texto con formato, escrito como el estilo `estilo` en `ancho` pt (sin contar su sangría).
+        El primer párrafo lleva la viñeta (el número de la pregunta), `prefijo` delante y `cola` detrás. `huecos`:
+        {marca: (marcado, texto simple)} de los espacios de «Completar»."""
+        base = self.est[estilo]
+        sigue = replace(base, antes=2.0, nombre="texto")
+        huecos = huecos or {}
+        salida: list = []
+        renglones: List[str] = []
+
+        def con_huecos(marcado: str) -> str:
+            for marca, (puesto, _) in huecos.items():
+                marcado = marcado.replace(marca, puesto)
+            return marcado
+
+        def cerrar() -> None:
+            nonlocal prefijo, cola
+            if not renglones and not (not salida and (vineta or prefijo or cola)):
+                return
+            marcado = prefijo + "<br/>".join(renglones) + cola
+            salida.append(Parrafo(sigue if salida else base, marcado, vineta=None if salida else vineta))
+            renglones.clear()
+            prefijo = cola = ""
+
+        for bloque in doc:
+            if bloque["t"] == "p":
+                renglones.append(con_huecos(self.txt.rico(bloque["c"])))
+                continue
+            cerrar()
+            if bloque["t"] == "codigo":
+                tam = round(base.tam * 0.9, 2)
+                texto = bloque["x"]
+                for marca, (_, simple) in huecos.items():
+                    texto = texto.replace(marca, simple)
+                codigo = replace(base, tam=tam, leading=round(tam * 1.32, 2), negrita=False, cursiva=False,
+                                 sangria=base.sangria + 5, antes=7.0, despues=7.0, fondo=GRIS_CODIGO, relleno=4.0,
+                                 nombre="codigo")
+                salida.append(Parrafo(codigo, self.txt.codigo(texto, ancho - 10, tam)))
+            elif bloque["t"] == "lista":
+                item = replace(base, sangria=base.sangria + 15, vineta_sangria=base.sangria + 3, vineta_negrita=False,
+                               antes=2.0, despues=1.0, nombre="lista")
+                for k, tramos in enumerate(bloque["items"], 1):
+                    salida.append(Parrafo(item, con_huecos(self.txt.rico(tramos, ancho - 15)),
+                                          vineta=f"{k}." if bloque["num"] else "\u2022"))
+            elif bloque["t"] == "tabla":
+                salida.append(Sangrado([Espacio(5), self._tabla_de_texto(bloque, base, ancho, con_huecos), Espacio(5)], base.sangria))
+        cerrar()
+        return salida
+
+    def _tabla_de_texto(self, bloque: dict, base: Estilo, ancho: float, con_huecos) -> Tabla:
+        """Las columnas miden lo que pide su texto; si no caben, las anchas se reparten lo que dejan las angostas."""
+        celda = replace(base, sangria=0.0, antes=0.0, despues=0.0, alinear=0, nombre="celda_tabla")
+        titulo = replace(celda, negrita=True, nombre="titulo_tabla")
+        n = max(len(f) for f in bloque["filas"])
+        pedidos = [24.0] * n
+        for i, fila in enumerate(bloque["filas"]):
+            negrita = bool(bloque["enc"]) and i == 0
+            for j, tramos in enumerate(fila):
+                texto = self.txt.plano("".join(t["x"] for t in tramos))
+                pedidos[j] = max(pedidos[j], self._ancho_texto(texto, "p", celda.tam, negrita=negrita) + 14)
+        anchos, pendientes, libre = list(pedidos), list(range(n)), ancho
+        while pendientes and sum(pedidos[j] for j in pendientes) > libre:
+            parte = libre / len(pendientes)
+            caben = [j for j in pendientes if pedidos[j] <= parte]
+            if not caben:
+                total = sum(pedidos[j] for j in pendientes)
+                for j in pendientes:
+                    anchos[j] = libre * pedidos[j] / total
+                break
+            for j in caben:
+                libre -= pedidos[j]
+                pendientes.remove(j)
+        # Los ajustes del docente, como en Word: a todo lo ancho o columnas de ancho fijo (si no caben, se reducen).
+        if bloque.get("ancho") == "ventana":
+            total = sum(anchos)
+            anchos = [a * ancho / total for a in anchos]
+        elif bloque.get("ancho") == "fijo":
+            anchos = [(bloque.get("cols") or [])[j] * cm if j < len(bloque.get("cols") or []) else 3 * cm for j in range(n)]
+            total = sum(anchos)
+            if total > ancho:
+                anchos = [a * ancho / total for a in anchos]
+        # Ninguna columna puede quedar más angosta que sus márgenes: el PDF no podría dibujar la tabla.
+        minimo = min(26.0, ancho / n)
+        angostas = [j for j in range(n) if anchos[j] < minimo]
+        if angostas:
+            sobra = sum(a - minimo for a in anchos if a > minimo)
+            falta = sum(minimo - anchos[j] for j in angostas)
+            exceso = max(0.0, sum(anchos) + falta - ancho)          # lo que hay que quitar a las demás
+            anchos = [minimo if a <= minimo else a - (a - minimo) * min(1.0, exceso / sobra) for a in anchos]
+        alin = bloque.get("alin") or []
+        lados = [{"centro": 1, "derecha": 2}.get(alin[j] if j < len(alin) else "", 0) for j in range(n)]
+        filas = []
+        for i, fila in enumerate(bloque["filas"]):
+            estilo = titulo if bloque["enc"] and i == 0 else celda
+            filas.append([Parrafo(replace(estilo, alinear=lados[j], nombre=f"{estilo.nombre}_{lados[j]}") if lados[j] else estilo,
+                                  con_huecos(self.txt.rico(fila[j] if j < len(fila) else [], anchos[j] - 12)))
+                          for j in range(n)])
+        return Tabla(filas, anchos, bool(bloque["enc"]), bloque.get("bordes", ""))
+
+    def _linea(self, p: Pregunta, campo: str, texto: str, ancho: Optional[float] = None) -> str:
+        """El marcado de una opción o de un elemento de la Columna A, con su formato si lo tiene."""
+        de_campo = (p.rico or {}).get(campo)
+        docs = map(validar, de_campo.values()) if isinstance(de_campo, dict) else []
+        doc = next((d for d in docs if d and tiene_formato(d) and coincide(d, texto)), None)
+        if not doc:
+            return self.txt.marcado(texto, ancho)
+        tam = round(self.est["base"].tam * 0.9, 2)
+        partes = []
+        for b in doc:
+            if b["t"] == "codigo":
+                partes.append(self.txt.codigo(b["x"], ancho or self.ancho_opciones - 30, tam))
+            elif b["t"] == "p":
+                partes.append(self.txt.rico(b["c"], ancho))
+            else:               # una lista o una tabla dentro de una opción (de un XML ajeno): renglón por renglón
+                partes.append(self.txt.marcado(texto_plano([b]), ancho).replace("\n", "<br/>"))
+        return "<br/>".join(partes)
 
     def _pts_de(self, puntos: float) -> str:
         """« (2 pts)» al final del enunciado, o nada si el docente pidió ocultar el valor de cada pregunta."""
@@ -882,7 +1071,10 @@ class _Armador:
         propias = [(k, im) for k, im in enumerate(grupo[0].images or []) if im.b64 in comunes]
         base = "el siguiente enunciado" if texto else "la siguiente imagen" if len(propias) == 1 else "las siguientes imágenes"
         out: list = [self._p(f"Con base en {base}, responda {cuales}:", "compartido_titulo")]
-        if texto:
+        doc = rico_de(grupo[0].rico, "contexto", texto) if texto and len(texto) <= MAX_COMPARTIDO else None
+        if doc:
+            out += self._rico(doc, "compartido", self.ancho - self.sangria)
+        elif texto:
             out.append(self._p(self.txt.marcado(_campo_largo(texto, MAX_COMPARTIDO)), "compartido"))
         if propias:
             for k, im in propias:
@@ -950,9 +1142,9 @@ class _Armador:
         filas = [(self._p("<b>Columna A</b>", "celda"), self._p("<b>Columna B</b>", "celda"))]
         for i in range(max(len(a_claves), len(b_impresas))):
             if folleto:
-                izq = f"<b>{marcar(a_claves[i])}.</b> {marcar(col_a[a_claves[i]])}" if i < len(a_claves) else ""
+                izq = (f"<b>{marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
             else:
-                izq = (f"<b>______ {marcar(a_claves[i])}.</b> {marcar(col_a[a_claves[i]])}") if i < len(a_claves) else ""
+                izq = (f"<b>______ {marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
             der = (f"<b>{marcar(b_impresas[i][0])})</b> {marcar(b_impresas[i][1])}") if i < len(b_impresas) else ""
             filas.append((self._p(izq, "celda"), self._p(der, "celda")))
         return TablaPareo(filas)
@@ -986,7 +1178,8 @@ class _Armador:
 
     def _es_de_columna(self, p: Pregunta) -> bool:
         """Solo lo corto cabe bien en una columna: selección múltiple y verdadero/falso, sin imágenes."""
-        return isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)) and not (p.images or [])
+        con_tabla = any(isinstance(b, dict) and b.get("t") == "tabla" for doc in (p.rico or {}).values() if isinstance(doc, list) for b in doc)
+        return isinstance(p, (PreguntaMultichoice, PreguntaTruefalse)) and not (p.images or []) and not con_tabla
 
     def _pregunta_en_columna(self, n: int, p: Pregunta, puntos: float, ayudas: bool, omitir: frozenset) -> Grupo:
         """La pregunta armada para una columna: sus fórmulas y opciones miden lo que cabe en ella."""
@@ -1011,24 +1204,24 @@ class _Armador:
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
             dentro += self._bloques_opciones("cuadrada" if varias else "redonda", [
-                f"<b>{self.txt.marcado(letra)})</b> {self.txt.marcado(texto)}" for letra, texto, _ok in self._opciones_impresas(p)])
-            return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+                f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', texto)}" for letra, texto, _ok in self._opciones_impresas(p)])
+            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaTruefalse):
-            return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir)
                          + [Sangrado(self._bloques_opciones("redonda", ["Verdadero", "Falso"]), self.sangria)])
 
         if isinstance(p, PreguntaMatching):
             dentro = ([self._p("Escriba en cada espacio la letra de la Columna B que corresponde.", "ayuda")] if ayudas else [])
             dentro.append(self._tabla_pareo(p, False))
-            return Grupo([self._enunciado(n, p.stem or DEFAULT_MATCHING_STEM, puntos)] + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos) + self._imagenes(p, n, omitir)
                          + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
 
         if isinstance(p, PreguntaEssay):
-            return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir)
                          + [Sangrado([Espacio(4), Recuadro(self.alto_ensayo, self.fondo)], self.sangria)])
 
         # respuesta corta y numérica: una línea (y, si se pidió, antes un recuadro para el procedimiento)
@@ -1036,7 +1229,7 @@ class _Armador:
         if self._con_procedimiento(p.tipo):
             dentro += self._procedimiento() + [Espacio(8)]
         dentro.append(self._p("Respuesta: " + "_" * 38))
-        return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+        return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
 
     def _pregunta_folleto(self, n: int, p: Pregunta, puntos: float, ayudas: bool, omitir: frozenset = frozenset()) -> Grupo:
         """La pregunta del folleto: solo para leer. No lleva casillas ni rayas (se responde en la hoja de respuestas)."""
@@ -1046,20 +1239,20 @@ class _Armador:
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
             opciones = self._opciones_impresas(p)
-            en_fila = self._bloques_opciones(None, [f"<b>{self.txt.marcado(letra)})</b> {self.txt.marcado(texto)}" for letra, texto, _ok in opciones])
+            en_fila = self._bloques_opciones(None, [f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', texto)}" for letra, texto, _ok in opciones])
             if en_fila and isinstance(en_fila[0], FilaOpciones):
                 dentro += en_fila
             else:
-                dentro += [Parrafo(self.est["opcion_folleto"], self.txt.marcado(texto), vineta=f"{self.txt.marcado(letra)})")
+                dentro += [Parrafo(self.est["opcion_folleto"], self._linea(p, "options", texto), vineta=f"{self.txt.marcado(letra)})")
                            for letra, texto, _ok in opciones]
-            return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
         if isinstance(p, PreguntaMatching):
-            return Grupo([self._enunciado(n, p.stem or DEFAULT_MATCHING_STEM, puntos)] + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos) + self._imagenes(p, n, omitir)
                          + [Sangrado([self._tabla_pareo(p, True)], self.sangria)])
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
         # verdadero/falso, respuesta corta, numérica y desarrollo: solo el enunciado
-        return Grupo([self._enunciado(n, p.stem, puntos)] + self._imagenes(p, n, omitir))
+        return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir))
 
     @staticmethod
     def _orden_hueco(p: PreguntaCloze, h) -> List[int]:
@@ -1091,7 +1284,17 @@ class _Armador:
             trozos.append(f"<b>({k})</b>\u00a0{raya}")
             ultimo = h.fin
         trozos.append(self.txt.marcado(texto[ultimo:]))
-        enunciado = Parrafo(self.est["enunciado"], "".join(trozos) + self._pts_de(puntos), vineta=f"{n}.")
+        enunciado = [Parrafo(self.est["enunciado"], "".join(trozos) + self._pts_de(puntos), vineta=f"{n}.")]
+        doc = rico_de(p.rico, "text", texto)
+        marcas = [f"qzH{k}Hzq" for k in range(len(huecos))]
+        apartado = apartar(doc, [texto[h.inicio:h.fin] for h in huecos], marcas) if doc else None
+        if apartado:
+            puestos = {}
+            for k, (marca, h) in enumerate(zip(marcas, huecos), 1):
+                raya = "_" * (10 if len(h.opciones) >= 2 else 22)
+                puestos[marca] = (f"<b>({k})</b>\u00a0{raya}", f"({k}) {raya}")
+            enunciado = self._rico(apartado, "enunciado", self.ancho_opciones, vineta=f"{n}.", cola=self._pts_de(puntos),
+                                   huecos=puestos)
         # Las opciones van en un renglón solo si TODOS los espacios de la pregunta caben así: mezcladas se ven desordenadas.
         estilo = self.est["celda"]
         def linea(h) -> str:
@@ -1120,21 +1323,21 @@ class _Armador:
                                       else "En los espacios con opciones escriba la letra elegida; en los demás, la respuesta.", "ayuda"))
             dentro.append(TablaHuecos(filas))
             cuerpo = [Sangrado(dentro, self.sangria)]
-        return Grupo([enunciado] + self._imagenes(p, n, omitir) + cuerpo)
+        return Grupo(enunciado + self._imagenes(p, n, omitir) + cuerpo)
 
     # ---- una entrada de la clave ----
     def entrada_clave(self, n: int, p: Pregunta, puntos: float) -> Grupo:
         t = self.txt
-        lineas: List[str] = []
+        lineas: list = []
         if isinstance(p, PreguntaMultichoice):
-            lineas = [f"<b>{t.marcado(L)})</b> {t.marcado(tx)}" for L, tx, ok in self._opciones_impresas(p) if ok]
+            lineas = [f"<b>{t.marcado(L)})</b> {self._linea(p, 'options', tx)}" for L, tx, ok in self._opciones_impresas(p) if ok]
         elif isinstance(p, PreguntaTruefalse):
             v = p.es_verdadero()
             lineas = ["<b>Verdadero</b>" if v else "<b>Falso</b>"] if v is not None else []
         elif isinstance(p, PreguntaMatching):
             a_claves, b_impresas, de_a = self._pareo(p)
             textos_b = dict(b_impresas)
-            lineas = [f"{t.marcado(k)}. {t.marcado((p.col_a or {})[k])} → <b>{t.marcado(de_a[k])})</b> {t.marcado(textos_b[de_a[k]])}"
+            lineas = [f"{t.marcado(k)}. {self._linea(p, 'col_a', (p.col_a or {})[k])} → <b>{t.marcado(de_a[k])})</b> {t.marcado(textos_b[de_a[k]])}"
                       for k in a_claves if de_a.get(k)]
         elif isinstance(p, PreguntaCloze):
             for k_hueco, h in enumerate(p.huecos(), 1):
@@ -1155,26 +1358,38 @@ class _Armador:
         elif isinstance(p, PreguntaEssay):
             lineas = ["<i>Respuesta abierta: se califica a mano.</i>"]
             if (p.feedback or "").strip():
-                lineas.append(f"<i>Orientación:</i> {t.marcado(p.feedback.strip())}")
+                lineas.append(self._nota(p, "Orientación", "feedback", p.feedback.strip()))
         if not lineas:
             lineas = ["<i>(sin respuesta válida en la clave)</i>"]
         lineas += self._comentarios(p)
         cabecera = self.txt.marcado(self._resumen(p)) + f" <font size='{self.Q * 0.8:.1f}' color='{GRIS}'>({_pts(puntos)})</font>"
         return Grupo([Parrafo(self.est["clave"], cabecera, vineta=f"{n}."),
-                      Sangrado([self._p(x, "pequeno") for x in lineas], self.sangria)])
+                      Sangrado(self._notas(lineas), self.sangria)])
 
-    def _comentarios(self, p: Pregunta) -> List[str]:
+    def _nota(self, p: Pregunta, rotulo: str, campo: str, texto: str):
+        """«Comentario: …» de la clave: un renglón de marcado o, si el texto tiene formato, sus bloques."""
+        doc = rico_de(p.rico, campo, texto)
+        if doc:
+            return self._rico(doc, "pequeno", self.ancho - self.sangria, prefijo=f"<i>{rotulo}:</i> ")
+        return f"<i>{rotulo}:</i> {self.txt.marcado(texto)}"
+
+    def _notas(self, lineas: list) -> list:
+        salida: list = []
+        for x in lineas:
+            salida += x if isinstance(x, list) else [self._p(x, "pequeno")]
+        return salida
+
+    def _comentarios(self, p: Pregunta) -> list:
         """Con `clave_comentada`: la retroalimentación y la rúbrica de la pregunta, para quien califica. En el desarrollo la
         retroalimentación ya sale como «Orientación»."""
         if not self.datos.clave_comentada:
             return []
-        t = self.txt
         lineas = []
         if not isinstance(p, PreguntaEssay) and (p.feedback or "").strip():
-            lineas.append(f"<i>Comentario:</i> {t.marcado(p.feedback.strip())}")
+            lineas.append(self._nota(p, "Comentario", "feedback", p.feedback.strip()))
         rubrica = str((p.extra_data or {}).get("info_calificador") or "").strip()
         if rubrica:
-            lineas.append(f"<i>Rúbrica:</i> {t.marcado(rubrica)}")
+            lineas.append(self._nota(p, "Rúbrica", "info_calificador", rubrica))
         return lineas
 
     def _comentarios_de_clave(self) -> list:
@@ -1189,7 +1404,7 @@ class _Armador:
                 lineas = self._comentarios(p)
                 if lineas:
                     salida.append(Grupo([Parrafo(self.est["clave"], self.txt.marcado(self._resumen(p)), vineta=f"{n}."),
-                                         Sangrado([self._p(x, "pequeno") for x in lineas], self.sangria)]))
+                                         Sangrado(self._notas(lineas), self.sangria)]))
         if not salida:
             return []
         return [Espacio(10), self._p("COMENTARIOS PARA QUIEN CALIFICA", "rotulo"), Espacio(2)] + salida
@@ -2115,7 +2330,7 @@ def construir_plan(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[s
     xml_builder.build_xml: aquí no se valida (lo hace la ruta, igual que para el XML)."""
     if datos.fuente_titulos not in FUENTES or datos.fuente_preguntas not in FUENTES:
         raise ValueError("tipo de letra no válido")
-    registrar_fuentes(datos.fuente_titulos, datos.fuente_preguntas)
+    registrar_fuentes(datos.fuente_titulos, datos.fuente_preguntas, *(["codigo"] if "codigo" in FUENTES else []))
     if datos.contenido not in CONTENIDOS:
         raise ValueError("contenido no válido")
     if datos.documento and datos.documento not in DOCUMENTOS_DE[datos.contenido]:

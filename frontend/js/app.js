@@ -16,12 +16,15 @@ import { refreshFilterChips, selectFilter, toggleFilterMenu } from './editor/fil
 import { sugerirRespuesta } from './editor/sugerencias.js';
 import { abrirCambioTipo, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu } from './editor/cato-editor.js';
 import { alternarTarjeta, alternarTodas, registrarPlegado } from './editor/plegado.js';
+import { registrarCamposRicos } from './editor/campo-rico.js';
+import { iniciarBarraFormato } from './editor/barra-formato.js';
 import { buildReviewRail, closeRailGrid, jumpRelative, jumpToNextFlagged, scheduleIssuesRefresh, toggleRailGrid } from './editor/panel.js';
-import { toggleAddQuestionMenu } from './editor/paneles.js';
+import { iniciarPanelesDeLaCinta, toggleAddQuestionMenu } from './editor/paneles.js';
+import { registrarBuscar, reemplazarTodo, toggleBuscar, verSiguienteCoincidencia } from './editor/buscar.js';
 import { applyPointsDistribution, setPointsToolMode, togglePointsToolMenu, updatePointsAssignedLabel, actualizarVistaPorTipo } from './editor/puntos-ui.js';
 import { agregarImagen, iniciarArrastreImagenes, imagenElegida, moverImagenA, moverImagenAnterior, moverImagenSiguiente, quitarImagen } from './editor/imagenes.js';
-import { actualizarFormulas, addMatchingPairRow, addMatchingDistractorRow, agregarOpcion, notaVariasCorrectas, addNewQuestion, changeQuestionType, deleteQuestionCard, generarRetroalimentacion, mejorarEnunciado, quitarOpcion, recoverSkippedQuestion, removeMatchingPairRow, renderEditor, syncParseResultFromDOM } from './editor/tarjetas.js';
-import { iniciarDatosExamen } from './editor/datos-examen.js';
+import { addMatchingPairRow, addMatchingDistractorRow, agregarOpcion, notaVariasCorrectas, addNewQuestion, changeQuestionType, deleteQuestionCard, generarRetroalimentacion, mejorarEnunciado, quitarOpcion, recoverSkippedQuestion, removeMatchingPairRow, renderEditor, syncParseResultFromDOM } from './editor/tarjetas.js';
+import { alternarDatos, iniciarDatosExamen } from './editor/datos-examen.js';
 import { empezarConDocumento, empezarConXml, empezarDesdeCero, iniciarInicio, salirDelEditor, volverAlInicio } from './inicio.js';
 import { estado, suscribir } from './estado.js';
 import { registrarActividad } from './api.js';
@@ -67,7 +70,7 @@ suscribir(() => {
 // ACCIONES[nombre] con: data-arg (texto), data-arg-n (número), data-este (el
 // propio elemento) o nada. Solo las funciones de esta lista: un atributo
 // inyectado no puede llamar a otra cosa.
-const ACCIONES = { borrarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo, abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, salirDelEditor, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
+const ACCIONES = { alternarDatos, reemplazarTodo, toggleBuscar, verSiguienteCoincidencia, borrarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo, abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, salirDelEditor, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
 
 function _ejecutarAccion(el, nombre) {
   if (!Object.hasOwn(ACCIONES, nombre)) return;
@@ -167,7 +170,7 @@ btnCopyPrompt.addEventListener('click', async () => {
 ['input', 'change', 'click'].forEach(evt => {
   document.addEventListener(evt, e => {
     const t = e.target;
-    if (!t || !t.closest || !t.closest('#editor-questions-container')) return;
+    if (!t || !t.closest || !t.closest('#editor-questions-container, #cinta-paneles')) return;
     if (evt === 'click' && !t.closest('button, [data-accion], label, summary')) return;
     scheduleIssuesRefresh();
     if (evt !== 'click') guardarBorrador();
@@ -221,6 +224,10 @@ window.addEventListener('pagehide', () => {
 iniciarArrastreImagenes(document.getElementById('editor-questions-container'));
 registrarCompartidos(document.getElementById('editor-questions-container'));
 registrarPlegado(document.getElementById('editor-questions-container'));
+registrarBuscar(document.getElementById('cinta-paneles'));
+iniciarPanelesDeLaCinta();
+registrarCamposRicos(document.getElementById('editor-questions-container'));
+iniciarBarraFormato();
 iniciarOriginal();
 iniciarExportarPdf();
 
@@ -230,14 +237,11 @@ document.getElementById('editor-questions-container').addEventListener('input', 
     if (estado.currentUploadMetadata) estado.currentUploadMetadata.reparto_auto = false;
     updatePointsAssignedLabel();
   }
+});
+document.getElementById('cinta-paneles').addEventListener('input', e => {
   if (e.target.classList.contains('points-type-input')) {
     e.target.dataset.escrito = '1';
     actualizarVistaPorTipo();
-  }
-  // Vista previa de fórmulas mientras se escribe \( … \).
-  if (e.target.matches('.q-stem, .q-opt, .q-feedback')) {
-    const card = e.target.closest('.editor-card');
-    if (card) actualizarFormulas(card);
   }
 });
 

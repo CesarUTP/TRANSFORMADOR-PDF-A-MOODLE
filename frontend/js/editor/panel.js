@@ -26,13 +26,16 @@ function _headerBottom() {
   return document.querySelector('.app-header')?.getBoundingClientRect().bottom || 0;
 }
 
+// Lo que queda fijo arriba: la cabecera y la cinta, con su menú si está abierto.
+const _tapadoArriba = () => _headerBottom() + (document.querySelector('.cinta')?.offsetHeight || 0);
+
 // Lleva a una tarjeta. Con "reducir movimiento", el salto es instantáneo.
 // `enfocar` mueve también el foco del teclado a la tarjeta, para que Tab
 // siga desde ahí (y el lector de pantalla la anuncie).
 export function scrollToEditorCard(card, { enfocar = false } = {}) {
   // Ir a una pregunta plegada la abre: se llega a verla, no a una fila.
   abrirTarjeta(card);
-  const top = card.getBoundingClientRect().top + window.scrollY - _headerBottom() - 16;
+  const top = card.getBoundingClientRect().top + window.scrollY - _tapadoArriba() - 16;
   window.scrollTo({ top, behavior: scrollBehavior() });
   if (enfocar) card.focus({ preventScroll: true });
 }
@@ -223,7 +226,7 @@ export function jumpRelative(delta) {
   const i = Math.min(Math.max(base + delta, 0), cards.length - 1);
   const card = cards[i];
   mostrarSuGrupo(card);
-  const top = card.getBoundingClientRect().top + window.scrollY - _headerBottom() - 16;
+  const top = card.getBoundingClientRect().top + window.scrollY - _tapadoArriba() - 16;
   window.scrollTo({ top, behavior: 'auto' });
   card.focus({ preventScroll: true });
 }
@@ -260,7 +263,7 @@ export function updateReviewProgress() {
     if (fill) fill.style.transform = 'scaleX(0)';
     return;
   }
-  const threshold = _headerBottom() + 24;
+  const threshold = _tapadoArriba() + 24;
   let current = 0;
   for (let i = 0; i < cards.length; i++) {
     if (!cards[i].offsetParent) continue;           // en un enunciado plegado: no está a la vista

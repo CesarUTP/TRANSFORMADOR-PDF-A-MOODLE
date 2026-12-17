@@ -104,5 +104,10 @@ for texto, esperado in (("Sea f(x) = x^2 +\n3x - 1.", "Sea f(x) = x^2 +\n3x - 1.
     ok(salida == esperado, f"una fórmula partida en dos líneas no rompe nada (antes: error y Cato perdía la evaluación): {salida!r}")
 
 print()
+for texto, esperado in (("x^2 y ```x``` aquí", "\\(x^{2}\\) y ```x``` aquí"), ("x^2\n```\nsin cerrar", "\\(x^{2}\\)\n```\nsin cerrar"),
+                        ("Sea `a = x^2` y y^3.", "Sea `a = x^2` y \\(y^{3}\\).")):
+    assert envolver(texto) == esperado, (texto, envolver(texto))     # un ``` sin cerrar no se llama sin fin
+print("  ok   el código sin cerrar o dentro de la frase no rompe ni se toca")
+
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")
 sys.exit(1 if fallas else 0)

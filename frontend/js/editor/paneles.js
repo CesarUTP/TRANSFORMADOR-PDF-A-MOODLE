@@ -8,7 +8,7 @@
  * tarea principal es revisar, estas herramientas son ocasionales.
  */
 
-const COLLAPSIBLE_PANEL_IDS = ['add-question-types', 'filter-chips-bar', 'points-tool-panel', 'cato-tool-panel'];
+const COLLAPSIBLE_PANEL_IDS = ['add-question-types', 'filter-chips-bar', 'points-tool-panel', 'cato-tool-panel', 'buscar-tool-panel'];
 
 function _setExpanded(id, open) {
   document.querySelectorAll(`[aria-controls="${id}"]`).forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
@@ -49,6 +49,26 @@ export function togglePanel(id, displayValue = 'flex') {
   _closeOthers(id);
   _openCollapsiblePanel(el, displayValue);
   return true;
+}
+
+// Los menús de la cinta empujan las preguntas, así que se quedan abiertos mientras se trabaja: se cierran con su
+// botón, con Escape (y el foco vuelve a él) o al cambiar de pestaña. Cerrarlos con un clic fuera movería la
+// pregunta justo bajo el puntero.
+const DE_LA_CINTA = ['filter-chips-bar', 'points-tool-panel', 'cato-tool-panel', 'buscar-tool-panel'];
+const _abierto = () => DE_LA_CINTA.map(id => document.getElementById(id)).find(el => el?.classList.contains('panel-open'));
+
+export function iniciarPanelesDeLaCinta() {
+  // El alto de la cinta (con su menú abierto) para que al saltar a una pregunta no quede debajo.
+  const cinta = document.querySelector('.cinta');
+  if (cinta && window.ResizeObserver) {
+    new ResizeObserver(() => cinta.offsetHeight && document.documentElement.style.setProperty('--cinta-h', `${cinta.offsetHeight}px`)).observe(cinta);
+  }
+  document.addEventListener('keydown', e => {
+    const el = e.key === 'Escape' && !e.defaultPrevented && _abierto();
+    if (!el || e.target.closest?.('[role="dialog"]')) return;
+    _closeCollapsiblePanel(el);
+    document.querySelector(`[aria-controls="${el.id}"]`)?.focus();
+  });
 }
 
 export function toggleAddQuestionMenu() {

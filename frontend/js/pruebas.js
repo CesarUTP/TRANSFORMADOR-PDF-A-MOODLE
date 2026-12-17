@@ -294,6 +294,15 @@ prueba('numérica: el aviso en vivo y el mensaje del validador', () => {
   igual(questionIssues({ num: 1, type: 'numerical', data: { stem: 'x' } }, { answer: '3,5' }), []);
 });
 
+prueba('calidad: una sola opción con formato puede delatar la respuesta', () => {
+  const negrita = x => [{ t: 'p', c: [{ x, m: ['b'] }] }];
+  const q = (rico) => [{ num: 1, type: 'multichoice', data: { stem: 'x', options: { A: 'uno', B: 'dos', C: 'tres' }, rico: { options: rico } } }];
+  const aviso = rico => detectarProblemas(q(rico), { 1: { correct_idx: [0] } })[0].filter(a => a.includes('delatar'));
+  igual(aviso({ B: negrita('dos') }), ['Solo la opción B lleva formato: puede delatar la respuesta']);
+  igual(aviso({ A: negrita('uno'), B: negrita('dos') }), ['Solo la opción C no lleva formato: puede delatar la respuesta']);
+  igual(aviso({}), []);
+});
+
 // ── «Según el tipo»: cuántos puntos vale CADA pregunta de un tipo; el total es la suma ──
 const sinHuecos = (type, n) => Array.from({ length: n }, () => ({ type }));
 

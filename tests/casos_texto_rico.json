@@ -1,0 +1,668 @@
+[
+ {
+  "nombre": "párrafos sin formato",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "Uno"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": []
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "dos"
+     }
+    ]
+   }
+  ],
+  "plano": "Uno\n\ndos",
+  "formato": false
+ },
+ {
+  "nombre": "marcas",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "¿Cuál "
+     },
+     {
+      "x": "NO",
+      "m": [
+       "u",
+       "b"
+      ]
+     },
+     {
+      "x": " es?"
+     }
+    ]
+   }
+  ],
+  "plano": "¿Cuál NO es?",
+  "formato": true,
+  "html": "<p>¿Cuál <strong><u>NO</u></strong> es?</p>"
+ },
+ {
+  "nombre": "se juntan los tramos iguales",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "a",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": "b",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": ""
+     },
+     {
+      "x": "c"
+     }
+    ]
+   }
+  ],
+  "plano": "abc",
+  "formato": true,
+  "html": "<p><strong>ab</strong>c</p>"
+ },
+ {
+  "nombre": "exponentes",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "10"
+     },
+     {
+      "x": "6",
+      "m": [
+       "sup"
+      ]
+     },
+     {
+      "x": " m, H"
+     },
+     {
+      "x": "2",
+      "m": [
+       "sub"
+      ]
+     },
+     {
+      "x": "O y x"
+     },
+     {
+      "x": "ab q",
+      "m": [
+       "sup"
+      ]
+     }
+    ]
+   }
+  ],
+  "plano": "10⁶ m, H₂O y x^(ab q)",
+  "formato": true,
+  "html": "<p>10<sup class=\"catedra\">6</sup> m, H<sub class=\"catedra\">2</sub>O y x<sup class=\"catedra\">ab q</sup></p>"
+ },
+ {
+  "nombre": "una fórmula no se parte con las marcas",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "Sea \\(x",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": "^2\\) hoy"
+     }
+    ]
+   }
+  ],
+  "plano": "Sea \\(x^2\\) hoy",
+  "formato": true,
+  "html": "<p><strong>Sea \\(x^2\\)</strong> hoy</p>"
+ },
+ {
+  "nombre": "bloque de código",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "¿Qué imprime?"
+     }
+    ]
+   },
+   {
+    "t": "codigo",
+    "x": "def f(x):\n    return x ** 2 < 3"
+   }
+  ],
+  "plano": "¿Qué imprime?\ndef f(x):\n    return x ** 2 < 3",
+  "formato": true,
+  "html": "<p>¿Qué imprime?</p><pre><code>def f(x):\n    return x ** 2 &lt; 3</code></pre>"
+ },
+ {
+  "nombre": "código en la línea",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "Usa "
+     },
+     {
+      "x": "print(\"a\")",
+      "m": [
+       "code"
+      ]
+     }
+    ]
+   }
+  ],
+  "plano": "Usa print(\"a\")",
+  "formato": true,
+  "html": "<p>Usa <code>print(&quot;a&quot;)</code></p>"
+ },
+ {
+  "nombre": "lista con viñetas",
+  "doc": [
+   {
+    "t": "lista",
+    "num": false,
+    "items": [
+     [
+      {
+       "x": "uno"
+      }
+     ],
+     [
+      {
+       "x": "dos",
+       "m": [
+        "i"
+       ]
+      }
+     ]
+    ]
+   }
+  ],
+  "plano": "• uno\n• dos",
+  "formato": true,
+  "html": "<ul><li>uno</li><li><em>dos</em></li></ul>"
+ },
+ {
+  "nombre": "lista numerada",
+  "doc": [
+   {
+    "t": "lista",
+    "num": true,
+    "items": [
+     [
+      {
+       "x": "uno"
+      }
+     ],
+     [
+      {
+       "x": "dos"
+      }
+     ]
+    ]
+   }
+  ],
+  "plano": "1. uno\n2. dos",
+  "formato": true,
+  "html": "<ol><li>uno</li><li>dos</li></ol>"
+ },
+ {
+  "nombre": "tabla con encabezado",
+  "doc": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Nombre"
+       }
+      ],
+      [
+       {
+        "x": "Nota"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "Ana"
+       }
+      ],
+      [
+       {
+        "x": "90",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ]
+   }
+  ],
+  "plano": "| Nombre | Nota |\n| Ana | 90 |",
+  "formato": true,
+  "html": "<table class=\"table table-bordered table-sm w-auto\" border=\"1\"><tbody><tr><th scope=\"col\">Nombre</th><th scope=\"col\">Nota</th></tr><tr><td>Ana</td><td><strong>90</strong></td></tr></tbody></table>"
+ },
+ {
+  "nombre": "sangría en un párrafo con formato",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "  dos espacios",
+      "m": [
+       "b"
+      ]
+     }
+    ]
+   }
+  ],
+  "plano": "  dos espacios",
+  "formato": true,
+  "html": "<p><strong>&nbsp;&nbsp;dos espacios</strong></p>"
+ },
+ {
+  "nombre": "etiquetas escritas como texto",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "La etiqueta <b> "
+     },
+     {
+      "x": "**no**",
+      "m": [
+       "b"
+      ]
+     }
+    ]
+   }
+  ],
+  "plano": "La etiqueta <b> **no**",
+  "formato": true,
+  "html": "<p>La etiqueta &lt;b&gt; <strong>**no**</strong></p>"
+ },
+ {
+  "nombre": "tabla a la ventana con columna centrada",
+  "doc": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "ancho": "ventana",
+    "alin": [
+     "",
+     "centro"
+    ]
+   }
+  ],
+  "plano": "| Proceso | Ráfaga |\n| P1 | 10 ms |",
+  "formato": true,
+  "valido": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "ancho": "ventana",
+    "alin": [
+     "",
+     "centro"
+    ]
+   }
+  ],
+  "html": "<table class=\"table table-bordered table-sm w-100\" border=\"1\"><tbody><tr><th scope=\"col\">Proceso</th><th scope=\"col\" style=\"text-align:center\">Ráfaga</th></tr><tr><td>P1</td><td style=\"text-align:center\"><strong>10 ms</strong></td></tr></tbody></table>"
+ },
+ {
+  "nombre": "tabla de ancho fijo sin bordes",
+  "doc": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "ancho": "fijo",
+    "cols": [
+     2.5,
+     40,
+     7
+    ],
+    "bordes": "sin"
+   }
+  ],
+  "plano": "| Proceso | Ráfaga |\n| P1 | 10 ms |",
+  "formato": true,
+  "valido": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "ancho": "fijo",
+    "cols": [
+     2.5,
+     25.0
+    ],
+    "bordes": "sin"
+   }
+  ],
+  "html": "<table class=\"table table-borderless table-sm\" style=\"table-layout:fixed;width:27.5cm\"><colgroup><col style=\"width:2.5cm\"><col style=\"width:25cm\"></colgroup><tbody><tr><th scope=\"col\">Proceso</th><th scope=\"col\">Ráfaga</th></tr><tr><td>P1</td><td><strong>10 ms</strong></td></tr></tbody></table>"
+ },
+ {
+  "nombre": "tabla con líneas horizontales y derecha",
+  "doc": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "bordes": "horizontales",
+    "alin": [
+     "derecha",
+     "derecha",
+     "x"
+    ]
+   }
+  ],
+  "plano": "| Proceso | Ráfaga |\n| P1 | 10 ms |",
+  "formato": true,
+  "valido": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "bordes": "horizontales",
+    "alin": [
+     "derecha",
+     "derecha"
+    ]
+   }
+  ],
+  "html": "<table class=\"table table-sm w-auto\"><tbody><tr><th scope=\"col\" style=\"text-align:right\">Proceso</th><th scope=\"col\" style=\"text-align:right\">Ráfaga</th></tr><tr><td style=\"text-align:right\">P1</td><td style=\"text-align:right\"><strong>10 ms</strong></td></tr></tbody></table>"
+ },
+ {
+  "nombre": "tabla con ajustes que no se entienden",
+  "doc": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ],
+    "ancho": "otro",
+    "cols": "a",
+    "bordes": 1,
+    "alin": [
+     "",
+     ""
+    ]
+   }
+  ],
+  "plano": "| Proceso | Ráfaga |\n| P1 | 10 ms |",
+  "formato": true,
+  "valido": [
+   {
+    "t": "tabla",
+    "enc": true,
+    "filas": [
+     [
+      [
+       {
+        "x": "Proceso"
+       }
+      ],
+      [
+       {
+        "x": "Ráfaga"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "x": "P1"
+       }
+      ],
+      [
+       {
+        "x": "10 ms",
+        "m": [
+         "b"
+        ]
+       }
+      ]
+     ]
+    ]
+   }
+  ],
+  "html": "<table class=\"table table-bordered table-sm w-auto\" border=\"1\"><tbody><tr><th scope=\"col\">Proceso</th><th scope=\"col\">Ráfaga</th></tr><tr><td>P1</td><td><strong>10 ms</strong></td></tr></tbody></table>"
+ }
+]

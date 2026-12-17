@@ -204,8 +204,10 @@ def _parse_plain_stem(q_text: str) -> Optional[dict]:
     """
     stem = q_text.strip()
     stem = re.sub(r'^Afirmación:\s*', '', stem).strip()
-    stem = re.sub(r'\n+', ' ', stem).strip()
-    stem = re.sub(r'\s{2,}', ' ', stem).strip()
+    # Con un bloque de código (```), las líneas y su sangría son parte del enunciado.
+    if "```" not in stem:
+        stem = re.sub(r'\n+', ' ', stem).strip()
+        stem = re.sub(r'\s{2,}', ' ', stem).strip()
     if not stem:
         return None
     return {"stem": stem}

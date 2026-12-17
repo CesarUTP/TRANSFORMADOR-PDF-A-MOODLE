@@ -5,9 +5,13 @@ import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './respuesta-ind
 import { clozeBuildTextAndAnswer, initClozeBuilder, parseClozeSegments, renderClozeBuilder } from './cloze.js';
 import { buildReviewRail, scrollToEditorCard } from './panel.js';
 import { abiertasEnOrden, aplicarPlegado } from './plegado.js';
+import { prepararCinta } from './barra-formato.js';
+import { panelDeBuscar } from './buscar.js';
 import { datosDeFilas, filasConDistractores } from './emparejamiento-logica.js';
 import { abrirGrupoHtml, cerrarGrupoHtml, grupoPendienteHtml, hayCompartidoEnMarcha, prepararCompartidos, reiniciarCompartidos } from './compartido.js';
 import { heredarContexto, marcarImagenesComunes, tramosCompartidos } from './compartido-logica.js';
+import { atributoRico, ponerRico, prepararCamposRicos, ricoDe } from './campo-rico.js';
+import { coincide, conservarFormato, enumerar } from './texto-rico-logica.js';
 import { movimientosDe } from './orden-logica.js';
 import { _editorTotalPoints, sincronizarPanelPuntos } from './puntos-ui.js';
 import { apiFetch } from '../api.js';
@@ -17,7 +21,7 @@ import { autoDistributePoints, fmtPoints, puntajeComunDe, puntosEnMoodle, leerPu
 import { pintarDatosExamen } from './datos-examen.js';
 import { MAX_OPCIONES, MIN_OPCIONES, conOpcionNueva, preguntaEnBlanco, sinOpcion } from './nuevo-logica.js';
 import { showToast } from '../ui/toast.js';
-import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers, textoConFormulas, tieneFormulas } from '../util.js';
+import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers } from '../util.js';
 import { frasesVigentes, huellaRevision } from './revision-logica.js';
 import { copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml } from './procedencia.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
@@ -325,7 +329,9 @@ export function addMatchingDistractorRow(qIdx) {
   row.querySelector('.pair-right').focus();
 }
 
-function _matchingPairRowHtml(p, n) {
+const _ricoPorTexto = (docs, texto) => Object.values(docs || {}).find(d => coincide(d, texto));
+
+function _matchingPairRowHtml(p, n, ricoA) {
   if (p.distractor) {
     return `<div class="matching-pair-row matching-distractor-row" data-distractor="1">
     <textarea class="pair-left form-input single-line" rows="1" disabled placeholder="Opción de más: no es pareja de ningún concepto" aria-label="Opción de más ${n}: sin concepto en la columna A"></textarea>
@@ -337,7 +343,7 @@ function _matchingPairRowHtml(p, n) {
   </div>`;
   }
   return `<div class="matching-pair-row">
-    <textarea class="pair-left form-input single-line" rows="1" placeholder="Concepto (columna A)" aria-label="Concepto ${n}, columna A">${esc_html(p.left)}</textarea>
+    <textarea class="pair-left form-input single-line" rows="1" placeholder="Concepto (columna A)" aria-label="Concepto ${n}, columna A"${atributoRico(_ricoPorTexto(ricoA, p.left))}>${esc_html(p.left)}</textarea>
     <i data-lucide="arrow-right" class="pair-arrow" aria-hidden="true"></i>
     <textarea class="pair-right form-input single-line" rows="1" placeholder="Su pareja correcta (columna B)" aria-label="Pareja correcta del concepto ${n}, columna B">${esc_html(p.right)}</textarea>
     <button type="button" class="btn btn-icon btn-danger-text" data-accion="removeMatchingPairRow" data-este aria-label="Quitar la pareja ${n}" title="Quitar pareja">
@@ -384,6 +390,14 @@ function _cambiarOpciones(boton, cambio) {
   const hecho = q && cambio(q.data.options || {}, marcadas);
   if (!hecho) return;
   q.data.options = hecho.options;
+  // Al quitar una opción las letras se corren: el formato de cada una se va con su texto.
+  if (q.data.rico?.options) {
+    const libres = Object.entries(q.data.rico.options).sort(([a], [b]) => a.localeCompare(b)).map(([, doc]) => doc);
+    q.data.rico = { ...q.data.rico, options: Object.fromEntries(Object.entries(hecho.options).flatMap(([letra, texto]) => {
+      const k = libres.findIndex(doc => coincide(doc, texto));
+      return k < 0 ? [] : [[letra, libres.splice(k, 1)[0]]];
+    })) };
+  }
   res.answer_key[q.num] = { type: q.type, ...claveDeOpcionMultiple(hecho.options, hecho.marcadas) };
   if (hecho.cambiaRespuesta) marcarSiCambio(q.data, true);
   const abiertas = abiertasEnOrden();
@@ -472,7 +486,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   // Solo lo que el docente ESCRIBIÓ: lo demás se calcula de nuevo (si no, el panel se quedaba con los puntos de
   // antes de añadir o quitar preguntas). Un examen recién abierto no hereda nada del anterior.
   const pesosEscritos = {};
-  if (!nuevo) container.querySelectorAll('.points-type-input[data-escrito]').forEach(inp => { pesosEscritos[inp.dataset.type] = inp.value; });
+  if (!nuevo) document.querySelectorAll('.points-type-input[data-escrito]').forEach(inp => { pesosEscritos[inp.dataset.type] = inp.value; });
   const total = data.questions.length;
 
   // Subtítulo con el conteo real del examen.
@@ -548,31 +562,10 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   const noticesHtml = (catedraIaHtml || skippedHtml || completenessHtml || colorNoticeHtml || escaneadoHtml || importadoHtml)
     ? `<div class="editor-notices">${catedraIaHtml}${importadoHtml}${escaneadoHtml}${skippedHtml}${completenessHtml}${colorNoticeHtml}</div>` : '';
 
-  // Barra de herramientas: dos botones plegados. Sus paneles se abren
-  // debajo, de a uno.
+  // Los paneles de la cinta (mostrar, buscar, Cato y puntos): van fuera de la lista, justo debajo de la barra.
   const typesPresent = [...new Set(data.questions.map(q => q.type))];
-  const toolbarHtml = !total ? '' : `<div class="editor-tools">
-    <div class="editor-toolbar">
-      <button type="button" class="btn btn-ghost toolbar-btn" data-accion="toggleFilterMenu" aria-expanded="false" aria-controls="filter-chips-bar">
-        <i data-lucide="filter" style="width:16px;height:16px;"></i>
-        Mostrar: <strong id="filter-current-label">Todas</strong>
-        <i data-lucide="chevron-down" class="chev" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="btn btn-ghost toolbar-btn" data-accion="togglePointsToolMenu" aria-expanded="false" aria-controls="points-tool-panel">
-        <i data-lucide="calculator" style="width:16px;height:16px;"></i>
-        Puntos: <strong id="points-assigned-label">0 / 0 pts</strong>
-        <i data-lucide="chevron-down" class="chev" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="btn btn-ghost toolbar-btn" data-accion="toggleCatoMenu" aria-expanded="false" aria-controls="cato-tool-panel">
-        <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
-        Ayuda de Cato
-        <i data-lucide="chevron-down" class="chev" aria-hidden="true"></i>
-      </button>
-      <button type="button" id="btn-plegar-todas" class="btn btn-ghost toolbar-btn toolbar-btn-corto" data-accion="alternarTodas" aria-label="Abrir todas las preguntas">
-        <i data-lucide="chevrons-up-down" style="width:16px;height:16px;"></i> <span>Abrir todas</span>
-      </button>
-    </div>
-    <div id="filter-chips-bar" class="collapsible-panel"></div>
+  const panelesHtml = !total ? '' : `
+    <div id="filter-chips-bar" class="collapsible-panel"></div>${panelDeBuscar}
     <div id="cato-tool-panel" class="collapsible-panel cato-panel">
       <p class="points-help">Cato revisa toda la evaluación con IA (usa tu clave de Gemini). Nada cambia hasta que lo aceptes.</p>
       <div class="cato-accion">
@@ -616,8 +609,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
         <p class="points-type-total" id="points-type-total" role="status"></p>
       </div>
       <button type="button" class="btn btn-primary btn-sm" data-accion="applyPointsDistribution">Aplicar a todas las preguntas</button>
-    </div>
-  </div>`;
+    </div>`;
 
   // «Agregar pregunta» al final: al revisar es una tarea ocasional y no debe estar entre el docente y la
   // primera pregunta. Al escribir desde cero es lo principal: los tipos quedan a la vista. Sin ninguna
@@ -664,7 +656,11 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   const yAntes = nuevo ? 0 : window.scrollY;
   const altoAntes = nuevo ? 0 : container.offsetHeight;
   if (altoAntes) container.style.minHeight = `${altoAntes}px`;
-  container.innerHTML = noticesHtml + toolbarHtml + cardsHtml + addQuestionHtml;
+  container.innerHTML = noticesHtml + cardsHtml + addQuestionHtml;
+  const paneles = document.getElementById('cinta-paneles');
+  paneles.innerHTML = panelesHtml;
+  crearIconos(paneles);
+  prepararCinta(total > 0);
   if (altoAntes) {
     window.scrollTo({ top: yAntes, behavior: 'auto' });
     requestAnimationFrame(() => { container.style.minHeight = ''; });
@@ -674,11 +670,11 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   // cosa y «Aplicar» hacía otra.
   sincronizarPanelPuntos(pesosEscritos);
 
-  // Los campos de texto siempre muestran todo su contenido.
+  // Los textos con formato se ven con su formato (campo-rico.js); los demás crecen para mostrarse enteros.
+  prepararCamposRicos(container);
   container.querySelectorAll('.editor-card textarea').forEach(autoGrowTextarea);
   container.querySelectorAll('.cloze-builder').forEach(initClozeBuilder);
   prepararCompartidos(container);
-  container.querySelectorAll('.editor-card').forEach(actualizarFormulas);
   prepararImagenes(container);
   _observarAncho(container);
   // La respuesta tal como quedó dibujada: lo que se compara después para saber
@@ -864,13 +860,10 @@ function _cardHtml(q, i, keyInfo, mov) {
       <button type="button" class="btn btn-ghost btn-sm" data-accion="mejorarEnunciado" data-este
         aria-label="Mejorar redacción del enunciado de la pregunta ${N} (con IA)" title="Con IA (usa tu clave de Gemini): corrige ortografía, tildes y claridad sin cambiar datos, código ni fórmulas">
         <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i> <span>Mejorar redacción</span>
-      </button>${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta">${esc_html(q.data.stem || '')}</textarea></div>`;
+      </button>${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta"${atributoRico(q.data.rico?.stem)}>\n${esc_html(q.data.stem || '')}</textarea></div>`;
     // Las imágenes van junto al enunciado, como en Moodle: son parte de la
     // pregunta (el código de «¿Cuántos errores tiene?»), no de la respuesta.
     html += imagenesHtml(q, i, N, mov.enGrupo);
-    // Vista previa de las fórmulas LaTeX (\( … \)) del enunciado y las
-    // opciones, como las verá el estudiante (ver actualizarFormulas).
-    html += `<div class="q-math" hidden></div>`;
   }
 
   if (q.type === 'multichoice') {
@@ -906,7 +899,7 @@ function _cardHtml(q, i, keyInfo, mov) {
       html += `<div class="mc-option-row">
         <input type="checkbox" id="q-opt-ok-${i}-${L}" class="q-opt-correct" data-letter="${L}" data-accion-cambio="notaVariasCorrectas" data-este ${checked ? 'checked' : ''} aria-label="La opción ${L} es correcta" />
         <label for="q-opt-ok-${i}-${L}" class="mc-option-letter" title="Marcar como correcta">${L}</label>
-        <input class="form-input q-opt" data-letter="${L}" value="${esc_html(optText)}" placeholder="Texto de la opción ${L}" aria-label="Texto de la opción ${L}" />
+        <textarea class="form-input q-opt" data-letter="${L}" rows="1" placeholder="Texto de la opción ${L}" aria-label="Texto de la opción ${L}"${atributoRico(q.data.rico?.options?.[letter])}>\n${esc_html(optText)}</textarea>
         ${optEntries.length > MIN_OPCIONES ? `<button type="button" class="btn btn-icon btn-danger-text q-opt-quitar" data-accion="quitarOpcion" data-este data-letter="${L}" aria-label="Quitar la opción ${L}" title="Quitar la opción"><i data-lucide="x" style="width:15px;height:15px;" aria-hidden="true"></i></button>` : ''}
       </div>`;
     });
@@ -932,7 +925,7 @@ function _cardHtml(q, i, keyInfo, mov) {
       <div class="stem-ia">${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div>
       <p class="card-note" style="margin:0 0 8px;">Escribe el texto normal y haz clic en <strong>Espacio en blanco</strong> donde falte una palabra; luego marca la opción correcta.</p>
     </div>`;
-    const segments = parseClozeSegments(q.data.text || '', keyInfo.answer, keyInfo.huecos);
+    const segments = parseClozeSegments(q.data.text || '', keyInfo.answer, keyInfo.huecos, q.data.rico?.text);
     html += renderClozeBuilder(i, segments);
 
   } else if (q.type === 'matching') {
@@ -940,7 +933,7 @@ function _cardHtml(q, i, keyInfo, mov) {
     html += `<div class="matching-box sec">
       <p class="field-label">Parejas <span class="sec-ayuda">cada concepto con su pareja correcta</span></p>
       <div id="matching-pairs-list-${i}" class="matching-pairs-list">
-        ${(() => { let np = 0, nd = 0; return pairs.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np)).join(''); })()}
+        ${(() => { let np = 0, nd = 0; return pairs.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np, q.data.rico?.col_a)).join(''); })()}
       </div>
       <div class="matching-add-row">
         <button type="button" class="btn btn-ghost btn-sm" data-accion="addMatchingPairRow" data-arg-n="${i}">
@@ -959,7 +952,7 @@ function _cardHtml(q, i, keyInfo, mov) {
     html += `<details class="q-feedback-box q-rubrica-box"${rubrica ? ' open' : ''}>
       <summary><i data-lucide="chevron-right" class="q-feedback-chevron" aria-hidden="true"></i> Rúbrica para quien califica <span class="opcional">(opcional)</span></summary>
       <textarea id="q-rub-${i}" class="q-rubrica" rows="3" aria-label="Rúbrica de la pregunta ${N} (opcional)" aria-describedby="q-rub-nota-${i}"
-        placeholder="Ej.: Conceptos: usa bien los términos del tema.">${esc_html(rubrica)}</textarea>
+        placeholder="Ej.: Conceptos: usa bien los términos del tema."${atributoRico(q.data.rico?.info_calificador)}>${esc_html(rubrica)}</textarea>
       <p id="q-rub-nota-${i}" class="card-note">En Moodle sale como «Información para el calificador»: la ves tú al calificar, no el estudiante.</p>
     </details>`;
 
@@ -1017,7 +1010,7 @@ function _retroalimentacionHtml(q, i, N) {
   return `<details class="q-feedback-box"${fb ? ' open' : ''}>
     <summary><i data-lucide="chevron-right" class="q-feedback-chevron" aria-hidden="true"></i> Retroalimentación <span class="opcional">(opcional)</span></summary>
     <textarea id="q-fb-${i}" class="q-feedback" rows="2" aria-label="Retroalimentación de la pregunta ${N} (opcional)"
-      placeholder="Explicación que verá el estudiante después de responder. Puedes dejarlo vacío o pedírsela a la IA.">${esc_html(fb)}</textarea>
+      placeholder="Explicación que verá el estudiante después de responder. Puedes dejarlo vacío o pedírsela a la IA."${atributoRico(q.data.rico?.feedback)}>${esc_html(fb)}</textarea>
     <div class="q-feedback-acciones">
       <button type="button" class="btn btn-ghost btn-sm q-feedback-ia" data-accion="generarRetroalimentacion" data-este
         aria-label="Escribir con IA la retroalimentación de la pregunta ${N}">
@@ -1156,6 +1149,9 @@ function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = (
   contenedor.querySelector(':scope > .q-ia-propuesta')?.remove();
   const base = campo.value;
   const cuerpo = base.trim() ? (_diffHtml(base, propuesta) ?? esc_html(propuesta)) : esc_html(propuesta);
+  // La IA recibe y devuelve texto simple: el formato se lleva a lo que no cambia; lo que se perdería se dice antes.
+  const formato = ricoDe(campo);
+  const pierde = formato ? conservarFormato(formato, propuesta).perdido : [];
 
   const box = document.createElement('div');
   box.className = 'q-ia-propuesta';
@@ -1165,6 +1161,7 @@ function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = (
     <p class="q-ia-cambios-titulo"><i data-lucide="wand-sparkles" aria-hidden="true"></i> Propuesta de la IA <span class="opcional">— no se aplica hasta que la aceptes</span></p>
     <p class="q-ia-cambios-texto">${cuerpo}</p>
     ${nota ? `<p class="card-note">${esc_html(nota)}</p>` : ''}
+    ${pierde.length ? `<p class="q-ia-pierde">Si la aceptas, se pierde ${esc_html(enumerar(pierde))}.</p>` : ''}
     <p class="q-ia-desactualizada" hidden>Editaste el campo después de pedir la propuesta: si la aceptas, reemplaza lo que escribiste.</p>
     <div class="q-ia-acciones">
       <button type="button" class="btn btn-success btn-sm q-ia-aceptar"><i data-lucide="check" style="width:14px;height:14px;"></i> Aceptar</button>
@@ -1179,14 +1176,17 @@ function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = (
 
   box.querySelector('.q-ia-aceptar').addEventListener('click', () => {
     const anterior = campo.value;
-    const poner = (t) => {
-      campo.value = t;
+    const suyo = ricoDe(campo);
+    const llevado = suyo ? conservarFormato(suyo, propuesta).doc : null;
+    const poner = (t, doc) => {
+      campo.value = t;                    // sin `doc` (al deshacer) el campo recupera el formato que tenía
+      if (doc) ponerRico(campo, doc);
       autoGrowTextarea(campo);
       campo.dispatchEvent(new Event('input', { bubbles: true }));
       alAplicar();
     };
     cerrar();
-    poner(propuesta);
+    poner(propuesta, llevado);
     campo.classList.remove('q-ia-aplicado');
     void campo.offsetWidth;
     campo.classList.add('q-ia-aplicado');
@@ -1224,7 +1224,8 @@ export function rehacerParejas(card, filas) {
   const list = card.querySelector('.matching-pairs-list');
   if (!list) return false;
   let np = 0, nd = 0;
-  list.innerHTML = filas.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np)).join('');
+  const docsA = Array.from(list.querySelectorAll('.pair-left'), ricoDe).filter(Boolean);     // el formato sigue a su texto
+  list.innerHTML = filas.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np, docsA)).join('');
   crearIconos(list);
   list.querySelectorAll('textarea').forEach(autoGrowTextarea);
   return true;
@@ -1262,25 +1263,9 @@ export function mejorarEnunciado(btn) {
         return;
       }
       _proponer(stem, datos.enunciado || stem.value, {
-        que: 'el enunciado', pos, aviso: 'Redacción aplicada', alAplicar: () => actualizarFormulas(card),
+        que: 'el enunciado', pos, aviso: 'Redacción aplicada',
       });
     }, 'Mejorando…');
-}
-
-/** Vista previa de las fórmulas de una tarjeta (enunciado y opciones). */
-export function actualizarFormulas(card) {
-  const box = card.querySelector('.q-math');
-  if (!box) return;
-  const campos = [card.querySelector('.q-stem'), ...card.querySelectorAll('.q-opt'), card.querySelector('.q-feedback')]
-    .filter(el => el && tieneFormulas(el.value));
-  box.hidden = campos.length === 0;
-  box.innerHTML = campos.length
-    ? `<p class="q-math-titulo">Vista previa de las fórmulas</p>${campos.map(el => {
-        const letra = el.classList.contains('q-opt') ? `<span class="q-math-letra">${esc_html(el.dataset.letter || '')})</span> `
-          : el.classList.contains('q-feedback') ? '<span class="q-math-letra">Retroalimentación:</span> ' : '';
-        return `<p class="q-math-linea">${letra}${textoConFormulas(el.value)}</p>`;
-      }).join('')}`
-    : '';
 }
 
 // Hace crecer un <textarea> verticalmente para mostrar todo su contenido
@@ -1351,6 +1336,16 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     const newQ = copiaSinImagenes(originalQ);
     newQ.num = qNum; // Update question number if additions/deletions happened
 
+    // El formato se vuelve a leer de los campos; el del enunciado compartido lo lleva compartido.js.
+    const rico = newQ.data.rico?.contexto ? { contexto: newQ.data.rico.contexto } : {};
+    delete newQ.data.rico;
+    const anotar = (campo, el, clave) => {
+      const doc = el && ricoDe(el);
+      if (!doc) return;
+      if (clave === undefined) rico[campo] = doc;
+      else (rico[campo] = rico[campo] || {})[clave] = doc;
+    };
+
     // Puntaje propio de esta pregunta (editable a mano o por el panel
     // de "Distribuir puntos") — se manda tal cual al backend, que ya
     // no decide el puntaje, solo lo usa.
@@ -1370,6 +1365,7 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     if (newQ.type === 'multichoice' || newQ.type === 'truefalse' || newQ.type === 'matching' || newQ.type === 'essay' || newQ.type === 'shortanswer' || newQ.type === 'numerical') {
       const stemEl = card.querySelector('.q-stem');
       if (stemEl) newQ.data.stem = stemEl.value;
+      anotar('stem', stemEl);
     }
 
     if (newQ.type === 'multichoice') {
@@ -1377,6 +1373,7 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
       newQ.data.options = newQ.data.options || {};
       optEls.forEach(optEl => {
         newQ.data.options[optEl.getAttribute('data-letter')] = optEl.value;
+        anotar('options', optEl, optEl.getAttribute('data-letter'));
       });
       // Puede haber más de una casilla marcada ("selecciona todas las
       // que correspondan") — se unen con " | " para que el backend
@@ -1397,8 +1394,9 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     } else if (newQ.type === 'cloze') {
       const builderEl = card.querySelector('.cloze-builder');
       if (builderEl) {
-        const { text, answer, huecos } = clozeBuildTextAndAnswer(builderEl);
+        const { text, answer, huecos, rico: docTexto } = clozeBuildTextAndAnswer(builderEl);
         newQ.data.text = text;
+        if (docTexto) rico.text = docTexto;
         partesFirma.huecos = findClozeBrackets(text).map(b => `${b.letter}:${b.optionsRaw}`);
         // `huecos`: opciones como lista y correctas por posición (ver cloze-segmentos.js).
         ak[qNum] = { type: newQ.type, answer, huecos };
@@ -1417,6 +1415,11 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
 
       newQ.data.col_a = colA;
       newQ.data.col_b = colB;
+      const docsA = Array.from(card.querySelectorAll('.pair-left'), ricoDe).filter(Boolean);
+      Object.entries(colA).forEach(([k, v]) => {
+        const doc = docsA.find(d => coincide(d, v));
+        if (doc) (rico.col_a = rico.col_a || {})[k] = doc;
+      });
       Object.assign(partesFirma, { colA, colB, pares: pairsMap });
       ak[qNum] = { type: newQ.type, answer: clave, pairs: pairsMap };
 
@@ -1427,6 +1430,7 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
       if (rubEl) {
         const rub = rubEl.value.trim();
         if (rub) newQ.data.info_calificador = rub; else delete newQ.data.info_calificador;
+        anotar('info_calificador', rubEl);
       }
 
     } else if (newQ.type === 'shortanswer') {
@@ -1454,7 +1458,9 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     if (fbEl) {
       const fb = fbEl.value.trim();
       if (fb) newQ.data.feedback = fb; else delete newQ.data.feedback;
+      anotar('feedback', fbEl);
     }
+    if (Object.keys(rico).length) newQ.data.rico = rico;
     // La revisión de Cato vale para la pregunta que revisó: si cambió el enunciado, las opciones o la respuesta, sus
     // frases de «Revisar» ya no dicen la verdad y se quitan.
     if (newQ.data.revision_ia && !frasesVigentes(newQ.data.revision_ia, huellaRevision(newQ, ak[qNum])).length) {

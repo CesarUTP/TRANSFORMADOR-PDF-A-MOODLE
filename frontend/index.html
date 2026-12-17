@@ -317,7 +317,11 @@
 
       <!-- Un examen creado desde cero: sus datos se escriben aquí (editor/datos-examen.js). -->
       <div id="editor-datos" class="glass-card editor-datos" role="group" aria-labelledby="editor-datos-titulo" hidden>
-        <h3 id="editor-datos-titulo">Datos de la evaluación</h3>
+        <div class="editor-datos-cab">
+          <h3 id="editor-datos-titulo">Datos de la evaluación</h3>
+          <button type="button" class="btn btn-icon" id="btn-plegar-datos" data-accion="alternarDatos" aria-expanded="true" aria-controls="editor-datos-campos" aria-label="Datos de la evaluación" title="Plegar"><i data-lucide="chevron-up" aria-hidden="true"></i></button>
+        </div>
+        <div id="editor-datos-campos" class="editor-datos-campos">
         <div class="form-group editor-datos-nombre">
           <label class="field-label" for="nuevo-nombre">Nombre de la actividad</label>
           <input type="text" id="nuevo-nombre" class="form-input" maxlength="120" autocomplete="off" placeholder="Ej.: Parcial 1 de Historia">
@@ -338,6 +342,14 @@
           <label class="field-label" for="nuevo-actividad">Tipo de actividad <span class="opcional">(opcional)</span></label>
           <input type="text" id="nuevo-actividad" class="form-input" maxlength="160" autocomplete="off" list="actividades-lista" placeholder="Ej.: Parcial 1">
         </div>
+        </div>
+      </div>
+
+      <!-- La cinta: todas las herramientas del editor en un solo sitio (editor/barra-formato.js). Los paneles de
+           «Mostrar», puntos, Cato y buscar se despliegan debajo (los dibuja editor/tarjetas.js). -->
+      <div class="cinta">
+        <div id="barra-formato" class="barra-formato" role="toolbar" aria-label="Herramientas del editor"></div>
+        <div id="cinta-paneles" class="cinta-paneles"></div>
       </div>
 
       <div id="editor-questions-container"></div>
@@ -698,7 +710,7 @@
           <div class="guia">
             <details class="guia-sec" open>
               <summary><h3>Cómo se recorre</h3></summary>
-              <p>Cada pregunta es una fila con su número, tipo, enunciado y la respuesta que lleva. La primera vez salen todas abiertas; pliega o abre cualquiera con un clic en su fila. <em>Abrir todas</em> / <em>Plegar todas</em> las cambia de una vez. Plegar solo oculta: el XML sale igual.</p>
+              <p>Cada pregunta es una fila con su número, tipo, enunciado y la respuesta que lleva. La primera vez salen todas abiertas; pliega o abre cualquiera con un clic en su fila. El botón de las dos flechas, en la barra, las abre o las pliega todas. Plegar solo oculta: el XML sale igual.</p>
             </details>
 
             <details class="guia-sec">
@@ -739,7 +751,7 @@
                 <li><strong>Mostrar:</strong> deja ver solo un tipo de pregunta o las que están <em>Para revisar</em>. Las preguntas ocultas igual se incluyen en el XML.</li>
                 <li><strong>Posibles problemas:</strong> Cátedra detecta sin IA preguntas repetidas o casi repetidas, opciones iguales, una opción que depende de las demás («todas las anteriores», «A y B») —Moodle <em>mezcla</em> el orden de las opciones y dejaría de tener sentido— emparejamientos o espacios con elementos repetidos y una respuesta numérica ambigua («1,000» puede ser mil o uno con tres decimales). Aparecen como motivo de <em>Revisar</em> y no bloquean nada.</li>
                 <li><strong>Sugerir respuesta:</strong> está junto a <em>Mejorar redacción</em> en todas las preguntas (resaltado si falta la respuesta). La IA propone la respuesta con su motivo y nada cambia hasta que la aceptas: si la pregunta no tenía respuesta, <em>Aceptar</em> la marca; si ya tenía una distinta, ves las dos y <em>Aceptar y reemplazar</em> pone la de la IA; si coincide, solo te lo dice. Un emparejamiento se resuelve con todas sus parejas y un <em>Completar</em> con todos sus espacios. En <em>Desarrollo</em> propone la respuesta esperada para la rúbrica de quien califica. Lo aceptado queda en <em>Revisar</em> y puedes <em>Deshacer</em>. Gasta tu cuota de Gemini.</li>
-                <li><strong>Ayuda de Cato</strong> (en la barra, junto a <em>Puntos</em>): <em>Revisar la clave</em> hace que Cato conteste las preguntas de selección múltiple, verdadero o falso, respuesta corta y numéricas sin ver tu clave; las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <em>Revisar</em> con el motivo, y el motivo desaparece solo si cambias esa pregunta. <em>Escribir la retroalimentación</em> propone la de cada pregunta que no la tiene, y la aceptas o la rechazas en su pregunta. Gastan tu cuota de Gemini (unas pocas llamadas por evaluación).</li>
+                <li><strong>Ayuda de Cato</strong> (en la barra, pestaña <em>Evaluación</em>): <em>Revisar la clave</em> hace que Cato conteste las preguntas de selección múltiple, verdadero o falso, respuesta corta y numéricas sin ver tu clave; las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <em>Revisar</em> con el motivo, y el motivo desaparece solo si cambias esa pregunta. <em>Escribir la retroalimentación</em> propone la de cada pregunta que no la tiene, y la aceptas o la rechazas en su pregunta. Gastan tu cuota de Gemini (unas pocas llamadas por evaluación).</li>
                 <li><strong>Mejorar opciones incorrectas</strong> (selección múltiple, junto a <em>Agregar opción</em>): Cato propone incorrectas más creíbles y del largo de la correcta, para que la respuesta no se delate. Ves cada opción antes y después; la correcta y las opciones como «todas las anteriores» no se tocan.</li>
                 <li><strong>Reescribir en otro tipo</strong> (junto a <em>Sugerir respuesta</em>): eliges el tipo y Cato escribe la misma pregunta así, con su respuesta. La ves completa antes de cambiar nada; <em>Aceptar y reemplazar</em> conserva sus puntos, sus imágenes y su enunciado compartido, y queda en <em>Revisar</em>. Puedes <em>Deshacer</em>.</li>
                 <li><strong>Puntos:</strong> muestra cuánto suman frente al total de la evaluación (en ámbar si no coinciden). Al abrirlo eliges cómo repartirlos: <em>Igual para todas</em> divide el total de la evaluación entre todas las preguntas; <em>Según el tipo</em> te deja escribir cuántos puntos vale cada pregunta de cada tipo, y el total de la evaluación es la suma (10 de selección múltiple a 2 puntos y 5 de completar a 5 puntos valen 45). Si las preguntas de un tipo hoy valen distinto, su campo queda vacío («varía») y ese tipo no se toca hasta que escribas algo. Las preguntas de <em>Completar</em> valen puntos enteros, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Al aplicar puedes <em>Deshacer</em>; también puedes cambiar los puntos de cada pregunta a mano, con coma o punto. Una pregunta sin puntos, con puntos negativos o un <em>Completar</em> con decimales queda incompleta: así lo que ves es lo que recibe Moodle.</li>
@@ -749,6 +761,19 @@
                 <li><strong>Preguntas que no se pudieron incluir:</strong> aparecen arriba en una sola línea; ábrela con <em>Ver motivos</em>. Si a una solo le falta la respuesta, usa <em>Agregar con lo ya extraído</em> y márcala tú.</li>
                 <li><strong>Agregar pregunta:</strong> al final de la lista, si faltó alguna del documento, de cualquiera de los 7 tipos o como <em>Enunciado compartido</em>. Ahí está también <em>Agregar con Cato</em>, para que la IA escriba varias de una vez.</li>
                 <li><strong>Rúbrica para quien califica:</strong> en las preguntas de <em>Desarrollo</em>. Va a Moodle como «Información para el calificador»: la ves tú al calificar, no el estudiante.</li>
+              </ul>
+            </details>
+
+            <details class="guia-sec">
+              <summary><h3>Formato, tablas y fórmulas</h3></summary>
+              <p>Arriba de las preguntas hay <strong>una sola barra con pestañas</strong>, como la de un programa de oficina. <em>Letra</em>, <em>Párrafo</em> e <em>Insertar</em> actúan sobre el texto en el que estás escribiendo; <em>Evaluación</em> tiene <em>Mostrar</em>, los puntos y la ayuda de Cato, y <em>Tabla</em> aparece sola al entrar en una tabla. Deshacer, rehacer, buscar y plegar están siempre a la derecha. Todo lo que pongas sale igual en Moodle XML, en PDF y en Word. El color de letra no se puede cambiar.</p>
+              <ul class="guia-lista">
+                <li><strong>Formato:</strong> negrita, cursiva, subrayado, tachado, superíndice, subíndice, código dentro de la frase, bloque de código (se escribe en letra de programación y conserva su sangría) y listas. La columna B de un emparejamiento, las opciones de los espacios y las respuestas van sin formato, porque Moodle las muestra como texto simple.</li>
+                <li><strong>Tablas:</strong> el botón de la tabla la agrega donde está el cursor. Dentro de ella se abre la pestaña <em>Tabla</em>, para agregar o quitar filas y columnas, poner o quitar el encabezado, ajustar el ancho (<em>al contenido</em>, <em>a la ventana</em> o <em>de columna fijo</em>, en centímetros), elegir los bordes y alinear cada columna. <kbd>Tab</kbd> pasa de celda y en la última crea una fila.</li>
+                <li><strong>Fórmulas y símbolos:</strong> <em>Fórmula</em> abre plantillas (fracción, raíz, suma, integral, matriz…) y un editor donde se escribe como se ve; también puedes pegarla en LaTeX entre <code class="inline">\( … \)</code>. Haz clic en una fórmula para cambiarla. En <em>Completar</em> no hay fórmulas con editor, porque sus corchetes se leerían como espacios.</li>
+                <li><strong>Buscar y reemplazar</strong> (la lupa de la barra): cambia una palabra en todos los enunciados, opciones, parejas y retroalimentaciones de una vez, sin perder el formato. Puedes <em>Deshacer</em>.</li>
+                <li><strong>Al convertir un documento,</strong> Cátedra conserva en el enunciado el código, las tablas y la negrita o el subrayado de una parte de la frase. En las opciones no, porque en un documento ese formato suele marcar la respuesta.</li>
+                <li>Si solo una opción lleva formato (o solo una no lo lleva), la pregunta queda en <em>Revisar</em>: eso delata la respuesta.</li>
               </ul>
             </details>
 
@@ -1007,6 +1032,19 @@ Explica qué pasaría con la ganancia si vendiera la mitad.</div>
             </div>
 
             <div class="caja-guia caja-compacta">
+              <span class="type-badge guia-tipo"><i data-lucide="table" aria-hidden="true"></i>Código y tablas</span>
+              <div class="code-block mt-8">Pregunta 10:
+¿Qué imprime este programa?
+```
+for i in range(3):
+    print(i)
+```
+| Proceso | Ráfaga |
+| P1 | 10 |</div>
+              <p class="nota-pie">El código va entre dos líneas <code class="inline">```</code> y conserva su sangría. Una tabla se escribe con una línea por fila y las celdas separadas por <code class="inline">|</code>.</p>
+            </div>
+
+            <div class="caja-guia caja-compacta">
               <span class="type-badge guia-tipo"><i data-lucide="sigma" aria-hidden="true"></i>Fórmulas y justificaciones</span>
               <p class="nota-pie">Escribe las fórmulas en LaTeX entre <code class="inline">\( … \)</code> (no con <code class="inline">$</code>); los exponentes sencillos pueden ir como texto: x², 10⁶. Si quieres retroalimentación, agrégala bajo la pregunta en una línea que empiece con <code class="inline">Justificación:</code></p>
             </div>
@@ -1127,7 +1165,8 @@ Segunda pregunta sobre el caso
 
 - Copia el contenido tal como está: no lo resumas, reescribas ni corrijas.
 - Escribe las fórmulas en LaTeX entre \( y \), por ejemplo \(\frac{x^2}{2}\) o \(\sqrt{3}\). Nunca con signos $. Los exponentes y subíndices sencillos pueden ir como texto (x², 10⁶, H₂O), pero no los pierdas: 10⁶ no es 106. Dentro de las opciones de completar no uses LaTeX.
-- El código va línea por línea y con su misma sangría, sin marcas ```. Si está en una imagen, transcríbelo exactamente.
+- El código va línea por línea y con su misma sangría, entre una línea con ``` antes y otra con ``` después. Si está en una imagen, transcríbelo exactamente.
+- Una tabla del enunciado va con una línea por fila, así: | celda | celda |
 - Si una pregunta depende de una figura que no se puede escribir, transcribe su texto igual, sin describir ni inventar la figura (la imagen la agrego yo después).
 - Si el original explica por qué una respuesta es correcta, copia esa explicación debajo de su pregunta, en una línea que empiece con "Justificación:". Nunca la pongas en la sección RESPUESTAS ni la escribas tú.
 
@@ -1172,7 +1211,7 @@ Ejemplo real de cómo debe verse un emparejamiento completo (nota que el orden N
 - Para numerico, escribe SOLO el número tal como está en el original (por ejemplo, «60»). Si el original lo escribió en palabras o con una unidad, transcríbelo exactamente como aparece, sin convertirlo ni inventar un valor. No agregues separadores de miles; si el original trae miles y decimales juntos (1,234.5), escríbelo sin el de miles (1234.5). Los negativos van con el signo - del teclado.
 - Si una pregunta (que no sea ensayo) no tiene respuesta marcada en el original, escribe "SIN_RESPUESTA" en su lugar — nunca la resuelvas tú.
 - No agregues numeración extra, bullets, ni markdown. Solo texto plano.
-- Responde ÚNICAMENTE con el contenido del archivo: sin saludos, sin explicaciones y sin bloques de código.
+- Responde ÚNICAMENTE con el contenido del archivo: sin saludos, sin explicaciones y sin envolver todo el archivo en un bloque de código.
 - Mantén tildes y caracteres especiales del español (á, é, í, ó, ú, ñ).
 
 ── ÚLTIMA COMPROBACIÓN ───────────────────────────────────────
@@ -1304,6 +1343,35 @@ Ahora convierte el examen adjunto a este formato.</pre>
   <!-- Crear o editar un perfil de encabezado, con vista previa de cómo sale -->
   <!-- ════════════════ CORREGIR CON EL CELULAR (3.17) ════════════════
        El código QR lleva las claves de la evaluación en la dirección (tras el «#»: nunca viajan a un servidor). -->
+  <div id="modal-formula" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formula-titulo">
+    <div class="modal-box modal-formula-caja">
+      <div class="modal-header">
+        <h2 class="modal-title" id="formula-titulo">
+          <i data-lucide="sigma" style="width:20px;height:20px;color:var(--color-accent);"></i>
+          <span id="formula-titulo-texto">Agregar fórmula</span>
+        </h2>
+        <button type="button" id="btn-formula-cerrar" class="btn btn-icon" aria-label="Cerrar" title="Cerrar">
+          <i data-lucide="x" class="ico-18"></i>
+        </button>
+      </div>
+      <div class="modal-body formula-cuerpo">
+        <div id="formula-plantillas" class="formula-plantillas" role="group" aria-label="Plantillas"></div>
+        <div id="formula-campo" class="formula-campo"></div>
+        <p class="vpdf-nota" id="formula-cargando" role="status">Preparando el editor…</p>
+        <details id="formula-latex-caja" class="formula-latex-caja">
+          <summary>Escribir en LaTeX</summary>
+          <textarea id="formula-latex" class="form-input" rows="2" spellcheck="false" aria-label="Fórmula en LaTeX" placeholder="Ej.: x^2 + 1"></textarea>
+        </details>
+      </div>
+      <div class="modal-footer formula-pie">
+        <button type="button" id="btn-formula-quitar" class="btn btn-ghost btn-danger-text" hidden>Quitar fórmula</button>
+        <span class="formula-hueco"></span>
+        <button type="button" id="btn-formula-cancelar" class="btn btn-ghost">Cancelar</button>
+        <button type="button" id="btn-formula-poner" class="btn btn-primary">Agregar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-corregir" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="corregir-titulo">
     <div class="modal-box modal-corregir-caja">
       <div class="modal-header">
@@ -2205,6 +2273,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <ul class="guia-caminos">
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="list-checks"></i></span><span><strong>Moodle XML listo para importar,</strong> desde PDF, Word o TXT, con los 7 tipos de pregunta.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="file-search"></i></span><span><strong>Revisión con el original:</strong> cada pregunta junto al recorte de su página.</span></li>
+                  <li><span class="vm-icono" aria-hidden="true"><i data-lucide="type"></i></span><span><strong>Editor completo:</strong> formato, código, tablas y fórmulas, que salen igual en Moodle y en el papel.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="wand-sparkles"></i></span><span><strong>IA como ayuda, no como juez:</strong> propone y tú decides; nada cambia sin que lo aceptes.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="bot"></i></span><span><strong>Cato, tu robot ayudante:</strong> explica cada pantalla y escribe preguntas desde tu material o un tema.</span></li>
                   <li><span class="vm-icono" aria-hidden="true"><i data-lucide="square-pen"></i></span><span><strong>Desde cero o desde un XML que ya tienes,</strong> sin IA.</span></li>

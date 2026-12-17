@@ -73,6 +73,8 @@ _FRACCIONES = {("1", "2"): "½", ("1", "3"): "⅓", ("2", "3"): "⅔", ("1", "4"
 
 def _con_marcas(s: str, tabla: dict, marca: str) -> str:
     """`s` en super/subíndices si TODOS sus caracteres existen; si no, ^(…) o _(…)."""
+    if tabla is _SUPER and s.strip() in ("∘", "°"):
+        return "°"                              # «90^{\\circ}»: el signo de grados ya va arriba
     if s and all(c in tabla for c in s):
         return "".join(tabla[c] for c in s)
     return marca + (s if len(s) == 1 else f"({s})")

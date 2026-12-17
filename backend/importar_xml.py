@@ -36,11 +36,13 @@ from PIL import Image
 
 import confianza
 import imagenes
+from answer_matching import find_cloze_brackets
 from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
 from extractor import escribir_exponente
 from patrones import entre_parentesis
 from schema_adapter import adapt
 from validator import partition_questions
+from texto_rico import CON_FORMATO, coincide, desde_html, plano, tiene_formato
 from xml_builder import strip_accents, CLASE_CONTEXTO, plural
 
 logger = logging.getLogger(__name__)
@@ -130,6 +132,76 @@ def html_a_texto(s: str, formato: str = "html") -> str:
     s = "\n".join(lineas)
     s = re.sub(r"\n{3,}", "\n\n", s)
     return _formulas_en_una_linea(s.strip("\n").strip())
+
+
+# ── Texto con formato (3.28): negrita, código, listas y tablas ──────────────
+# Lo que puede traer un XML de Moodle y Cátedra no conserva: se avisa, no se pierde en silencio.
+_QUIZA_SE_PIERDE = re.compile(r"color\s*:|<font[\s>]|<a\s|colspan|rowspan|<(?:ul|ol|table)[\s>]", re.I)
+
+
+def _texto_y_formato(s: str, formato: str, perdidas: Optional[set] = None) -> Tuple[str, Optional[list]]:
+    """(texto del editor, documento con formato o None). Sin etiquetas de formato, el texto sale como siempre."""
+    s = s or ""
+    if formato in _FORMATO_TEXTO_PLANO:
+        return html_a_texto(s, formato), None
+    con_formato = bool(CON_FORMATO.search(s))
+    if not con_formato and not _QUIZA_SE_PIERDE.search(s):
+        return html_a_texto(s, formato), None
+    doc, fuera = desde_html(_PLUGINFILE.sub("", s))
+    if perdidas is not None:
+        perdidas.update(fuera)
+    if not con_formato:
+        return html_a_texto(s, formato), None
+    texto = _formulas_en_una_linea(plano(doc).strip())
+    return texto, doc if tiene_formato(doc) else None
+
+
+def _poner_formato(q: Dict[str, Any], docs: Dict[str, list]) -> None:
+    """Pone en la pregunta ya adaptada cada documento junto al texto que le corresponde."""
+    data = q["data"]
+    rico: Dict[str, Any] = {}
+    for campo in ("stem", "contexto", "feedback", "info_calificador"):
+        doc = next((d for d in docs.get(campo, []) if data.get(campo) and coincide(d, data[campo])), None)
+        if doc:
+            rico[campo] = doc
+    for campo, nombre in (("options", "opciones"), ("col_a", "col_a")):
+        for k, texto in (data.get(campo) or {}).items():
+            doc = next((d for d in docs.get(nombre, []) if coincide(d, texto)), None)
+            if doc:
+                rico.setdefault(campo, {})[k] = doc
+    if data.get("text"):
+        for doc in docs.get("text", []):
+            # En el documento los espacios están como «[A]»: se ponen como quedaron en el texto («[A: x / y]»).
+            for inicio, fin, letra, _ in find_cloze_brackets(data["text"]):
+                _reemplazar(doc, f"[{letra.upper()}]", data["text"][inicio:fin])
+            _devolver_corchetes(doc)
+            if coincide(doc, data["text"]):
+                rico["text"] = doc
+    if rico:
+        data["rico"] = rico
+
+
+def _tramos(doc: list):
+    for b in doc:
+        if b["t"] == "codigo":
+            yield b
+        elif b["t"] == "p":
+            yield from b["c"]
+        else:
+            yield from (t for c in b.get("items", []) for t in c)
+            yield from (t for f in b.get("filas", []) for c in f for t in c)
+
+
+def _reemplazar(doc: list, marca: str, puesto: str) -> None:
+    for t in _tramos(doc):
+        if marca in t["x"]:
+            t["x"] = t["x"].replace(marca, puesto, 1)
+            return
+
+
+def _devolver_corchetes(doc: list) -> None:
+    for t in _tramos(doc):
+        t["x"] = t["x"].replace(_APARTADO, "[")
 
 
 # ── Imágenes de la pregunta ─────────────────────────────────────────────────
@@ -226,7 +298,18 @@ def _es_hueco_de_opciones(etiqueta: str) -> bool:
     return e.startswith(("MC", "MR", "MULTICHOICE", "MULTIRESPONSE")) and not e.startswith(("MW",))
 
 
-def _cloze_a_payload(html_texto: str, formato: str, retro: Optional[List[bool]] = None) -> Optional[Tuple[str, List[Dict[str, Any]]]]:
+# Un «b[a]» escrito en el enunciado (un índice en un programa) no es un espacio: su corchete se aparta mientras
+# el adaptador pone las opciones en los marcadores [A], [B]…, y luego vuelve.
+_CORCHETE_ESCRITO = re.compile(r"\[(?=\s{0,20}[A-Za-z]\s{0,20}\])")
+_APARTADO = "\ue102"
+
+
+def _apartar_corchetes(texto: str) -> str:
+    return _CORCHETE_ESCRITO.sub(_APARTADO, texto)
+
+
+def _cloze_a_payload(html_texto: str, formato: str, retro: Optional[List[bool]] = None,
+                     docs: Optional[list] = None) -> Optional[Tuple[str, List[Dict[str, Any]]]]:
     """(enunciado con [A], [B]…, huecos) o None si algún hueco no es de opciones (respuesta corta, numérico)."""
     huecos: List[Dict[str, Any]] = []
     trozos: List[str] = []
@@ -239,14 +322,17 @@ def _cloze_a_payload(html_texto: str, formato: str, retro: Optional[List[bool]] 
             return None
         letra = chr(65 + len(huecos))
         huecos.append({"marcador": letra, "opciones": [{"texto": t, "correcta": c} for t, c in opciones if t != "" or c]})
-        trozos.append(html_texto[ultimo:m.start()])
+        trozos.append(_apartar_corchetes(html_texto[ultimo:m.start()]))
         trozos.append(f"[{letra}]")
         ultimo = m.end()
     if not huecos or len(huecos) > 26:
         return None
-    trozos.append(html_texto[ultimo:])
+    trozos.append(_apartar_corchetes(html_texto[ultimo:]))
     # El texto se convierte a texto del editor con los marcadores puestos (no contienen etiquetas).
-    return html_a_texto("".join(trozos), formato), huecos
+    texto, doc = _texto_y_formato("".join(trozos), formato)
+    if doc and docs is not None:
+        docs.append(doc)
+    return texto, huecos
 
 
 # ── Una pregunta del XML → la forma que entrega la IA ───────────────────────
@@ -329,25 +415,40 @@ _CONTEXTO = re.compile(r'''^\s*<div\b[^>]*\bclass\s*=\s*["'][^"']*\b''' + CLASE_
                        + r'''\b[^"']*["'][^>]*>(.*?)</div>''', re.I | re.S)
 
 
-def _separar_contexto(html_texto: str) -> Tuple[str, str, frozenset]:
+def _separar_contexto(html_texto: str, docs: Optional[list] = None) -> Tuple[str, str, frozenset]:
     """(enunciado compartido, el resto del HTML, nombres de sus imágenes) de una pregunta que exportó esta
     aplicación; ("", todo, ninguno) si no lo trae."""
     m = _CONTEXTO.match(html_texto)
     if not m:
         return "", html_texto, frozenset()
-    return html_a_texto(m.group(1)), html_texto[m.end():], frozenset(re.findall(r"@@PLUGINFILE@@/([^\"'>\s]+)", m.group(1)))
+    texto, doc = _texto_y_formato(m.group(1), "html")
+    if doc and docs is not None:
+        docs.append(doc)
+    return texto, html_texto[m.end():], frozenset(re.findall(r"@@PLUGINFILE@@/([^\"'>\s]+)", m.group(1)))
 
 
-def _pregunta_a_payload(qn, num: int, avisos: List[str]):
+def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str, list]] = None):
     """(payload, imágenes) o (None, motivo) si el tipo no se puede editar."""
     tipo = qn.get("type") or ""
     fmt = _formato_de(qn, "questiontext")
     completo = _texto_de(qn, "questiontext")
-    contexto, crudo, del_enunciado = _separar_contexto(completo)
-    enunciado = html_a_texto(crudo, fmt)
+    docs = {} if docs is None else docs
+    perdidas: set = set()
+
+    def leer(html_: str, formato: str, campo: str) -> str:
+        texto, doc = _texto_y_formato(html_, formato, perdidas)
+        if doc:
+            docs.setdefault(campo, []).append(doc)
+        return texto
+
+    contexto, crudo, del_enunciado = _separar_contexto(completo, docs.setdefault("contexto", []))
+    enunciado = leer(crudo, fmt, "stem") if tipo not in ("cloze", "multianswer") else ""
+    retro_general = leer(_texto_de(qn, "generalfeedback"), _formato_de(qn, "generalfeedback"), "feedback")
+    if perdidas:
+        avisos.append(f"Pregunta {num}: al abrirla no se conservan {', '.join(sorted(perdidas))}.")
     base: Dict[str, Any] = {
         "orden": num, "enunciado": enunciado, "respuesta_marcada": True, "confianza": "alta",
-        "retroalimentacion": html_a_texto(_texto_de(qn, "generalfeedback"), _formato_de(qn, "generalfeedback")),
+        "retroalimentacion": retro_general,
         "enunciado_compartido": contexto,
         # Viene de un XML: el enunciado compartido ya está separado y se conserva, aunque sea de una sola pregunta.
         "_de_xml": True,
@@ -358,7 +459,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
                       "agrégala en el editor.")
 
     if tipo == "multichoice":
-        resp = _respuestas(qn)
+        resp = [(leer(_texto_de(a, ""), a.get("format") or "html", "opciones"), _fraccion(a)) for a in qn.findall("answer")]
         if not resp:
             return None, "no tiene respuestas"
         con_texto = sum(1 for t, _ in resp if t.strip())
@@ -395,14 +496,14 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
                 "respuesta_marcada": bool(resp)}, imgs
     if tipo == "essay":
         # La «Información para el calificador» (la rúbrica de Cato, o la que traiga el XML) se conserva.
-        info = html_a_texto(_texto_de(qn, "graderinfo"), _formato_de(qn, "graderinfo"))
+        info = leer(_texto_de(qn, "graderinfo"), _formato_de(qn, "graderinfo"), "info_calificador")
         return {**base, "tipo": "essay", **({"info_calificador": info} if info else {})}, imgs
     if tipo == "matching":
         izquierda: List[str] = []
         derecha: List[str] = []
         parejas: List[Dict[str, int]] = []
         for sub in qn.findall("subquestion"):
-            izq = html_a_texto(_texto_de(sub, ""), sub.get("format") or "html")
+            izq = leer(_texto_de(sub, ""), sub.get("format") or "html", "col_a")
             der = html_a_texto(_texto_de(sub, "answer"), "html")
             if der and der not in derecha:
                 derecha.append(der)
@@ -415,7 +516,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str]):
         return {**base, "tipo": "matching", "items_izquierda": izquierda, "items_derecha": derecha, "parejas": parejas}, imgs
     if tipo in ("cloze", "multianswer"):  # en el XML se llama «cloze»; «multianswer» es su nombre interno
         retro: List[bool] = []
-        convertido = _cloze_a_payload(crudo, fmt, retro)
+        convertido = _cloze_a_payload(crudo, fmt, retro, docs.setdefault("text", []))
         if convertido is None:
             return None, ("completar con espacios de respuesta corta o numérica (aquí solo se editan los espacios con opciones)")
         texto, huecos = convertido
@@ -463,10 +564,12 @@ def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
     payloads: List[Dict[str, Any]] = []
     imgs_por_num: Dict[int, List[Dict[str, str]]] = {}
     puntos: Dict[int, float] = {}
+    formatos: Dict[int, Dict[str, list]] = {}
     no_incluidas: List[Dict[str, Any]] = []
     for qn in qns:
         num = len(payloads) + 1
-        payload, extra = _pregunta_a_payload(qn, num, avisos)
+        docs: Dict[str, list] = {}
+        payload, extra = _pregunta_a_payload(qn, num, avisos, docs)
         if payload is None:
             texto = html_a_texto(_texto_de(qn, "questiontext"), _formato_de(qn, "questiontext"))
             nombre = html_a_texto(_texto_de(qn, "name"), "plain_text")
@@ -478,6 +581,7 @@ def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
             })
             continue
         payloads.append(payload)
+        formatos[num] = docs
         if extra:
             imgs_por_num[num] = extra
         g = _puntos_en_moodle(qn)
@@ -491,12 +595,15 @@ def importar_xml(raw: bytes, filename: str = "importado.xml") -> Dict[str, Any]:
 
     preguntas, clave = adapt({"preguntas": payloads})
     for q in preguntas:
+        if isinstance(q["data"].get("text"), str):
+            q["data"]["text"] = q["data"]["text"].replace(_APARTADO, "[")
         if q["num"] in imgs_por_num:
             q["data"]["images"] = imgs_por_num[q["num"]]
             if any(im.get("compartida") for im in imgs_por_num[q["num"]]):
                 q["data"].setdefault("contexto", "")      # un enunciado compartido que es solo una imagen
         if q["num"] in puntos:
             q["points"] = puntos[q["num"]]
+        _poner_formato(q, formatos.get(q["num"], {}))
     validas, omitidas = partition_questions(preguntas, clave)
     # Todo lo que dice el XML es «del documento»: nada lo interpretó una IA.
     confianza.etiquetar(validas, clave, desde_documento={q["num"] for q in validas})

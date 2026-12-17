@@ -153,7 +153,10 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 - **Avisos de calidad sin IA:** preguntas repetidas, opciones iguales y opciones que dependen del orden («Todas las anteriores», «A y B»), que no se mezclan en Moodle ni en el papel ([`frontend/js/editor/calidad.js`](frontend/js/editor/calidad.js)).
 - **Ordenar:** subir, bajar y duplicar preguntas; un grupo con enunciado compartido se mueve entero. Selección múltiple con 2 a 10 opciones; emparejamiento con opciones de más.
 - **Puntos:** por pregunta, en partes iguales o según el tipo (cuánto vale cada pregunta de cada tipo; el total es la suma). Se escriben con coma o punto, y «Completar» lleva puntos enteros porque Moodle suma los de sus espacios.
-- **Fórmulas** en LaTeX entre `\(` y `\)` con vista previa (KaTeX, incluido en Cátedra); en Moodle las dibuja MathJax.
+- **Editor de texto completo**, con una barra por pestañas como la de un programa de oficina: negrita, cursiva, subrayado, tachado, superíndice y subíndice, código (en la frase o en bloque, con letra de programación), listas y **tablas** (filas y columnas, encabezado, ancho al contenido, a la ventana o fijo, bordes y alineación). Todo sale igual en Moodle XML, PDF y Word ([`backend/texto_rico.py`](backend/texto_rico.py)).
+- **Fórmulas** con plantillas y editor visual (MathLive) o en LaTeX entre `\(` y `\)`, dibujadas en el propio texto; en Moodle las dibuja MathJax. Paleta de símbolos.
+- **Buscar y reemplazar** en toda la evaluación, sin perder el formato y con *Deshacer*.
+- **Al convertir**, el código, las tablas y el énfasis de parte de una frase se conservan desde el documento, por código y sin IA; nunca en las opciones ([`backend/formato_documento.py`](backend/formato_documento.py)).
 - **Nada se pierde:** el editor se guarda solo como borrador, con *Deshacer* al borrar una pregunta o repartir puntos, y pregunta antes de reemplazar una evaluación a medias.
 - **Atajos:** <kbd>J</kbd>/<kbd>K</kbd> siguiente/anterior, <kbd>I</kbd> siguiente incompleta, <kbd>R</kbd> siguiente para revisar, <kbd>?</kbd> abre la Guía.
 

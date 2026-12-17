@@ -25,6 +25,7 @@ from config import ENRICH_PDF_TEXT, NORMALIZER_MODE, NORMALIZER_MODE_AI
 from credenciales import get_api_key  # noqa: F401
 import confianza
 import fidelidad
+import formato_documento
 import ia_proveedor
 import origen_docx
 import origen_pdf
@@ -270,6 +271,13 @@ def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: st
     examen original va al Historial. Con un Word (3.26) se guarda su vista (párrafos,
     tablas e imágenes reducidas) y cada pregunta lleva `bloques`; el TXT no tiene original."""
     sufijo = Path(filename).suffix.lower()
+    # Código, tablas y énfasis del documento (3.28): solo formato, por código; si algo falla, el texto queda como está.
+    try:
+        n = formato_documento.aplicar(resultado.get("questions") or [], raw_bytes, filename)
+        if n:
+            logger.info("Formato del documento conservado en %d pregunta(s).", n)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("No se pudo conservar el formato del documento: %s", exc)
     if sufijo == ".pdf":
         ident = originales.guardar(raw_bytes)
         if ident:

@@ -11,7 +11,7 @@ import html
 import logging
 import re
 import unicodedata
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from config import (
     TYPE_WEIGHTS,
@@ -21,6 +21,7 @@ from config import (
     DEFAULT_MATCHING_STEM,
 )
 from models import QuestionStats
+from texto_rico import a_html, apartar, rico_de
 from answer_matching import OPCION_POSICIONAL, RespuestaNoResuelta, find_cloze_brackets, miles_ambiguo, sin_separador_de_miles
 from modelo import (
     Clave, Hueco, HuecoClave, Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
@@ -223,7 +224,7 @@ def convert_cloze_to_moodle(cloze_text: str, q_num: int, answer_key: Dict[int, d
 
 def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
                     peso_total: Optional[int], como_html: bool,
-                    estructura: Optional[List[HuecoClave]] = None) -> str:
+                    estructura: Optional[List[HuecoClave]] = None, rico: Optional[list] = None) -> str:
     """Cuerpo de convert_cloze_to_moodle, con la clave ya como texto.
     `estructura` (clave.huecos): opciones de cada hueco como lista y sus
     correctas por índice; con ella una opción que contiene « / » o « | » sale
@@ -329,9 +330,12 @@ def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
     # puede hacer.
     out: List[str] = []
     last = 0
+    puestos: List[Tuple[int, int, str]] = []
     for h in huecos:
         replacement = render_slot(h)
         hueco = replacement if replacement is not None else cloze_text[h.inicio:h.fin]
+        puestos.append((h.inicio, h.fin, hueco if replacement is not None
+                        else _SINTAXIS_CLOZE.sub("&#123;", html.escape(_sin_control(hueco), quote=False))))
         if como_html:
             out.append(_html_fuera_de_huecos(cloze_text[last:h.inicio], last == 0))
             # Un hueco armado ya lleva sus opciones escapadas (escape_cloze_syntax);
@@ -342,6 +346,10 @@ def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
             out.append(cloze_text[last:h.inicio])
             out.append(hueco)
         last = h.fin
+    if como_html and rico:
+        con_formato = _cloze_con_formato(rico, cloze_text, puestos)
+        if con_formato is not None:
+            return con_formato
     if como_html:
         out.append(_html_fuera_de_huecos(cloze_text[last:], last == 0))
     else:
@@ -357,6 +365,47 @@ def _campo(valor, nombre: str):
     if valor is None:
         raise KeyError(nombre)
     return valor
+
+
+def _con_formato(p: Pregunta, campo: str, texto: str, clave: Optional[str] = None) -> Optional[str]:
+    """El HTML de un texto con formato (p.rico), o None si no tiene: entonces se escribe como siempre."""
+    doc = rico_de(p.rico, campo, texto, clave)
+    return a_html(doc, esc) if doc else None
+
+
+def _enunciado_html(p: Pregunta, stem: str) -> str:
+    return _con_formato(p, "stem", stem) or f"<p>{texto_html(stem)}</p>"
+
+
+def _retro_html(p: Pregunta, campo: str, texto: str) -> str:
+    return _con_formato(p, campo, texto) or "<p>" + texto_html(texto) + "</p>"
+
+
+def _opcion_xml(p: Pregunta, letra: str, texto: str) -> Tuple[str, str]:
+    """(atributo de <answer>, contenido) de una opción. Sin formato y en un renglón, igual que siempre."""
+    formateada = _con_formato(p, "options", texto, letra)
+    if formateada:
+        return ' format="html"', formateada
+    if "\n" in str(texto) or "\r" in str(texto):          # el salto «manual» de Word sigue siendo un espacio
+        return ' format="html"', texto_html(texto)
+    return "", esc(texto)
+
+
+# Los espacios de «Completar» dentro de un texto con formato se apartan mientras se arma el HTML.
+_HUECO_APARTADO = "\ue100{}\ue101"
+
+
+def _cloze_con_formato(doc, texto: str, huecos: List[Tuple[int, int, str]]) -> Optional[str]:
+    """El enunciado de «Completar» con formato. `huecos`: (inicio, fin, lo que va en su lugar, ya en HTML) sobre
+    `texto`. None si el formato parte algún espacio por la mitad (entonces sale sin formato)."""
+    marcas = [_HUECO_APARTADO.format(i) for i in range(len(huecos))]
+    apartado = apartar(doc, [texto[inicio:fin] for inicio, fin, _ in huecos], marcas)
+    if apartado is None:
+        return None
+    salida = a_html(apartado, lambda s: _SINTAXIS_CLOZE.sub("&#123;", html.escape(_sin_control(s), quote=False)))
+    for marca, (_, _, puesto) in zip(marcas, huecos):
+        salida = salida.replace(marca, puesto)
+    return salida
 
 
 def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
@@ -375,10 +424,10 @@ def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
         # Moodle las mezcle o elija al azar. La clase permite recuperarlo al volver a importar el XML (importar_xml.py).
         bloque = ""
         if contexto:
-            texto = texto_html(contexto)
+            texto = _retro_html(p, "contexto", contexto)
             if isinstance(p, PreguntaCloze):
                 texto = texto.replace("{", "&#123;")     # una «{1:MC:…}» en el texto no es un espacio de completar
-            bloque = f"<p>{texto}</p>"
+            bloque = texto
         bloque += "".join(etiqueta(im) for im in del_enunciado)
         html_text = f'<div class="{CLASE_CONTEXTO}">{bloque}</div>{html_text}'
     imagenes = p.images or []
@@ -393,7 +442,7 @@ def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
     feedback = (p.feedback or "").strip()
     if feedback:
         lines.append('    <generalfeedback format="html">')
-        lines.append(f'      <text>{cdata("<p>" + texto_html(feedback) + "</p>")}</text>')
+        lines.append(f'      <text>{cdata(_retro_html(p, "feedback", feedback))}</text>')
         lines.append('    </generalfeedback>')
     return lines
 
@@ -633,7 +682,7 @@ def build_xml(
 
             xml_parts.append('  <question type="multichoice">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             xml_parts.append(f'    <penalty>{MULTICHOICE_PENALTY}</penalty>')
             # «Todas las anteriores», «A y B»…: si Moodle mezcla las opciones, esas dejan de tener sentido
@@ -673,8 +722,9 @@ def build_xml(
                 is_correct = letter in correct_letters
                 fraction = next(siguiente_pos) if is_correct else next(siguiente_neg, 0)
                 feedback = FEEDBACK_CORRECT if is_correct else FEEDBACK_INCORRECT
-                xml_parts.append(f'    <answer fraction="{fraction}">')
-                xml_parts.append(f'      <text>{cdata(esc(options[letter]))}</text>')
+                formato, contenido = _opcion_xml(p, letter, options[letter])
+                xml_parts.append(f'    <answer fraction="{fraction}"{formato}>')
+                xml_parts.append(f'      <text>{cdata(contenido)}</text>')
                 xml_parts.append(f'      <feedback><text>{cdata(feedback)}</text></feedback>')
                 xml_parts.append('    </answer>')
 
@@ -693,7 +743,7 @@ def build_xml(
 
             xml_parts.append('  <question type="truefalse">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
 
             if is_true:
@@ -725,7 +775,7 @@ def build_xml(
             col_b: Dict[str, str] = p.col_b or {}
             pairs_map: Dict[str, str] = p.parejas
 
-            pairs_ordered: list[tuple[str, str]] = []
+            pairs_ordered: list[tuple[str, str, str]] = []
             letras_usadas: set = set()
             a_keys = sorted(col_a.keys(), key=lambda x: int(x) if str(x).isdigit() else str(x))
 
@@ -747,7 +797,7 @@ def build_xml(
                     )
                 b_val = col_b[letter].strip()
                 if a_val and b_val:
-                    pairs_ordered.append((a_val, b_val))
+                    pairs_ordered.append((a_val, b_val, a_k))
                     letras_usadas.add(letter)
 
             # Distractores: elementos de la Columna B que no son la pareja de
@@ -760,7 +810,7 @@ def build_xml(
             for letra in sorted(col_b.keys()):
                 b_val = col_b[letra].strip()
                 if letra not in letras_usadas and b_val:
-                    pairs_ordered.append(("", b_val))
+                    pairs_ordered.append(("", b_val, ""))
 
             stem = p.stem
             if not stem:
@@ -768,13 +818,13 @@ def build_xml(
 
             xml_parts.append('  <question type="matching">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             xml_parts.append('    <shuffleanswers>true</shuffleanswers>')
 
-            for col_a_text, col_b_text in pairs_ordered:
+            for col_a_text, col_b_text, a_k in pairs_ordered:
                 xml_parts.append('    <subquestion format="html">')
-                xml_parts.append(f'      <text>{cdata(esc(col_a_text))}</text>')
+                xml_parts.append(f'      <text>{cdata(_con_formato(p, "col_a", col_a_text, str(a_k)) or esc(col_a_text))}</text>')
                 xml_parts.append(f'      <answer><text>{cdata(esc(col_b_text))}</text></answer>')
                 xml_parts.append('    </subquestion>')
 
@@ -785,9 +835,10 @@ def build_xml(
         # Spec: questiontext contains {N:TYPE:...} syntax, no separate <answer> tags
         elif isinstance(p, PreguntaCloze):
             raw_text = _campo(p.text, "text")
+            doc = rico_de(p.rico, "text", raw_text)
             cloze_text = _cloze_a_moodle(raw_text, num, correct_answer,
                                          round(grade_val) if grade_val > 0 else None, True,
-                                         p.respuesta.huecos if p.respuesta is not None else None)
+                                         p.respuesta.huecos if p.respuesta is not None else None, doc)
             _avisar_puntos_cloze(stats, num, raw_text, grade_val)
             _desigual = _reparto_desigual_cloze(raw_text, grade_val)
             if _desigual:
@@ -795,7 +846,7 @@ def build_xml(
 
             xml_parts.append('  <question type="cloze">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{cloze_text}</p>", p, name))
+            xml_parts.extend(_questiontext(cloze_text if doc else f"<p>{cloze_text}</p>", p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             xml_parts.append('  </question>')
             stats.cloze += 1
@@ -808,7 +859,7 @@ def build_xml(
 
             xml_parts.append('  <question type="essay">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             xml_parts.append('    <answer fraction="0">')
             xml_parts.append('      <text></text>')
@@ -818,7 +869,7 @@ def build_xml(
             rubrica = str(p.extra_data.get("info_calificador") or "").strip()
             if rubrica:
                 xml_parts.append('    <graderinfo format="html">')
-                xml_parts.append(f'      <text>{cdata("<p>" + texto_html(rubrica) + "</p>")}</text>')
+                xml_parts.append(f'      <text>{cdata(_retro_html(p, "info_calificador", rubrica))}</text>')
                 xml_parts.append('    </graderinfo>')
             xml_parts.append('  </question>')
             stats.essay += 1
@@ -831,7 +882,7 @@ def build_xml(
 
             xml_parts.append('  <question type="shortanswer">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             xml_parts.append('    <usecase>0</usecase>')
             # Un "*" es el comodín de shortanswer en Moodle (coincide con
@@ -869,7 +920,7 @@ def build_xml(
 
             xml_parts.append('  <question type="numerical">')
             xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
-            xml_parts.extend(_questiontext(f"<p>{texto_html(stem)}</p>", p, name))
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
             xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
             # El validador ya acepta "3,5" (coma decimal, común al copiar un
             # documento en español) convirtiéndola a "3.5" para comprobar que

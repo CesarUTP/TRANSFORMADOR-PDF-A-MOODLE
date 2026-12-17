@@ -400,5 +400,69 @@ console.log('\nEnvío del reporte por correo:');
   if (real === JSON.stringify([true, true, false, false, false])) ok(t); else falla(t, `salió ${real}`);
 }
 
+{
+  // El conversor de texto con formato del navegador da lo mismo que el de Python (mismos casos que test_texto_rico.py).
+  const tr = await import('../frontend/js/editor/texto-rico-logica.js');
+  const casos = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_texto_rico.json'), 'utf-8'));
+  const igual = (a, b) => JSON.stringify(a, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
+    === JSON.stringify(b, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+  {
+    const d = [{ t: 'p', c: [{ x: 'La RAM y la ' }, { x: 'ram', m: ['b'] }, { x: ' (ram).' }] }, { t: 'codigo', x: 'ram = 1' },
+      { t: 'tabla', enc: true, filas: [[[{ x: 'ram', m: ['code'] }], []]] }];
+    const r = tr.reemplazarEnDoc(d, 'ram', '$& memoria');
+    ok(r.n === 5 && r.doc[0].c.some((t) => t.m?.[0] === 'b' && t.x === '$& memoria') && r.doc[1].x === '$& memoria = 1'
+      && r.doc[2].filas[0][0][0].m[0] === 'code', 'buscar y reemplazar conserva el formato y no interpreta «$&»');
+    ok(tr.reemplazarEnTexto('Ram y ram', 'ram', 'x', true).texto === 'Ram y x' && tr.reemplazarEnTexto('a.b a+b', 'a+b', 'c').texto === 'a.b c',
+      'buscar: mayúsculas si se piden, y los signos son letras como otras');
+  }
+  const malos = casos.filter((c) => { const d = tr.validar(c.doc); return !d || tr.plano(d) !== c.plano || tr.tieneFormato(d) !== c.formato || (c.valido && !igual(d, c.valido)); });
+  const t = `texto con formato: los ${casos.length} casos dan lo mismo que en Python`;
+  if (!malos.length) ok(t); else falla(t, malos.map((c) => c.nombre).join(', '));
+}
+
+{
+  // «Completar» con espacios dentro de un bloque de código: el constructor no parte el bloque.
+  const tr = await import('../frontend/js/editor/texto-rico-logica.js');
+  const { parseClozeSegments, construirClozeDesdeSegmentos } = await import('../frontend/js/editor/cloze-segmentos.js');
+  const C = (x) => ({ t: 'codigo', x });
+  const P = (x) => ({ t: 'p', c: [{ x }] });
+  const casos = [[C('for i in [A: range / len](10):\n    print(i)')], [C('[A: def / fun] f():\n    return [B: 1 / 2][C: 3 / 4]')],
+    [P('Completa:'), C('x = [A: 1 / 2]'), P('Fin [B: a / b]')], [C('a = 1'), P('[A: x / y]'), C('b = 2')]];
+  const malos = casos.filter((doc) => {
+    const segs = parseClozeSegments(tr.plano(doc), '', null, doc);
+    segs.forEach((s) => { if (s.rico && !tr.tieneFormato(s.rico)) delete s.rico; });      // como llega de la pantalla
+    const sale = construirClozeDesdeSegmentos(segs);
+    return sale.text !== tr.plano(doc) || JSON.stringify(sale.rico) !== JSON.stringify(doc);
+  });
+  const t = 'completar: un espacio dentro de un bloque de código no lo parte';
+  if (!malos.length) ok(t); else falla(t, JSON.stringify(malos));
+}
+
+{
+  // Las ayudas con IA devuelven texto simple: el formato se lleva a lo que no cambió y se dice lo que se perdería.
+  const tr = await import('../frontend/js/editor/texto-rico-logica.js');
+  const P = (...c) => ({ t: 'p', c });
+  const r = (x, ...m) => (m.length ? { x, m } : { x });
+  const casos = [
+    ['una tilde corregida conserva la negrita', [P(r('¿Que '), r('imprime', 'b'), r(' el codigo?'))], '¿Qué imprime el código?', ''],
+    ['una palabra cambiada hereda sus marcas', [P(r('La '), r('respuesta correcta', 'b'), r(' es'))], 'La respuesta acertada es', ''],
+    ['borrar lo resaltado se avisa', [P(r('Diga cual '), r('NO', 'u', 'b'), r(' es'))], 'Diga cuál es', 'la negrita, el subrayado'],
+    ['la marca de una palabra borrada no salta a la palabra vecina', [P(r('¿Cuál de estas opciones '), r('NO', 'b'), r(' es un bucle?'))], '¿Qué opción es un bucle?', 'la negrita'],
+    ['exponentes y subíndices', [P(r('H'), r('2', 'sub'), r('O y x'), r('2', 'sup'))], 'H₂O y x².', ''],
+    ['un código que no cambia sigue', [P(r('Mire')), { t: 'codigo', x: 'print(1)' }], 'Mira\nprint(1)', ''],
+    ['un código retocado se avisa', [{ t: 'codigo', x: 'print(1)' }], 'print( 1 )', 'el bloque de código'],
+    ['una lista igual sigue', [P(r('Datos:')), { t: 'lista', num: false, items: [[r('uno', 'b')]] }], 'Los datos:\n• uno', ''],
+  ];
+  for (const [nombre, doc, nuevo, perdido] of casos) {
+    const res = tr.conservarFormato(doc, nuevo);
+    const t2 = `formato tras la IA: ${nombre}`;
+    if (tr.coincide(res.doc, nuevo) && res.perdido.join(', ') === perdido) ok(t2); else falla(t2, `${JSON.stringify(tr.plano(res.doc))} · ${res.perdido.join(', ')}`);
+  }
+  const al = tr.formatoAlReescribir({ rico: { stem: [P(r('El '), r('sol', 'b'), r(' brilla'))], options: { A: [P(r('a', 'b'))] } } },
+    { stem: 'El sol brilla. ¿Verdadero?' });
+  const t3 = 'formato al reescribir en otro tipo: el enunciado lo conserva y las opciones se avisan';
+  if (al.rico?.stem && al.perdido.join() === 'el formato de las opciones') ok(t3); else falla(t3, JSON.stringify(al));
+}
+
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

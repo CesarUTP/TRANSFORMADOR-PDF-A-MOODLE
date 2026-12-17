@@ -437,6 +437,7 @@ _CAMPOS_DATA = (
     Campo("pagina", "page", _es_int),
     Campo("comparte_imagen", "_comparte_imagen", _es_bool),
     Campo("feedback", "feedback", _es_str),
+    Campo("rico", "rico", _es_dict, _copia),
     Campo("images", "images", _es_lista_de_dicts, _imagenes_entra, _imagenes_sale),
     Campo("answer_from_marks", "answer_from_marks", _es_bool),
     Campo("color_review_hint", "color_review_hint", _es_bool),
@@ -468,6 +469,8 @@ class Pregunta:
     stem: Optional[str] = None                 # enunciado (todos menos cloze)
     text: Optional[str] = None                 # enunciado con huecos (cloze)
     feedback: Optional[str] = None             # retroalimentación opcional
+    # Formato de sus textos (texto_rico.py). Solo vale donde su texto simple coincide con el del campo.
+    rico: Optional[Dict[str, Any]] = None
     images: Optional[List[Imagen]] = None
     points: Optional[float] = None             # puntaje que fijó el docente
     error: Optional[str] = None                # pregunta que el parser marcó como omitida

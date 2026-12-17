@@ -6,6 +6,8 @@ import { autoGrowTextarea } from './tarjetas.js';
 import { showToast } from '../ui/toast.js';
 import { construirClozeDesdeSegmentos, parseClozeSegments } from './cloze-segmentos.js';
 import { crearIconos, esc_html } from '../util.js';
+import { atributoRico, ricoDe } from './campo-rico.js';
+import { cortar, desdePlano, unir } from './texto-rico-logica.js';
 
 // (parseClozeSegments vive en cloze-segmentos.js: es lógica pura con pruebas.)
 export { parseClozeSegments };
@@ -21,7 +23,7 @@ export function renderClozeBuilder(qIdx, segments) {
       // Textarea de una sola línea lógica que crece con el texto: antes
       // era un <input> y los fragmentos largos quedaban cortados.
       html += `<div class="cloze-text-row">
-        <textarea class="form-input cloze-text-input single-line" rows="1" placeholder="Texto de la pregunta…" aria-label="Fragmento de texto ${textNum}">${esc_html(seg.value)}</textarea>
+        <textarea class="form-input cloze-text-input single-line" rows="1" placeholder="Texto de la pregunta…" aria-label="Fragmento de texto ${textNum}"${atributoRico(seg.rico)}>\n${esc_html(seg.value)}</textarea>
         <button type="button" class="cloze-insert-btn" data-accion="clozeInsertBlank" data-este title="Inserta un espacio en blanco donde esté el cursor"><i data-lucide="plus"></i> Espacio en blanco</button>
       </div>`;
     } else {
@@ -73,7 +75,8 @@ function readClozeSegmentsFromDOM(builderEl) {
   const segments = [];
   builderEl.querySelectorAll(':scope > .cloze-text-row, :scope > .cloze-blank-card').forEach(el => {
     if (el.classList.contains('cloze-text-row')) {
-      segments.push({ type: 'text', value: el.querySelector('.cloze-text-input').value });
+      const campo = el.querySelector('.cloze-text-input');
+      segments.push({ type: 'text', value: campo.value, rico: ricoDe(campo) });
     } else {
       const multi = !!el.querySelector('.cloze-multi-checkbox')?.checked;
       const options = [];
@@ -178,10 +181,11 @@ export function clozeInsertBlank(btn) {
   const after = input.value.slice(pos);
   const segments = readClozeSegmentsFromDOM(builderEl);
   const idx = clozeSegmentIndexOf(builderEl, row);
-  segments[idx] = { type: 'text', value: before };
+  const doc = ricoDe(input);
+  segments[idx] = { type: 'text', value: before, rico: doc && cortar(doc, 0, pos) };
   segments.splice(idx + 1, 0,
     { type: 'blank', options: ['', ''], correctIndices: [], multi: false },     // vacío y sin marcar: lo escribe el docente
-    { type: 'text', value: after }
+    { type: 'text', value: after, rico: doc && cortar(doc, pos, input.value.length) }
   );
   // El foco va a la primera opción del espacio nuevo, listo para escribirla.
   clozeRerender(builderEl, segments, { i: idx + 1, sel: '.cloze-option-input' });
@@ -194,6 +198,7 @@ export function clozeRemoveBlank(btn) {
   const idx = clozeSegmentIndexOf(builderEl, card);
   const prev = segments[idx - 1], next = segments[idx + 1];
   if (prev && prev.type === 'text' && next && next.type === 'text') {
+    if (prev.rico || next.rico) prev.rico = unir(prev.rico || desdePlano(prev.value), next.rico || desdePlano(next.value));
     prev.value = prev.value + next.value;
     segments.splice(idx, 2);
   } else {

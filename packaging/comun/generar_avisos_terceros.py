@@ -91,6 +91,11 @@ def main(salida: Path) -> None:
     katex = frontend / "js" / "vendor" / "katex" / "LICENSE-katex.txt"
     if katex.is_file():
         seccion("KaTeX 0.16.47 (fórmulas)", "MIT", [("LICENSE", katex.read_text(encoding="utf-8").strip())])
+    for carpeta, titulo in (("prosemirror", "ProseMirror (el editor de preguntas)"),
+                            ("mathlive", "MathLive 0.111.4 (editor de fórmulas)")):
+        aviso = frontend / "js" / "vendor" / carpeta / f"LICENSE-{carpeta}.txt"
+        if aviso.is_file():
+            seccion(titulo, "MIT", [("LICENSE", aviso.read_text(encoding="utf-8").strip())])
     for f in sorted((frontend / "fonts").glob("LICENSE-*.txt")):
         seccion(f"Fuente {f.stem.replace('LICENSE-', '')} (Fontsource 5.3.0)", "SIL OFL 1.1",
                 [("LICENSE", f.read_text(encoding="utf-8").strip())])
