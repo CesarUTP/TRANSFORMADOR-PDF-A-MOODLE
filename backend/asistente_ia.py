@@ -1290,7 +1290,8 @@ def armar_partes(q: Dict[str, Any]) -> Dict[str, Any]:
         escrita = en_matematicas(formula)              # «d = sqrt(…)» en el enunciado y «d = \\sqrt{…}» aparte: es la misma
         if _sin_espacios(formula) not in _sin_espacios(todo) and not (len(escrita) > 4 and escrita in en_matematicas(todo)):
             # «v_0 * t»: en una fórmula, el producto es un punto.
-            producto = re.sub(r"(?<!\^)(?<!_)\s*\*\s*(?!\})", r" \\cdot ", formula)
+            # El espacio de delante solo se toma desde su comienzo: así miles de espacios seguidos no la hacen lenta.
+            producto = re.sub(r"(?:(?<![\s^_])\s+|(?<![\^_]))\*\s*(?!\})", r" \\cdot ", formula)
             piezas.append(producto if "\\(" in formula else f"\\({producto}\\)")
     elif re.search(r"\\\(.{0,400}?[=^_\\]", todo):
         recursos["formula"] = "enunciado"

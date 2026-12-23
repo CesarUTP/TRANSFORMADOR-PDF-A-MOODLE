@@ -111,7 +111,7 @@ def probar_con_comienzo():
                 if n > 3000:
                     break
             tardo = time.perf_counter() - inicio
-            if tardo > LIMITE / 2:
+            if tardo > LIMITE / 5:          # más estricto que el de arriba: los equipos del CI son varias veces más lentos
                 comprobar(False, f"{modulo}.{nombre} tarda {tardo:.1f} s con {comienzo!r} y {tramo!r} repetido")
                 break
     comprobar(probadas > 150, f"se esperaban también las expresiones escritas en funciones y solo hay {probadas}")
