@@ -9,6 +9,7 @@
  * El borrador se borra al descartar la revisión a propósito o al generar
  * el XML (que ya queda en el Historial, desde donde también se reabre).
  */
+import { leerBorrador } from './borrador-logica.js';
 import { reiniciarPanelPuntos } from './editor/puntos-ui.js';
 import { renderEditor, collectEditorData } from './editor/tarjetas.js';
 import { estado } from './estado.js';
@@ -24,29 +25,52 @@ const CLAVE = 'moodle_review_draft_v1';
 // quitar o mover una). Un borrador viejo con las imágenes dentro se sigue
 // leyendo igual.
 const CLAVE_IMG = 'moodle_review_draft_imgs_v1';
+// Un borrador que no se pudo leer se aparta aquí en vez de perderse (el último; cede su sitio si falta espacio).
+const CLAVE_DANADO = 'moodle_review_draft_danado_v1';
 let _timer = null;
 let _firmaImgGuardada = null; // qué imágenes hay ya escritas en CLAVE_IMG
 let _firmaImgFallida = null;  // imágenes que no cupieron (no se reintentan)
 let _avisoEspacio = false;    // ya se avisó de que no cabe (no se repite)
 
 function _leer({ conImagenes = false } = {}) {
-  try {
-    const d = JSON.parse(localStorage.getItem(CLAVE));
-    if (!(d && d.parse && Array.isArray(d.parse.questions) && d.meta)) return null;
-    if (conImagenes && d.firmaImg) {
-      const img = JSON.parse(localStorage.getItem(CLAVE_IMG));
-      // Solo si son EXACTAMENTE las imágenes de este borrador.
-      if (img && img.firma === d.firmaImg && Array.isArray(img.porPregunta)) {
-        d.parse.questions.forEach((q, i) => {
-          const lista = img.porPregunta[i];
-          if (q && q.data && Array.isArray(lista) && lista.length) q.data.images = lista;
-        });
-      }
-    }
-    return d;
-  } catch (_) {
-    return null;
+  let texto = null;
+  try { texto = localStorage.getItem(CLAVE); } catch (_) { return null; }
+  const r = leerBorrador(texto);
+  if (!r) return null;
+  if (r.danado) { _apartarDanado(texto); return null; }
+  const d = r.borrador;
+  if (conImagenes) {
+    d.faltan = { preguntas: r.perdidas, imagenes: false };
+    if (r.perdidas) _copiarDanado(texto);
+    if (d.firmaImg) d.faltan.imagenes = !_ponerImagenes(d, r.lugares);
   }
+  return d;
+}
+
+/** Pone en cada pregunta sus imágenes; false si las guardadas no son EXACTAMENTE las de este borrador. */
+function _ponerImagenes(d, lugares) {
+  try {
+    const img = JSON.parse(localStorage.getItem(CLAVE_IMG));
+    if (!(img && img.firma === d.firmaImg && Array.isArray(img.porPregunta))) return false;
+    d.parse.questions.forEach((q, i) => {
+      const lista = img.porPregunta[lugares[i]];
+      if (Array.isArray(lista) && lista.length) q.data.images = lista;
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function _copiarDanado(texto) {
+  try { localStorage.setItem(CLAVE_DANADO, texto); } catch (_) { /* sin espacio: no se puede conservar */ }
+}
+
+/** El borrador no se puede leer: se aparta (no se borra) y se dice, en vez de abrir una evaluación vacía. */
+function _apartarDanado(texto) {
+  try { localStorage.removeItem(CLAVE); } catch (_) {}
+  _copiarDanado(texto);
+  showToast('No se pudo recuperar el borrador: estaba dañado.', 'error');
 }
 
 // Una huella barata de las imágenes de cada pregunta (de quién es, tipo, largo
@@ -131,6 +155,10 @@ export function guardarBorradorAhora() {
     // funcionando, solo no se podrá retomar. Pero si es que NO CABE, el
     // docente debe saberlo, una sola vez (no en cada tecla).
     if (_esFaltaDeEspacio(e)) {
+      if (localStorage.getItem(CLAVE_DANADO) !== null) {      // el borrador de ahora vale más que la copia del dañado
+        localStorage.removeItem(CLAVE_DANADO);
+        return guardarBorradorAhora();
+      }
       _avisarSinEspacio('El borrador no cabe en el espacio del navegador; guarda o descarga tu trabajo.');
     }
     return '';
@@ -168,7 +196,22 @@ export function abrirEnEditor(meta, parse) {
 export function retomarBorrador() {
   const d = _leer({ conImagenes: true });
   if (!d) { mostrarAvisoBorrador(); return; }
-  abrirEnEditor(d.meta, d.parse);
+  const { preguntas, imagenes } = d.faltan;
+  try {
+    abrirEnEditor(d.meta, d.parse);
+  } catch (e) {
+    console.error('No se pudo abrir el borrador:', e);
+    let texto = '';
+    try { texto = localStorage.getItem(CLAVE) || ''; } catch (_) {}
+    _apartarDanado(texto);
+    showPanel('inicio');
+    mostrarAvisoBorrador();
+    return;
+  }
+  const partes = [];
+  if (preguntas) partes.push(preguntas === 1 ? '1 pregunta no se pudo recuperar' : `${preguntas} preguntas no se pudieron recuperar`);
+  if (imagenes) partes.push('las imágenes no se pudieron recuperar');
+  if (partes.length) showToast(`Del borrador, ${partes.join(' y ')}. Revisa la evaluación antes de usarla.`, 'error');
 }
 
 /** { nombre, preguntas } de la revisión guardada, o null si no hay. */

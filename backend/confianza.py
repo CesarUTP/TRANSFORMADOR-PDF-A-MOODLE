@@ -47,9 +47,12 @@ Confianza:
 usaban el validador y el editor; aquí solo se LEE como una de las señales.
 """
 
+import logging
 from typing import Any, Dict, Optional, Tuple
 
-from modelo import SIN_RESPUESTA, Clave, Pregunta
+from modelo import SIN_RESPUESTA, Clave, Pregunta, PreguntaMultichoice
+
+logger = logging.getLogger(__name__)
 
 # Tipos con una respuesta correcta que elegir (essay y desconocidos, no).
 TIPOS_CON_RESPUESTA = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical")
@@ -78,9 +81,12 @@ def _ambigua(pregunta: Dict[str, Any], clave: Dict[str, Any]) -> bool:
         return False
     try:
         p = Pregunta.desde_dict(pregunta)
+        if not isinstance(p, PreguntaMultichoice):
+            return False
         p.respuesta = Clave.desde_dict(clave)
         _, fallos = p.resolver_correctas()
-    except Exception:  # noqa: BLE001 — una pregunta rara nunca debe romper la conversión
+    except Exception as exc:  # noqa: BLE001 — una pregunta rara nunca debe romper la conversión
+        logger.warning("No se pudo comprobar si la respuesta es ambigua: %s", exc)
         return False
     return any(motivo == "ambigua" for _, motivo in fallos)
 
@@ -101,6 +107,7 @@ def evaluar(pregunta: Dict[str, Any], clave: Optional[Dict[str, Any]] = None,
     data = pregunta.get("data")
     data = data if isinstance(data, dict) else {}
 
+    clave = clave or {}
     if clave.get("from_key"):
         origen = ORIGEN_DOCUMENTO
     elif data.get("answer_from_marks"):

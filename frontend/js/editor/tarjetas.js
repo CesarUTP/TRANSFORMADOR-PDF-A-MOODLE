@@ -1,6 +1,7 @@
 /**
  * tarjetas.js — dibuja cada pregunta del editor y vuelve a leerla del DOM.
  */
+import { autoGrowTextarea, autoGrowTextareas } from './altos.js';
 import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './respuesta-indices.js';
 import { clozeBuildTextAndAnswer, initClozeBuilder, parseClozeSegments, renderClozeBuilder } from './cloze.js';
 import { buildReviewRail, scrollToEditorCard } from './panel.js';
@@ -11,7 +12,7 @@ import { datosDeFilas, filasConDistractores } from './emparejamiento-logica.js';
 import { abrirGrupoHtml, cerrarGrupoHtml, grupoPendienteHtml, hayCompartidoEnMarcha, prepararCompartidos, reiniciarCompartidos } from './compartido.js';
 import { heredarContexto, marcarImagenesComunes, tramosCompartidos } from './compartido-logica.js';
 import { atributoRico, ponerRico, prepararCamposRicos, ricoDe } from './campo-rico.js';
-import { coincide, conservarFormato, enumerar } from './texto-rico-logica.js';
+import { coincide, conservarFormato, enumerar, validar } from './texto-rico-logica.js';
 import { movimientosDe } from './orden-logica.js';
 import { _editorTotalPoints, sincronizarPanelPuntos } from './puntos-ui.js';
 import { apiFetch } from '../api.js';
@@ -223,8 +224,9 @@ export function recoverSkippedQuestion(skippedIdx) {
   estado.currentParseResult.answer_key = nuevaClave;
   estado.currentParseResult.skipped_questions.splice(skippedIdx, 1);
   // Las otras omitidas que iban más abajo se corren un lugar.
-  estado.currentParseResult.skipped_questions.forEach(o => {
-    if (Number.isInteger(o.despues_de) && o.despues_de >= pos) o.despues_de += 1;
+  // (Si iban en el mismo sitio, solo las que siguen a esta en el documento.)
+  estado.currentParseResult.skipped_questions.forEach((o, k) => {
+    if (Number.isInteger(o.despues_de) && (o.despues_de > pos || (o.despues_de === pos && k >= skippedIdx))) o.despues_de += 1;
   });
 
   const abiertas = abiertasEnOrden();
@@ -299,7 +301,7 @@ export function addMatchingPairRow(qIdx) {
   const primerDistractor = container.querySelector('.matching-pair-row[data-distractor]');
   container.insertBefore(row, primerDistractor);
   crearIconos(row);
-  row.querySelectorAll('textarea').forEach(autoGrowTextarea);
+  autoGrowTextareas(row.querySelectorAll('textarea'));
   row.querySelector('.pair-left').focus();
   _renumerarParejas(container);
 }
@@ -325,7 +327,7 @@ export function addMatchingDistractorRow(qIdx) {
   const row = tmp.firstElementChild;
   container.appendChild(row);
   crearIconos(row);
-  row.querySelectorAll('textarea').forEach(autoGrowTextarea);
+  autoGrowTextareas(row.querySelectorAll('textarea'));
   row.querySelector('.pair-right').focus();
 }
 
@@ -510,7 +512,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
       <div class="skipped-item">
         <p class="skipped-preview">${sq.preview ? esc_html(sq.preview) : `<em>(sin texto identificable — tipo ${esc_html(QUESTION_TYPE_LABEL_MAP[sq.type] || sq.type)})</em>`}</p>
         <p class="skipped-reason">${esc_html(humanizeSkipReason(sq.reasons[0]))}</p>
-        <p class="skipped-num">${Number.isInteger(sq.despues_de)
+        <p class="skipped-num">${sq.despues_de === 0 ? 'En el documento va antes de la pregunta 1; se agrega ahí.' : Number.isInteger(sq.despues_de)
           ? `En el documento va después de la pregunta ${esc_html(sq.despues_de)}; se agrega ahí.`
           : `Ubicada como pregunta #${esc_html(sq.num)} — este número lo pone Cátedra, puede no coincidir con el del documento original.`}</p>
         ${_miniaturas(sq)}
@@ -672,8 +674,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
 
   // Los textos con formato se ven con su formato (campo-rico.js); los demás crecen para mostrarse enteros.
   prepararCamposRicos(container);
-  container.querySelectorAll('.editor-card textarea').forEach(autoGrowTextarea);
-  container.querySelectorAll('.cloze-builder').forEach(initClozeBuilder);
+  container.querySelectorAll('.cloze-builder').forEach(b => initClozeBuilder(b, { medir: false }));
   prepararCompartidos(container);
   prepararImagenes(container);
   _observarAncho(container);
@@ -687,6 +688,8 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   notificar('editor redibujado');
   if (!total) buildReviewRail();       // sin preguntas no hay filtros que lo redibujen: «Sin preguntas»
   aplicarPlegado(abiertasPrevias);
+  // Al final, ya con cada tarjeta abierta o plegada: una sola medida para todo.
+  autoGrowTextareas(container.querySelectorAll('.editor-card textarea'));
   crearIconos(container);
   // Un examen recién abierto entra en cascada (solo la primera pantalla);
   // al añadir o borrar una pregunta no se repite.
@@ -860,7 +863,7 @@ function _cardHtml(q, i, keyInfo, mov) {
       <button type="button" class="btn btn-ghost btn-sm" data-accion="mejorarEnunciado" data-este
         aria-label="Mejorar redacción del enunciado de la pregunta ${N} (con IA)" title="Con IA (usa tu clave de Gemini): corrige ortografía, tildes y claridad sin cambiar datos, código ni fórmulas">
         <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i> <span>Mejorar redacción</span>
-      </button>${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta"${atributoRico(q.data.rico?.stem)}>\n${esc_html(q.data.stem || '')}</textarea></div>`;
+      </button>${_botonSugerirHtml(q, N)}${_botonMasHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta"${atributoRico(q.data.rico?.stem)}>\n${esc_html(q.data.stem || '')}</textarea></div>`;
     // Las imágenes van junto al enunciado, como en Moodle: son parte de la
     // pregunta (el código de «¿Cuántos errores tiene?»), no de la respuesta.
     html += imagenesHtml(q, i, N, mov.enGrupo);
@@ -922,7 +925,7 @@ function _cardHtml(q, i, keyInfo, mov) {
 
   } else if (q.type === 'cloze') {
     html += `<div class="sec"><div class="stem-cabecera"><p class="field-label">Enunciado con espacios en blanco</p>
-      <div class="stem-ia">${_botonSugerirHtml(q, N)}${_botonTipoHtml(N)}</div></div>
+      <div class="stem-ia">${_botonSugerirHtml(q, N)}${_botonMasHtml(N)}</div></div>
       <p class="card-note" style="margin:0 0 8px;">Escribe el texto normal y haz clic en <strong>Espacio en blanco</strong> donde falte una palabra; luego marca la opción correcta.</p>
     </div>`;
     const segments = parseClozeSegments(q.data.text || '', keyInfo.answer, keyInfo.huecos, q.data.rico?.text);
@@ -993,12 +996,12 @@ function _sugerirHtml(q) {
   return (q.type === 'essay' ? '' : '<div class="q-sugerir"></div>') + '<div class="q-tipo-ia"></div>';
 }
 
-// «Reescribir en otro tipo» (3.15): Cato propone la misma pregunta en otro tipo. Primero se elige el tipo y después
-// se ve la pregunta nueva; nada cambia hasta «Aceptar y reemplazar» (ver cato-editor.js).
-function _botonTipoHtml(N) {
-  return `<button type="button" class="btn btn-ghost btn-sm q-tipo-btn" data-accion="abrirCambioTipo" data-este aria-expanded="false"
-        aria-label="Reescribir con IA la pregunta ${N} en otro tipo" title="Con IA (usa tu clave de Gemini): propone la misma pregunta escrita en otro tipo; solo se aplica si la aceptas">
-        <i data-lucide="replace" style="width:14px;height:14px;"></i> <span>Reescribir en otro tipo</span>
+// «Más con Cato» (3.30): dame otra, reescribir en otro tipo y agregar formato. Un solo botón, para no llenar la
+// cabecera; cada una dice lo que hace. Nada cambia hasta aceptar la propuesta (ver cato-editor.js).
+function _botonMasHtml(N) {
+  return `<button type="button" class="btn btn-ghost btn-sm q-tipo-btn" data-accion="abrirMasConCato" data-este aria-expanded="false"
+        aria-label="Más ayudas de Cato para la pregunta ${N}" title="Con IA (usa tu clave de Gemini): otra pregunta en su lugar, la misma en otro tipo o con formato">
+        <i data-lucide="bot" style="width:14px;height:14px;"></i> <span>Más con Cato</span>
       </button>`;
 }
 
@@ -1144,14 +1147,17 @@ function _diffHtml(antes, despues) {
  * Si el campo tenía texto, se ven las diferencias; si estaba vacío, el
  * texto propuesto. Solo «Aceptar» cambia el campo (con «Deshacer»).
  */
-function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = () => {}, enfocar = true }) {
+function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = () => {}, enfocar = true, rico = null }) {
   const contenedor = campo.parentElement;
   contenedor.querySelector(':scope > .q-ia-propuesta')?.remove();
   const base = campo.value;
   const cuerpo = base.trim() ? (_diffHtml(base, propuesta) ?? esc_html(propuesta)) : esc_html(propuesta);
-  // La IA recibe y devuelve texto simple: el formato se lleva a lo que no cambia; lo que se perdería se dice antes.
+  // Si la propuesta trae su formato (código, negritas), vale el suyo. Si no, el que había se lleva a lo que no cambia, y
+  // lo que se perdería se dice antes.
+  const suyoNuevo = rico ? validar(rico) : null;
+  const trae = suyoNuevo && coincide(suyoNuevo, propuesta) ? suyoNuevo : null;
   const formato = ricoDe(campo);
-  const pierde = formato ? conservarFormato(formato, propuesta).perdido : [];
+  const pierde = formato && !trae ? conservarFormato(formato, propuesta).perdido : [];
 
   const box = document.createElement('div');
   box.className = 'q-ia-propuesta';
@@ -1177,7 +1183,7 @@ function _proponer(campo, propuesta, { que, pos, aviso, nota = '', alAplicar = (
   box.querySelector('.q-ia-aceptar').addEventListener('click', () => {
     const anterior = campo.value;
     const suyo = ricoDe(campo);
-    const llevado = suyo ? conservarFormato(suyo, propuesta).doc : null;
+    const llevado = trae || (suyo ? conservarFormato(suyo, propuesta).doc : null);
     const poner = (t, doc) => {
       campo.value = t;                    // sin `doc` (al deshacer) el campo recupera el formato que tenía
       if (doc) ponerRico(campo, doc);
@@ -1227,7 +1233,7 @@ export function rehacerParejas(card, filas) {
   const docsA = Array.from(list.querySelectorAll('.pair-left'), ricoDe).filter(Boolean);     // el formato sigue a su texto
   list.innerHTML = filas.map(p => _matchingPairRowHtml(p, p.distractor ? ++nd : ++np, docsA)).join('');
   crearIconos(list);
-  list.querySelectorAll('textarea').forEach(autoGrowTextarea);
+  autoGrowTextareas(list.querySelectorAll('textarea'));
   return true;
 }
 
@@ -1245,7 +1251,7 @@ export function generarRetroalimentacion(btn) {
       if (!area) return;
       area.closest('details').open = true;
       _proponer(area, datos.retroalimentacion || '', {
-        que: 'la retroalimentación', pos, aviso: 'Retroalimentación aplicada',
+        que: 'la retroalimentación', pos, aviso: 'Retroalimentación aplicada', rico: datos.rico,
       });
     }, 'Escribiendo…');
 }
@@ -1259,36 +1265,13 @@ export function mejorarEnunciado(btn) {
       const stem = card.querySelector('.q-stem');
       if (!stem) return;
       if (!datos.cambio) {
-        showToast(`La redacción de la pregunta ${pos} ya estaba bien`, 'info');
+        showToast(`La pregunta ${pos} ya se lee bien: no encontré una forma más clara de decirla.`, 'info');
         return;
       }
       _proponer(stem, datos.enunciado || stem.value, {
-        que: 'el enunciado', pos, aviso: 'Redacción aplicada',
+        que: 'el enunciado', pos, aviso: 'Redacción aplicada', nota: datos.nota || '',
       });
     }, 'Mejorando…');
-}
-
-// Hace crecer un <textarea> verticalmente para mostrar todo su contenido
-// sin barra de scroll interna ni redimensionado manual. Los campos de una
-// sola línea lógica (parejas, fragmentos de completar) no aceptan Enter:
-// en el XML serían un salto de línea que el docente no quiso escribir.
-export function autoGrowTextarea(el) {
-  // Una tarjeta oculta por el filtro no tiene medidas: se deja como está
-  // y se recalcula al volver a mostrarse (ver filterQuestionsByType).
-  if (el.getClientRects().length) {
-    el.style.height = 'auto';
-    el.style.height = (el.scrollHeight + 2) + 'px';
-  }
-  if (!el.dataset.autoGrowBound) {
-    el.addEventListener('input', () => {
-      el.style.height = 'auto';
-      el.style.height = (el.scrollHeight + 2) + 'px';
-    });
-    if (el.classList.contains('single-line')) {
-      el.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
-    }
-    el.dataset.autoGrowBound = '1';
-  }
 }
 
 // Al cambiar el ancho de la ventana, los textos se re-envuelven y su
@@ -1301,7 +1284,7 @@ function _observarAncho(container) {
     const w = Math.round(entries[0].contentRect.width);
     if (w === _ultimoAncho) return;
     _ultimoAncho = w;
-    requestAnimationFrame(() => container.querySelectorAll('.editor-card textarea').forEach(autoGrowTextarea));
+    requestAnimationFrame(() => autoGrowTextareas(container.querySelectorAll('.editor-card textarea')));
   });
   _ro.observe(container);
 }

@@ -60,20 +60,20 @@ async def api_subir_lista(materia_id: int, file: UploadFile = File(...), confirm
     except listas.ArchivoInvalido as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     lista["grupo"] = " ".join((nombre or lista["grupo"] or "Grupo").split())[:40]
-    ya = _historial(grupos.buscar, materia_id, lista["grupo"], lista["horario"])
+    ya = await run_in_threadpool(_historial, grupos.buscar, materia_id, lista["grupo"], lista["horario"])
     if not confirmar:
         activos = [e for e in lista["estudiantes"] if not e["retirado"]]
         return {**{k: lista[k] for k in ("grupo", "horario", "materia", "codigo_materia", "periodo")},
                 "estudiantes": len(activos), "retirados": len(lista["estudiantes"]) - len(activos),
                 "nombres": [listas.nombre_completo(e) for e in activos[:5]], "actualiza": ya is not None}
     try:
-        grupo_id = _historial(grupos.guardar_lista, materia_id, lista["grupo"], lista["horario"],
-                              lista["periodo"], lista["estudiantes"], lista["codigo_materia"])
+        grupo_id = await run_in_threadpool(_historial, grupos.guardar_lista, materia_id, lista["grupo"], lista["horario"],
+                                           lista["periodo"], lista["estudiantes"], lista["codigo_materia"])
     except grupos.LimiteDeGrupos:
         raise HTTPException(status_code=422, detail=f"Ya tienes {grupos.MAX_GRUPOS} grupos en esta materia: borra alguno para subir otro.")
     if grupo_id is None:
         raise HTTPException(status_code=404, detail="Materia no encontrada")
-    return _grupo_o_404(grupo_id)
+    return await run_in_threadpool(_grupo_o_404, grupo_id)
 
 
 class GruposABorrar(BaseModel):
@@ -92,7 +92,7 @@ def api_grupo(grupo_id: int):
 
 @router.post("/api/grupos/{grupo_id}/moodle")
 async def api_exportacion_moodle(grupo_id: int, file: UploadFile = File(...), confirmar: bool = Form(False)):
-    grupo = _grupo_o_404(grupo_id)
+    grupo = await run_in_threadpool(_grupo_o_404, grupo_id)
     filas = await _filas_de(file)
     try:
         moodle = await run_in_threadpool(listas.leer_exportacion, filas)
@@ -104,8 +104,8 @@ async def api_exportacion_moodle(grupo_id: int, file: UploadFile = File(...), co
         raise HTTPException(status_code=422, detail="Ningún estudiante de esa exportación está en la lista de este grupo. "
                                                     "¿Es la del curso correcto?")
     if confirmar:
-        _historial(grupos.guardar_correos, grupo_id, cruce["correos"])
-        return _grupo_o_404(grupo_id)
+        await run_in_threadpool(_historial, grupos.guardar_correos, grupo_id, cruce["correos"])
+        return await run_in_threadpool(_grupo_o_404, grupo_id)
     nombre = {e["id"]: listas.nombre_completo(e) for e in activos}
     return {
         "cruzados": len(cruce["correos"]), "total": len(activos),

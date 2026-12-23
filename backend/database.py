@@ -195,6 +195,11 @@ def _es_tabla_ausente(exc: BaseException) -> bool:
     return isinstance(exc, sqlite3.OperationalError) and "no such table" in str(exc).lower()
 
 
+def es_base_ocupada(exc: BaseException) -> bool:
+    """Otra operación tiene la base tomada: se arregla sola en unos segundos."""
+    return isinstance(exc, sqlite3.OperationalError) and any(p in str(exc).lower() for p in ("locked", "busy"))
+
+
 def _es_base_danada(exc: BaseException) -> bool:
     """Base corrupta o que no es una base SQLite (no: bloqueada, disco lleno,
     sin permisos ni tabla ausente, que renombrar no arregla)."""

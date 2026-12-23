@@ -215,12 +215,19 @@ def plano(texto: str) -> str:
 
 # ── Cédulas ─────────────────────────────────────────────────────────────────
 
+_CEDULA_CON_ESPACIOS = re.compile(r"^(?:\d{1,2}|\d{0,2} ?(?:PE|E|N|AV|PI)) \d{1,4} \d{1,6}$")
+
+
 def clave_cedula(texto: str) -> str:
     """La misma cédula escrita de dos maneras da la misma clave: «08-0123-000456» = «8-123-456».
     Vale para las provisionales de la universidad (20-14-6063), los prefijos PE, E, N y los sufijos
     AV y PI. No se valida la provincia: manda la lista del docente."""
-    t = re.sub(r"[^0-9A-Z-]", "", plano(texto).upper().replace("–", "-").replace("—", "-"))
-    partes = [p for p in t.split("-") if p]
+    t = plano(texto).upper().replace("–", "-").replace("—", "-")
+    # «8 123 456», escrita con espacios, es la misma (como en docs/corregir/grupo.js, `claveDeTexto`; las dos se prueban con
+    # la misma tabla, tests/casos_cedula.json).
+    if "-" not in t and _CEDULA_CON_ESPACIOS.match(t):
+        t = t.replace(" ", "-")
+    partes = [p for p in re.sub(r"[^0-9A-Z-]", "", t).split("-") if p]
     if len(partes) == 4:
         partes = [partes[0] + partes[1]] + partes[2:]
     if len(partes) != 3 or not (partes[1].isdigit() and partes[2].isdigit()):
@@ -247,6 +254,11 @@ def _dato_de_encabezado(filas: List[List[str]], etiqueta: str) -> str:
     return ""
 
 
+# Columnas que solo trae la exportación del libro de calificaciones de Moodle: una lista propia puede llevar los apellidos y
+# el correo aparte.
+_SOLO_DE_MOODLE = ("apellido(s)", "direccion de correo", "email address")
+_ACTIVIDAD_DE_MOODLE = ("tarea:", "cuestionario:", "total del curso", "ultima descarga de este curso")
+
 # Cómo puede llamarse la columna que identifica: la cédula o el número de estudiante. Van en orden de preferencia: con
 # las dos en la lista, manda la cédula.
 COLUMNA_DE_ID = ("cedula", "matricula", "carnet", "numero de estudiante", "numero de id", "id de estudiante", "codigo de estudiante")
@@ -266,24 +278,33 @@ def leer_lista(filas: List[List[str]]) -> Dict:
     if cabecera is None:
         raise ArchivoInvalido("No encuentro las columnas CEDULA (o número de estudiante) y NOMBRE. Sube la lista oficial del grupo tal como te la entregan.")
     n, col_cedula, col_nombre, col_nota, nombres = cabecera
-    if "apellido(s)" in nombres or "apellidos" in nombres or "direccion de correo" in nombres:
+    if any(c in _SOLO_DE_MOODLE or c.startswith(_ACTIVIDAD_DE_MOODLE) for c in nombres):
         raise ArchivoInvalido("Eso parece la exportación de Moodle. Primero sube la lista oficial del grupo.")
+
+    # «Apellidos» y «Nombres» en columnas aparte (o «Primer apellido» y «Segundo apellido»).
+    de_apellido = [i for i, c in enumerate(nombres) if "apellido" in c and "nombre" not in c and i != col_cedula]
+    de_nombre = [i for i, c in enumerate(nombres) if "nombre" in c and "apellido" not in c and "usuario" not in c and i != col_cedula]
 
     def celda(fila, i):
         return fila[i] if i is not None and i < len(fila) else ""
 
+    def quien(fila):
+        if de_apellido and de_nombre:
+            return tuple(" ".join(v for v in (celda(fila, i) for i in columnas) if v) for columnas in (de_apellido, de_nombre))
+        apellidos, _, de_pila = celda(fila, col_nombre).partition(",")
+        return apellidos.strip(), de_pila.strip()
+
     estudiantes, vistas = [], set()
     for fila in filas[n + 1:]:
-        cedula, nombre = celda(fila, col_cedula), celda(fila, col_nombre)
-        if not nombre or not re.search(r"\d", cedula):
+        cedula, (apellidos, de_pila) = celda(fila, col_cedula), quien(fila)
+        if not (apellidos or de_pila) or not re.search(r"\d", cedula):
             continue
         clave = clave_cedula(cedula)
         if clave in vistas:
             continue
         vistas.add(clave)
-        apellidos, _, de_pila = nombre.partition(",")
         estudiantes.append({
-            "cedula": cedula, "apellidos": apellidos.strip(), "nombres": de_pila.strip(),
+            "cedula": cedula, "apellidos": apellidos, "nombres": de_pila,
             "retirado": plano(celda(fila, col_nota)) == "r",
         })
         if len(estudiantes) > MAX_ESTUDIANTES:

@@ -112,6 +112,8 @@ También puedes soltar un archivo sobre la primera pantalla, y si dejaste una ev
 - **Siete tipos de pregunta de Moodle:** selección múltiple (también con varias correctas), verdadero o falso, emparejamiento, completar (sus huecos son **espacios**, cada uno con sus opciones), respuesta corta, numérica y desarrollo.
 - **Las marcas se leen, no se adivinan:** color, resaltado, subrayado, negrita, ✓, X, asterisco, «(correcta)», la V/F escrita, las letras o códigos («ABC») del emparejamiento y cuadros con X se resuelven **en código** ([`backend/mark_resolver.py`](backend/mark_resolver.py)), igual que la clave escrita en el documento —tabla o apartado al final, «Respuesta: b» debajo— ([`backend/clave_documento.py`](backend/clave_documento.py)); la IA solo dice qué es enunciado y qué es opción. Un docente que subraya en una pregunta y resalta en otra queda cubierto. Una evaluación sin resolver llega al editor con sus preguntas incompletas, sin respuestas inventadas, y los logos del encabezado no se tratan como imágenes.
 - **Word (.docx):** se leen sus marcas, tablas, numeración automática y ecuaciones (pasan a LaTeX) ([`backend/extractor_docx.py`](backend/extractor_docx.py)).
+- **Páginas a dos o tres columnas**, giradas o con letras que el PDF no sabe decir, casillas (☑, ☒), óvalos alrededor de la letra, notas al pie y TXT en codificaciones antiguas ([`backend/columnas_pdf.py`](backend/columnas_pdf.py), [`backend/extractor.py`](backend/extractor.py)).
+- **Lo que devuelve la IA se compara con el documento** ([`backend/cotejo.py`](backend/cotejo.py)): opciones que faltan, palabras o números cambiados y preguntas que no volvieron. Y si contestó algo que el documento no marca, esa respuesta se quita.
 - **PDF escaneados:** «Leer el PDF con IA» lee las páginas como imagen (hasta 15). Como el código no puede comprobar ninguna marca, cada respuesta sale en «Revisar» para compararla con el original.
 - **Imágenes en su pregunta:** la imagen de cada pregunta se asigna en código y va dentro del Moodle XML; las preguntas encadenadas sobre la misma imagen la reciben las dos ([`backend/imagenes.py`](backend/imagenes.py)).
 - **Enunciado compartido** («Lea el caso y responda las preguntas 1 a 5»): se reconoce al convertir y también se crea o corrige en el editor. En Moodle va dentro de cada pregunta del grupo; en el papel, una sola vez.
@@ -120,27 +122,29 @@ También puedes soltar un archivo sobre la primera pantalla, y si dejaste una ev
 
 ### 🤖 Crear con Cato
 
-Cato te pregunta unas cosas, **una a la vez**, y la IA escribe la evaluación ([`backend/asistente_ia.py`](backend/asistente_ia.py), [`frontend/js/ui/catedra-ia.js`](frontend/js/ui/catedra-ia.js)):
+Cuatro pasos y la IA escribe la evaluación ([`backend/cato_plan.py`](backend/cato_plan.py), [`backend/cato_crear.py`](backend/cato_crear.py), [`frontend/js/ui/catedra-ia.js`](frontend/js/ui/catedra-ia.js)):
 
-1. **Tu material:** hasta 5 archivos (PDF, Word, PowerPoint o TXT), un texto pegado o solo el tema. Se lee en tu equipo, vive solo en memoria y no se guarda. De un PowerPoint se lee también el texto de sus diagramas SmartArt y los datos de sus gráficos. Si el material trae imágenes, esquemas o diagramas, Cato avisa cuáles no leyó y ofrece **Leer también las imágenes y los diagramas** (hasta 20 por evaluación; esas imágenes se envían a Google y lo que salga de ellas queda en «Revisar») ([`backend/material_figuras.py`](backend/material_figuras.py)).
-2. **La evaluación:** qué evaluación es, el tema y la asignatura, para quién y **cuánto dura** (45, 90 o 135 minutos, sin tiempo fijo u otro).
-3. **Cuántas preguntas y de qué tipos**, en un solo paso: una mezcla, solo selección múltiple o cuántas de cada tipo. Cato sugiere las que caben en la duración y cuenta los **ítems** (cada pareja y cada espacio es uno). Hasta 75 preguntas.
-4. **Cómo es cada pregunta:** opciones de la selección múltiple y si lleva una correcta, varias, mezcladas o cuántas con varias; parejas y opciones de más del emparejamiento; espacios de cada completar.
-5. **Casos compartidos, exigencia** (más sencilla, equilibrada o más exigente) y **¿Algo más?**: casos prácticos, cálculos, código, fórmulas o retroalimentación para el estudiante. Cada opción dice qué cambia y, al marcarla, puedes dar un detalle (el contexto de los casos, el lenguaje del código…). «Otro» abre su campo solo al elegirlo.
+1. **Material:** qué evaluación es y hasta 5 archivos (PDF, Word, PowerPoint o TXT), un texto pegado o solo el tema. Se lee en tu equipo, vive solo en memoria y no se guarda. De un PowerPoint se lee también el texto de sus diagramas SmartArt y los datos de sus gráficos. Si el material trae imágenes, esquemas o diagramas, Cato avisa cuáles no leyó y ofrece **Leer también las imágenes y los diagramas** (hasta 20 por evaluación; esas imágenes se envían a Google y lo que salga de ellas queda en «Revisar») ([`backend/material_figuras.py`](backend/material_figuras.py)).
+2. **Temas:** los que Cato encontró en el material, cada uno con «No entra», «Normal» o «Más peso», y los que agregues.
+3. **Cómo la quieres:** cuántas (hasta 75) y de qué tipos, exigencia, enfoque (teoría, problemas, casos de estudio, opinión razonada) y si llevan **tablas, fórmulas o código**. Todo viene elegido; duración, retroalimentación y forma de cada tipo están en «Ajustar detalles». En **Tu toque** escribes cómo te gusta preguntar: Cato dice cómo entendió cada idea, a qué preguntas se aplica y, si no la cumplió en alguna, la marca en «Revisar».
+4. **Propuesta:** una línea por pregunta (tipo, tema, idea) antes de escribir nada. Pide otra idea, hazla más exigente o más sencilla, o quítala.
 
-Antes de crear nada ves el **Resumen de tus decisiones** (cuántas de cada tipo, qué piden, minutos frente a la duración, temas) y lo ajustas con − y + o cambiando cualquier respuesta.
+**Como la última vez** repite lo elegido la última vez en esa materia y va directo a la propuesta.
+
+El reparto de tipos, niveles, temas y recursos lo decide el código; la IA pone las ideas y los datos. Las tablas, las fórmulas y el código llegan en campos propios y Cátedra arma el formato: así salen iguales en el editor, en Moodle, en PDF y en Word.
 
 **Lo que Cato comprueba antes de entregarte las preguntas:**
 
-- Que cada dato esté **en tu material**: la IA cita la frase que respalda cada respuesta y el código la busca.
+- Que lo que se pregunta salga **de tu material**: vale con una frase que lo respalde o, en un caso práctico, con que el concepto que se aplica esté en él (el caso es nuevo y no puede estar). Solo si no está sale «Pide algo que no encontré en tu material».
 - **Otra lectura** contesta las preguntas sin ver la clave. Si da otra respuesta, o si una opción incorrecta **también se puede defender**, la pregunta sale en «Revisar» con el motivo.
 - **Opciones sin pistas:** la correcta se reparte entre las letras y se reescriben las incorrectas cuando el largo, un «solo» o un «nunca», o las palabras del enunciado delatan la correcta.
+- **Resultados:** las cuentas de los problemas y lo que imprime un código Python sencillo los calcula Cátedra ([`backend/calculo_seguro.py`](backend/calculo_seguro.py), [`backend/traza_codigo.py`](backend/traza_codigo.py)); si no coinciden con la clave, la pregunta se marca.
 - **Nivel:** si una pregunta quedó más fácil de lo que pedía el plan, Cato intenta hacerla más exigente; la nueva solo se queda si otra comprobación la confirma. Si no lo logra, queda como estaba y tú decides.
 - **Forma:** sin correcta, dos correctas, opciones repetidas, espacios que no cuadran, parejas repetidas o una numérica que no es un número se marcan.
 - **Tildes** que falten (solo se acepta si el texto queda idéntico salvo tildes y eñes) y **fórmulas** escritas como texto («x^2 - 4») pasadas a LaTeX para que se vean bien en el editor, en Moodle y en el papel.
 - Las de **desarrollo** traen una rúbrica que va a Moodle como «Información para el calificador».
 
-Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración es la de toda la evaluación, te pregunta cuántas agrega y recomienda **Lo que le falta**, sin repetir lo que ya pregunta. Con un material largo, Cato lo guarda unos minutos en el caché de Gemini (más rápido y barato) y lo borra al terminar.
+Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración es la de toda la evaluación y recomienda **Lo que le falta**, sin repetir lo que ya pregunta. Con un material largo, Cato lo guarda unos minutos en el caché de Gemini (más rápido y barato) y lo borra al terminar.
 
 ### ✏️ Revisar en el editor
 
@@ -148,7 +152,7 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 - **Una sola marca, «Revisar»,** con el motivo escrito (respuesta deducida por la IA, lectura dudosa, palabras que no están en el documento, lo que Cato no pudo comprobar…). Lo incompleto, en rojo. No hay más etiquetas.
 - **La página original al lado:** el chip «Pág. N» abre el recorte de la página donde está la pregunta, con zoom y paso a la anterior o siguiente; en la página completa lo que no es de la pregunta sale atenuado y la vista baja sola hasta ella. Con un **Word (.docx)**, que no tiene páginas fijas, el botón «Ver original» muestra los párrafos, tablas e imágenes de la pregunta con sus colores y resaltados, y «Con lo de alrededor» suma los de antes y después ([`backend/origen_docx.py`](backend/origen_docx.py)); si el enunciado no se encuentra en el documento no hay botón, Cátedra no adivina. El original vive **solo en memoria** mientras Cátedra está abierta ([`backend/originales.py`](backend/originales.py)).
 - **Ayudas con IA, siempre a tu elección:** «Sugerir respuesta» en todos los tipos, junto a «Mejorar redacción» (propone la respuesta completa —todas las parejas, todos los espacios— o, en desarrollo, la respuesta esperada para quien califica; el código la valida contra la pregunta y nada cambia hasta que la aceptas), «Mejorar redacción» (se rechaza si cambian números, fórmulas o código) y «Escribir con IA» la retroalimentación. Nada se aplica sin que lo aceptes ([`backend/ayuda_ia.py`](backend/ayuda_ia.py)).
-- **Ayuda de Cato para toda la evaluación:** «Revisar la clave» (Cato contesta selección múltiple, V/F, respuesta corta y numéricas sin ver tu clave; lo que no coincide, lo ambiguo y otra opción defendible quedan en «Revisar» hasta que cambies esa pregunta) y «Escribir la retroalimentación» de las que no la tienen, una propuesta en cada pregunta. En cada pregunta: «Mejorar opciones incorrectas» (más creíbles y del largo de la correcta) y «Reescribir en otro tipo», con la pregunta nueva a la vista antes de reemplazar nada ([`backend/revision_ia.py`](backend/revision_ia.py)).
+- **Ayuda de Cato para toda la evaluación:** «Revisar la clave» (Cato contesta selección múltiple, V/F, respuesta corta y numéricas sin ver tu clave; lo que no coincide, lo ambiguo y otra opción defendible quedan en «Revisar» hasta que cambies esa pregunta) y «Escribir la retroalimentación» de las que no la tienen, una propuesta en cada pregunta. En cada pregunta: «Mejorar opciones incorrectas» (más creíbles y del largo de la correcta) y **«Más con Cato»**: «Dame otra» (una pregunta nueva del mismo tema, con una tabla, más exigente, más corta…), «Agregar formato» (tabla, fórmula o código, sin cambiar palabras ni números: lo comprueba el código) y «Reescribir en otro tipo», con la pregunta nueva a la vista antes de reemplazar nada ([`backend/revision_ia.py`](backend/revision_ia.py), [`backend/cato_editor.py`](backend/cato_editor.py)).
 - **Tiempo y exigencia** en la pantalla final: el tiempo para contestar según el tipo de cada pregunta y, si lo pides, cuántas piden recordar, aplicar o analizar (lo clasifica Cato; es una orientación).
 - **Avisos de calidad sin IA:** preguntas repetidas, opciones iguales y opciones que dependen del orden («Todas las anteriores», «A y B»), que no se mezclan en Moodle ni en el papel ([`frontend/js/editor/calidad.js`](frontend/js/editor/calidad.js)).
 - **Ordenar:** subir, bajar y duplicar preguntas; un grupo con enunciado compartido se mueve entero. Selección múltiple con 2 a 10 opciones; emparejamiento con opciones de más.
@@ -269,7 +273,7 @@ La comprobación de fidelidad, medida con Gemini real sobre 7 documentos del rep
 
 </details>
 
-**Crear con Cato.** Medido con Gemini real ([`tests/eval_cato.py`](tests/eval_cato.py)): 60 preguntas en un minuto por unos 5 centavos; una evaluación de 20 preguntas en 22 s por unos 2 centavos. Una prueba de estrés (dos archivos, Word, instrucciones escondidas en el material, material corto, tema ajeno e inglés) dio la cantidad y los tipos exactos. De 11 preguntas que quedaron más fáciles que el plan, 7 subieron de nivel y pasaron la comprobación. Las pruebas reproducen sin red 7 casos reales grabados ([`tests/test_cato_grabado.py`](tests/test_cato_grabado.py)).
+**Crear con Cato.** Medido con Gemini real ([`tests/eval_cato.py`](tests/eval_cato.py)): en 12 evaluaciones entregó las 115 preguntas pedidas, con la tabla, la fórmula o el código en las 20 que los llevaban y las 23 reglas de «Tu toque» cumplidas; el 85 % de las que debían pedir aplicar o más lo piden de verdad (lo clasifica otra lectura de la IA). Unos 2 centavos por evaluación. Las pruebas reproducen sin red esos 12 casos grabados ([`tests/test_cato_grabado.py`](tests/test_cato_grabado.py)).
 
 ---
 
@@ -305,7 +309,10 @@ Cátedra/
 │   ├── validator.py, xml_builder.py ← Validación y Moodle XML
 │   ├── importar_xml.py              ← Moodle XML existente → editor (sin IA)
 │   ├── fidelidad.py                 ← ¿Dice la pregunta lo que dice el documento?
-│   ├── asistente_ia.py              ← Cato: encargo, resumen, crear y comprobar
+│   ├── asistente_ia.py              ← Cato: material, encargo y comprobaciones
+│   ├── cato_plan.py, cato_crear.py  ← Cato: temas, propuesta y cómo se escriben las preguntas
+│   ├── cato_editor.py               ← Cato en una pregunta: «Dame otra» y «Agregar formato»
+│   ├── calculo_seguro.py, traza_codigo.py ← Comprueban cuentas y código sin ejecutarlo
 │   ├── formulas_sueltas.py          ← Fórmulas escritas como texto → LaTeX (solo Cato)
 │   ├── ia_gemini.py, ia_proveedor.py, ia_reintentos.py, ia_prompts.py ← La IA: llamadas, reintentos,
 │   │                                   cambio de modelo, caché del material y las instrucciones
@@ -462,8 +469,9 @@ La interfaz habla con el servidor local por estas rutas (todas las `/api/` piden
 | `POST` | `/api/exportar_pdf` · `/api/vista_previa_pdf` | El PDF, o una página como PNG |
 | `POST` | `/api/exportar_versiones` | ZIP con un PDF o Word por versión |
 | `POST` | `/api/asistente/material` | Cato: lee un archivo del docente y lo guarda solo en memoria |
-| `POST` | `/api/asistente/resumen` · `/api/asistente/crear` | Cato: el resumen para aprobar y la creación (avance en NDJSON) |
+| `POST` | `/api/asistente/temas` · `…/toque` · `…/propuesta` · `…/otra_idea` · `…/crear` | Cato: los cuatro pasos y la creación (avance en NDJSON) |
 | `POST` | `/api/sugerir_respuesta` · `/api/mejorar_enunciado` · `/api/retroalimentacion` | Ayudas con IA de una pregunta |
+| `POST` | `/api/otra_pregunta` · `/api/agregar_formato` · `/api/cambiar_tipo` · `/api/mejorar_opciones` | «Más con Cato» y las opciones incorrectas |
 | `GET` | `/api/original/{id}/pagina/{n}` | La página (o el recorte) del PDF de esta sesión |
 | `GET` `PATCH` `DELETE` `POST` | `/api/history…` | Mis materias: listar, reabrir, descargar, mover, borrar y espacio usado |
 | `GET` `POST` `PATCH` `DELETE` | `/api/materias…` | Crear, cambiar y borrar materias (sus evaluaciones pasan a «sin materia») |
@@ -498,7 +506,7 @@ El servidor escucha solo en `127.0.0.1`, pero cualquier página web o programa d
 Cátedra usa **Gemini 3.1 Flash-Lite** por su API REST.
 
 - **Al convertir**, la IA ordena la *estructura* (qué es enunciado, qué es opción, qué tipo de pregunta), con un esquema JSON. El texto que recibe lleva las marcas anotadas (`⟦rojo⟧…⟦/rojo⟧`, `⟦subrayado⟧…`) y las tablas con su forma, y el código decide cuáles son las respuestas: una marca solo cuenta si funciona como sistema de respuestas (algunas opciones marcadas, en al menos 2 preguntas y el 30 % de las ubicadas), así la negrita de un título no reemplaza la clave. Si el documento no es una evaluación, se rechaza sin generar nada.
-- **Con Cato**, la IA escribe la evaluación en varias llamadas (resumen, crear, completar lo que falte y comprobar), siempre con tu material como instrucción del sistema y la tarea al final.
+- **Con Cato**, la IA escribe la evaluación en varias llamadas (temas, propuesta, crear por partes y comprobar), siempre con tu material como instrucción del sistema y la tarea al final.
 - **Si Google retira el modelo** (responde 404), Cátedra pasa sola a **Gemini 3.5 Flash-Lite** y repite la petición. Así las versiones instaladas siguen funcionando cuando Google retire 3.1 (anunciado desde el 7 de mayo de 2027).
 
 | Situación | Qué hace Cátedra |

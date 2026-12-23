@@ -23,6 +23,7 @@ entidades externas ni red.
 
 import io
 import logging
+import posixpath
 import re
 import zipfile
 import zlib
@@ -32,8 +33,9 @@ from typing import Dict, List, Optional, Tuple
 from lxml import etree
 from PIL import Image
 
-from extractor import _INICIO_DE_CONTENIDO, _color_name, _is_marker_fill, _render_table, escribir_exponente
+from extractor import PRIMERA_PREGUNTA, _INICIO_DE_CONTENIDO, _color_name, _is_marker_fill, _render_table, escribir_exponente
 from imagenes import ImagenUbicada, Linea, Ubicaciones, cargar_reducida
+from patrones import simbolo_de_fuente
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +52,8 @@ W = "{%s}" % NS["w"]
 M = "{%s}" % NS["m"]
 R_ID = "{%s}id" % NS["r"]
 R_EMBED = "{%s}embed" % NS["r"]
+_NS_GRAFICOS = {"c": "http://schemas.openxmlformats.org/drawingml/2006/chart",
+                "dgm": "http://schemas.openxmlformats.org/drawingml/2006/diagram"}
 
 MAX_DESCOMPRIMIDO = 80 * 1024 * 1024   # todo el .docx abierto
 MAX_XML = 30 * 1024 * 1024             # un solo XML (document.xml, estilos…)
@@ -78,6 +82,8 @@ class DocxLeido:
     bloques_ricos: List[str] = field(default_factory=list)
     bloques_planos: List[str] = field(default_factory=list)
     tablas_ricas: Dict[int, List[List[str]]] = field(default_factory=dict)
+    # Lo que se ve en Word y no se pudo abrir: imágenes EMF o WMF (ecuaciones antiguas), gráficos y diagramas de Word.
+    imagenes_sin_leer: int = 0
 
 
 # ── Formato de texto: estilos y marcas ─────────────────────────────────────
@@ -141,9 +147,10 @@ def _props(rpr) -> Dict[str, object]:
 
 def _estilos(z: zipfile.ZipFile) -> Dict[str, Dict[str, object]]:
     """styleId → propiedades de marca, resolviendo la herencia (basedOn)."""
-    if "word/styles.xml" not in z.namelist():
+    parte = parte_auxiliar(z, "styles")
+    if parte is None:
         return {}
-    raiz = etree.fromstring(_leer(z, "word/styles.xml"), _PARSER)
+    raiz = etree.fromstring(_leer(z, parte), _PARSER)
     crudos: Dict[str, Tuple[Optional[str], Dict[str, object]]] = {}
     for st in raiz.findall("w:style", NS):
         sid = _val(st, "styleId")
@@ -230,22 +237,44 @@ def _texto_latex(t: str) -> str:
 
 # w:sym: un carácter de una fuente de símbolos. En Word las casillas y
 # palomitas de una respuesta marcada suelen ser Wingdings (F0FC = ✓); el
-# código llega como 0xF0xx (área privada) y no dice nada sin esta tabla.
-_WINGDINGS = {
-    0xFC: "✓", 0xFB: "✗", 0xFE: "☑", 0xFD: "☒", 0xA8: "☐", 0x6F: "☐", 0x78: "☒",
-}
-
-
+# código llega como 0xF0xx (área privada) y no dice nada sin su tabla.
 def _simbolo(fuente: str, codigo: str) -> str:
     try:
         n = int(codigo, 16)
     except (TypeError, ValueError):
         return ""
-    if "wingdings" in (fuente or "").lower():
-        return _WINGDINGS.get(n & 0xFF, "")
+    visto = simbolo_de_fuente(fuente, n)
+    if visto is not None:
+        return visto
     # Otra fuente: un carácter Unicode normal se conserva; un código del área
     # privada de una fuente de símbolos (viñetas, flechas) no se puede leer.
     return chr(n) if 0x20 <= n < 0xF000 else ""
+
+
+# Lo que Word guarda dentro de las palabras y no se ve: con ellos «fo\u00adtosíntesis» no es «fotosíntesis».
+_INVISIBLES = dict.fromkeys(map(ord, "\u00ad\u200b\u200e\u200f\u2060\ufeff"))
+
+
+def _texto_de_run(texto: str, rpr) -> str:
+    """El texto de un <w:t>: sin caracteres invisibles y, si va en una fuente de símbolos, con lo que se ve («þ» → ☑)."""
+    texto = texto.translate(_INVISIBLES)
+    fuentes = rpr.find("w:rFonts", NS) if rpr is not None else None
+    if fuentes is None or not texto.strip():
+        return texto
+    fuente = _val(fuentes, "ascii") or _val(fuentes, "hAnsi") or ""
+    if simbolo_de_fuente(fuente, 0) is None:
+        return texto
+    return "".join(ch if ch.isspace() else simbolo_de_fuente(fuente, ord(ch)) if ord(ch) < 0x100 or 0xF000 <= ord(ch) < 0xF100
+                   else ch for ch in texto)
+
+
+def _casilla_de_formulario(campo) -> str:
+    """La casilla de verificación de los formularios antiguos (<w:ffData><w:checkBox>): ☒ o ☐."""
+    caja = campo.find("w:ffData/w:checkBox", NS)
+    if caja is None:
+        return ""
+    puesta = caja.find("w:checked", NS)
+    return "☒" if _encendido(puesta if puesta is not None else caja.find("w:default", NS)) else "☐"
 
 
 def _hijo(el, nombre):
@@ -325,7 +354,67 @@ def _leer(z: zipfile.ZipFile, nombre: str) -> bytes:
     info = z.getinfo(nombre)
     if info.file_size > MAX_XML:
         raise DocxInvalido("El documento de Word es demasiado grande para procesarlo.")
-    return z.read(nombre)
+    datos = z.read(nombre)
+    if _STRICT in datos:                 # «Documento Open XML estricto»: lo mismo con otros nombres de espacio
+        for estricto, normal in _ESTRICTOS:
+            datos = datos.replace(estricto, normal)
+    return datos
+
+
+_STRICT = b"http://purl.oclc.org/ooxml/"
+_ESTRICTOS = [(_STRICT + a, b"http://schemas.openxmlformats.org/" + b) for a, b in (
+    (b"wordprocessingml/main", b"wordprocessingml/2006/main"), (b"drawingml/main", b"drawingml/2006/main"),
+    (b"drawingml/picture", b"drawingml/2006/picture"), (b"officeDocument/math", b"officeDocument/2006/math"),
+    (b"drawingml/wordprocessingDrawing", b"drawingml/2006/wordprocessingDrawing"),
+    (b"officeDocument/relationships", b"officeDocument/2006/relationships"))]
+
+
+def _relaciones(z: zipfile.ZipFile, parte: str) -> Dict[str, Tuple[str, str]]:
+    """{id: (tipo, ruta dentro del ZIP)} de lo que enlaza una parte del documento («» = el paquete entero)."""
+    carpeta, archivo = posixpath.split(parte)
+    nombre = posixpath.join(carpeta, "_rels", f"{archivo}.rels")
+    if nombre not in z.namelist():
+        return {}
+    out = {}
+    for e in etree.fromstring(_leer(z, nombre), _PARSER).iter("{%s}Relationship" % NS["rel"]):
+        destino = e.get("Target", "")
+        if (e.get("TargetMode") or "").lower() != "external":
+            destino = posixpath.normpath(destino.lstrip("/") if destino.startswith("/") else posixpath.join(carpeta, destino))
+        out[e.get("Id")] = ((e.get("Type") or "").rsplit("/", 1)[-1], destino)
+    return out
+
+
+def parte_principal(z: zipfile.ZipFile) -> str:
+    """El XML con el texto. Casi siempre word/document.xml, pero quien manda es la relación del paquete (los Word que
+    salen de Microsoft 365 en línea traen a veces word/document2.xml)."""
+    nombres = set(z.namelist())
+    try:
+        for tipo, ruta in _relaciones(z, "").values():
+            if tipo == "officeDocument" and ruta in nombres and ruta.endswith(".xml"):
+                return ruta
+    except etree.XMLSyntaxError:
+        pass
+    if "word/document.xml" in nombres:
+        return "word/document.xml"
+    raise DocxInvalido("El archivo no es un documento de Word (.docx) válido.")
+
+
+def parte_auxiliar(z: zipfile.ZipFile, tipo: str) -> Optional[str]:
+    """La ruta de «styles» o «numbering» según el documento, o None si no tiene."""
+    nombres = set(z.namelist())
+    for t, ruta in _relaciones(z, parte_principal(z)).values():
+        if t == tipo and ruta in nombres:
+            return ruta
+    return f"word/{tipo}.xml" if f"word/{tipo}.xml" in nombres else None
+
+
+def dentro_de(el, etiqueta: str):
+    """Las filas de una tabla o las celdas de una fila, también las que van dentro de un control de contenido."""
+    for h in el:
+        if h.tag == W + etiqueta:
+            yield h
+        elif h.tag in (W + "sdt", W + "sdtContent", W + "customXml", W + "ins", W + "moveTo"):
+            yield from dentro_de(h, etiqueta)
 
 
 @dataclass
@@ -362,9 +451,10 @@ def _numpr_estilos(z: zipfile.ZipFile) -> Dict[str, Tuple[Optional[str], Optiona
     """styleId → (numId, ilvl) de la numeración que el ESTILO de párrafo
     declara en styles.xml (p. ej. «List Number»), con herencia basedOn. Solo
     están los estilos que terminan con numId."""
-    if "word/styles.xml" not in z.namelist():
+    parte = parte_auxiliar(z, "styles")
+    if parte is None:
         return {}
-    raiz = etree.fromstring(_leer(z, "word/styles.xml"), _PARSER)
+    raiz = etree.fromstring(_leer(z, parte), _PARSER)
     crudos: Dict[str, Tuple[Optional[str], Optional[str], Optional[str]]] = {}
     for st in raiz.findall("w:style", NS):
         sid = _val(st, "styleId")
@@ -400,9 +490,10 @@ def _numeracion(z: zipfile.ZipFile, estilos_num: Dict[str, Tuple[Optional[str], 
     """numId → lista, desde numbering.xml: sus niveles (formato, plantilla,
     inicio), el abstractNum que comparte contador con otras listas y los
     reinicios (w:lvlOverride)."""
-    if "word/numbering.xml" not in z.namelist():
+    parte = parte_auxiliar(z, "numbering")
+    if parte is None:
         return {}
-    nx = etree.fromstring(_leer(z, "word/numbering.xml"), _PARSER)
+    nx = etree.fromstring(_leer(z, parte), _PARSER)
     abstractos: Dict[Optional[str], Tuple[Dict[str, _Nivel], Optional[str]]] = {}
     for a in nx.findall("w:abstractNum", NS):
         abstractos[_val(a, "abstractNumId")] = (
@@ -500,14 +591,9 @@ def _leer_docx(raw: bytes) -> DocxLeido:
         raise DocxInvalido("El archivo no es un documento de Word (.docx) válido.")
     if sum(i.file_size for i in z.infolist()) > MAX_DESCOMPRIMIDO:
         raise DocxInvalido("El documento de Word es demasiado grande para procesarlo.")
-    if "word/document.xml" not in z.namelist():
-        raise DocxInvalido("El archivo no es un documento de Word (.docx) válido.")
-
-    doc = etree.fromstring(_leer(z, "word/document.xml"), _PARSER)
-    rels = {}
-    if "word/_rels/document.xml.rels" in z.namelist():
-        for e in etree.fromstring(_leer(z, "word/_rels/document.xml.rels"), _PARSER).iter("{%s}Relationship" % NS["rel"]):
-            rels[e.get("Id")] = e.get("Target", "")
+    principal = parte_principal(z)
+    doc = etree.fromstring(_leer(z, principal), _PARSER)
+    rels = {rid: ruta for rid, (_tipo, ruta) in _relaciones(z, principal).items()}
     estilos = _estilos(z)
     estilos_num = _numpr_estilos(z)
     numeracion = _numeracion(z, estilos_num)
@@ -522,12 +608,14 @@ def _leer_docx(raw: bytes) -> DocxLeido:
     tablas: List[List[List[str]]] = []
     imagenes: List[ImagenUbicada] = []
     tablas_ricas: Dict[int, List[List[str]]] = {}
+    sin_leer: set = set()
+    fila_actual: List[Optional[int]] = [None]
+    notas = _notas_al_pie(z)
 
     def imagen(rid: Optional[str], ancho_cm: Optional[float] = None) -> None:
         if not rid or rid not in rels or len(imagenes) >= MAX_IMAGENES:
             return
-        destino = rels[rid]
-        ruta = destino.lstrip("/") if destino.startswith("/") else "word/" + destino
+        ruta = rels[rid]
         try:
             info = z.getinfo(ruta)
             if info.file_size > 20 * 1024 * 1024:
@@ -545,11 +633,13 @@ def _leer_docx(raw: bytes) -> DocxLeido:
             # Se guarda reducida (~2 MP): hasta 30 imágenes de 12 MP ocupaban
             # más de 1 GB, y a Moodle llegan a 1000 px de lado de todos modos.
             im = cargar_reducida(im)
-        except Exception:  # noqa: BLE001 — EMF/WMF u otro formato que PIL no abre: se omite
+        except Exception:  # noqa: BLE001 — EMF/WMF u otro formato que PIL no abre: se omite y se avisa
+            sin_leer.add(ruta)
             return
         # El párrafo en curso (aún no agregado a la lista): la imagen está en
         # su mismo renglón, como el "9. [imagen] ¿qué tipo de error es?".
-        aqui = (len(lineas_planas),)
+        # En una tabla, el renglón es su fila (una pregunta por fila, con su imagen en otra columna).
+        aqui = (len(lineas_planas),) if fila_actual[0] is None else (len(lineas_planas), float(fila_actual[0]))
         imagenes.append(ImagenUbicada(im, aqui, aqui, ancho_cm))
 
     def prefijo(p) -> str:
@@ -648,13 +738,19 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                     for x in hijos_de_run(h):
                         t = etree.QName(x).localname if isinstance(x.tag, str) else ""
                         if t == "t":
-                            texto.append(x.text or "")
+                            texto.append(_texto_de_run(x.text or "", rpr))
+                        elif t == "fldChar":
+                            texto.append(_casilla_de_formulario(x))
                         elif t == "tab":
                             texto.append(" ")
                         elif t in ("br", "cr"):
                             texto.append("\n")
                         elif t == "noBreakHyphen":
                             texto.append("-")  # "-5" no puede pasar a "5"
+                        elif t in ("footnoteReference", "endnoteReference"):
+                            nota = notas.get((t[:-9], _val(x, "id") or ""))
+                            if nota:
+                                cajas.append((f"[Nota al pie: {nota}]",) * 2)
                         elif t == "sym":
                             texto.append(_simbolo(_val(x, "font") or "", _val(x, "char") or ""))
                         elif t in ("drawing", "pict", "object"):
@@ -662,11 +758,15 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                             # leen con el cuadro (más abajo), no aquí.
                             for b in x.xpath(".//a:blip[not(ancestor::w:txbxContent)]", namespaces=NS):
                                 imagen(b.get(R_EMBED), _ancho_cm(b))
+                            for g in x.xpath(".//c:chart|.//dgm:relIds", namespaces=_NS_GRAFICOS):
+                                sin_leer.add(g.get(R_ID) or g.get(R_ID[:-2] + "dm") or id(g))
                             for d in x.xpath(".//v:imagedata[not(ancestor::w:txbxContent)]", namespaces=NS):
                                 imagen(d.get(R_ID))
                             if profundidad < 3:
                                 for caja in x.xpath(".//w:txbxContent[not(ancestor::w:txbxContent)]", namespaces=NS):
                                     for pp in caja.findall(".//w:p", NS):
+                                        if next(pp.iterancestors(W + "txbxContent")) is not caja:
+                                            continue          # un cuadro dentro de otro: lo lee su párrafo
                                         cajas.append(parrafo(pp, profundidad + 1))
                     if texto:
                         escrito = "".join(texto)
@@ -725,9 +825,14 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                 rico, plano = parrafo(el)
                 lineas_ricas.append(rico)
                 lineas_planas.append(plano)
+            elif el.tag == W + "tbl" and _es_maquetacion(el):
+                for tr in dentro_de(el, "tr"):
+                    for tc in dentro_de(tr, "tc"):
+                        bloque(tc)
             elif el.tag == W + "tbl":
                 filas = []
-                for tr in el.findall("w:tr", NS):
+                for n_fila, tr in enumerate(dentro_de(el, "tr")):
+                    fila_actual[0] = n_fila
                     # Rejilla lógica: una celda combinada (gridSpan) ocupa sus
                     # columnas, con su texto en la primera y vacías las demás;
                     # las columnas que la fila se salta (gridBefore) quedan
@@ -735,9 +840,9 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                     # combinación vertical (vMerge) no se ve en Word, así que
                     # no cuenta. Así cada marca queda en la columna que se ve.
                     celdas = [("", "")] * _entero_ooxml(tr.find("w:trPr/w:gridBefore", NS))
-                    for tc in tr.findall("w:tc", NS):
+                    for tc in dentro_de(tr, "tc"):
                         fondo = _fondo_con_tono(tc.find("w:tcPr/w:shd", NS))
-                        partes = [parrafo(p, fondo_celda=fondo) for p in tc.findall(".//w:p", NS)]
+                        partes = [parrafo(p, fondo_celda=fondo) for p in tc.xpath(".//w:p[not(ancestor::w:txbxContent)]", namespaces=NS)]
                         celda = (" ".join(r for r, _ in partes), " ".join(pl for _, pl in partes))
                         vm = tc.find("w:tcPr/w:vMerge", NS)
                         if vm is not None and (_val(vm) or "continue").lower() != "restart":
@@ -746,23 +851,86 @@ def _leer_docx(raw: bytes) -> DocxLeido:
                         columnas = max(1, _entero_ooxml(tc.find("w:tcPr/w:gridSpan", NS)))
                         celdas.extend([("", "")] * max(0, min(columnas - 1, MAX_COLUMNAS_TABLA - len(celdas))))
                     filas.append(celdas)
+                fila_actual[0] = None
                 tablas.append([[pl for _, pl in f] for f in filas])
                 tablas_ricas[len(lineas_planas)] = [[r for r, _ in f] for f in filas]
                 lineas_ricas.append(_render_table([[r for r, _ in f] for f in filas]))
                 lineas_planas.append("\n".join(" | ".join(pl for _, pl in f) for f in filas))
-            elif el.tag in (W + "sdt", W + "sdtContent", W + "customXml"):
+            elif el.tag in (W + "sdt", W + "sdtContent", W + "customXml", W + "ins", W + "moveTo"):
                 bloque(el)
+            elif el.tag == "{%s}AlternateContent" % NS["mc"]:
+                elegido = el.find("mc:Choice", NS)
+                bloque(elegido if elegido is not None else el.find("mc:Fallback", NS) if el.find("mc:Fallback", NS) is not None else ())
 
     cuerpo = doc.find("w:body", NS)
     if cuerpo is None:
         raise DocxInvalido("El documento de Word está vacío.")
     bloque(cuerpo)
+    if not any(l.strip() for l in lineas_planas) and cuerpo.find(".//w:altChunk", NS) is not None:
+        raise DocxInvalido("Este Word guarda su texto como una página web incrustada. Ábrelo en Word, guárdalo de nuevo "
+                           "como .docx y vuelve a subirlo.")
 
     limpio = lambda ls: "\n".join(l for l in ls if l.strip())  # noqa: E731
-    lineas = [Linea((i,), t) for i, t in enumerate(lineas_planas) if t.strip()]
+    # Una tabla cuenta por filas: así cada imagen queda junto a la pregunta de su fila.
+    lineas = []
+    for i, t in enumerate(lineas_planas):
+        if i in tablas_ricas:
+            filas = [" ".join(re.sub(r"⟦/?[^⟧]*⟧", "", c) for c in f if c.strip()) for f in tablas_ricas[i]]
+            lineas += [Linea((i, float(k)), f) for k, f in enumerate(filas) if f.strip()]
+        elif t.strip():
+            lineas.append(Linea((i,), t))
     imagenes = [im for im in imagenes if not _es_membrete(im, lineas)]
     return DocxLeido(limpio(lineas_planas), limpio(lineas_ricas), tablas, Ubicaciones(lineas, imagenes),
-                     bloques_ricos=lineas_ricas, bloques_planos=lineas_planas, tablas_ricas=tablas_ricas)
+                     bloques_ricos=lineas_ricas, bloques_planos=lineas_planas, tablas_ricas=tablas_ricas,
+                     imagenes_sin_leer=len(sin_leer))
+
+
+def _notas_al_pie(z: zipfile.ZipFile) -> Dict[Tuple[str, str], str]:
+    """{("footnote" | "endnote", id): texto}. Lo escrito en una nota se perdía sin aviso."""
+    notas: Dict[Tuple[str, str], str] = {}
+    for clase in ("footnote", "endnote"):
+        ruta = parte_auxiliar(z, clase + "s")
+        if not ruta:
+            continue
+        try:
+            for n in etree.fromstring(_leer(z, ruta), _PARSER).findall(f"w:{clase}", NS):
+                texto = " ".join("".join(t.text or "" for t in n.iter(W + "t")).split())
+                if texto and (_val(n, "type") or "normal") == "normal":
+                    notas[(clase, _val(n, "id") or "")] = texto[:600]
+        except Exception as exc:  # noqa: BLE001 — sin sus notas, el documento se lee igual
+            logger.warning("No se pudieron leer las notas del Word: %s", exc)
+    return notas
+
+
+_ROTULO_ESCRITO = re.compile(r"(?:\(?([A-Ha-h])\s?[.)]|(\d{1,3})\s?[.)\-])\s")
+
+
+def _es_maquetacion(tbl) -> bool:
+    """¿La tabla solo acomoda la hoja en columnas? Lo es si en una misma celda hay dos listas de opciones o más (varias
+    preguntas completas): se lee celda por celda, como texto normal. En un emparejamiento cada celda tiene UNA lista."""
+    for tr in dentro_de(tbl, "tr"):
+        for tc in dentro_de(tr, "tc"):
+            parrafos = tc.findall("w:p", NS)
+            if len(parrafos) < 6:
+                continue
+            listas, anterior, seguidos = 0, None, 0
+            for p in parrafos:
+                texto = "".join(t.text or "" for t in p.iter(W + "t"))
+                if not texto.strip():
+                    continue
+                np_ = p.find("w:pPr/w:numPr", NS)
+                m = _ROTULO_ESCRITO.match(texto.lstrip())
+                clase = None
+                if np_ is not None:
+                    clase = (_val(np_.find("w:numId", NS)), _val(np_.find("w:ilvl", NS)) or "0")
+                elif m:
+                    clase = "letra" if m.group(1) else "numero"
+                seguidos = seguidos + 1 if clase is not None and clase == anterior else 1
+                anterior = clase
+                listas += seguidos == 2 and clase is not None
+            if listas >= 2:
+                return True
+    return False
 
 
 def _ancho_cm(blip) -> Optional[float]:
@@ -786,6 +954,10 @@ def _es_membrete(im: ImagenUbicada, lineas: List[Linea]) -> bool:
     encima = [l.texto for l in lineas if l.pos <= im.inicio]
     if len(encima) > 6 or not any(l.pos > im.inicio for l in lineas):
         return False
+    if not "".join(encima).strip():
+        debajo = next((l.texto for l in lineas if l.pos > im.inicio and l.texto.strip()), "")
+        if PRIMERA_PREGUNTA.match(debajo):
+            return False                      # la figura de la primera pregunta, puesta encima de ella
     return not _INICIO_DE_CONTENIDO.search("\n".join(encima))
 
 

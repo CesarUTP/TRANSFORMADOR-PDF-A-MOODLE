@@ -12,7 +12,7 @@
  */
 import { clozeBuildTextAndAnswer } from './cloze.js';
 import { desplegarCompartidos, mostrarSuGrupo } from './compartido.js';
-import { autoGrowTextarea } from './tarjetas.js';
+import { autoGrowTextareas } from './altos.js';
 import { crearIconos } from '../util.js';
 import { abiertasPorDefecto, recortar } from './plegado-logica.js';
 import { resumenDeFilas } from './emparejamiento-logica.js';
@@ -43,11 +43,11 @@ export function abrirTarjeta(card, { animar = false } = {}) {
   _abrir(card, { animar });
 }
 
-function _abrir(card, { animar = false } = {}) {
+function _abrir(card, { animar = false, medir = true } = {}) {
   if (!estaAbierta(card)) {
     card.setAttribute('data-abierta', '');
     // Estaba oculta: los campos no tenían medidas, se recalculan ahora.
-    card.querySelectorAll('textarea').forEach(autoGrowTextarea);
+    if (medir) autoGrowTextareas(card.querySelectorAll('textarea'));
     if (animar) {
       card.classList.add('recien-abierta');
       setTimeout(() => card.classList.remove('recien-abierta'), 260);
@@ -77,7 +77,9 @@ export function alternarTodas() {
   const cards = _tarjetas().filter(c => c.style.display !== 'none');
   const abrir = cards.some(c => !estaAbierta(c));
   if (abrir) desplegarCompartidos();
-  cards.forEach(c => { if (abrir) abrirTarjeta(c); else plegarTarjeta(c); });
+  const seAbren = cards.filter(c => abrir && !estaAbierta(c));
+  cards.forEach(c => { if (abrir) _abrir(c, { medir: false }); else plegarTarjeta(c); });
+  autoGrowTextareas(seAbren.flatMap(c => [...c.querySelectorAll('textarea')]));
   _actualizarBotonTodas();
 }
 
@@ -196,7 +198,7 @@ export function aplicarPlegado(abiertas = null) {
       revisar: c.dataset.review === '1',
     })));
   cards.forEach((c, i) => {
-    if (lista[i]) _abrir(c); else { c.removeAttribute('data-abierta'); actualizarResumen(c); _sincronizar(c); }
+    if (lista[i]) _abrir(c, { medir: false }); else { c.removeAttribute('data-abierta'); actualizarResumen(c); _sincronizar(c); }
     actualizarEstado(c);
   });
   _actualizarBotonTodas();

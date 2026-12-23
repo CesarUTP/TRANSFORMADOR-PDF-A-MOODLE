@@ -246,9 +246,9 @@ _k4 = {"1": {"type": "multichoice", "answer": "El calado de los barcos", "correc
 database.save_conversion("quiz4_lectura.pdf", "Quiz-4-Geografia", 8.0, "<quiz/>",
                          json.dumps({"questions": _q4, "answer_key": _k4}, ensure_ascii=False), geo["id"], "Quiz 4")
 
-# Cato sin Gemini: una IA simulada que REPRODUCE lo que Gemini respondió de verdad en un caso grabado de las pruebas
-# (tests/cato_grabaciones/agua-mezcla-10.json: el material «ciclo del agua», un Quiz de 10 preguntas en 45 minutos).
-# Cada llamada se reconoce por la instrucción que lleva. Así las capturas de Cato muestran preguntas reales.
+# Cato sin Gemini: la IA simulada de las pruebas (tests/ia_simulada.py), que contesta según el plan que recibe, y donde
+# coincide con un caso grabado (tests/cato_grabaciones/agua-mezcla-10.json: el material «ciclo del agua», un Quiz de 10
+# preguntas), lo que Gemini respondió de verdad. Así las capturas de Cato muestran preguntas reales.
 GRABACION_CATO = RAIZ / "tests" / "cato_grabaciones" / "agua-mezcla-10.json"
 import time  # noqa: E402
 
@@ -257,7 +257,7 @@ import consumo  # noqa: E402
 
 _USOS = [  # (hace cuántos días, acción, evaluación, llamadas, tokens enviados, tokens recibidos)
     (0, "Sugerir respuesta", "Parcial 1", 1, 620, 90), (0, "Cato: crear las preguntas", "Regiones de Panamá", 3, 27400, 9100),
-    (0, "Cato: preparar el resumen", "Regiones de Panamá", 1, 8200, 640), (1, "Convertir un documento", "parcial1_geografia.pdf", 2, 14800, 4900),
+    (0, "Cato: preparar la propuesta", "Regiones de Panamá", 1, 8200, 640), (1, "Convertir un documento", "parcial1_geografia.pdf", 2, 14800, 4900),
     (3, "Mejorar redacción", "Quiz 2", 1, 410, 70), (3, "Revisar la clave", "Examen final", 2, 7300, 1100),
     (6, "Convertir un documento", "quiz2_integrales.pdf", 1, 9600, 2700), (9, "Retroalimentación de la evaluación", "Parcial 1", 1, 5100, 2300),
     (14, "Convertir un documento", "banco_geografia.docx", 4, 41000, 17800), (22, "Tiempo y exigencia", "Banco de preguntas", 1, 6900, 500),
@@ -272,43 +272,74 @@ for _i, (_dias, _accion, _nombre, _llamadas, _entrada, _salida) in enumerate(_US
             "costo": consumo.costo("gemini-3.1-flash-lite", _entrada // _llamadas, _salida // _llamadas),
         })
 
-import ia_prompts  # noqa: E402
-import ia_proveedor  # noqa: E402
-from ia_proveedor import ProveedorIA, RespuestaIA  # noqa: E402
+from ia_simulada import IASimulada, activar, lineas_de  # noqa: E402
 
 
-class _CatoGrabado(ProveedorIA):
-    nombre = "grabada"
-    _PASOS = [("PROMPT_RESUMEN_EVALUACION", ["resumen"]), ("PROMPT_SUBIR_NIVEL", ["subir"]),
-              ("PROMPT_EQUILIBRAR_OPCIONES", ["equilibrar"]), ("PROMPT_TILDES", ["tildes"]),
-              ("PROMPT_COMPROBAR_EVALUACION", ["comprobar", "comprobar_subidas"]), ("PROMPT_CREAR_EVALUACION", ["crear", "faltan"])]
-
+class _CatoGrabado(IASimulada):
     def __init__(self):
+        super().__init__()
         self.ia = json.loads(GRABACION_CATO.read_text(encoding="utf-8"))["ia"]
-        self.usadas = {}
+        self.preguntas = {q["orden"]: q for k, v in self.ia["crear"].items() if k.startswith("crear") for q in v.get("preguntas") or []}
+        self.respuestas = {r["orden"]: r for k, v in self.ia["crear"].items() if k.startswith("comprobar") for r in v.get("respuestas") or []}
+        self.usadas = set()
 
-    def generar(self, partes, *, instruccion="", esquema=None, temperatura=0.0, max_tokens=None, stream=True,
-                on_texto=None, timeout=60, cache=None):
-        texto = instruccion + "\n".join(p.texto or "" for p in partes if not p.es_imagen)
-        for constante, claves in self._PASOS:
-            if getattr(ia_prompts, constante) in texto:
-                if constante == "PROMPT_RESUMEN_EVALUACION":
-                    self.usadas = {}            # una evaluación nueva: se repite la grabación desde el principio
-                k = self.usadas.get(constante, 0)
-                self.usadas[constante] = k + 1
-                clave = claves[min(k, len(claves) - 1)]
-                break
-        else:
-            raise RuntimeError("La demostración solo simula a Cato.")
-        respuesta = json.dumps(self.ia.get(clave) or {"preguntas": []}, ensure_ascii=False)
-        time.sleep(1.5)
-        if on_texto:
-            on_texto(respuesta)
-        return RespuestaIA(text=respuesta, finish_reason="STOP")
+    def generar(self, partes, **mas):
+        time.sleep(1.2)
+        r = super().generar(partes, **mas)
+        if mas.get("on_texto"):
+            mas["on_texto"](r.text)
+        return r
+
+    def _temas(self, texto):
+        return self.ia["temas"]["temas"] if "ciclo" in texto.lower() or "agua" in texto.lower() else super()._temas(texto)
+
+    def _toque(self, texto):
+        """Los estados que se ven en la pantalla: una idea corta es vaga, pedir casos es una decisión y lo demás es claro."""
+        d = super()._toque(texto)
+        for x in d["ideas"]:
+            idea = x["regla"].lower()
+            if "caso" in idea:
+                x.update(estado="decision", regla="", mensaje="Eso se elige arriba, en «Enfoque»: marca «Casos de estudio».")
+            elif "dibuj" in idea or "video" in idea:
+                x.update(estado="no_se_puede", regla="", mensaje="No puedo dibujar figuras; puedo describirlas con sus medidas.")
+            elif len(idea.split()) < 4:
+                x.update(estado="vaga", regla="", opciones=["El enunciado plantea una situación con datos concretos",
+                         "Cada opción incorrecta es un error real de los estudiantes", "Para contestar hacen falta al menos dos pasos"])
+            else:
+                x["regla"] = "El enunciado cumple: " + x["regla"]
+        return d
+
+    def _propuesta(self, texto):
+        d = super()._propuesta(texto)
+        ideas = self.ia["propuesta"]["ideas"]
+        plan = {n: (tipo, tema) for n, tipo, _, tema, *_ in lineas_de(texto)}
+        for x in d["lineas"]:
+            real = ideas.get(str(x["orden"]))
+            q = self.preguntas.get(x["orden"])
+            if real and q and plan.get(x["orden"]) == (q["tipo"], q["tema"]) and "CAMBIO QUE PIDE EL DOCENTE" not in texto:
+                x.update({k: real.get(k) or "" for k in ("datos", "idea", "razonamiento", "giro", "error_comun")})
+        return d
+
+    def _crear(self, texto):
+        d = super()._crear(texto)
+        plan = {n: (tipo, reglas, recurso) for n, tipo, _, _, recurso, _, reglas in lineas_de(texto.split("PLAN APROBADO\n")[-1])}
+        self.usadas = getattr(self, "usadas", set())
+        for i, q in enumerate(d["preguntas"]):
+            real = self.preguntas.get(q["orden"])
+            tipo, reglas, recurso = plan[q["orden"]]
+            if real and (real["tipo"], real["tema"]) == (tipo, q["tema"]) and not reglas and recurso == "ninguno":
+                d["preguntas"][i] = json.loads(json.dumps(real))
+                self.usadas.add(q["orden"])
+        return d
+
+    def _comprobar(self, texto):
+        d = super()._comprobar(texto)
+        d["respuestas"] = [self.respuestas.get(r["orden"], r) if r["orden"] in self.usadas else r for r in d["respuestas"]]
+        return d
 
 
-ia_proveedor.registrar_proveedor("grabada", _CatoGrabado)
-os.environ["CONVERSOR_PROVEEDOR_IA"] = "grabada"
+_demo = _CatoGrabado()
+activar(lambda: _demo)
 
 if __name__ == "__main__":
     import uvicorn

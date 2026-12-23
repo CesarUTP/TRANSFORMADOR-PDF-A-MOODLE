@@ -16,7 +16,7 @@ Reglas, en un solo middleware para todas las rutas:
      ESTE arranque. El launcher lo genera y se lo pasa a la ventana en el
      fragmento de la URL (#t=…), que nunca viaja al servidor ni queda en
      ningún registro; ninguna otra página puede leerlo.
-  4. Cuerpo de petición con tamaño máximo.
+  4. Cuerpo de petición con tamaño máximo y, si es JSON, sin medios emojis.
 
 Además, cada respuesta lleva una Content-Security-Policy: aunque algo
 lograra colar HTML en la página, el navegador no ejecuta scripts en línea
@@ -75,6 +75,39 @@ def token_valido(valor: str) -> bool:
     return hmac.compare_digest(valor.encode(), TOKEN.encode())
 
 
+def _sin_medio_emoji(cuerpo: bytes) -> bytes:
+    """Un JSON con medio emoji («\\ud83d» suelto: un texto cortado por la mitad) sin él. No es un carácter: ni la base
+    de datos ni el XML pueden guardarlo, y cada ruta fallaba a su manera. Lo demás vuelve tal cual."""
+    if b"\\ud" not in cuerpo.lower():
+        return cuerpo
+    try:
+        return json.dumps(json.loads(cuerpo), ensure_ascii=False).encode("utf-8", "ignore")
+    except (ValueError, RecursionError):
+        return cuerpo                       # un JSON mal escrito lo rechaza la ruta, como siempre
+
+
+def _receptor_limpio(receive):
+    """`receive` que entrega el cuerpo entero (ya acotado a MAX_CUERPO_BYTES) y limpio en un solo mensaje."""
+    entregado = False
+
+    async def recibir():
+        nonlocal entregado
+        if entregado:
+            return await receive()
+        partes = []
+        while True:
+            mensaje = await receive()
+            if mensaje["type"] != "http.request":
+                return mensaje              # se cerró la conexión
+            partes.append(mensaje.get("body", b""))
+            if not mensaje.get("more_body"):
+                break
+        entregado = True
+        return {"type": "http.request", "body": _sin_medio_emoji(b"".join(partes)), "more_body": False}
+
+    return recibir
+
+
 async def _responder(send, status: int, detalle: str) -> None:
     cuerpo = json.dumps({"detail": detalle}, ensure_ascii=False).encode("utf-8")
     await send({
@@ -125,6 +158,8 @@ class SoloLaApp:
             if int(largo) > MAX_CUERPO_BYTES:
                 return await _responder(send, 413, (
                     f"El archivo es demasiado grande (máximo {MAX_CUERPO_BYTES // (1024 * 1024)} MB)."))
+            if "json" in cabeceras.get(b"content-type", ""):
+                receive = _receptor_limpio(receive)
 
         async def enviar(mensaje):
             if mensaje["type"] == "http.response.start":

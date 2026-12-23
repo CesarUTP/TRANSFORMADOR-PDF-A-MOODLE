@@ -7,7 +7,8 @@ import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imag
 import { atributoRico, ricoDe } from './campo-rico.js';
 import { bloqueDeImagenesHtml, imagenesDeEnunciado, MAX_POR_PREGUNTA } from './imagenes.js';
 import { reordenar } from './orden-logica.js';
-import { autoGrowTextarea, crearPreguntaNueva, irAPreguntaNueva, renderEditor, syncParseResultFromDOM, tarjetasParaCompartido } from './tarjetas.js';
+import { crearPreguntaNueva, irAPreguntaNueva, renderEditor, syncParseResultFromDOM, tarjetasParaCompartido } from './tarjetas.js';
+import { autoGrowTextareas } from './altos.js';
 import { abiertasEnOrden } from './plegado.js';
 import { estado } from '../estado.js';
 import { showToast } from '../ui/toast.js';
@@ -210,7 +211,7 @@ function _ponerPlegado(grupo, plegado) {
     boton.setAttribute('aria-label', boton.getAttribute('aria-label').replace(/^(Mostrar|Plegar)/, plegado ? 'Mostrar' : 'Plegar'));
   }
   // Las tarjetas estaban ocultas: sus campos recalculan el alto al volver a verse.
-  if (!plegado) grupo.querySelectorAll('textarea').forEach(autoGrowTextarea);
+  if (!plegado) autoGrowTextareas(grupo.querySelectorAll('textarea'));
 }
 
 export function plegarCompartido(boton) {
@@ -359,14 +360,14 @@ export function actualizarVisibilidadCompartidos() {
     const visible = [...grupo.querySelectorAll(':scope > .editor-card')].some(c => c.style.display !== 'none');
     const estabaOculto = grupo.style.display === 'none';
     grupo.style.display = visible ? '' : 'none';
-    if (visible && estabaOculto) grupo.querySelectorAll('.compartido-texto').forEach(autoGrowTextarea);
+    if (visible && estabaOculto) autoGrowTextareas(grupo.querySelectorAll('.compartido-texto'));
   });
 }
 
 /** Tras dibujar el editor: marca las tarjetas que están en un grupo y ajusta el alto de los textos. */
 export function prepararCompartidos(container) {
   container.querySelectorAll('.grupo-compartido > .editor-card').forEach(c => c.classList.add('en-grupo'));
-  container.querySelectorAll('.compartido-texto').forEach(autoGrowTextarea);
+  autoGrowTextareas(container.querySelectorAll('.compartido-texto'));
   actualizarResumenesDeGrupos();
 }
 

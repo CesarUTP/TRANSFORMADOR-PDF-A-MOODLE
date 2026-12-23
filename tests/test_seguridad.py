@@ -258,9 +258,10 @@ RUTAS_ESPERADAS = {
     ("PATCH", "/api/history/{record_id}"), ("POST", "/api/history/mover"), ("POST", "/api/history/borrar"), ("GET", "/api/history/uso"),
     ("GET", "/api/yo"), ("PUT", "/api/yo"), ("POST", "/api/perfiles_pdf/{nombre}/renombrar"), ("GET", "/api/materias"), ("POST", "/api/materias"), ("PATCH", "/api/materias/{materia_id}"), ("DELETE", "/api/materias/{materia_id}"),
     ("POST", "/api/retroalimentacion"), ("POST", "/api/mejorar_enunciado"), ("POST", "/api/sugerir_respuesta"),
-    ("POST", "/api/mejorar_opciones"), ("POST", "/api/cambiar_tipo"), ("POST", "/api/revisar_clave"),
+    ("POST", "/api/mejorar_opciones"), ("POST", "/api/cambiar_tipo"), ("POST", "/api/otra_pregunta"), ("POST", "/api/agregar_formato"), ("POST", "/api/revisar_clave"),
     ("POST", "/api/retroalimentaciones"), ("POST", "/api/niveles"),
-    ("POST", "/api/asistente/material"), ("POST", "/api/asistente/resumen"), ("POST", "/api/asistente/crear"),
+    ("POST", "/api/asistente/material"), ("POST", "/api/asistente/temas"), ("POST", "/api/asistente/toque"),
+    ("POST", "/api/asistente/propuesta"), ("POST", "/api/asistente/otra_idea"), ("POST", "/api/asistente/crear"),
     ("GET", "/api/original/{original_id}/pagina/{pagina}"),
     ("GET", "/api/original/{original_id}/documento"),
     ("GET", "/api/api-key"), ("POST", "/api/api-key"), ("DELETE", "/api/api-key"),
@@ -475,6 +476,52 @@ with _tmp.TemporaryDirectory() as _carpeta:
             ok(_c.execute("PRAGMA secure_delete").fetchone()[0] == 1, "la base sobrescribe lo que se borra")
     finally:
         _db.get_db_path = _ruta_real
+
+print("\n== Datos imposibles: nunca un error interno ==")
+_h = {"X-Conversor-Token": seguridad.TOKEN, "Content-Type": "application/json"}
+_c5 = TestClient(main.app, base_url="http://127.0.0.1:8000", raise_server_exceptions=False)
+_enorme = 2 ** 63 + 5
+for _met, _url, _cuerpo in [
+        ("GET", f"/api/history/{_enorme}/download", None), ("GET", f"/api/history/{_enorme}/editor", None), ("DELETE", f"/api/history/{_enorme}", None),
+        ("GET", f"/api/materias/{_enorme}/grupos", None), ("DELETE", f"/api/materias/{_enorme}", None), ("GET", f"/api/grupos/{_enorme}", None),
+        ("DELETE", f"/api/grupos/{_enorme}/moodle", None), ("PATCH", f"/api/materias/{_enorme}", {"nombre": "x"}),
+        ("POST", "/api/history/mover", {"ids": [_enorme], "materia_id": None}), ("POST", "/api/history/mover", {"ids": [1], "materia_id": _enorme}),
+        ("POST", "/api/history/borrar", {"ids": [_enorme]})]:
+    _r = _c5.request(_met, _url, headers=_h, content=json.dumps(_cuerpo).encode() if _cuerpo else None)
+    ok(400 <= _r.status_code < 500 and isinstance(_r.json()["detail"], (str, list)), f"número enorme en {_met} {_url.split('?')[0][:40]}: {_r.status_code}")
+_medio = "\ud83d"
+_r = _c5.post("/api/materias", headers=_h, content=json.dumps({"nombre": f"Física{_medio}", "docente": _medio, "grupo": f"A{_medio}1"}).encode())
+ok(_r.status_code == 201 and (_r.json()["nombre"], _r.json()["grupo"]) == ("Física", "A1"), f"medio emoji en una materia: se quita y se guarda ({_r.status_code})")
+_id = _r.json().get("id")
+ok(_c5.post("/api/materias", headers=_h, content=json.dumps({"nombre": _medio}).encode()).status_code == 422, "un nombre que era solo medio emoji: falta el nombre")
+for _met, _url, _cuerpo in [("PATCH", f"/api/materias/{_id}", {"docente": _medio}), ("PUT", "/api/yo", {"nombre": _medio}), ("PUT", "/api/yo", {"perfil_predeterminado": _medio}),
+                            ("PUT", "/api/perfiles_pdf/uno", {"institucion": _medio}), ("POST", "/api/perfiles_pdf/uno/renombrar", {"nombre": f"dos{_medio}"})]:
+    _r = _c5.request(_met, _url, headers=_h, content=json.dumps(_cuerpo).encode())
+    ok(_r.status_code < 500, f"medio emoji en {_met} {_url}: {_r.status_code}")
+for _raro in (None, 0, 3.5, True, [], [[]], {"a": 1}, 10 ** 25):
+    _malas = [{"num": 1, "type": "multichoice", "points": 1, "data": {"stem": "¿Cuál?", "options": {"A": "uno", "B": _raro}}},
+              {"num": 1, "type": "matching", "points": 1, "data": {"stem": "Une", "col_a": {"1": "x", "2": _raro}, "col_b": {"a": "y", "b": "z"}}},
+              {"num": 1, "type": _raro, "points": 1, "data": {"stem": "¿Cuál?", "options": {"A": "uno", "B": "dos"}}}]
+    _sts = [_c5.post(_u, headers=_h, content=json.dumps({"filename": "x", "category": "c", "total_points": 1, "questions": [_q], "answer_key": {"1": {"type": "multichoice", "answer": "uno"}}}).encode()).status_code
+            for _q in _malas for _u in ("/api/generate_xml", "/api/exportar_examen")]
+    ok(set(_sts) == {422}, f"una opción, una pareja o un tipo que es {str(_raro)[:12]}: 422 y no un error interno {_sts if set(_sts) != {422} else ''}")
+_limpio = seguridad._sin_medio_emoji
+_entero = '{"a": "\\ud83d\\ude00 ñ", "b": "C:\\\\udir"}'.encode()
+ok(json.loads(_limpio(_entero)) == {"a": "😀 ñ", "b": "C:\\udir"}, "un emoji entero y una ruta con «\\ud» quedan igual")
+ok(_limpio(b'{"a": 1}') == b'{"a": 1}' and _limpio(b'{"a": "\\ud83d"') == b'{"a": "\\ud83d"', "sin medios emojis, o mal escrito: tal cual")
+
+
+async def _por_trozos():
+    trozos = [{"type": "http.request", "body": b, "more_body": m} for b, m in ((b'{"a": "x\\ud', True), (b"83", True), (b'd"}', False))] + [{"type": "http.disconnect"}]
+
+    async def recibir():
+        return trozos.pop(0)
+    limpio = seguridad._receptor_limpio(recibir)
+    return await limpio(), await limpio()
+
+import asyncio  # noqa: E402
+_m1, _m2 = asyncio.run(_por_trozos())
+ok(json.loads(_m1["body"]) == {"a": "x"} and not _m1["more_body"] and _m2["type"] == "http.disconnect", "un cuerpo que llega en trozos se junta antes de limpiarlo")
 
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")

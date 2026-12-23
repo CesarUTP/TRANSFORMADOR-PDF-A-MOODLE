@@ -173,7 +173,6 @@ print("8. Las rutas: la marca llega al hilo y el nombre de la actividad también
 database.borrar_consumo()
 ia_gemini.get_api_key = lambda: CLAVE
 credenciales.get_api_key = lambda: CLAVE
-import ayuda_ia  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import main  # noqa: E402

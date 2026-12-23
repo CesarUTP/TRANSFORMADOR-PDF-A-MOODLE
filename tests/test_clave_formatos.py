@@ -477,7 +477,31 @@ def caso_trampa(nombre, bloques, con_cortas=False, formatos=("docx", "txt")):
         ok(not puestas, f"trampa «{nombre}» [{fmt}]: ninguna respuesta inventada {puestas or ''}")
 
 
+def numericas():
+    """La clave de un examen de cálculos, con los números en el mismo renglón que el título (3.29)."""
+    n = 4
+    preguntas = [f"¿Cuánto da la operación número {i}?" for i in range(1, n + 1)]
+    pl = {"titulo": "", "preguntas": [{**VACIA, "orden": i, "tipo": "numerical", "enunciado": t} for i, t in enumerate(preguntas, 1)]}
+    examen = [("p", "Examen parcial")] + [("p", f"{i}. {t}") for i, t in enumerate(preguntas, 1)]
+
+    def respuestas(clave, fmt):
+        bloques = examen + [("p", clave)]
+        r = convertir(a_docx(bloques) if fmt == "docx" else a_txt(bloques), f"n.{fmt}", pl)
+        return [str(r["answer_key"][k].get("answer") or "") for k in sorted(r["answer_key"])]
+
+    for fmt in ("docx", "txt"):
+        for clave in ("Clave: 1. -5, 2. 7, 3. -2.5, 4. 12", "Clave: 1--5, 2-7, 3--2.5, 4-12", "Respuestas: 1: -5; 2: 7; 3: -2.5; 4: 12",
+                      "CLAVE DE RESPUESTAS: 1) -5  2) 7  3) -2.5  4) 12"):
+            ok(respuestas(clave, fmt) == ["-5", "7", "-2.5", "12"], f"números tras el título [{fmt}]: «{clave}»")
+        for clave in ("Respuestas: 1. 5 puntos, 2. 7 puntos, 3. 25 puntos, 4. 12 puntos", "Respuestas: 1-5, 6-10, 11-20, 21-30",
+                      "Respuestas: 2. 5, 3. 7, 4. 12, 5. 9", "Clave: 1. 5, 2. 7", "Clave: 1. 5, 2. 7, 3. 9, 4. 1, 5. 8, 6. 2"):
+            ok(not any(respuestas(clave, fmt)), f"trampa de números [{fmt}]: «{clave}» no pone nada")
+
+
 if __name__ == "__main__":
+    print("Números en el renglón del título")
+    numericas()
+    print()
     print("Documentos CON clave: se lee, y es la correcta")
     for nombre, bloques, cortas, formatos in casos_positivos():
         caso(nombre, bloques, cortas, formatos)

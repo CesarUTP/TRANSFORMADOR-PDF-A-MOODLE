@@ -139,7 +139,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.28"
+APP_VERSION: str = "3.30"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.
@@ -161,10 +161,6 @@ def direccion_permitida(url, prefijos) -> bool:
 # ── Servidor ────────────────────────────────────────────────────────────────
 SERVER_HOST: str = "127.0.0.1"
 SERVER_PORT: int = 8000
-
-# ── Valores por defecto del endpoint /convert ───────────────────────────────
-DEFAULT_CATEGORY: str = "mis-preguntas"
-DEFAULT_TOTAL_POINTS: float = 100.0
 
 # ── Pesos relativos por tipo de pregunta para distribución de puntaje ───────
 # Estos pesos determinan cuánto vale cada tipo respecto a los demás.

@@ -16,7 +16,7 @@ import { partesDeCodigo } from './codigo.js';
 import { crearEscaner } from './escaner.js';
 import { iniciarInstalacion } from './instalar.js';
 import { porNumero } from './cedula.js';
-import { copiaDe, limpiar, paraGuardar, restaurar } from './guardado.js';
+import { abrirAlmacen, copiaDe, danados, escribirAlmacen, restaurar } from './guardado.js';
 import { borrarFotos, borrarTodasLasFotos, guardarFoto, leerFotos, moverFotos } from './fotos.js';
 import { jpegsDePdf, MAX_PAGINAS } from './lote.js';
 import { crearLector } from './lector.js';
@@ -49,11 +49,15 @@ function boton(texto, clase, alPulsar) {
 }
 
 // ── Lo guardado en este teléfono ──────────────────────────────────────────────
-function leer() {
-  try { return limpiar(JSON.parse(localStorage.getItem(ALMACEN))); } catch { return limpiar(null); }
-}
+let deposito = null;
+try { deposito = window.localStorage; } catch { /* el navegador no deja guardar: se avisa al primer intento */ }
+const leer = () => abrirAlmacen(deposito, ALMACEN);
+/** Guarda y devuelve si quedó guardado. Si no, el aviso se queda a la vista hasta que se pueda: las notas siguen en la
+ *  pantalla, pero se pierden al cerrarla. */
 function guardar() {
-  try { localStorage.setItem(ALMACEN, JSON.stringify(paraGuardar(almacen))); } catch { avisar('No se pudo guardar en este teléfono (¿sin espacio o en modo privado?).'); }
+  const bien = escribirAlmacen(deposito, ALMACEN, almacen);
+  $('sin-guardar').hidden = bien;
+  return bien;
 }
 let almacen = leer();
 let clave = null;                 // la llave de la evaluación abierta (almacen.evaluaciones[clave])
@@ -89,9 +93,10 @@ function guardarRegistro(reg, estado) {
   e.registros = e.registros.filter((r) => !sobran.includes(r));
   // las fotos siguen a la nota; las de otra versión de la evaluación eran de otra hoja
   for (const r of sobran) if (r.version === copia.version) moverFotos(clave, r.id, copia.id); else borrarFotos(`${clave}|${r.id}|`);
-  guardar();
+  const guardado = guardar();
   actualizarContador();
   if (!persistencia) { persistencia = true; navigator.storage?.persist?.().catch(() => {}); }    // que el navegador no lo borre
+  return guardado;
 }
 const idNuevo = () => `r${evaluacion().siguiente}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -870,7 +875,7 @@ function decidir(estadoNuevo) {
   const { reg, escaneando } = enVentana;
   const falta = notaActual(reg).faltanPaginas.length;
   const limpio = estadoNuevo === 'aprobado' ? { ...reg, revisar: false } : reg;
-  guardarRegistro(limpio, falta && estadoNuevo === 'pendiente' && escaneando ? 'curso' : estadoNuevo);
+  const guardado = guardarRegistro(limpio, falta && estadoNuevo === 'pendiente' && escaneando ? 'curso' : estadoNuevo);
   const quien = nombreDe(reg);
   cerrarNota();
   if (escaneando) {
@@ -878,7 +883,8 @@ function decidir(estadoNuevo) {
     recien = huellaDeLectura(congelado.r);
     actual = null;
     reanudar();
-    avisar(estadoNuevo === 'aprobado' ? `Guardada la nota de ${quien}. Apunta a la siguiente.` : `${quien} quedó pendiente. Apunta a la siguiente.`, true);
+    if (!guardado) avisar(`La nota de ${quien} no quedó guardada en el teléfono. Descarga una copia antes de seguir.`);
+    else avisar(estadoNuevo === 'aprobado' ? `Guardada la nota de ${quien}. Apunta a la siguiente.` : `${quien} quedó pendiente. Apunta a la siguiente.`, true);
   } else pintarLista();
 }
 
@@ -968,13 +974,14 @@ function siguiente() {
   if (!congelado || !actual) return;
   const faltan = notaActual(actual.reg).faltanPaginas;
   if (!faltan.length) return abrirNota(actual.reg, true);
-  guardarRegistro(actual.reg, 'curso');
+  const guardado = guardarRegistro(actual.reg, 'curso');
   archivarFoto(actual.reg.id);
   recien = huellaDeLectura(congelado.r);
   const quien = nombreDe(actual.reg);
   actual = null;
   reanudar();
-  avisar(`${faltan.length === 1 ? 'Falta' : 'Faltan'} ${plural(faltan.length, 'hoja', 'hojas')} de ${quien}: apunta a la siguiente.`, true);
+  if (!guardado) avisar(`La hoja de ${quien} no quedó guardada en el teléfono. Descarga una copia antes de seguir.`);
+  else avisar(`${faltan.length === 1 ? 'Falta' : 'Faltan'} ${plural(faltan.length, 'hoja', 'hojas')} de ${quien}: apunta a la siguiente.`, true);
 }
 
 function actualizarContador() {
@@ -1158,13 +1165,15 @@ $('ir-descargar').addEventListener('click', () => ir('descargar'));
 /** Las imágenes de lo elegido: cada foto, y cada página de un PDF. */
 async function imagenesDe(archivos) {
   const imagenes = [], sinPaginas = [];
+  let total = 0;
   for (const a of archivos) {
-    if (a.type !== 'application/pdf' && !/\.pdf$/i.test(a.name)) { imagenes.push(a); continue; }
-    const paginas = jpegsDePdf(await a.arrayBuffer());
-    if (!paginas.length) sinPaginas.push(a.name);
+    if (a.type !== 'application/pdf' && !/\.pdf$/i.test(a.name)) { imagenes.push(a); total++; continue; }
+    const { paginas, hay } = jpegsDePdf(await a.arrayBuffer());
+    if (!hay) sinPaginas.push(a.name);
+    total += hay;
     imagenes.push(...paginas.map((bytes) => new Blob([bytes], { type: 'image/jpeg' })));
   }
-  return { imagenes: imagenes.slice(0, MAX_PAGINAS), sinPaginas };
+  return { imagenes: imagenes.slice(0, MAX_PAGINAS), sinPaginas, total };
 }
 
 async function leerImagen(blob) {
@@ -1196,10 +1205,10 @@ $('archivo').addEventListener('change', async (ev) => {
 });
 
 async function leerElegidos(elegidos, donde) {
-  let imagenes, sinPaginas;
-  try { ({ imagenes, sinPaginas } = await imagenesDe(elegidos)); } catch { return avisar('No se pudo leer ese archivo.'); }
+  let imagenes, sinPaginas, total;
+  try { ({ imagenes, sinPaginas, total } = await imagenesDe(elegidos)); } catch { return avisar('No se pudo leer ese archivo.'); }
   if (!imagenes.length) return avisar(sinPaginas.length ? `«${sinPaginas[0]}» ${AYUDA_PDF}` : 'No hay imágenes que leer.');
-  if (imagenes.length > 1 || sinPaginas.length) return leerLote(imagenes, sinPaginas, donde);
+  if (imagenes.length > 1 || sinPaginas.length) return leerLote(imagenes, sinPaginas, donde, total);
   try {
     const { r, ctx, w, h } = await leerImagen(imagenes[0]);
     if (clave !== donde || vista !== 'camara') return;
@@ -1210,7 +1219,7 @@ async function leerElegidos(elegidos, donde) {
 }
 
 /** Muchas hojas de una vez: cada una queda pendiente, para que el docente las apruebe. */
-async function leerLote(imagenes, sinPaginas, donde) {
+async function leerLote(imagenes, sinPaginas, donde, total) {
   let leidas = 0;
   const fallos = [];
   for (let i = 0; i < imagenes.length && clave === donde && vista === 'camara'; i++) {
@@ -1235,6 +1244,7 @@ async function leerLote(imagenes, sinPaginas, donde) {
   }
   if (clave !== donde || vista !== 'camara') return;
   resultadoDeLote = [`Leídas ${leidas} de ${plural(imagenes.length, 'hoja', 'hojas')}.`,
+    total > imagenes.length ? `Solo se miraron las primeras ${imagenes.length} de ${total} páginas: sube el resto en otro archivo.` : '',
     fallos.length ? `Sin leer: ${fallos.length === 1 ? 'la imagen' : 'las imágenes'} ${fallos.slice(0, 10).join(', ')}${fallos.length > 10 ? '…' : ''}. Vuelve a tomarlas.` : '',
     sinPaginas.length ? `«${sinPaginas[0]}» ${AYUDA_PDF}` : ''].filter(Boolean).join(' ');
   estado('');
@@ -1271,9 +1281,20 @@ $('ajuste-fotos').addEventListener('change', () => {
   guardar();
   if (!almacen.fotos && confirm('¿Borrar también las fotos que ya estaban guardadas en este teléfono?')) borrarTodasLasFotos();
 });
+const hoy = () => new Date().toLocaleDateString('sv');                    // 2026-12-31
+const guardarCopia = () => guardarArchivo({ nombre: `catedra-copia-${hoy()}.json`, mime: 'application/json', bytes: JSON.stringify(copiaDe(almacen)) });
+$('sin-guardar-copia').addEventListener('click', guardarCopia);
+$('danado-descargar').addEventListener('click', () => {
+  guardarArchivo({ nombre: `catedra-notas-danadas-${hoy()}.txt`, mime: 'text/plain', bytes: danados(deposito).map(([, t]) => t).join('\n\n') });
+});
+$('danado-borrar').addEventListener('click', () => {
+  if (!confirm('¿Borrar de este teléfono las notas que no se pudieron leer? Descárgalas antes si las necesitas.')) return;
+  for (const [k] of danados(deposito)) deposito.removeItem(k);
+  $('inicio-danado').hidden = true;
+});
+$('inicio-danado').hidden = !danados(deposito).length;
 $('copia-guardar').addEventListener('click', () => {
-  const dia = new Date().toLocaleDateString('sv');                      // 2026-12-31
-  guardarArchivo({ nombre: `catedra-copia-${dia}.json`, mime: 'application/json', bytes: JSON.stringify(copiaDe(almacen)) });
+  guardarCopia();
   $('copia-estado').textContent = 'Copia guardada. Ponla en un lugar seguro: lleva nombres y notas.';
 });
 $('copia-archivo').addEventListener('change', async (ev) => {

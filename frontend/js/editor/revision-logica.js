@@ -156,3 +156,15 @@ export function vistaDePregunta(p, clave) {
   }
   return vista;
 }
+
+/** Lo marcado en «Dame otra» ([[grupo, valor], …]) y lo escrito, como lo espera el servidor. */
+export function pedidoDeOtra(marcadas, texto = '') {
+  const m = Object.fromEntries(marcadas || []);
+  const p = {};
+  if (m.recurso) p.recurso = m.recurso;
+  if (m.cambio) p.cambio = m.cambio;
+  if (m.corta) p.corta = true;
+  const t = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (t) p.texto = t.slice(0, 240);
+  return p;
+}

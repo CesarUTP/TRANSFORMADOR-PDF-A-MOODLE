@@ -46,6 +46,8 @@ from ia_proveedor import ProveedorIA, RespuestaIA  # noqa: E402
 logging.disable(logging.CRITICAL)
 ia_reintentos._esperar = lambda s: None
 
+import texto_rico  # noqa: E402
+
 fallas = 0
 
 
@@ -366,6 +368,11 @@ res = cliente.post("/api/niveles", json={"preguntas": EVAL[:1], "clave": CLAVE},
 ok(res.status_code == 200 and res.json()["niveles"] == {"1": "aplicar"}, "POST /api/niveles")
 res = cliente.post("/api/niveles", json={"preguntas": EVAL[:1]})
 ok(res.status_code == 401, "sin token: 401")
+
+print("7. Con formato")
+falso.respuestas = [{"retroalimentaciones": [{"orden": 1, "texto": "Usa `print(x)` para verlo."}]}]
+r = cliente.post("/api/retroalimentaciones", json={"preguntas": EVAL[:1], "clave": CLAVE}, headers=cab).json()["retroalimentaciones"][0]
+ok(r["texto"] == "Usa print(x) para verlo." and texto_rico.coincide(r["rico"], r["texto"]), "el código de una retroalimentación llega como formato, sin comillas a la vista")
 
 print()
 print("TODO EN VERDE" if not fallas else f"{fallas} FALLA(S)")

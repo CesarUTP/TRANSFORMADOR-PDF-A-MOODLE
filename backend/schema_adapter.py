@@ -85,6 +85,12 @@ def _line(s: Any) -> str:
     return " ".join(_INVISIBLES.sub("", " ".join(_latex(str(s or "")).split())).split())
 
 
+def _fiel(s: Any) -> str:
+    """Un texto que viene de un Moodle XML: tal como está, con sus saltos y su sangría (una opción puede ser un programa)
+    y sus espacios. Aplastarlo a un renglón perdía los saltos y, con ellos, el formato."""
+    return _INVISIBLES.sub("", _latex(str(s or "")).replace("\r\n", "\n").replace("\r", "\n")).strip()
+
+
 # ── Resolución determinista de la clave ─────────────────────────────────────
 # Cuando el documento trae una clave separada ("RESPUESTAS: 1. c"), el
 # modelo solo COPIA ese texto en clave_texto y la respuesta se resuelve
@@ -198,7 +204,8 @@ def _multichoice(q: dict) -> Tuple[dict, str, List[int]]:
     """(data, texto de la respuesta, índices correctos base 0 en el mismo orden
     que el texto; [] si no hay respuesta)."""
     opts = [o for o in (q.get("opciones") or []) if str(o.get("texto", "")).strip()][:len(_LETTERS)]
-    options = {_LETTERS[i]: _line(o["texto"]) for i, o in enumerate(opts)}
+    texto_de = _fiel if q.get("_de_xml") else _line
+    options = {_LETTERS[i]: texto_de(o["texto"]) for i, o in enumerate(opts)}
     from_key = _resolve_mc_from_key(_clave(q), opts)
     if from_key:
         idx = list(from_key)
@@ -229,7 +236,7 @@ def _truefalse(q: dict) -> Tuple[dict, str]:
 
 
 def _matching(q: dict) -> Tuple[dict, str, Dict[str, str]]:
-    left = [_line(x) for x in (q.get("items_izquierda") or []) if str(x).strip()]
+    left = [(_fiel if q.get("_de_xml") else _line)(x) for x in (q.get("items_izquierda") or []) if str(x).strip()]
     right = [_line(x) for x in (q.get("items_derecha") or []) if str(x).strip()]
     col_a = {str(i + 1): t for i, t in enumerate(left)}
     col_b = {_LETTERS[i].lower(): t for i, t in enumerate(right[:len(_LETTERS)])}
@@ -499,6 +506,48 @@ def _opciones_seguras(v: Any) -> list:
     return out
 
 
+def con_la_forma(valor: Any, esquema: dict) -> Any:
+    """`valor` (el JSON de la IA) con los tipos que pide `esquema`: lo que ya cumple queda igual; un número donde va un
+    texto se escribe como texto, y lo que no se entiende queda vacío, en «no» o fuera de su lista. Los campos
+    obligatorios que falten se ponen vacíos: así ningún paso posterior tropieza con un dato raro."""
+    tipo = esquema.get("type")
+    if tipo == "object":
+        valor = valor if isinstance(valor, dict) else {}
+        propiedades = esquema.get("properties") or {}
+        salida = {k: con_la_forma(v, propiedades[k]) if k in propiedades else v for k, v in valor.items()}
+        for k in esquema.get("required") or ():
+            if k not in salida and k in propiedades:
+                salida[k] = con_la_forma(None, propiedades[k])
+        return salida
+    if tipo == "array":
+        de = esquema.get("items") or {}
+        lista = valor if isinstance(valor, list) else []
+        if de.get("type") == "object":
+            lista = [x for x in lista if isinstance(x, dict)]
+        elif de.get("type") == "integer":
+            lista = [x for x in lista if _entero_seguro(x) is not None]
+        return [con_la_forma(x, de) for x in lista]
+    if tipo == "string":
+        return _texto_seguro(valor)
+    if tipo == "integer":
+        return _entero_seguro(valor)
+    if tipo == "boolean":
+        return valor is True
+    return valor
+
+
+def parejas_desde_uno(q: Dict[str, Any]) -> None:
+    """Las parejas se piden contando desde 1. Si la IA contó desde 0 (medido en 3 de 3 emparejamientos de una misma
+    respuesta), se pasan: tal como llegaban se perdía la primera y todas las demás quedaban corridas."""
+    pares = [p for p in q.get("parejas") or [] if isinstance(p, dict)]
+    for lado, items in (("izquierda", "items_izquierda"), ("derecha", "items_derecha")):
+        n = len(q.get(items) or [])
+        valores = [p.get(lado) for p in pares]
+        if n and valores and all(isinstance(v, int) for v in valores) and min(valores) == 0 and max(valores) < n:
+            for p in pares:
+                p[lado] += 1
+
+
 def sanear_payload(payload: Any) -> dict:
     """La respuesta de la IA con la forma que esperan adapt() y el resto (in situ cuando ya es un dict)."""
     if not isinstance(payload, dict):
@@ -527,6 +576,7 @@ def sanear_payload(payload: Any) -> dict:
                             and _entero_seguro(p.get("derecha")) is not None]
             for p in q["parejas"]:
                 p["izquierda"], p["derecha"] = _entero_seguro(p["izquierda"]), _entero_seguro(p["derecha"])
+            parejas_desde_uno(q)
         if "huecos" in q:
             huecos = []
             for h in q["huecos"] if isinstance(q["huecos"], list) else []:

@@ -248,6 +248,7 @@ def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
         # como «&amp;» (en HTML, además, «<» y «>»).
         s = html.escape(_sin_control(s), quote=False) if como_html else s.replace("&", "&amp;")
         s = _DELIMITADOR_CLOZE.sub(lambda m: _ESCAPE_CLOZE[m.group(0)], s)
+        s = _SINTAXIS_CLOZE.sub("&#123;", s)       # «{1:MC:…» escrito en una opción no abre otro espacio
         if s.endswith("&amp;"):
             s = s[:-5] + "&#38;"
         elif s.endswith("&"):
@@ -824,7 +825,7 @@ def build_xml(
 
             for col_a_text, col_b_text, a_k in pairs_ordered:
                 xml_parts.append('    <subquestion format="html">')
-                xml_parts.append(f'      <text>{cdata(_con_formato(p, "col_a", col_a_text, str(a_k)) or esc(col_a_text))}</text>')
+                xml_parts.append(f'      <text>{cdata(_con_formato(p, "col_a", col_a_text, str(a_k)) or texto_html(col_a_text))}</text>')
                 xml_parts.append(f'      <answer><text>{cdata(esc(col_b_text))}</text></answer>')
                 xml_parts.append('    </subquestion>')
 

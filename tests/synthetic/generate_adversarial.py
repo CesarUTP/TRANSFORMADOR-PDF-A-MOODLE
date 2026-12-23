@@ -40,7 +40,7 @@ from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    BaseDocTemplate, Frame, Image as RLImage, KeepTogether, PageBreak, PageTemplate,
+    BaseDocTemplate, Frame, Image as RLImage, PageBreak, PageTemplate,
     Paragraph, Preformatted, Spacer, Table, TableStyle,
 )
 

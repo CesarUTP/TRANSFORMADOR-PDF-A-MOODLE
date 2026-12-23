@@ -2,7 +2,9 @@
    1) detecta el sistema y pone el botón de descarga con la versión y el tamaño REALES de la última versión publicada
       en GitHub (si la consulta falla, queda el enlace a «la última versión»);
    2) completa la tabla de instaladores con lo que de verdad está publicado;
-   3) el índice lateral sigue la lectura. */
+   3) la navegación de la cabecera sigue la lectura;
+   4) los cuatro pasos de Cato (pestañas) y las imágenes que se amplían. Sin JavaScript se ven todos los pasos y cada
+      imagen abre su archivo. */
 (() => {
   'use strict';
 
@@ -105,7 +107,7 @@
   pintar(null, so);
   cargarRelease().then(r => { if (r) pintar(r, so); });
 
-  // ── 2. El índice sigue la lectura ─────────────────────────────────────
+  // ── 2. La navegación sigue la lectura ─────────────────────────────────────
   const enlaces = new Map($$('[data-indice]').map(a => [a.getAttribute('href').slice(1), a]));
   const capitulos = [...enlaces.keys()].map(id => document.getElementById(id)).filter(Boolean);
   let actual = null;
@@ -129,4 +131,57 @@
   }, { passive: true });
   addEventListener('resize', seguirLectura);
   seguirLectura();
+
+  // ── 3. Los pasos de Cato ──────────────────────────────────────────────
+  const pestanas = $$('[role="tab"]');
+  const panelDe = t => document.querySelector(`[role="tabpanel"][aria-labelledby="${t.id}"]`);
+
+  function elegir(nueva, conFoco) {
+    pestanas.forEach(t => {
+      const si = t === nueva;
+      t.setAttribute('aria-selected', String(si));
+      t.tabIndex = si ? 0 : -1;
+      const panel = panelDe(t);
+      if (si) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', 'until-found');
+    });
+    if (conFoco) nueva.focus();
+  }
+
+  // Las capturas de los otros pasos se piden al acercarse a las pestañas: al elegir uno, ya está dibujado.
+  const pedirCapturas = () => $$('.paso img').forEach(i => { i.loading = 'eager'; });
+  const barra = document.querySelector('.recorrido__pasos');
+  if (barra) ['pointerenter', 'focusin'].forEach(ev => barra.addEventListener(ev, pedirCapturas, { once: true }));
+
+  pestanas.forEach((t, i) => {
+    t.addEventListener('click', () => { t.closest('.recorrido').classList.add('usado'); elegir(t); });
+    t.addEventListener('keydown', e => {
+      const n = pestanas.length;
+      const destino = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (destino === undefined) return;
+      e.preventDefault();
+      elegir(pestanas[destino], true);
+    });
+    panelDe(t).addEventListener('beforematch', () => elegir(t));      // «Buscar en la página» encontró algo en ese paso
+  });
+
+  // ── 4. Ampliar una imagen ─────────────────────────────────────────────
+  const visor = document.getElementById('visor');
+  if (visor && visor.showModal) {
+    const img = visor.querySelector('img');
+    const cerrar = () => visor.close();
+    $$('.ampliar').forEach(a => a.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;               // abrir en otra pestaña sigue funcionando
+      e.preventDefault();
+      const chica = a.querySelector('img');
+      img.src = a.getAttribute('href');
+      img.alt = chica.alt;
+      img.width = chica.getAttribute('width');
+      img.height = chica.getAttribute('height');
+      visor.classList.toggle('visor--alta', img.height > img.width);
+      visor.showModal();
+      visor.querySelector('.visor__marco').scrollTo(0, 0);
+    }));
+    visor.querySelector('.visor__cerrar').addEventListener('click', cerrar);
+    visor.addEventListener('click', e => { if (e.target === visor) cerrar(); });
+  }
 })();

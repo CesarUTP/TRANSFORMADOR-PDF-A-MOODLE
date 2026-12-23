@@ -31,7 +31,7 @@ import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
@@ -209,14 +209,26 @@ class _LienzoDeMedida(_Lienzo):
 class _ConAltoDe(Paragraph):
     """Un párrafo que ocupa el alto de otro: en la clave que se escanea nada puede correrse respecto a la hoja."""
 
-    def __init__(self, texto: str, estilo: ParagraphStyle, modelo: str):
+    def __init__(self, texto: str, estilo: ParagraphStyle, modelo: Union[str, Paragraph]):
         super().__init__(texto, estilo)
-        self._modelo = Paragraph(modelo, estilo)
+        self._texto = texto
+        self._modelo = modelo if isinstance(modelo, Paragraph) else Paragraph(modelo, estilo)
 
     def wrap(self, aw, ah):
         ancho, alto = super().wrap(aw, ah)
         self.height = max(alto, self._modelo.wrap(aw, ah)[1])
         return ancho, self.height
+
+    def split(self, aw, ah):
+        """Se parte donde se parte el otro (la hoja y su clave cambian de página en el mismo sitio); el texto va en el
+        primer trozo donde cabe entero."""
+        propio = Paragraph(self._texto, self.style).wrap(aw, ah)[1]
+        trozos = self._modelo.split(aw, ah)
+        if len(trozos) < 2:
+            return []
+        altos = [t.wrap(aw, ah)[1] for t in trozos]
+        donde = next((i for i, alto in enumerate(altos) if propio <= alto), len(trozos) - 1)
+        return [_ConAltoDe(self._texto if i == donde else "", self.style, t) for i, t in enumerate(trozos)]
 
 
 class _LineaEstudiante(Flowable):

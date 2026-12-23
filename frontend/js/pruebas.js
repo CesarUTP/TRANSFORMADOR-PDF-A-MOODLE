@@ -37,6 +37,7 @@ import { CLAVE_VERSIONES, MAX_GUARDADOS, MAX_VERSIONES, composicion, conGuardado
 import * as ia from './ui/catedra-ia-logica.js';
 import * as av from './avance-logica.js';
 import * as rev from './editor/revision-logica.js';
+import * as tr from './editor/texto-rico-logica.js';
 import { crearPaginador } from './ui/paginador.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
 
@@ -556,17 +557,17 @@ prueba('avance: el reloj dice el restante y, pasado lo previsto, que tarda más 
 });
 
 prueba('avance: Cato estima con lo medido en este equipo y descarta datos dañados', () => {
-  igual(av.previstoResumen({}), 8);
+  igual([av.previstoCorto({}, 'temas'), av.previstoCorto({}, 'propuesta')], [5, 8]);
   igual(av.previstoCrear({}, 10), 5 + 1.6 * 10);
   let m = av.registrarMedida({}, 'crear', 25, 10);
   igual(m.porPregunta, [2]);
   igual(av.previstoCrear(m, 10), 25);
-  m = av.registrarMedida(m, 'resumen', 6);
-  m = av.registrarMedida(m, 'resumen', 1.7e9);
-  igual(m.resumen, [6]);
-  igual(av.previstoResumen({ resumen: ['x', NaN, -3] }), 8);
-  for (let i = 0; i < 9; i++) m = av.registrarMedida(m, 'resumen', 5);
-  igual(m.resumen.length, av.RECIENTES);
+  m = av.registrarMedida(m, 'temas', 6);
+  m = av.registrarMedida(m, 'temas', 1.7e9);
+  igual(m.temas, [6]);
+  igual(av.previstoCorto({ propuesta: ['x', NaN, -3] }, 'propuesta'), 8);
+  for (let i = 0; i < 9; i++) m = av.registrarMedida(m, 'propuesta', 5);
+  igual(m.propuesta.length, av.RECIENTES);
 });
 
 prueba('stopProgress(true) sin startProgress no guarda ninguna duración', () => {
@@ -613,6 +614,8 @@ prueba('humanizeSkipReason: frases cortas; un motivo desconocido va tal cual, si
   igual(humanizeSkipReason(''), 'No pasó la comprobación.');
   igual(humanizeSkipReason('no tiene una respuesta correcta especificada'), 'El documento no marca su respuesta.');
   igual(humanizeSkipReason('Es arrastrar y soltar: no se puede editar aquí.'), 'Es arrastrar y soltar: no se puede editar aquí.');
+  const falta = 'Está en tu documento y no quedó entre las preguntas convertidas. Agrégala y revísala.';
+  igual(humanizeSkipReason(falta), falta);
 });
 
 prueba('crearIconos no falla sin la biblioteca de íconos ni sin root', () => {
@@ -2032,7 +2035,7 @@ prueba('versiones: el azar con semilla es repetible y estaría entre 0 y 1', () 
   igual(xs.every(x => x >= 0 && x < 1), true);
 });
 
-// ── Cato (3.6): el asistente que crea una evaluación, una pregunta a la vez ───────────
+// ── Cato (3.6): el asistente que crea una evaluación en cuatro pasos (3.30) ───────────
 prueba('Cato: «Otro» usa lo escrito y los números se leen sin trampas', () => {
   igual(ia.elegido('Quiz', 'x'), 'Quiz');
   igual(ia.elegido('otro', '  Taller práctico '), 'Taller práctico');
@@ -2042,38 +2045,46 @@ prueba('Cato: la mezcla es la misma del servidor (asistente_ia.reparto_por_tipo)
   igual(ia.repartoMezcla(5), { multichoice: 3, truefalse: 1, shortanswer: 1 });
   igual(ia.repartoMezcla(20), { multichoice: 9, truefalse: 4, matching: 2, cloze: 2, shortanswer: 2, essay: 1 });
   igual(ia.repartoMezcla(40), { multichoice: 18, truefalse: 7, matching: 5, cloze: 4, shortanswer: 4, essay: 2 });
-  igual(ia.repartoMezcla(20, true), { multichoice: 7, truefalse: 3, matching: 2, cloze: 2, shortanswer: 2, numerical: 3, essay: 1 });
+  igual(ia.repartoMezcla(20, { calculos: true }), { multichoice: 7, truefalse: 3, matching: 2, cloze: 2, shortanswer: 2, numerical: 3, essay: 1 });
   igual([5, 10, 20, 25, 40, 60].map(n => ia.minutosDe(ia.repartoMezcla(n))), [5, 15, 40, 50, 80, 115], 'los mismos minutos que el servidor');
 });
 prueba('Cato: la cantidad sugerida cabe en la duración', () => {
   igual([ia.sugerirCantidad(45), ia.sugerirCantidad(90), ia.sugerirCantidad(135), ia.sugerirCantidad(null)], [20, 45, 70, null]);
   const r = ia.respuestasIniciales();
   igual(ia.totalDe({ ...r, duracion: '45' }), 20, 'sin elegir, se usa la sugerida');
-  igual(ia.totalDe({ ...r, duracion: 'sin' }), 20, 'sin tiempo fijo y sin elegir: 20');
+  igual(ia.totalDe({ ...r, evaluacion: 'Quiz' }), 10, 'sin duración, lo habitual de esa evaluación');
   igual(ia.totalDe({ ...r, cantidad: '35' }), 35, 'lo que se elige con el contador');
   igual(ia.minutosPorPregunta('cloze', { cloze_espacios: 20 }) > ia.minutosPorPregunta('cloze', { cloze_espacios: 2 }) * 5, true, 'un completar de 20 espacios toma más');
 });
-prueba('Cato: cada pregunta dice qué falta y dónde', () => {
+prueba('Cato: cada paso dice qué falta y dónde', () => {
   const r = ia.respuestasIniciales();
-  igual(ia.erroresDe('origen', r, []).map(e => e.campo), ['ia-elegir'], 'material sin archivos');
-  igual(ia.erroresDe('origen', r, [{ estado: 'subiendo' }])[0].mensaje.startsWith('Espera'), true);
-  igual(ia.erroresDe('origen', r, [{ estado: 'error' }, { estado: 'listo' }]), [], 'con uno listo basta');
-  igual(ia.erroresDe('origen', { ...r, origen: 'texto', texto: 'corto' })[0].campo, 'ia-texto');
-  igual(ia.erroresDe('tema', { ...r, origen: 'tema' })[0].campo, 'ia-tema', 'sin material, el tema es obligatorio');
-  igual(ia.erroresDe('tema', r), [], 'con material, el tema es opcional');
-  igual(ia.erroresDe('evaluacion', { ...r, evaluacion: 'otro' })[0].campo, 'ia-evaluacion-otro');
-  igual(ia.erroresDe('nivel', { ...r, nivel: 'otro' })[0].campo, 'ia-nivel-otro');
-  igual(ia.erroresDe('duracion', { ...r, duracion: 'otro', duracionOtro: '2' })[0].campo, 'ia-duracion-otro');
-  igual(ia.erroresDe('tipos', { ...r, cantidad: '76' })[0].campo, 'ia-cantidad', 'más de 75 preguntas');
-  const pers = { ...r, cantidad: '10', tipos: 'personalizado', cantidades: { ...r.cantidades, multichoice: 4, essay: 1 } };
-  igual(ia.erroresDe('tipos', pers), [], 'con «Elijo cuántas» el total ES la suma: 5, aunque el contador dijera 10');
-  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades } })[0].mensaje, 'Elige cuántas preguntas quieres de al menos un tipo.');
-  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 76 } })[0].campo, 'ia-cant-multichoice');
-  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 9, cloze: 1 }, forma: { ...r.forma, cloze_espacios: 25 } })[0].campo,
-    'ia-forma-cloze_espacios', 'espacios fuera de rango');
-  igual(ia.erroresDe('tipos', { ...pers, cantidades: { ...r.cantidades, multichoice: 9, essay: 1 }, forma: { ...r.forma, cloze_espacios: 25 } }), [],
-    'la forma de un tipo que no se pide no importa');
-  igual(ia.erroresDe('exigencia', { ...r, exigencia: 'otro' })[0].campo, 'ia-exigencia-otro');
+  const como = mas => ia.erroresDe('como', { ...r, ...mas });
+  igual(ia.PASOS.map(p => p.id), ['material', 'temas', 'como', 'propuesta']);
+  igual(ia.erroresDe('material', r, []).map(e => e.campo), ['ia-elegir'], 'material sin archivos');
+  igual(ia.erroresDe('material', r, [{ estado: 'subiendo' }])[0].mensaje.startsWith('Espera'), true);
+  igual(ia.erroresDe('material', r, [{ estado: 'error' }, { estado: 'listo' }]), [], 'con uno listo basta');
+  igual(ia.erroresDe('material', { ...r, origen: 'texto', texto: 'corto' })[0].campo, 'ia-texto');
+  igual(ia.erroresDe('material', { ...r, origen: 'tema' })[0].campo, 'ia-tema', 'sin material, el tema es obligatorio');
+  igual(ia.erroresDe('material', { ...r, origen: 'tema', tema: 'Agua', evaluacion: 'otro', nivel: 'otro' }).map(e => e.campo), ['ia-evaluacion-otro', 'ia-nivel-otro']);
+  const tema = (nombre, peso) => ({ nombre, idea: '', trae: [], peso });
+  igual(ia.erroresDe('temas', { ...r, temas: [tema('A', 'no')] })[0].campo, 'ia-tema-nuevo', 'todos los temas fuera');
+  igual(ia.erroresDe('temas', { ...r, temas: [tema('A', 'no'), tema('B', 'mas')] }), []);
+  igual(como({}), [], 'lo de fábrica ya sirve');
+  igual(como({ duracion: '2' })[0].campo, 'ia-duracion');
+  igual(como({ duracion: 'una hora' })[0].campo, 'ia-duracion', 'lo que no es un número se dice, no se ignora');
+  igual(como({ cantidad: '76' })[0].campo, 'ia-cantidad', 'más de 75 preguntas');
+  const cant = r.cantidades;
+  const pers = { cantidad: '10', tipos: 'personalizado', cantidades: { ...cant, multichoice: 4, essay: 1 } };
+  igual(como(pers), [], 'con «Elijo cuántas» el total ES la suma: 5, aunque el contador dijera 10');
+  igual(como({ ...pers, cantidades: { ...cant } })[0].mensaje, 'Elige cuántas preguntas quieres de al menos un tipo.');
+  igual(como({ ...pers, cantidades: { ...cant, multichoice: 76 } })[0].campo, 'ia-cant-multichoice');
+  igual(como({ ...pers, cantidades: { ...cant, multichoice: 9, cloze: 1 }, forma: { ...r.forma, cloze_espacios: 25 } })[0].campo, 'ia-forma-cloze_espacios', 'espacios fuera de rango');
+  igual(como({ ...pers, cantidades: { ...cant, multichoice: 9, essay: 1 }, forma: { ...r.forma, cloze_espacios: 25 } }), [], 'la forma de un tipo que no se pide no importa');
+  igual(como({ ideas: [{ ...ia.ideaNueva('a', 'x'), estado: 'pensando' }] })[0].campo, 'ia-idea');
+  igual(como({ ideas: [{ ...ia.ideaNueva('a', 'difíciles'), estado: 'vaga' }] })[0].campo, 'ia-idea-a', 'una idea vaga se resuelve antes de seguir');
+  igual(como({ ideas: [{ ...ia.ideaNueva('a', 'dibujos'), estado: 'no_se_puede' }, { ...ia.ideaNueva('b', 'z'), estado: 'ajena' }] }), [], 'lo que no se usa no detiene');
+  igual(como({ ideas: [{ ...ia.ideaNueva('b', 'z'), estado: 'error' }] })[0].campo, 'ia-idea-b', 'una idea que no se pudo leer no se pierde sin decirlo');
+  igual(ia.encargoDe({ ...r, previas: { cloze: 2 }, forma: { ...r.forma, cloze_espacios: 9 } }).detalles.cloze_espacios, 9, 'la forma de lo que ya tiene cuenta para la duración');
 });
 prueba('Cato: la forma solo se pregunta de los tipos que se piden', () => {
   const r = ia.respuestasIniciales();
@@ -2082,25 +2093,53 @@ prueba('Cato: la forma solo se pregunta de los tipos que se piden', () => {
   igual(ia.formasQueAplican({ ...r, tipos: 'personalizado', cantidades: { ...r.cantidades, cloze: 1 } }), ['cloze_espacios'], '1 completar de N espacios');
 });
 prueba('Cato: el pedido lleva lo elegido, lo escrito en «Otro» y nada de más', () => {
-  const r = { ...ia.respuestasIniciales({ asignatura: 'Gerencia de proyectos' }), evaluacion: 'otro', evaluacionOtro: 'Taller', cantidad: '12',
-    duracion: 'otro', duracionOtro: '50', exigencia: 'exigente', extras: ['casos_reales'], contextoCasos: ' empresas de software ',
-    casos: 'si', texto: 'no va', tipos: 'personalizado', cantidades: { ...ia.respuestasIniciales().cantidades, multichoice: 10, matching: 2 } };
+  const ini = ia.respuestasIniciales({ asignatura: 'Gerencia de proyectos' });
+  const r = { ...ini, evaluacion: 'otro', evaluacionOtro: 'Taller', duracion: '50', exigencia: 'analisis', enfoque: ['casos', 'problemas'], texto: 'no va',
+    tipos: 'personalizado', cantidades: { ...ini.cantidades, multichoice: 10, matching: 2 }, recursos: { tabla: 'algunas', formula: 'muchas', codigo: 'ninguna' },
+    temas: [{ nombre: 'Costos', idea: 'i', trae: ['tabla'], peso: 'mas' }, { nombre: 'Riesgos', idea: '', trae: [], peso: 'no' }],
+    ideas: [{ ...ia.ideaNueva('a', 'x'), estado: 'clara', regla: ' con cifras ', alcance: ['tipo:multichoice', 'tipo:essay'] },
+      { ...ia.ideaNueva('b', 'y'), estado: 'clara', regla: 'sobre riesgos', alcance: ['tema:Riesgos'] }, { ...ia.ideaNueva('c', 'z'), estado: 'choca', regla: 'no' }] };
   const p = ia.encargoDe(r, { materiales: ['a', 'b', 'c', 'd', 'e', 'f'], existentes: ['¿Qué es?', '', 'x'.repeat(400)] });
-  igual([p.evaluacion, p.total, p.duracion, p.materia, p.casos, p.texto, p.exigencia, p.dificultad, p.contexto_casos],
-    ['Taller', 12, 50, 'Gerencia de proyectos', true, '', 'analisis', 'dificil', 'empresas de software']);
+  igual([p.evaluacion, p.total, p.duracion, p.materia, p.casos, p.texto, p.exigencia], ['Taller', 12, 50, 'Gerencia de proyectos', true, '', 'analisis']);
   igual(p.detalles, { mc_opciones: 4, matching_parejas: 5, matching_distractores: 1 }, 'solo la forma de los tipos que se piden');
-  igual(p.materiales.length, 5, 'como mucho 5 archivos');
-  igual(p.existentes.length === 2 && p.existentes[1].length === 300, true);
-  igual(ia.encargoDe({ ...r, duracion: 'sin' }).duracion, null, 'sin tiempo fijo');
-  igual(ia.encargoDe({ ...r, extras: [] }).contexto_casos, '', 'sin casos prácticos no va el contexto');
-  igual(ia.encargoDe({ ...r, exigencia: 'otro', exigenciaOtro: 'solo casos clínicos' }).exigencia, 'solo casos clínicos');
+  igual([p.materiales.length, p.existentes.length, p.existentes[1].length], [5, 2, 300]);
+  igual(p.temas, [{ nombre: 'Costos', idea: 'i', peso: 'mas', trae: ['tabla'] }], 'solo los temas que entran');
+  igual(p.recursos, { tabla: 'algunas', formula: 'ninguna', codigo: 'ninguna' }, 'no se piden fórmulas donde el tema no las trae');
+  igual(ia.encargoDe({ ...r, recursosLibres: true }).recursos.formula, 'muchas', 'salvo con «Ofrecerlos igual»');
+  igual(p.reglas, [{ regla: 'con cifras', alcance: ['tipo:multichoice'] }], 'solo ideas claras y con a qué aplicarse');
+  igual(ia.ideasSinUso(r).map(i => i.clave), ['b'], 'la que no se aplica se dice en la propuesta');
+  igual(ia.encargoDe({ ...r, casos: false }).casos, false, 'el docente puede quitar los casos compartidos');
+  const q = { ...p, total: 5, exigencia: 'comprension' };
+  igual([ia.mismaPeticion(ia.pedidoDeLectura(p), ia.pedidoDeLectura(q)), ia.mismaPeticion(p, q)], [true, false], 'cambiar la exigencia no vuelve a leer el material');
 });
-prueba('Cato: «Tus respuestas» resume cada una en pocas palabras', () => {
-  const r = { ...ia.respuestasIniciales({ asignatura: 'Gerencia' }), tema: 'Riesgos', duracion: '45', cantidad: null, extras: ['casos_reales'], contextoCasos: 'bancos' };
-  const b = Object.fromEntries(ia.respuestasEnBreve(r, [{ estado: 'listo', nombre: 'clase.pdf' }]).map(([id, , v]) => [id, v]));
-  igual([b.origen, b.tema, b.duracion, b.extras], ['clase.pdf', 'Riesgos · Gerencia', '45 minutos', 'Casos prácticos (bancos)']);
-  igual(b.tipos.startsWith('20 preguntas · 32 ítems:'), true, `preguntas y ítems en la misma línea (${b.tipos.slice(0, 40)})`);
-  igual(b.tipos.includes('emparejamiento con 5 parejas') && b.tipos.includes('completar con 3 espacios'), true);
+prueba('Cato: los temas conservan lo que decidió el docente al volver a leer', () => {
+  const uno = ia.conTemas([], [{ nombre: 'Evaporación', idea: 'x', trae: ['tabla'] }, { nombre: 'Lluvia', trae: null }]);
+  igual(uno.map(t => [t.peso, t.trae]), [['normal', ['tabla']], ['normal', []]]);
+  const { temas } = ia.agregarTema(uno, '  Balance   hídrico ');
+  igual([temas[2].nombre, temas[2].trae], ['Balance hídrico', null]);
+  igual(ia.agregarTema(temas, 'EVAPORACION').error.includes('ya está'), true, 'sin repetir por mayúsculas o tildes');
+  igual(ia.agregarTema(temas, ' ').error, 'Escribe el tema.');
+  temas[0].peso = 'no';
+  igual(ia.conTemas(temas, [{ nombre: 'evaporacion', trae: [] }, { nombre: 'Nubes', trae: [] }]).map(t => `${t.nombre}:${t.peso}`),
+    ['evaporacion:no', 'Nubes:normal', 'Balance hídrico:normal']);
+  igual(ia.loQueTrae({ trae: ['codigo', 'tabla'] }), 'Trae tablas y código');
+  const r = { ...ia.respuestasIniciales(), temas: [{ nombre: 'A', trae: ['tabla'], peso: 'normal' }, { nombre: 'B', trae: ['codigo'], peso: 'no' }] };
+  igual(ia.recursosOfrecidos(r), ['tabla'], 'un tema que no entra no ofrece sus recursos');
+  igual(ia.recursosOfrecidos({ ...r, recursosLibres: true }).length, 3);
+});
+prueba('Cato: a qué se aplica cada idea de «Tu toque»', () => {
+  const r = { ...ia.respuestasIniciales(), tipos: 'solo_mc', cantidad: '5', temas: [{ nombre: 'todas', trae: [], peso: 'normal' }] };
+  igual(ia.alcancesDe(r).map(([k]) => k), ['todas', 'algunas', 'problemas', 'tipo:multichoice', 'tema:todas'], 'un tema llamado «todas» no se confunde');
+  igual(ia.cambiarAlcance(['todas'], 'problemas', true), ['problemas']);
+  igual(ia.cambiarAlcance(['problemas'], 'problemas', false), ['todas'], 'sin ninguna marcada, todas');
+  igual(ia.cambiarAlcance(['problemas', 'tema:A'], 'todas', true), ['todas']);
+  const idea = { alcance: ['tipo:essay'] };
+  igual(ia.alcanceEnTexto(idea, r), 'ninguna: esta vez no hay preguntas así');
+  igual(ia.alcanceEnTexto({ alcance: ['problemas', 'tema:todas'] }, r), 'los problemas y el tema «todas»');
+  igual(ia.alcanceEnTexto({ alcance: ['algunas'] }, r), 'solo algunas preguntas');
+  igual(ia.alcanceEnTexto({ alcance: ['algunas', 'problemas'] }, r), 'solo algunas de los problemas');
+  igual(ia.alcanceVigente({ alcance: ['algunas', 'tipo:essay'] }, r), [], '«algunas» de un tipo que ya no hay no pasa a otras');
+  igual(ia.cambiarAlcance(['todas'], 'algunas', true), ['algunas']);
 });
 prueba('Cato: el avance llega por líneas aunque se corten a la mitad', () => {
   const l = ia.lectorNdjson();
@@ -2109,28 +2148,58 @@ prueba('Cato: el avance llega por líneas aunque se corten a la mitad', () => {
   igual(l.terminar(), []);
   igual(ia.lectorNdjson().leer('basura\n{"type":"ping"}\n'), [{ type: 'ping' }], 'una línea dañada no rompe las demás');
 });
-prueba('Cato: el resumen se ajusta por tipo sin pasar de los límites', () => {
-  const filas = [{ tema: 'A', tipo: 'multichoice', nivel: 'recordar', cantidad: 3 }, { tema: 'B', tipo: 'multichoice', nivel: 'analizar', cantidad: 5 },
-    { tema: 'B', tipo: 'essay', nivel: 'evaluar', cantidad: 1 }];
-  igual(ia.porTipo(ia.ajustarTipo(filas, 'multichoice', 1)), { multichoice: 9, essay: 1 });
-  igual(ia.porTipo(ia.ajustarTipo(filas, 'essay', -5)), { multichoice: 8 }, 'no baja de 0');
-  igual(ia.ajustarTipo(filas, 'cloze', 1), filas, 'un tipo que no está no se inventa');
-  igual(filas[1].cantidad, 5, 'no toca las filas de entrada');
-  const c = ia.cifrasDelResumen(filas);
-  igual([c.total, c.tramos, c.temas, c.minutos], [9, { bajo: 3, medio: 0, alto: 6 }, [{ nombre: 'A', preguntas: 3 }, { nombre: 'B', preguntas: 6 }], 20]);
-  igual(ia.cifrasDelResumen([{ tema: 'A', tipo: 'cloze', nivel: 'aplicar', cantidad: 1 }], { cloze_espacios: 20 }).minutos, 15, 'los minutos usan la forma (y redondean como el servidor)');
+prueba('Cato: la propuesta se cambia línea por línea sin perder el caso', () => {
+  const ln = (tipo, nivel, caso = 0, situacion = '') => ({ tipo, nivel, tema: 'A', recurso: 'ninguno', caso, situacion, idea: 'x', reglas: ['r'] });
+  const l = ia.conClaves([ln('multichoice', 'comprender'), ln('multichoice', 'aplicar', 1, 'Una fábrica'), ln('numerical', 'analizar', 1), ln('essay', 'evaluar', 1)]);
+  igual(l.map(x => x.clave), ['l1', 'l2', 'l3', 'l4']);
+  const sin = ia.quitarLinea(l, 'l2');
+  igual(sin.map(x => [x.orden, x.clave, x.caso, x.situacion]), [[1, 'l1', 0, ''], [2, 'l3', 1, 'Una fábrica'], [3, 'l4', 1, '']], 'la situación pasa a la siguiente');
+  igual(ia.quitarLinea(sin, 'l3')[1], { ...sin[2], orden: 2, caso: 0, situacion: '' }, 'un caso de una sola pregunta deja de ser caso');
+  igual([l.length, l[1].situacion], [4, 'Una fábrica'], 'no toca las de entrada');
+  const otra = ia.cambiarLinea(l, 'l2', { idea: 'nueva', orden: 9, caso: 7, situacion: '', clave: 'z', nivel: 'analizar' })[1];
+  igual([otra.idea, otra.nivel, otra.orden, otra.caso, otra.situacion, otra.clave], ['nueva', 'analizar', 2, 1, 'Una fábrica', 'l2']);
+  igual(Object.keys(ia.lineasParaEnviar(l)[0]).some(k => k === 'clave' || k === 'reglas'), false);
+  const c = ia.cifrasDeLaPropuesta(l);
+  igual([c.total, c.tramos, c.tipos], [4, { bajo: 1, medio: 1, alto: 2 }, { multichoice: 2, numerical: 1, essay: 1 }]);
+  igual(ia.cifrasDeLaPropuesta([ln('cloze', 'aplicar')], { cloze_espacios: 20 }).minutos, 15, 'los minutos usan la forma');
+  igual([ia.quitarLinea([], 'x'), ia.cifrasDeLaPropuesta([]).minutos], [[], 0]);
+});
+prueba('Cato: «Como la última vez» repite lo elegido en esa materia y desconfía de lo guardado', () => {
+  const ini = ia.respuestasIniciales();
+  const r = { ...ini, evaluacion: 'Quiz', exigencia: 'analisis', enfoque: ['casos'], cantidad: '12', duracion: '45', objetivos: 'secreto', texto: 'material', temas: [{ nombre: 'T' }],
+    recursos: { ...ini.recursos, tabla: 'algunas' }, ideas: [{ ...ia.ideaNueva('a', 'cifras'), estado: 'clara', regla: 'con cifras' }, { ...ia.ideaNueva('b', 'q'), estado: 'vaga' }] };
+  const g = JSON.parse(JSON.stringify(ia.paraRecordar(r)));
+  igual(/secreto|material"?:|"temas"|"origen"/.test(JSON.stringify(g)), false, 'ni el material, ni los temas, ni los objetivos');
+  const n = ia.respuestasIniciales();
+  igual(ia.aplicarRecordado(n, g), true);
+  igual([n.evaluacion, n.exigencia, n.enfoque, n.cantidad, n.duracion, n.recursos.tabla, n.ideas.map(i => i.regla)], ['Quiz', 'analisis', ['casos'], '12', '45', 'algunas', ['con cifras']]);
+  igual(ia.resumenDeRecordado(n), '12 preguntas · Una mezcla · Más exigente · Casos de estudio · con tablas · 1 idea tuya');
+  const conTema = ia.respuestasIniciales();
+  ia.aplicarRecordado(conTema, { ...g, origen: 'tema' });
+  igual(conTema.origen, 'material', 'siempre abre donde se adjunta el material, aunque la última vez fuera solo un tema');
+  const agr = ia.respuestasIniciales({ previas: { essay: 2 } });
+  ia.aplicarRecordado(agr, g);
+  igual([agr.cantidad, agr.tipos, agr.evaluacion], [null, 'complementar', 'Evaluación'], 'al agregar no hereda la cantidad de crear');
+  for (const malo of [null, 7, 'x', [], {}, { origen: 9, forma: 3, modos: 4, ideas: 'x', enfoque: 1, recursos: null, duracion: '9999' }, { modos: { nueva: { cantidad: 1e9, tipos: 'x', cantidades: { multichoice: -4 } } }, ideas: [null, {}, { regla: 5 }] }]) {
+    const m = ia.respuestasIniciales();
+    ia.aplicarRecordado(m, malo);
+    igual([ia.erroresDe('como', m), m.ideas.length, m.duracion], [[], 0, ''], `dañado: ${JSON.stringify(malo)}`);
+  }
+  let a = {};
+  for (let i = 0; i < ia.MAX_MATERIAS_RECORDADAS + 3; i++) a = ia.guardarEnAlmacen(a, ia.claveDeMateria(`m${i}`), { i });
+  igual([Object.keys(a).length, 'm0' in a], [ia.MAX_MATERIAS_RECORDADAS, false]);
+  igual([ia.claveDeMateria(null), ia.claveDeMateria(3)], ['sin-materia', '3']);
 });
 prueba('Cato: cantidad y tipos en un paso, contando ítems (pedido del docente)', () => {
   const r = { ...ia.respuestasIniciales(), tipos: 'personalizado', cantidad: '30',
     cantidades: { ...ia.respuestasIniciales().cantidades, multichoice: 20, matching: 1 }, forma: { ...ia.respuestasIniciales().forma, matching_parejas: 10 } };
   igual(ia.totalDe(r), 21, 'el total es la suma de cada tipo, no un número aparte');
-  igual(ia.erroresDe('tipos', r), [], 'ya no hay «suman 21 de 30»');
+  igual(ia.erroresDe('como', r), [], 'ya no hay «suman 21 de 30»');
   igual(ia.itemsDe(ia.repartoDe(r), r.forma), 30, '20 de selección múltiple + 1 emparejamiento de 10 parejas = 30 ítems');
   igual(ia.cuentaEnTexto(ia.repartoDe(r), r.forma), '21 preguntas · 30 ítems');
   igual(ia.cuentaEnTexto({ multichoice: 20 }), '20 preguntas', 'sin ítems aparte cuando coinciden');
   igual(ia.itemsDe({ cloze: 2 }, { cloze_espacios: 10 }), 20, 'cada espacio de un completar es un ítem');
   igual(ia.encargoDe(r).total, 21, 'el servidor recibe las preguntas (Moodle cuenta preguntas, no ítems)');
-  igual(ia.cifrasDelResumen([{ tema: 'A', tipo: 'matching', nivel: 'aplicar', cantidad: 1 }], { matching_parejas: 10 }).items, 10);
 });
 prueba('Cato: selección múltiple con una o varias respuestas correctas (pedido del docente)', () => {
   // La misma tabla que tests/test_asistente_ia.py (TABLA_VARIAS): el servidor y la pantalla cuentan igual.
@@ -2146,13 +2215,13 @@ prueba('Cato: selección múltiple con una o varias respuestas correctas (pedido
   igual(ia.formaEnTexto('multichoice', { mc_correctas: 'varias' }), '4 opciones, varias correctas');
   igual(ia.formaEnTexto('multichoice', { mc_correctas: 'mixta' }), '4 opciones, unas con una correcta y otras con varias');
   igual(ia.formaEnTexto('multichoice', { mc_correctas: 'cuantas', mc_varias: 9 }, 6), '4 opciones, 6 con varias correctas',
-    'en el resumen no pasa de las que hay');
+    'no pasa de las que hay');
   const c = { ...r, forma: { ...r.forma, mc_correctas: 'cuantas', mc_varias: 7 } };
-  igual(ia.erroresDe('tipos', c)[0], { campo: 'ia-mc-varias', mensaje: 'De selección múltiple: entre 1 y 6 con varias correctas.' });
-  igual(ia.erroresDe('tipos', { ...c, forma: { ...c.forma, mc_varias: 3 } }), [], '3 de 6: bien');
-  igual(ia.erroresDe('tipos', { ...c, cantidades: { ...r0.cantidades, multichoice: 1 } })[0].mensaje,
-    'Con una sola de selección múltiple, elige «Varias en cada pregunta».');
-  igual(ia.erroresDe('tipos', { ...c, forma: { ...c.forma, mc_correctas: 'mixta' } }), [], 'el número solo importa con «Elijo cuántas»');
+  igual(ia.erroresDe('como', c)[0], { campo: 'ia-mc-varias', mensaje: 'De selección múltiple: entre 1 y 6 con varias correctas.' });
+  igual(ia.erroresDe('como', { ...c, forma: { ...c.forma, mc_varias: 3 } }), [], '3 de 6: bien');
+  igual(ia.erroresDe('como', { ...c, cantidades: { ...r0.cantidades, multichoice: 1 } })[0].mensaje,
+    'Con una sola de selección múltiple, elige «Una» o «Varias».');
+  igual(ia.erroresDe('como', { ...c, forma: { ...c.forma, mc_correctas: 'mixta' } }), [], 'el número solo importa con «Elijo cuántas»');
   // El panel «Cómo es cada pregunta» explica lo elegido con las cifras reales.
   igual(ia.notaCorrectas({ mc_correctas: 'unica' }, 20), 'Cada pregunta tiene una sola respuesta correcta.');
   igual(ia.notaCorrectas({ mc_correctas: 'mixta' }, 20).startsWith('Unas 10 de las 20 llevan varias correctas y las demás, una.'), true);
@@ -2162,8 +2231,6 @@ prueba('Cato: selección múltiple con una o varias respuestas correctas (pedido
   igual(ia.textoCuantas(20), 'de las 20 llevan varias correctas', 'va junto al contador: «[2] de las 20 llevan varias correctas»');
   igual(Object.values(ia.FORMA).every(f => f.etiqueta), true, 'cada ajuste tiene su etiqueta escrita junto al contador');
   igual(ia.MC_CORRECTAS.length, 4, 'cuatro opciones a la vista (segmentos), no en un menú');
-  const breve = ia.respuestasEnBreve(c).find(([id]) => id === 'tipos')[2];
-  igual(breve.includes('selección múltiple con 4 opciones, 6 con varias correctas'), true, breve);
 });
 prueba('Cato: el panel plegado dice en una línea cómo es cada pregunta', () => {
   const r0 = ia.respuestasIniciales();
@@ -2171,7 +2238,7 @@ prueba('Cato: el panel plegado dice en una línea cómo es cada pregunta', () =>
   igual(ia.resumenDeForma(r), '4 opciones, una correcta · 5 parejas y 1 opción de más · 3 espacios');
   igual(ia.resumenDeForma({ ...r, cantidades: { ...r0.cantidades, essay: 2 } }), '', 'el desarrollo no tiene forma que elegir');
 });
-prueba('Cato: avisa antes del resumen si el material es corto', () => {
+prueba('Cato: avisa antes de la propuesta si el material es corto', () => {
   const r0 = ia.respuestasIniciales();
   const r = { ...r0, tipos: 'solo_mc', cantidad: '20' };
   const de = palabras => [{ estado: 'listo', info: { palabras } }];
@@ -2182,16 +2249,6 @@ prueba('Cato: avisa antes del resumen si el material es corto', () => {
   igual(ia.materialCorto({ ...r, origen: 'tema' }, []), null, 'sin material no hay nada que medir');
   igual(ia.materialCorto({ ...r, origen: 'texto', texto: 'palabra '.repeat(40) }, []).caben, 1);
 });
-prueba('Cato: «¿Algo más?» dice qué cambia cada opción y deja dar un detalle (pedido del docente)', () => {
-  igual(ia.OPCIONES.extras.every(([, , efecto]) => efecto && efecto.length > 30), true, 'cada opción explica qué cambia en la evaluación');
-  igual(Object.keys(ia.DETALLE_EXTRA).sort(), ia.OPCIONES.extras.map(([v]) => v).sort(), 'cada opción tiene su campo al marcarla');
-  const r = { ...ia.respuestasIniciales(), extras: ['casos_reales', 'codigo', 'formulas'], contextoCasos: 'un taller',
-    detallesExtras: { codigo: ' Python ', formulas: '', calculos: 'no marcada' } };
-  igual(ia.encargoDe(r).detalles_extras, { codigo: 'Python' }, 'solo lo escrito en las marcadas (los casos van aparte, en contexto_casos)');
-  igual(ia.encargoDe(r).contexto_casos, 'un taller');
-  const breve = ia.respuestasEnBreve(r).find(([id]) => id === 'extras')[2];
-  igual(breve.startsWith('Casos prácticos (un taller), Código (Python), Fórmulas'), true, breve);
-});
 prueba('Cato: la forma de cada tipo en pocas palabras (con las opciones de más del emparejamiento)', () => {
   igual(ia.formaEnTexto('multichoice', { mc_opciones: 5 }), '5 opciones, una correcta');
   igual(ia.formaEnTexto('matching', {}), '5 parejas y 1 opción de más', 'por defecto, una opción de más (como el servidor)');
@@ -2201,32 +2258,27 @@ prueba('Cato: la forma de cada tipo en pocas palabras (con las opciones de más 
   igual(ia.formaEnTexto('essay', {}), '');
   const r = { ...ia.respuestasIniciales(), tipos: 'personalizado', cantidades: { ...ia.respuestasIniciales().cantidades, matching: 2 }, cantidad: '2' };
   igual(ia.formasQueAplican(r), ['matching_parejas', 'matching_distractores']);
-  igual(ia.erroresDe('tipos', { ...r, forma: { ...r.forma, matching_distractores: 6 } })[0].mensaje, 'De emparejamiento: entre 0 y 5 opciones de más.');
-  igual(ia.erroresDe('tipos', { ...r, forma: { ...r.forma, matching_distractores: 0 } }), [], 'ninguna opción de más vale');
+  igual(ia.erroresDe('como', { ...r, forma: { ...r.forma, matching_distractores: 6 } })[0].mensaje, 'De emparejamiento: entre 0 y 5 opciones de más.');
+  igual(ia.erroresDe('como', { ...r, forma: { ...r.forma, matching_distractores: 0 } }), [], 'ninguna opción de más vale');
   igual(ia.encargoDe({ ...r, forma: { ...r.forma, matching_distractores: 0 } }).detalles, { matching_parejas: 5, matching_distractores: 0 });
-  igual(ia.respuestasEnBreve(r).find(([id]) => id === 'tipos')[2], '2 preguntas · 10 ítems: 2 de emparejamiento; emparejamiento con 5 parejas y 1 opción de más',
-    '«Tus respuestas» nombra el emparejamiento una sola vez');
 });
 prueba('Cato: al agregar a una evaluación que ya tiene preguntas', () => {
   const previas = ia.contarPorTipo([{ type: 'multichoice' }, { type: 'multichoice' }, { type: 'truefalse' }, { type: 'description' }]);
   igual(previas, { multichoice: 2, truefalse: 1 }, 'cuenta las del editor por tipo (sin tipos que Cato no crea)');
   const r = ia.respuestasIniciales({ actividad: 'Quiz 3', previas: { multichoice: 12, truefalse: 3 } });
   igual([ia.esAgregar(r), r.evaluacion, r.tipos], [true, 'Quiz 3', 'complementar'], 'usa su tipo de actividad y «Lo que le falta»');
-  igual(ia.preguntasDe(r).map(p => p.id).includes('evaluacion'), false, 'no pregunta qué evaluación es');
-  igual(ia.preguntasDe(r).find(p => p.id === 'tipos').titulo, '¿Cuántas agrego y de qué tipos?');
-  igual(ia.preguntasDe(ia.respuestasIniciales()).length, 9, 'para crear, nueve (cantidad y tipos son un solo paso)');
   igual(ia.opcionesDeTipos(r)[0][0], 'complementar');
   igual(ia.opcionesDeTipos(ia.respuestasIniciales()).some(o => o[0] === 'complementar'), false);
   // El mismo reparto del servidor (asistente_ia.reparto_complementario).
   igual(ia.repartoComplementario(8, { multichoice: 12, truefalse: 3 }), { truefalse: 1, matching: 2, cloze: 2, shortanswer: 2, essay: 1 });
-  igual(ia.repartoComplementario(10, { multichoice: 20 }, true), { truefalse: 2, matching: 2, cloze: 2, shortanswer: 1, numerical: 2, essay: 1 });
+  igual(ia.repartoComplementario(10, { multichoice: 20 }, { calculos: true }), { truefalse: 2, matching: 2, cloze: 2, shortanswer: 1, numerical: 2, essay: 1 });
   igual(ia.repartoComplementario(5, { essay: 1, multichoice: 4 }), { multichoice: 1, truefalse: 1, matching: 1, cloze: 1, shortanswer: 1 });
   igual(ia.repartoDe({ ...r, cantidad: '8' }), { truefalse: 1, matching: 2, cloze: 2, shortanswer: 2, essay: 1 });
   // La duración es de la evaluación entera: la sugerida descuenta lo que ya tiene.
   igual(ia.minutosPrevios(r), 20, '12 de selección múltiple y 3 de verdadero o falso: unos 20 minutos');
   igual(ia.sugeridaDe({ ...r, duracion: '45' }) < ia.sugerirCantidad(45), true, 'caben menos que en una evaluación vacía');
   const lleno = ia.respuestasIniciales({ previas: { multichoice: 40 } });
-  igual(ia.sugeridaDe({ ...lleno, duracion: '45' }), 5, 'si ya no cabe nada, sugiere pocas (el resumen avisa)');
+  igual(ia.sugeridaDe({ ...lleno, duracion: '45' }), 1, 'si ya no cabe nada, sugiere una (la propuesta avisa)');
   // El pedido lleva las previas; sin previas, nunca «complementar».
   const p = ia.encargoDe({ ...r, cantidad: '8' });
   igual([p.previas, p.tipos, p.evaluacion], [{ multichoice: 12, truefalse: 3 }, { modo: 'complementar' }, 'Quiz 3']);
@@ -2237,12 +2289,9 @@ prueba('Cato: al agregar a una evaluación que ya tiene preguntas', () => {
   igual([ia.adaptarAlModo(m, { previas: { essay: 2 }, actividad: '' }), m.cantidad, m.tipos, m.evaluacion], [true, null, 'complementar', 'Evaluación']);
   igual(ia.adaptarAlModo(m, { previas: { essay: 3 } }), false, 'mismo modo: no cambia nada más');
   igual([ia.adaptarAlModo(m, { previas: {} }), m.tipos, m.evaluacion], [true, 'mezcla', 'Parcial']);
-  // El resumen habla de agregar y cuenta los minutos de toda la evaluación.
-  const c = ia.cifrasDelResumen([{ tema: 'A', tipo: 'multichoice', nivel: 'aplicar', cantidad: 10 }], {}, { multichoice: 20 });
+  // La propuesta cuenta los minutos de toda la evaluación.
+  const c = ia.cifrasDeLaPropuesta(Array(10).fill({ tipo: 'multichoice', nivel: 'aplicar' }), {}, { multichoice: 20 });
   igual([c.minutos, c.minutosTotal], [15, 45]);
-  const b = ia.respuestasEnBreve({ ...r, cantidad: '8' }).map(([id, etiqueta]) => [id, etiqueta]);
-  igual(b.some(([id]) => id === 'evaluacion'), false, '«Tus respuestas» no ofrece cambiar qué evaluación es');
-  igual(b.find(([id]) => id === 'tipos')[1], 'Preguntas nuevas');
 });
 prueba('Cato: las preguntas creadas van al final del editor, renumeradas y con su clave', () => {
   const actual = { questions: [{ num: 1, type: 'essay', data: {} }], answer_key: { 1: { type: 'essay', answer: '' } } };
@@ -2312,6 +2361,27 @@ prueba('Exigencia: cuántas piden recordar, aplicar o analizar', () => {
   igual(r, { bajo: 2, medio: 1, alto: 1, sin: 2 });
   igual(rev.fraseDeExigencia(r), '50 % pide aplicar, analizar o evaluar (2 de 4)');
   igual(rev.fraseDeExigencia({ bajo: 0, medio: 0, alto: 0, sin: 3 }), '');
+});
+
+prueba('Más con Cato: lo que se pide de la otra pregunta y de dónde salió', () => {
+  igual(rev.pedidoDeOtra([]), {});
+  igual(rev.pedidoDeOtra([['recurso', 'tabla'], ['cambio', 'mas'], ['corta', 'si']], '  que use\n decimales '), { recurso: 'tabla', cambio: 'mas', corta: true, texto: 'que use decimales' });
+  igual(rev.pedidoDeOtra(null, 'x'.repeat(500)).texto.length, 240);
+  igual(ia.baseParaOtra({ origen: 'material', materiales: ['a'], total: 9, reglas: [1], materia: 'Redes' }), { origen: 'material', materiales: ['a'], materia: 'Redes' });
+  igual(ia.baseParaOtra(null), {});
+});
+
+prueba('El formato que trae la propuesta vale tal cual; el de antes se lleva solo a lo que no lo trae', () => {
+  const t = (x, m) => (m ? { x, m } : { x });
+  const nuevo = [{ t: 'p', c: [t('usa '), t('print', ['codigo'])] }];
+  const vieja = { stem: 'hola mundo', feedback: 'muy bien', rico: { stem: [{ t: 'p', c: [t('hola '), t('mundo', ['b'])] }], feedback: [{ t: 'p', c: [t('muy '), t('bien', ['b'])] }] } };
+  let r = tr.formatoAlReescribir(vieja, { stem: 'usa print', feedback: 'muy bien', rico: { stem: nuevo } });
+  igual(r.rico.stem, nuevo);
+  igual(!!r.rico.feedback, true, 'la retroalimentación conserva la suya');
+  igual(r.perdido, []);
+  r = tr.formatoAlReescribir(vieja, { stem: 'otra cosa', feedback: 'muy bien' });
+  igual(r.perdido.length, 1, 'sin formato nuevo, lo que se pierde se dice');
+  igual(tr.formatoAlReescribir({ stem: 'a' }, { stem: 'b' }), { rico: null, perdido: [] });
 });
 
 prueba('Reescribir en otro tipo: la vista previa de la pregunta propuesta', () => {
@@ -2502,5 +2572,4 @@ prueba('Cato: la casilla de imágenes sale de lo que trae el material y viaja so
   igual(ia.encargoDe({ ...r, leerImagenes: true }).leer_imagenes, true);
   igual(ia.encargoDe({ ...r, leerImagenes: true, origen: 'tema' }).leer_imagenes, undefined, 'sin material no aplica');
   igual(ia.encargoDe({ ...r, leerImagenes: 'sí' }).leer_imagenes, undefined, 'solo un verdadero de verdad');
-  igual(ia.respuestasEnBreve({ ...r, leerImagenes: true }, [{ estado: 'listo', nombre: 'a.pdf', info: { figuras: 2, figuras_total: 2 } }]).find(f => f.clave === 'origen' || f[0] === 'origen').toString().includes('con sus imágenes'), true);
 });

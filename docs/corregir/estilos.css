@@ -80,6 +80,7 @@ section h2 { margin-bottom: 8px; }
 .boton-icono { position: relative; display: grid; place-items: center; flex: none; min-inline-size: var(--toque); min-block-size: var(--toque); border: 0; border-radius: var(--r-md); background: transparent; color: inherit; cursor: pointer; }
 .boton-icono:active { background: var(--hundido); }
 .enlace { justify-self: start; align-self: start; min-block-size: var(--toque); border: 0; background: none; color: var(--primario); font: 700 var(--md) var(--fuente); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.aviso .enlace + .enlace { margin-inline-start: 20px; }        /* «Borrarlas» no queda pegado a «Descargarlas» */
 .contador { position: absolute; top: 4px; right: 2px; min-inline-size: 18px; padding: 0 5px; border-radius: 9px; background: var(--primario); color: var(--primario-sobre); font: 800 11.5px/18px var(--fuente); text-align: center; }
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 .acciones .boton { flex: 1 1 140px; }
@@ -148,7 +149,11 @@ progress::-moz-progress-bar { background: var(--primario); border-radius: 4px; }
 .aviso { padding: 12px 14px; border-radius: var(--r-md); font-size: var(--md); }
 .aviso-mal { background: var(--mal-fondo); color: var(--mal); }
 .aviso-dudoso { background: var(--dudoso-fondo); color: var(--dudoso); }
-.aviso-dudoso .enlace { color: inherit; }
+.aviso-dudoso .enlace, .aviso-mal .enlace { color: inherit; }
+/* No se está guardando: arriba de cualquier pantalla y sin taparla. */
+#sin-guardar { position: sticky; top: 0; z-index: 5; border-radius: 0; padding-block-start: max(12px, env(safe-area-inset-top)); }
+#sin-guardar:not([hidden]) ~ .vista { min-height: calc(100dvh - 130px); }
+#sin-guardar:not([hidden]) ~ .vista-camara { height: calc(100dvh - 130px); min-height: 0; }
 
 /* ── Cámaras ────────────────────────────────────────────────────────────── */
 .vista-camara { height: 100dvh; min-height: 0; background: #000; }

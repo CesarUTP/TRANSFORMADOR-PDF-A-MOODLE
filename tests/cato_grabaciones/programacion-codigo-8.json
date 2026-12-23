@@ -1,61 +1,73 @@
 {
  "caso": "programacion-codigo-8",
- "descripcion": "«¿Algo más?» con Código y el detalle «Python»: una de cada cuatro con código, en ese lenguaje.",
+ "descripcion": "Código en la mitad de las preguntas y el toque del lenguaje.",
  "encargo": {
   "evaluacion": "Quiz",
   "nivel_estudiantes": "Primeros años de universidad",
   "exigencia": "equilibrada",
-  "dificultad": "media",
-  "extras": [
-   "codigo"
-  ],
   "casos": false,
   "origen": "tema",
   "tema": "Estructuras de control: condicionales y bucles",
   "total": 8,
+  "enfoque": [
+   "problemas"
+  ],
+  "recursos": {
+   "codigo": "muchas"
+  },
   "tipos": {
    "modo": "mezcla"
   },
-  "detalles_extras": {
-   "codigo": "Python"
-  }
+  "toque": [
+   "que el código sea en Python",
+   "las opciones incorrectas que salgan de errores de seguir el bucle una vez de más o de menos"
+  ]
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-03",
+ "grabado": "2026-12-23",
  "uso": {
-  "llamadas": 3,
-  "prompt_tokens": 6242,
-  "output_tokens": 3492,
-  "cached_tokens": 0,
-  "segundos": 11.7
+  "llamadas": 5,
+  "prompt_tokens": 11446,
+  "output_tokens": 5872,
+  "cached_tokens": 3321,
+  "segundos": 19.9,
+  "reloj": 20.0
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
-  "para_revisar": 1,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
-   "multichoice": 4,
    "truefalse": 1,
    "matching": 1,
-   "cloze": 1,
-   "shortanswer": 1
+   "shortanswer": 1,
+   "multichoice": 5
   },
   "tipos_creados": {
-   "multichoice": 4,
    "truefalse": 1,
    "matching": 1,
-   "cloze": 1,
-   "shortanswer": 1
+   "shortanswer": 1,
+   "multichoice": 5
   },
-  "avisos": {
-   "Tiene opciones repetidas": 1
+  "recursos_pedidos": {
+   "codigo": 4
   },
+  "recursos_que_faltan": 0,
+  "reglas_pedidas": 9,
+  "reglas_que_faltan": 0,
+  "con_formato": 4,
+  "niveles": {
+   "comprender": 3,
+   "aplicar": 3,
+   "analizar": 2
+  },
+  "avisos": {},
   "avisos_generales": [
    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
-   "A": 1,
+   "A": 2,
    "B": 1,
    "C": 1,
    "D": 1
@@ -64,536 +76,885 @@
   "faltan": null
  },
  "ia": {
-  "resumen": {
-   "titulo": "Quiz: Estructuras de control en Python",
-   "temas": [
-    "Condicionales (if, elif, else)",
-    "Bucles (for, while)",
-    "Control de flujo (break, continue, pass)"
-   ],
-   "filas": [
-    {
-     "tema": "Condicionales (if, elif, else)",
-     "tipo": "multichoice",
-     "nivel": "aplicar",
-     "cantidad": 2
+  "temas": {
+   "temas": {
+    "titulo": "Quiz: Estructuras de control en programación",
+    "temas": [
+     {
+      "nombre": "Condicionales simples y compuestos",
+      "idea": "Evaluar condiciones lógicas para dirigir el flujo de ejecución del programa.",
+      "trae": [
+       "codigo"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Estructuras de selección múltiple",
+      "idea": "Implementar selectores para manejar múltiples casos de decisión eficientemente.",
+      "trae": [
+       "codigo"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Bucles determinados",
+      "idea": "Aplicar iteraciones con un número definido de repeticiones para procesar datos.",
+      "trae": [
+       "codigo"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Bucles indeterminados",
+      "idea": "Controlar ciclos basados en condiciones de parada dinámicas durante la ejecución.",
+      "trae": [
+       "codigo"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Anidamiento de estructuras",
+      "idea": "Combinar condicionales y bucles para resolver problemas de lógica compleja.",
+      "trae": [
+       "codigo"
+      ],
+      "peso": "medio"
+     }
+    ],
+    "advertencia": ""
+   }
+  },
+  "toque": {
+   "toque": {
+    "ideas": [
+     {
+      "n": 1,
+      "estado": "clara",
+      "regla": "Si la pregunta lleva código, este está escrito en lenguaje Python.",
+      "alcance": [
+       "las que llevan código"
+      ],
+      "opciones": [],
+      "mensaje": ""
+     },
+     {
+      "n": 2,
+      "estado": "clara",
+      "regla": "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos.",
+      "alcance": [
+       "selección múltiple"
+      ],
+      "opciones": [],
+      "mensaje": ""
+     }
+    ]
+   }
+  },
+  "propuesta": {
+   "ideas": {
+    "1": {
+     "orden": 1,
+     "datos": "",
+     "idea": "Distinguir la funcionalidad de una estructura switch frente a una serie de if-else anidados en términos de legibilidad y eficiencia.",
+     "razonamiento": "El estudiante debe identificar que la estructura switch es más eficiente y legible cuando se evalúa una única variable contra múltiples valores constantes, a diferencia de los if-else que evalúan condiciones booleanas complejas.",
+     "giro": "Creer que switch siempre es más rápido independientemente del número de casos.",
+     "error_comun": "Afirmar que switch es equivalente a if-else en todos los escenarios de lógica booleana.",
+     "caso": "Un programador debe elegir la estructura de control adecuada para gestionar un menú de opciones de usuario."
     },
-    {
-     "tema": "Bucles (for, while)",
-     "tipo": "multichoice",
-     "nivel": "analizar",
-     "cantidad": 2
+    "2": {
+     "orden": 2,
+     "datos": "",
+     "idea": "Relacionar conceptos de bucles determinados con su definición técnica y uso.",
+     "razonamiento": "El estudiante debe emparejar términos como 'iterador', 'rango', 'contador', 'paso' y 'colección' con sus definiciones correctas en el contexto de un bucle for.",
+     "giro": "Incluir un distractor que describe un bucle while (condición de parada).",
+     "error_comun": "Confundir el concepto de iterador con el de acumulador.",
+     "caso": ""
     },
-    {
-     "tema": "Condicionales (if, elif, else)",
-     "tipo": "truefalse",
-     "nivel": "comprender",
-     "cantidad": 1
+    "3": {
+     "orden": 3,
+     "datos": "",
+     "idea": "Identificar el mecanismo de control que evita bucles infinitos en estructuras indeterminadas.",
+     "razonamiento": "El estudiante debe reconocer que la actualización de la variable de control dentro del cuerpo del bucle es esencial para que la condición de parada se cumpla eventualmente.",
+     "giro": "Confundir la condición de entrada con la condición de salida.",
+     "error_comun": "Omitir la necesidad de modificar la variable de control dentro del bloque.",
+     "caso": ""
     },
-    {
-     "tema": "Bucles (for, while)",
-     "tipo": "matching",
-     "nivel": "recordar",
-     "cantidad": 1
+    "4": {
+     "orden": 4,
+     "datos": "x = 10, y = 5; if x > 5 and y < 10: z = x + y; else: z = x - y. ¿Cuál es el valor final de z?",
+     "idea": "Calcular el valor de una variable tras evaluar una condición compuesta.",
+     "razonamiento": "Evaluar la expresión lógica (10 > 5 y 5 < 10), determinar que es verdadera y ejecutar la suma (10 + 5 = 15).",
+     "giro": "El uso del operador lógico 'and' requiere que ambas condiciones sean ciertas.",
+     "error_comun": "Calcular la resta por evaluar mal la segunda condición.",
+     "caso": "Un sistema de gestión de inventarios procesa dos variables de stock para decidir una operación aritmética."
     },
-    {
-     "tema": "Control de flujo (break, continue, pass)",
-     "tipo": "cloze",
-     "nivel": "aplicar",
-     "cantidad": 1
+    "5": {
+     "orden": 5,
+     "datos": "opcion = 2; match opcion: case 1: res = 'A'; case 2: res = 'B'; case 3: res = 'C'. ¿Cuál es el valor de res?",
+     "idea": "Determinar el flujo de ejecución en una estructura de selección múltiple.",
+     "razonamiento": "Comparar la variable 'opcion' con los casos definidos, identificar la coincidencia con 'case 2' y asignar el valor correspondiente.",
+     "giro": "La estructura de selección múltiple detiene la ejecución tras encontrar la coincidencia.",
+     "error_comun": "Asignar el valor del caso siguiente por confusión con estructuras sin break.",
+     "caso": ""
     },
-    {
-     "tema": "Control de flujo (break, continue, pass)",
-     "tipo": "shortanswer",
-     "nivel": "comprender",
-     "cantidad": 1
+    "6": {
+     "orden": 6,
+     "datos": "Para una matriz de 3x3, un bucle externo repite 3 veces y uno interno 3 veces. ¿Cuántas veces se ejecuta el código interno?",
+     "idea": "Calcular el número total de iteraciones en estructuras anidadas.",
+     "razonamiento": "Multiplicar las iteraciones del bucle externo (3) por las del interno (3) para obtener el total de 9 ejecuciones.",
+     "giro": "Sumar las iteraciones en lugar de multiplicarlas.",
+     "error_comun": "Obtener 6 como resultado al sumar los bucles.",
+     "caso": ""
+    },
+    "7": {
+     "orden": 7,
+     "datos": "for i in range(5): if i % 2 == 0: print(i). ¿Qué valores se imprimen?",
+     "idea": "Analizar la salida de un bucle determinado con una condición interna.",
+     "razonamiento": "Iterar de 0 a 4, evaluar el módulo 2 para cada valor y seleccionar solo los pares (0, 2, 4).",
+     "giro": "La función range(5) genera valores del 0 al 4, no incluye el 5.",
+     "error_comun": "Incluir el 5 en la secuencia de impresión.",
+     "caso": "Un script de filtrado de datos recorre una lista de números para extraer solo los pares."
+    },
+    "8": {
+     "orden": 8,
+     "datos": "a = 10; if a > 5: if a < 15: print('Ok'). ¿Qué sucede si a = 20?",
+     "idea": "Analizar el comportamiento de condicionales anidados ante valores fuera de rango.",
+     "razonamiento": "Evaluar la primera condición (20 > 5) como verdadera, luego evaluar la segunda (20 < 15) como falsa, resultando en ninguna acción.",
+     "giro": "La segunda condición anidada bloquea la ejecución del print.",
+     "error_comun": "Asumir que el print se ejecuta por cumplir la primera condición.",
+     "caso": ""
     }
-   ],
-   "casos": [],
-   "supuestos": [
-    "He incluido fragmentos de código en las preguntas de selección múltiple y completar para cumplir con tu requisito de lenguaje Python."
-   ],
-   "advertencia": ""
+   }
   },
   "crear": {
-   "preguntas": [
-    {
-     "orden": 1,
-     "tema": "Condicionales (if, elif, else)",
-     "nivel": "aplicar",
-     "tipo": "multichoice",
-     "fuente": "La sentencia if permite ejecutar un bloque de código solo si una condición booleana es verdadera, mientras que elif y else proporcionan alternativas para manejar otros casos.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Si tienes una variable x = 15, ¿cuál de las siguientes estructuras de control en Python imprime correctamente 'Mayor que 10'?",
-     "opciones": [
-      {
-       "texto": "if x > 10: print('Mayor que 10')",
-       "correcta": true
-      },
-      {
-       "texto": "if x < 10: print('Mayor que 10')",
-       "correcta": false
-      },
-      {
-       "texto": "else x > 10: print('Mayor que 10')",
-       "correcta": false
-      },
-      {
-       "texto": "elif x > 10: print('Mayor que 10')",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 2,
-     "tema": "Condicionales (if, elif, else)",
-     "nivel": "aplicar",
-     "tipo": "multichoice",
-     "fuente": "La estructura if-elif-else evalúa condiciones secuencialmente y ejecuta el bloque correspondiente a la primera condición que resulte verdadera.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Dado el siguiente código:\nnota = 75\nif nota >= 90:\n    print('A')\nelif nota >= 70:\n    print('B')\nelse:\n    print('C')\n¿Qué resultado se muestra en consola?",
-     "opciones": [
-      {
-       "texto": "A",
-       "correcta": false
-      },
-      {
-       "texto": "B",
-       "correcta": true
-      },
-      {
-       "texto": "C",
-       "correcta": false
-      },
-      {
-       "texto": "No imprime nada",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 3,
-     "tema": "Bucles (for, while)",
-     "nivel": "analizar",
-     "tipo": "multichoice",
-     "fuente": "El bucle while continúa ejecutándose mientras la condición especificada permanezca verdadera, lo que requiere una actualización adecuada de las variables para evitar bucles infinitos.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Analiza el siguiente código:\ni = 0\nwhile i < 3:\n    print(i)\n    i += 1\n¿Cuántas veces se ejecuta la instrucción print(i)?",
-     "opciones": [
-      {
-       "texto": "2 veces",
-       "correcta": false
-      },
-      {
-       "texto": "3 veces",
-       "correcta": true
-      },
-      {
-       "texto": "4 veces",
-       "correcta": false
-      },
-      {
-       "texto": "Infinitas veces",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 4,
-     "tema": "Bucles (for, while)",
-     "nivel": "analizar",
-     "tipo": "multichoice",
-     "fuente": "Un bucle for en Python se utiliza para iterar sobre una secuencia, como una lista, una tupla o un rango de números generado por la función range().",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Si ejecutamos:\nfor i in range(1, 4):\n    print(i)\n¿Cuál es la salida de este bucle?",
-     "opciones": [
-      {
-       "texto": "1, 2, 3, 4",
-       "correcta": false
-      },
-      {
-       "texto": "1, 2, 3",
-       "correcta": true
-      },
-      {
-       "texto": "0, 1, 2, 3",
-       "correcta": false
-      },
-      {
-       "texto": "2, 3, 4",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 5,
-     "tema": "Condicionales (if, elif, else)",
-     "nivel": "comprender",
-     "tipo": "truefalse",
-     "fuente": "La sentencia if permite ejecutar un bloque de código solo si una condición booleana es verdadera, mientras que elif y else proporcionan alternativas para manejar otros casos.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "En una estructura if-elif-else, es obligatorio incluir siempre una rama else para que el programa sea sintácticamente correcto en Python.",
-     "opciones": [
-      {
-       "texto": "Verdadero",
-       "correcta": false
-      },
-      {
-       "texto": "Falso",
-       "correcta": true
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "Falso",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 6,
-     "tema": "Bucles (for, while)",
-     "nivel": "recordar",
-     "tipo": "matching",
-     "fuente": "Los bucles permiten repetir bloques de código basándose en condiciones o iterables, siendo for y while las estructuras fundamentales en Python para lograr esta repetición.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Relaciona los conceptos de bucles con sus definiciones básicas.",
-     "opciones": [],
-     "items_izquierda": [
-      "Bucle for",
-      "Bucle while",
-      "Iteración",
-      "Rango",
-      "Bucle infinito"
-     ],
-     "items_derecha": [
-      "Repetición sobre una secuencia",
-      "Repetición basada en condición",
-      "Cada ejecución de un bucle",
-      "Secuencia numérica",
-      "Condición siempre verdadera",
-      "Variable de control"
-     ],
-     "parejas": [
-      {
-       "izquierda": 1,
-       "derecha": 1
-      },
-      {
-       "izquierda": 2,
-       "derecha": 2
-      },
-      {
-       "izquierda": 3,
-       "derecha": 3
-      },
-      {
-       "izquierda": 4,
-       "derecha": 4
-      },
-      {
-       "izquierda": 5,
-       "derecha": 5
-      }
-     ],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 7,
-     "tema": "Control de flujo (break, continue, pass)",
-     "nivel": "aplicar",
-     "tipo": "cloze",
-     "fuente": "Las sentencias de control de flujo break, continue y pass permiten modificar el comportamiento estándar de los bucles durante su ejecución.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Completa el siguiente código para iterar números del 1 al 5, saltando el 3 y deteniéndose si llega al 5:\nfor i in range(1, 6):\n    if i == 3: [A]\n    if i == 5: [B]\n    print(i)\n# [C] es una sentencia nula",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [
-      {
-       "marcador": "A",
-       "opciones": [
-        {
-         "texto": "continue",
-         "correcta": true
-        },
-        {
-         "texto": "break",
-         "correcta": false
-        },
-        {
-         "texto": "pass",
-         "correcta": false
-        }
-       ]
-      },
-      {
-       "marcador": "B",
-       "opciones": [
-        {
-         "texto": "break",
-         "correcta": true
-        },
-        {
-         "texto": "continue",
-         "correcta": false
-        },
-        {
-         "texto": "pass",
-         "correcta": false
-        }
-       ]
-      },
-      {
-       "marcador": "C",
-       "opciones": [
-        {
-         "texto": "pass",
-         "correcta": true
-        },
-        {
-         "texto": "break",
-         "correcta": false
-        },
-        {
-         "texto": "continue",
-         "correcta": false
-        }
-       ]
-      }
-     ],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 8,
-     "tema": "Control de flujo (break, continue, pass)",
-     "nivel": "comprender",
-     "tipo": "shortanswer",
-     "fuente": "La sentencia break se utiliza para terminar prematuramente la ejecución de un bucle, saltando a la siguiente instrucción fuera del mismo.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "¿Qué sentencia de control de flujo se utiliza en Python para finalizar inmediatamente la ejecución de un bucle?",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "break",
-     "retroalimentacion": "",
-     "rubrica": []
-    }
-   ]
-  },
-  "comprobar": {
-   "respuestas": [
-    {
-     "orden": 1,
-     "respuesta": "if x > 10: print('Mayor que 10')",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "aplicar"
-    },
-    {
-     "orden": 2,
-     "respuesta": "B",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "analizar"
-    },
-    {
-     "orden": 3,
-     "respuesta": "3 veces",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "analizar"
-    },
-    {
-     "orden": 4,
-     "respuesta": "1, 2, 3",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "analizar"
-    },
-    {
-     "orden": 5,
-     "respuesta": "Falso",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "recordar"
-    },
-    {
-     "orden": 8,
-     "respuesta": "break",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "recordar"
-    }
-   ]
+   "crear:0": {
+    "preguntas": [
+     {
+      "orden": 1,
+      "tema": "Estructuras de selección múltiple",
+      "nivel": "comprender",
+      "tipo": "truefalse",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "La estructura switch es más eficiente y legible que una serie de if-else anidados cuando se evalúa una única variable contra múltiples valores constantes.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "Verdadero o Falso",
+      "solucion": "Verdadero",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": true
+       },
+       {
+        "texto": "Falso",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "Verdadero",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "La estructura switch es más eficiente y legible"
+       }
+      ]
+     },
+     {
+      "orden": 2,
+      "tema": "Bucles determinados",
+      "nivel": "comprender",
+      "tipo": "matching",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Relaciona cada concepto técnico con su definición correspondiente en el contexto de un bucle for.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "",
+      "solucion": "",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [
+       "Iterador",
+       "Rango",
+       "Contador",
+       "Paso",
+       "Colección"
+      ],
+      "items_derecha": [
+       "Variable que recorre los elementos",
+       "Secuencia de números definida",
+       "Variable que registra el número de iteraciones",
+       "Incremento aplicado en cada ciclo",
+       "Conjunto de datos a procesar",
+       "Condición booleana de parada"
+      ],
+      "parejas": [
+       {
+        "izquierda": 1,
+        "derecha": 1
+       },
+       {
+        "izquierda": 2,
+        "derecha": 2
+       },
+       {
+        "izquierda": 3,
+        "derecha": 3
+       },
+       {
+        "izquierda": 4,
+        "derecha": 4
+       },
+       {
+        "izquierda": 5,
+        "derecha": 5
+       }
+      ],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Relaciona cada concepto técnico con su definición"
+       }
+      ]
+     },
+     {
+      "orden": 3,
+      "tema": "Bucles indeterminados",
+      "nivel": "comprender",
+      "tipo": "shortanswer",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "En una estructura de bucle indeterminado, es necesario realizar una acción específica sobre la variable de control dentro del cuerpo del bucle para evitar un bucle infinito.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cómo se denomina esta acción?",
+      "solucion": "actualización",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "actualización",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "realizar una acción específica sobre la variable de control"
+       }
+      ]
+     },
+     {
+      "orden": 4,
+      "tema": "Condicionales simples y compuestos",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Dadas las variables x = 10 e y = 5, se ejecuta el siguiente bloque de código.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [
+       "if x > 5 and y < 10:",
+       "    z = x + y",
+       "else:",
+       "    z = x - y"
+      ],
+      "pregunta": "¿Cuál es el valor final de z?",
+      "solucion": "10 > 5 es True y 5 < 10 es True. True and True es True. Se ejecuta z = 10 + 5 = 15.",
+      "operacion": "10 + 5",
+      "opciones": [
+       {
+        "texto": "15",
+        "correcta": true
+       },
+       {
+        "texto": "5",
+        "correcta": false
+       },
+       {
+        "texto": "16",
+        "correcta": false
+       },
+       {
+        "texto": "14",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "if x > 5 and y < 10"
+       }
+      ]
+     },
+     {
+      "orden": 5,
+      "tema": "Estructuras de selección múltiple",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Dada la variable opcion = 2, se ejecuta el siguiente bloque de código.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [
+       "match opcion:",
+       "    case 1: res = 'A'",
+       "    case 2: res = 'B'",
+       "    case 3: res = 'C'"
+      ],
+      "pregunta": "¿Cuál es el valor de res?",
+      "solucion": "La variable opcion es 2, por lo que coincide con el caso 2 y se asigna 'B'.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "B",
+        "correcta": true
+       },
+       {
+        "texto": "A",
+        "correcta": false
+       },
+       {
+        "texto": "C",
+        "correcta": false
+       },
+       {
+        "texto": "Ninguno",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "match opcion"
+       }
+      ]
+     },
+     {
+      "orden": 6,
+      "tema": "Anidamiento de estructuras",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Para una matriz de 3x3, un bucle externo se repite 3 veces y contiene un bucle interno que también se repite 3 veces.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuántas veces se ejecuta el código interno en total?",
+      "solucion": "3 * 3 = 9",
+      "operacion": "3 * 3",
+      "opciones": [
+       {
+        "texto": "9",
+        "correcta": true
+       },
+       {
+        "texto": "6",
+        "correcta": false
+       },
+       {
+        "texto": "10",
+        "correcta": false
+       },
+       {
+        "texto": "8",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "3 veces y contiene un bucle interno que también se repite 3 veces"
+       }
+      ]
+     },
+     {
+      "orden": 7,
+      "tema": "Bucles determinados",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se ejecuta el siguiente bloque de código.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [
+       "for i in range(5):",
+       "    if i % 2 == 0:",
+       "        print(i)"
+      ],
+      "pregunta": "¿Qué valores se imprimen?",
+      "solucion": "i toma valores 0, 1, 2, 3, 4. 0%2==0 es True, 1%2==0 es False, 2%2==0 es True, 3%2==0 es False, 4%2==0 es True.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "0, 2, 4",
+        "correcta": true
+       },
+       {
+        "texto": "0, 1, 2, 3, 4",
+        "correcta": false
+       },
+       {
+        "texto": "2, 4",
+        "correcta": false
+       },
+       {
+        "texto": "0, 2, 4, 5",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "for i in range(5)"
+       }
+      ]
+     },
+     {
+      "orden": 8,
+      "tema": "Condicionales simples y compuestos",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se ejecuta el siguiente bloque de código con a = 20.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [
+       "a = 20",
+       "if a > 5:",
+       "    if a < 15:",
+       "        print('Ok')"
+      ],
+      "pregunta": "¿Qué sucede al ejecutar el código?",
+      "solucion": "20 > 5 es True, pero 20 < 15 es False. No se ejecuta el print.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "No se imprime nada",
+        "correcta": true
+       },
+       {
+        "texto": "Se imprime 'Ok'",
+        "correcta": false
+       },
+       {
+        "texto": "Error de sintaxis",
+        "correcta": false
+       },
+       {
+        "texto": "Se imprime 'Ok' dos veces",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "if a > 5: if a < 15"
+       }
+      ]
+     }
+    ]
+   },
+   "comprobar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "",
+      "respuesta": "Verdadero",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "comprender"
+     },
+     {
+      "orden": 2,
+      "pasos": "1-c; 2-d; 3-a; 4-e; 5-f",
+      "respuesta": "1-c; 2-d; 3-a; 4-e; 5-f",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "recordar"
+     },
+     {
+      "orden": 3,
+      "pasos": "",
+      "respuesta": "actualización",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "comprender"
+     },
+     {
+      "orden": 4,
+      "pasos": "x=10, y=5. 10>5 es True, 5<10 es True. True and True es True. z = 10+5 = 15.",
+      "respuesta": "A) 15",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [
+       2
+      ],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 5,
+      "pasos": "opcion=2. El match coincide con case 2. res = 'B'.",
+      "respuesta": "B) B",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [
+       2
+      ],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 6,
+      "pasos": "3 iteraciones externas * 3 iteraciones internas = 9.",
+      "respuesta": "D) 9",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [
+       1
+      ],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 7,
+      "pasos": "range(5) genera 0, 1, 2, 3, 4. i%2==0 filtra pares: 0, 2, 4.",
+      "respuesta": "C) 0, 2, 4",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [
+       2
+      ],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 8,
+      "pasos": "a=20. 20>5 es True. 20<15 es False. El bloque interno no se ejecuta.",
+      "respuesta": "A) No se imprime nada",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [
+       2
+      ],
+      "apoyo": "",
+      "nivel": "aplicar"
+     }
+    ]
+   }
   }
  },
  "esperado": {
-  "resumen": {
-   "titulo": "Quiz: Estructuras de control en Python",
-   "total": 8,
-   "minutos": 15,
-   "minutos_total": 15,
-   "por_tipo": {
-    "multichoice": 4,
-    "truefalse": 1,
-    "matching": 1,
-    "cloze": 1,
-    "shortanswer": 1
+  "temas": [
+   {
+    "nombre": "Condicionales simples y compuestos",
+    "idea": "Evaluar condiciones lógicas para dirigir el flujo de ejecución del programa.",
+    "peso": "alto",
+    "trae": [
+     "codigo"
+    ]
    },
-   "por_tramo": {
-    "bajo": 3,
-    "medio": 3,
-    "alto": 2
+   {
+    "nombre": "Estructuras de selección múltiple",
+    "idea": "Implementar selectores para manejar múltiples casos de decisión eficientemente.",
+    "peso": "medio",
+    "trae": [
+     "codigo"
+    ]
    },
-   "temas": [
-    {
-     "nombre": "Condicionales (if, elif, else)",
-     "preguntas": 3
-    },
-    {
-     "nombre": "Bucles (for, while)",
-     "preguntas": 3
-    },
-    {
-     "nombre": "Control de flujo (break, continue, pass)",
-     "preguntas": 2
-    }
-   ],
-   "casos": [],
-   "supuestos": [],
-   "cambios_de_tipo": [],
-   "advertencia": ""
-  },
+   {
+    "nombre": "Bucles determinados",
+    "idea": "Aplicar iteraciones con un número definido de repeticiones para procesar datos.",
+    "peso": "alto",
+    "trae": [
+     "codigo"
+    ]
+   },
+   {
+    "nombre": "Bucles indeterminados",
+    "idea": "Controlar ciclos basados en condiciones de parada dinámicas durante la ejecución.",
+    "peso": "alto",
+    "trae": [
+     "codigo"
+    ]
+   },
+   {
+    "nombre": "Anidamiento de estructuras",
+    "idea": "Combinar condicionales y bucles para resolver problemas de lógica compleja.",
+    "peso": "medio",
+    "trae": [
+     "codigo"
+    ]
+   }
+  ],
+  "advertencia": "",
+  "avisos_propuesta": [],
+  "toque": [
+   {
+    "estado": "clara",
+    "regla": "Si la pregunta lleva código, este está escrito en lenguaje Python",
+    "alcance": [
+     "recurso:codigo"
+    ]
+   },
+   {
+    "estado": "clara",
+    "regla": "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos",
+    "alcance": [
+     "tipo:multichoice"
+    ]
+   }
+  ],
+  "lineas": [
+   {
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "tema": "Estructuras de selección múltiple",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Distinguir la funcionalidad de una estructura switch frente a una serie de if-else anidados en términos de legibilidad y eficiencia.",
+    "reglas": []
+   },
+   {
+    "tipo": "matching",
+    "nivel": "comprender",
+    "tema": "Bucles determinados",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Relacionar conceptos de bucles determinados con su definición técnica y uso.",
+    "reglas": []
+   },
+   {
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "tema": "Bucles indeterminados",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Identificar el mecanismo de control que evita bucles infinitos en estructuras indeterminadas.",
+    "reglas": []
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "tema": "Condicionales simples y compuestos",
+    "recurso": "codigo",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular el valor de una variable tras evaluar una condición compuesta.",
+    "reglas": [
+     "Si la pregunta lleva código, este está escrito en lenguaje Python",
+     "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "tema": "Estructuras de selección múltiple",
+    "recurso": "codigo",
+    "caso": 0,
+    "varias": false,
+    "idea": "Determinar el flujo de ejecución en una estructura de selección múltiple.",
+    "reglas": [
+     "Si la pregunta lleva código, este está escrito en lenguaje Python",
+     "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "tema": "Anidamiento de estructuras",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular el número total de iteraciones en estructuras anidadas.",
+    "reglas": [
+     "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Bucles determinados",
+    "recurso": "codigo",
+    "caso": 0,
+    "varias": false,
+    "idea": "Analizar la salida de un bucle determinado con una condición interna.",
+    "reglas": [
+     "Si la pregunta lleva código, este está escrito en lenguaje Python",
+     "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Condicionales simples y compuestos",
+    "recurso": "codigo",
+    "caso": 0,
+    "varias": false,
+    "idea": "Analizar el comportamiento de condicionales anidados ante valores fuera de rango.",
+    "reglas": [
+     "Si la pregunta lleva código, este está escrito en lenguaje Python",
+     "Si la pregunta es de selección múltiple, las opciones incorrectas representan resultados obtenidos al ejecutar el bucle una iteración de más o una iteración de menos"
+    ]
+   }
+  ],
   "catedra_ia": {
    "avisos": [
     "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 1
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
   "preguntas": [
    {
     "num": 1,
-    "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "Si tienes una variable x = 15, ¿cuál de las siguientes estructuras de control en Python im",
-    "respuesta": "if x > 10: print('Mayor que 10')",
-    "avisos": [
-     "Tiene opciones repetidas"
-    ]
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "enunciado": "La estructura switch es más eficiente y legible que una serie de if-else anidados cuando s",
+    "respuesta": "Verdadero",
+    "avisos": []
    },
    {
     "num": 2,
-    "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "Dado el siguiente código:\nnota = 75\nif nota >= 90:\n    print('A')\nelif nota >= 70:\n    pri",
-    "respuesta": "B",
+    "tipo": "matching",
+    "nivel": "comprender",
+    "enunciado": "Relaciona cada concepto técnico con su definición correspondiente en el contexto de un buc",
+    "respuesta": "1-c; 2-d; 3-a; 4-e; 5-f",
     "avisos": []
    },
    {
     "num": 3,
-    "tipo": "multichoice",
-    "nivel": "analizar",
-    "enunciado": "Analiza el siguiente código:\ni = 0\nwhile i < 3:\n    print(i)\n    i += 1\n¿Cuántas veces se ",
-    "respuesta": "3 veces",
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "En una estructura de bucle indeterminado, es necesario realizar una acción específica sobr",
+    "respuesta": "actualización",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "multichoice",
-    "nivel": "analizar",
-    "enunciado": "Si ejecutamos:\nfor i in range(1, 4):\n    print(i)\n¿Cuál es la salida de este bucle?",
-    "respuesta": "1, 2, 3",
+    "nivel": "aplicar",
+    "enunciado": "Dadas las variables x = 10 e y = 5, se ejecuta el siguiente bloque de código.\nif x > 5 and",
+    "respuesta": "15",
     "avisos": []
    },
    {
     "num": 5,
-    "tipo": "truefalse",
-    "nivel": "comprender",
-    "enunciado": "En una estructura if-elif-else, es obligatorio incluir siempre una rama else para que el p",
-    "respuesta": "Falso",
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Dada la variable opcion = 2, se ejecuta el siguiente bloque de código.\nmatch opcion:\n    c",
+    "respuesta": "B",
     "avisos": []
    },
    {
     "num": 6,
-    "tipo": "matching",
-    "nivel": "recordar",
-    "enunciado": "Relaciona los conceptos de bucles con sus definiciones básicas.",
-    "respuesta": "1-c; 2-e; 3-d; 4-a; 5-f",
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Para una matriz de 3x3, un bucle externo se repite 3 veces y contiene un bucle interno que",
+    "respuesta": "9",
     "avisos": []
    },
    {
     "num": 7,
-    "tipo": "cloze",
-    "nivel": "aplicar",
-    "enunciado": "Completa el siguiente código para iterar números del 1 al 5, saltando el 3 y deteniéndose ",
-    "respuesta": "A. continue; B. break; C. pass",
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Se ejecuta el siguiente bloque de código.\nfor i in range(5):\n    if i % 2 == 0:\n        pr",
+    "respuesta": "0, 2, 4",
     "avisos": []
    },
    {
     "num": 8,
-    "tipo": "shortanswer",
-    "nivel": "comprender",
-    "enunciado": "¿Qué sentencia de control de flujo se utiliza en Python para finalizar inmediatamente la e",
-    "respuesta": "break",
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Se ejecuta el siguiente bloque de código con a = 20.\na = 20\nif a > 5:\n    if a < 15:\n     ",
+    "respuesta": "No se imprime nada",
     "avisos": []
    }
   ],
-  "xml_sha256": "fd7a0190fe4ee4f02017f0a84d12c75f1eebf18458318c53266f2e46eeb8fabf"
+  "xml_sha256": "cfbfc0749f73abff2cea6430f957ec66d644c8db01796ced709c48f462873e05"
  }
 }

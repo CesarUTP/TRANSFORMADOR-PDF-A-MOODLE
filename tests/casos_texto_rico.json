@@ -664,5 +664,112 @@
    }
   ],
   "html": "<table class=\"table table-bordered table-sm w-auto\" border=\"1\"><tbody><tr><th scope=\"col\">Proceso</th><th scope=\"col\">Ráfaga</th></tr><tr><td>P1</td><td><strong>10 ms</strong></td></tr></tbody></table>"
+ },
+ {
+  "nombre": "una barra pegada a «\\(» no abre una fórmula",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "a\\"
+     },
+     {
+      "x": "\\(x",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": "+1",
+      "m": [
+       "code"
+      ]
+     },
+     {
+      "x": "\\) fin"
+     }
+    ]
+   }
+  ],
+  "plano": "a\\\\(x+1\\) fin",
+  "formato": true,
+  "valido": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "a\\"
+     },
+     {
+      "x": "\\(x",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": "+1",
+      "m": [
+       "code"
+      ]
+     },
+     {
+      "x": "\\) fin"
+     }
+    ]
+   }
+  ],
+  "html": "<p>a\\<strong>\\(x</strong><code>+1</code>\\) fin</p>"
+ },
+ {
+  "nombre": "con dos barras delante sí la abre",
+  "doc": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "a\\\\"
+     },
+     {
+      "x": "\\(x",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": "+1\\)",
+      "m": [
+       "b",
+       "code"
+      ]
+     },
+     {
+      "x": " fin"
+     }
+    ]
+   }
+  ],
+  "plano": "a\\\\\\(x+1\\) fin",
+  "formato": true,
+  "valido": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "x": "a\\\\"
+     },
+     {
+      "x": "\\(x+1\\)",
+      "m": [
+       "b"
+      ]
+     },
+     {
+      "x": " fin"
+     }
+    ]
+   }
+  ],
+  "html": "<p>a\\\\<strong>\\(x+1\\)</strong> fin</p>"
  }
 ]

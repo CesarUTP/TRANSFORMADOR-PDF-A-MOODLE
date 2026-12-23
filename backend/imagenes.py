@@ -62,6 +62,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from PIL import Image
 
+from columnas_pdf import zonas_de_lectura
 from extractor import (MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_de_membrete, imagen_diminuta,
                        juntar_exponentes)
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
@@ -165,9 +166,13 @@ def extraer_imagenes_pdf(raw: bytes) -> Ubicaciones:
         repetidas = Counter(clave_imagen(im) for p in paginas for im in p.images)
         for n, page in enumerate(paginas, 1):
             juntar_exponentes(page)
-            for l in cluster_objects(page.extract_words(), "top", tolerance=3):
-                palabras = sorted(l, key=lambda w: w["x0"])
-                ub.lineas.append(Linea((n, min(w["top"] for w in l)), " ".join(w["text"] for w in palabras)))
+            # Con columnas, la altura sola no ordena: a cada columna se le suma el alto de las que van antes.
+            zonas = zonas_de_lectura(page, opciones=False)
+            for k, zona in enumerate(zonas):
+                for l in cluster_objects(zona.extract_words(), "top", tolerance=3):
+                    palabras = sorted(l, key=lambda w: w["x0"])
+                    ub.lineas.append(Linea((n, k * float(page.height) + min(w["top"] for w in l)),
+                                           " ".join(w["text"] for w in palabras)))
             # La página se renderiza UNA vez (perezosamente, solo si alguna
             # imagen se va a recortar) y cada imagen se recorta de ese
             # render. Antes, page.crop().to_image() volvía a renderizar la
@@ -208,14 +213,24 @@ def extraer_imagenes_pdf(raw: bytes) -> Ubicaciones:
                     continue
                 # Margen de 4 pt: el número de la pregunta se alinea con el
                 # borde inferior de una imagen en el mismo renglón.
-                ub.imagenes.append(ImagenUbicada(recorte, (n, im["top"] - 4), (n, im["bottom"] + 4)))
+                baja = _zona_de(zonas, im) * float(page.height)
+                ub.imagenes.append(ImagenUbicada(recorte, (n, baja + im["top"] - 4), (n, baja + im["bottom"] + 4)))
             render_pagina = None
             try:
                 page.close()
             except Exception:  # noqa: BLE001
                 pass
     ub.lineas.sort(key=lambda l: l.pos)
+    ub.imagenes.sort(key=lambda i: i.inicio)
     return ub
+
+
+def _zona_de(zonas: Sequence[Any], im: Dict[str, Any]) -> int:
+    """En qué columna (trozo de la hoja) está una imagen: la que contiene su centro."""
+    if len(zonas) < 2:
+        return 0
+    cx, cy = (im["x0"] + im["x1"]) / 2, (im["top"] + im["bottom"]) / 2
+    return next((k for k, z in enumerate(zonas) if z.bbox[0] <= cx <= z.bbox[2] and z.bbox[1] <= cy <= z.bbox[3]), 0)
 
 
 # ── Ubicar preguntas y asignar imágenes ────────────────────────────────────
@@ -311,6 +326,19 @@ def _quitar_transcripciones_redundantes(questions: List[Dict[str, Any]], lineas:
 _VENTANA = 60
 
 
+_ESPACIO = re.compile(r"\[[A-Z]\b[^\[\]]{0,2000}\]|_{2,}")
+
+
+def _de_espacios(linea: str, q: Dict[str, Any]) -> bool:
+    """«Completar»: el documento trae rayas u opciones donde el enunciado trae [A]; se reconoce por el texto fijo de
+    delante o, si empieza con un espacio, por el primer trozo largo."""
+    partes = _ESPACIO.split(_enunciado(q))
+    if len(partes) < 2:
+        return False
+    fijo = next((t for t in map(_normalizar, partes) if len(t) >= 12), "")
+    return len(linea) >= 12 and bool(fijo) and (f" {fijo} " in f" {linea} " or fijo.startswith(linea + " "))
+
+
 def _ubicar_preguntas(questions: List[Dict[str, Any]], lineas: List[Linea],
                      imagenes: Sequence["ImagenUbicada"] = ()) -> List[Optional[int]]:
     """Índice (en `lineas`) donde empieza cada pregunta, en orden, o None."""
@@ -331,6 +359,8 @@ def _ubicar_preguntas(questions: List[Dict[str, Any]], lineas: List[Linea],
         k = next((k for k in rango if _empieza(norm[k], enunciado)), None)
         if k is None:
             k = next((k for k in rango if numeros[k] is not None and _aparece(norm[k], enunciado)), None)
+        if k is None:
+            k = next((k for k in rango if numeros[k] is not None and _de_espacios(norm[k], q)), None)
         inicio.append(k)
         if k is not None:
             cursor = k + 1
@@ -429,6 +459,51 @@ def _mira_adelante(q: Dict[str, Any]) -> bool:
 def _menciona(q: Dict[str, Any]) -> bool:
     """Habla de un código, programa, imagen, figura…"""
     return bool(_MENCION.search(_enunciado(q)))
+
+
+def _al_lado(lineas: List[Linea], ubicadas, img: ImagenUbicada) -> Optional[Dict[str, Any]]:
+    """La pregunta que está junto a la imagen, en sus mismos renglones. Una imagen puesta al lado de las opciones suele
+    bajar hasta el comienzo de la pregunta siguiente: es de la que ocupa más renglones a su lado."""
+    k = next((k for k, (pos, _, _q) in enumerate(ubicadas) if img.inicio <= pos <= img.fin), None)
+    if k is None:
+        return None
+    pos, _, q = ubicadas[k]
+    antes = sum(1 for l in lineas if img.inicio <= l.pos < pos)
+    hasta = ubicadas[k + 1][0] if k + 1 < len(ubicadas) else img.fin
+    suyos = sum(1 for l in lineas if pos <= l.pos <= img.fin and l.pos < max(hasta, pos))
+    return ubicadas[k - 1][2] if k > 0 and antes >= 2 and antes > suyos else q
+
+
+def _van_antes(ub: Ubicaciones, ubicadas) -> set:
+    """Hay exámenes que ponen cada imagen ENCIMA de su pregunta. Una sola no lo dice (puede ser de la de arriba), pero
+    el conjunto sí: {id de imagen} de las que están entre dos preguntas, tras las opciones de la de arriba, si en este
+    documento ese es el sitio de la imagen de abajo. Vacío ante la duda."""
+    entre, primera, ultima = [], False, False
+    for img in ub.imagenes:
+        if _al_lado(ub.lineas, ubicadas, img) is not None:
+            continue
+        arriba = next(((pos, q) for pos, _, q in reversed(ubicadas) if pos < img.inicio), None)
+        abajo = next(((pos, q) for pos, _, q in ubicadas if pos > img.fin), None)
+        if abajo is None:
+            ultima = True
+            continue
+        if not _pegada(ub.lineas, img.fin, abajo[0]):
+            continue
+        if arriba is None:
+            primera = True
+            entre.append((img, None, None))
+            continue
+        opciones = {_normalizar(o) for o in (arriba[1]["data"].get("options") or {}).values()} - {""}
+        encima = [l for l in ub.lineas if arriba[0] < l.pos < img.inicio]
+        if opciones and encima and _normalizar(re.sub(r"^\W*[a-hA-H]\s?[.)\]:-]\s?", "", encima[-1].texto)) in opciones:
+            entre.append((img, encima[-1].pos, abajo[0]))
+    con_vecina = [e for e in entre if e[1] is not None]
+    if ultima or len(entre) < 2 or not con_vecina:
+        return set()
+    # Lo dice la primera (no tiene a nadie encima) o, en un PDF, que todas estén mucho más cerca de la de abajo.
+    cerca = all(len(a) > 1 and a[0] == i.inicio[0] == b[0]
+                and 0 < (b[1] - i.fin[1] + 4) * 2 < (i.inicio[1] + 4 - a[1] - 8) for i, a, b in con_vecina)
+    return {id(i) for i, _a, _b in entre} if primera or (cerca and len(con_vecina) >= 2) else set()
 
 
 def _pegada(lineas: List[Linea], fin: Posicion, inicio_q: Posicion) -> bool:
@@ -644,10 +719,11 @@ def _asignar(questions: List[Dict[str, Any]], ub: Ubicaciones, omitidas: Optiona
                       key=lambda t: (t[0], t[1]))
     inicios_pos = {pos for pos, _, _ in ubicadas}
     asignadas = 0
+    van_antes = _van_antes(ub, ubicadas)
     de_grupo: List[Dict[str, Any]] = []     # primeras preguntas cuya imagen es del enunciado compartido
     for img in ub.imagenes:
         # 1.º la pregunta que empieza en el mismo renglón que la imagen.
-        destino = next((q for pos, _, q in ubicadas if img.inicio <= pos <= img.fin), None)
+        destino = _al_lado(ub.lineas, ubicadas, img)
         if destino is None:
             # 2.º una de sus vecinas. La de arriba solo si nada indica que la
             # imagen es de otra pregunta (una que la IA no devolvió, o la
@@ -661,6 +737,8 @@ def _asignar(questions: List[Dict[str, Any]], ub: Ubicaciones, omitidas: Optiona
             if abajo and _es_del_enunciado_compartido(ub.lineas, img, arriba[-1] if arriba else None, abajo[0][1]):
                 destino = abajo[0][1]
                 de_grupo.append(destino)
+            elif cand_abajo and id(img) in van_antes and not _mira_adelante(cand_abajo):
+                destino = cand_abajo
             elif cand_arriba and cand_abajo:
                 destino = _elegir(cand_arriba, cand_abajo)
             elif cand_arriba:

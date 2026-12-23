@@ -228,7 +228,7 @@ Selección múltiple `#0270a9` · Verdadero o falso `#047854` · Emparejamiento 
 
 ## Layout
 
-Un mismo ancho para todo: `--ancho-app` (1100px con 24px de relleno por lado = 1052px útiles) en la cabecera, el inicio, la carga, la pantalla final, Mis materias, Mi perfil y Cato. El editor usa `--ancho-columna` (860px) para la columna de preguntas y, a partir de 1140px, el mapa del examen (196px) a su derecha: el conjunto mide lo mismo que las demás pantallas y la cabecera termina en el borde del mapa. Por debajo de 1140px, el mapa pasa a una barra fija abajo. Excepciones a propósito: Exportar (1280px, por la vista previa del papel) y las ventanas (la Guía, 1040px).
+Un mismo ancho para todo: `--ancho-app` (1100px con 24px de relleno por lado = 1052px útiles) en la cabecera, el inicio, la carga, la pantalla final, Mis materias, Mi perfil y Cato. El editor usa `--ancho-columna` (860px) para la columna de preguntas y, a partir de 1160px, el mapa del examen (196px) a su derecha: el conjunto mide lo mismo que las demás pantallas y la cabecera termina en el borde del mapa. Por debajo de 1160px, el mapa pasa a una barra fija abajo. Excepciones a propósito: Exportar (1280px, por la vista previa del papel) y las ventanas (la Guía, 1040px).
 
 Ritmo vertical con `gap` (12-24px entre bloques); en pantalla estrecha (≤ 720px) una sola columna y relleno de 16px. Las opciones de Cato se reparten en columnas (`repeat(auto-fit, minmax(240px, 1fr))`), como las tarjetas de tipos del editor.
 
@@ -273,7 +273,7 @@ Píldora completa, fondo del color del tipo al 12-15 %, texto y borde en el colo
 Barra superior fija: logo y nombre a la izquierda, Mis materias, Guía, Acerca de, tema y Mi perfil a la derecha. Las pantallas completas tienen su barra propia con la tarea («Crear evaluación», «Agregar preguntas», «Mis materias») y un «Cerrar» neutro. Bajo 480px quedan solo íconos (con `aria-label`).
 
 ### Cato (componente de firma)
-El robot 3D ayudante en la esquina, que explica cada pantalla con su recorrido. En su pantalla se sienta junto al título («Hola, soy Cato»): la barra dice la tarea, el título quién habla y el subtítulo cómo. Pregunta una cosa a la vez con una barra de avance (`<progress>`); cada pregunta entra suave, el resumen llega en cascada corta la primera vez. Mientras espera, la barra indeterminada recorre la pista (nunca queda en blanco).
+El robot 3D ayudante en la esquina, que explica cada pantalla con su recorrido. **Nunca tapa el contenido:** por debajo de 1320px la ficha baja de 104 a 64px; entre 480 y 1219px las pantallas le dejan 84px a la izquierda; en el editor sin mapa al costado va dentro de la barra de abajo (48px). En su pantalla se sienta junto al título («Hola, soy Cato»): la barra dice la tarea, el título quién habla y el subtítulo cómo. Pregunta una cosa a la vez con una barra de avance (`<progress>`); cada pregunta entra suave, el resumen llega en cascada corta la primera vez. Mientras espera, la barra indeterminada recorre la pista (nunca queda en blanco).
 
 ### Stepper
 Tres pasos (Empezar, Escribir preguntas, Exportar) con círculos numerados: el activo en azul, los hechos en verde, los futuros en gris.

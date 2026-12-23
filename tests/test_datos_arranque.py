@@ -19,6 +19,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import socket
 import sys
 import tempfile
 import threading
@@ -281,10 +282,65 @@ _p = _libre.getsockname()[1]
 _libre.close()
 _s = launcher._abrir_socket(_p)
 ok(_s.getsockname()[1] == _p, "si el puerto de siempre está libre, se usa")
+_espera, launcher._ESPERA_PUERTO = launcher._ESPERA_PUERTO, 0.5
+_t0 = time.monotonic()
 _otro = launcher._abrir_socket(_p)
-ok(_otro.getsockname()[1] not in (0, _p), "si está ocupado, se usa otro libre sin fallar")
-_s.close()
+ok(_otro.getsockname()[1] not in (0, _p) and 0.4 < time.monotonic() - _t0 < 5, "si está ocupado, insiste un momento y usa otro libre sin fallar")
+launcher._ESPERA_PUERTO = 5
+threading.Timer(0.6, _s.close).start()
 _otro.close()
+_otro = launcher._abrir_socket(_p)
+ok(_otro.getsockname()[1] == _p, "si la app anterior termina de cerrarse mientras tanto, se recupera el de siempre")
+launcher._ESPERA_PUERTO = _espera
+_otro.close()
+
+# Reabrir enseguida: la app atendió peticiones y se cerró; el sistema retiene el puerto unos 30 s (3.29).
+_s = launcher._abrir_socket(_p)
+_s.listen(4)
+_clientes = [socket.create_connection(("127.0.0.1", _p)) for _ in range(3)]
+for _c in _clientes:
+    _a, _ = _s.accept()
+    _a.sendall(b"hola")
+    _a.close()                 # el servidor cierra primero: la conexión queda en TIME_WAIT
+    _c.recv(10)
+    _c.close()
+_s.close()
+if sys.platform != "linux":    # en Linux no hay versión instalada, y allí no se pide SO_REUSEADDR a propósito
+    _t0 = time.monotonic()
+    _s = launcher._abrir_socket(_p)
+    ok(_s.getsockname()[1] == _p and time.monotonic() - _t0 < 3, "cerrar y reabrir de inmediato: el mismo puerto (y con él, el borrador)")
+    _s.close()
+
+# Si lo tiene otra ventana de Cátedra, no se espera y se sabe que es Cátedra.
+import seguridad  # noqa: E402
+
+
+class _OtraCatedra(http.server.BaseHTTPRequestHandler):
+    firma = seguridad.firma_salud("otra")
+
+    def do_GET(self):
+        cuerpo = json.dumps({"firma": self.firma}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def log_message(self, *a):
+        pass
+
+
+_catedra = http.server.HTTPServer(("127.0.0.1", 0), _OtraCatedra)
+threading.Thread(target=_catedra.serve_forever, daemon=True).start()
+_pc = _catedra.server_address[1]
+ok(launcher._responde_catedra(_pc) and not launcher._responde_catedra(_p), "se distingue otra Cátedra abierta de un puerto cualquiera")
+_t0 = time.monotonic()
+_otro = launcher._abrir_socket(_pc)
+ok(_otro.getsockname()[1] != _pc and time.monotonic() - _t0 < 1.5, "con otra Cátedra abierta, se usa otro puerto sin esperar")
+_otro.close()
+_OtraCatedra.firma = "x"
+ok(not launcher._responde_catedra(_pc), "otro programa que responde en ese puerto no se toma por Cátedra")
+_catedra.shutdown()
+_catedra.server_close()
 # pywebview llama a guardar_tema desde varios hilos: escrituras simultáneas sin pisarse ni dejar temporales
 _errores = []
 
@@ -472,6 +528,31 @@ _reset()
 # .env ilegible no rompe la lectura
 credenciales.ENV_PATH.write_bytes(b"\xff\xfe\x00GEMINI_API_KEY=\xff")
 ok(credenciales._clave_en_env_de_datos() == "" and credenciales.get_api_key() == "", ".env con bytes inválidos se ignora")
+
+print("\n== launcher: guardar encima no deja el archivo a medias ==")
+_carpeta = TMP / "guardar"
+_carpeta.mkdir()
+_arch = _carpeta / "evaluación.pdf"
+_arch.write_bytes(b"lo de antes")
+launcher._escribir_entero(str(_arch), b"lo nuevo")
+ok(_arch.read_bytes() == b"lo nuevo" and os.listdir(_carpeta) == [_arch.name], "reemplaza el archivo y no deja temporales")
+_fsync = os.fsync
+try:
+    def _lleno(_fd):
+        raise OSError(28, "No space left on device")
+    os.fsync = _lleno
+    try:
+        launcher._escribir_entero(str(_arch), b"x" * 5000)
+        ok(False, "disco lleno: debería fallar")
+    except OSError:
+        ok(_arch.read_bytes() == b"lo nuevo" and os.listdir(_carpeta) == [_arch.name], "disco lleno: avisa y lo que había sigue intacto")
+    try:
+        launcher._escribir_entero(str(_carpeta / "nuevo.xml"), b"x" * 5000)
+        ok(False, "disco lleno con un archivo nuevo: debería fallar")
+    except OSError:
+        ok(os.listdir(_carpeta) == [_arch.name], "disco lleno con un archivo nuevo: no queda uno a medias")
+finally:
+    os.fsync = _fsync
 
 print()
 if fallas:

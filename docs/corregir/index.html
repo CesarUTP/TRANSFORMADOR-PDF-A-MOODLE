@@ -41,6 +41,11 @@
   <symbol id="i-telefono" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
 </svg>
 
+<div class="aviso aviso-mal" id="sin-guardar" role="alert" hidden>
+  <p>Este teléfono no está guardando las notas: no hay espacio o el navegador no lo permite. Si cierras la página, se pierden.</p>
+  <button type="button" class="enlace" id="sin-guardar-copia">Descargar una copia ahora</button>
+</div>
+
 <!-- Inicio: los dos caminos y la instalación -->
 <main id="vista-inicio" class="vista">
   <header class="cabecera">
@@ -51,6 +56,11 @@
     <h1 tabindex="-1">¿Qué vas a calificar?</h1>
     <p class="aviso aviso-mal" id="inicio-error" role="alert" hidden></p>
     <p class="aviso aviso-dudoso" id="inicio-respaldo" hidden>En iPhone, Safari puede borrar lo guardado si pasas varios días sin abrir esta página. Instálala o guarda una copia en Ajustes.</p>
+    <div class="aviso aviso-mal" id="inicio-danado" hidden>
+      <p>Las notas que había en este teléfono están dañadas y no se pudieron abrir. Quedaron apartadas, sin borrar.</p>
+      <button type="button" class="enlace" id="danado-descargar">Descargarlas</button>
+      <button type="button" class="enlace" id="danado-borrar">Borrarlas</button>
+    </div>
     <div class="caminos">
       <button type="button" class="camino camino-principal" data-nueva>
         <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg></span>

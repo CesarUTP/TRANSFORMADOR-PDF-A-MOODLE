@@ -8,11 +8,13 @@ import codecs
 import hashlib
 import io
 import logging
+import math
 import re
 from collections import Counter
 from typing import List, Optional
 from PIL import Image
 
+from columnas_pdf import limpiar_letras, sin_descifrar, zonas_de_lectura
 from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 
 # pdfminer (debajo de pdfplumber) avisa "CropBox missing from /Page,
@@ -22,6 +24,7 @@ from pdfium_cerrojo import CERROJO as CERROJO_PDFIUM
 # por examen, llenaba la consola con decenas de líneas iguales. Sus errores
 # reales se siguen mostrando.
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
+logger = logging.getLogger(__name__)
 
 # Tope de páginas que se renderizan como imagen y se envían a Gemini. Un
 # examen extremo con decenas de páginas con imágenes no debe disparar el
@@ -86,6 +89,7 @@ def juntar_exponentes(page) -> None:
     """Reescribe (en los caracteres ya leídos por pdfplumber) los superíndices y subíndices de la página y los
     deja en el renglón de la letra a la que acompañan. Un exponente es una letra claramente más pequeña que la
     que tiene pegada a la izquierda y desplazada hacia arriba o hacia abajo."""
+    limpiar_letras(page)            # antes que nada: sin letras repetidas y con sus espacios
     chars = page.chars
     if not chars or len(chars) > 3 * MAX_CARACTERES_MARCAS or any("_exponente" in c for c in chars):
         return
@@ -144,9 +148,10 @@ def juntar_exponentes(page) -> None:
 
 
 def texto_de_pagina(page) -> str:
-    """page.extract_text() con los exponentes en su sitio."""
+    """El texto de la página en orden de lectura (columna por columna), con los exponentes en su sitio."""
     juntar_exponentes(page)
-    return page.extract_text() or ""
+    textos = [z.extract_text() or "" for z in zonas_de_lectura(page)]
+    return "\n".join(t for t in textos if t.strip()) if len(textos) > 1 else textos[0]
 
 
 def comprobar_paginas(file_bytes: bytes) -> None:
@@ -260,6 +265,9 @@ _INICIO_DE_CONTENIDO = re.compile(r"(?m)^[^\S\n]*(?:pregunta\s*)?\d{1,3}\s*[.):-
                                   re.I)
 
 
+PRIMERA_PREGUNTA = re.compile(r"^[ \t]{0,8}(?:pregunta[ \t]{0,2})?\d{1,3}[ \t]?[.)\-:]", re.IGNORECASE | re.MULTILINE)
+
+
 def imagen_de_membrete(page, im: dict, n_pagina: int) -> bool:
     """El logo de la institución o de la facultad en el encabezado de la PRIMERA página: no es contenido del
     examen. Antes, un PDF cuya única imagen eran los dos logos de la universidad mostraba el aviso de imágenes y
@@ -272,6 +280,12 @@ def imagen_de_membrete(page, im: dict, n_pagina: int) -> bool:
         if im["bottom"] > alto * 0.25 or im["height"] > alto * 0.15 or im["width"] > ancho * 0.45:
             return False
         encima = page.within_bbox((0, 0, ancho, max(1.0, min(alto, float(im["top"]))))).extract_text() or ""
+        if not encima.strip():
+            # Sin nada encima y con la pregunta numerada justo debajo: es la figura de esa pregunta, no un logo.
+            debajo = page.within_bbox((max(0, im["x0"] - 30), im["bottom"], min(ancho, im["x1"] + 30), alto)).extract_text() or ""
+            al_lado = page.within_bbox((0, max(0, im["top"]), ancho, im["bottom"])).extract_text() or ""
+            if PRIMERA_PREGUNTA.match(debajo) and (not al_lado.strip() or PRIMERA_PREGUNTA.search(al_lado)):
+                return False
     except Exception:  # noqa: BLE001 — sin poder medirla, cuenta como imagen del examen (lo de siempre)
         return False
     return not _INICIO_DE_CONTENIDO.search(encima)
@@ -282,7 +296,58 @@ def imagenes_utiles(page, n_pagina: int) -> list:
     return [im for im in page.images if not imagen_diminuta(im) and not imagen_de_membrete(page, im, n_pagina)]
 
 
-def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = False) -> tuple:
+# Lo que el docente puso ENCIMA del PDF con un lector (texto, lápiz, un sello, un óvalo) o escribió en un formulario:
+# no está en el texto de la página, solo se ve.
+_ANOTACIONES_VISIBLES = {"freetext", "ink", "stamp", "circle", "square", "line", "polygon", "polyline"}
+_COMUNES = {"de", "la", "el", "que", "en", "los", "las", "un", "una", "es", "y", "se", "del", "con", "por", "para", "al", "su",
+            "the", "of", "and", "is", "in", "to", "a", "what", "which"}
+
+
+def _con_anotaciones(page) -> bool:
+    try:
+        for a in page.annots or []:
+            datos = a.get("data") or {}
+            subtipo = str(datos.get("Subtype", "")).strip("/'").lower()
+            if subtipo in _ANOTACIONES_VISIBLES or (subtipo == "widget" and datos.get("V") not in (None, "", b"")):
+                return True
+    except Exception:  # noqa: BLE001 — una anotación rara no impide leer la página
+        pass
+    return False
+
+
+def _texto_dudoso(page, texto: str) -> bool:
+    """¿El texto de la página puede no ser lo que se ve? Letras que el PDF no sabe decir, o un texto largo sin ninguna de
+    las palabras más comunes (una fuente con las letras cambiadas)."""
+    if sin_descifrar(page.chars) >= 10:
+        return True
+    palabras = re.findall(r"[^\W\d_]+", texto.lower())
+    return len(palabras) >= 60 and sum(1 for p in palabras if p in _COMUNES) < 0.03 * len(palabras)
+
+
+def _tiene_algo_dibujado(page) -> bool:
+    return bool(page.images) or len(page.curves) + len(page.lines) + len(page.rects) >= 20
+
+
+def _con_senales(page, texto: str) -> bool:
+    """¿Se ve en la página algo que podría señalar una respuesta y que no está en el texto? Un trazo a mano, un ícono, una
+    anotación, una captura con letras encima (escaneada) o una foto casi sin texto (la clave). Ante la duda, sí."""
+    if _con_anotaciones(page) or page.curves:
+        return True
+    ancho = float(page.width) or 1.0
+    if any(t["width"] < 0.6 * ancho and (t["height"] >= 2 or t["width"] < 40) for t in (*page.lines, *page.rects)):
+        return True
+    for im in page.images:
+        if imagen_diminuta(im) or len(texto.split()) < 40:
+            return True
+        dentro = sum(1 for c in page.chars if str(c.get("text", "")).strip()
+                     and im["x0"] < (c["x0"] + c["x1"]) / 2 < im["x1"] and im["top"] < (c["top"] + c["bottom"]) / 2 < im["bottom"])
+        if dentro >= 3:
+            return True
+    return False
+
+
+def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = False, sin_leer: Optional[List[int]] = None,
+                                     con_senales: Optional[List[int]] = None) -> tuple:
     """
     Extrae el texto completo del PDF, y además renderiza como imagen
     ÚNICAMENTE las páginas que tienen al menos una imagen incrustada
@@ -292,7 +357,8 @@ def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = Fals
     por completo.
 
     Con `con_paginas`, devuelve además el texto de cada página (lo usa la comprobación de fidelidad, que así no
-    vuelve a leer el PDF).
+    vuelve a leer el PDF). En `sin_leer` se anotan las páginas SIN texto que no cupieron como imagen: nadie las leyó;
+    en `con_senales`, las que muestran algo que podría señalar una respuesta (ver _con_senales).
     """
     full_text = ""
     images: List[Image.Image] = []
@@ -314,18 +380,33 @@ def extract_text_and_images_from_pdf(file_bytes: bytes, con_paginas: bool = Fals
             # Páginas con fórmulas: su texto extraído pierde la estructura
             # (fracciones, exponentes), así que también van como imagen para
             # que la IA las transcriba en LaTeX (REGLA 13).
-            pendientes.append((page, claves, pagina_con_formulas(page)))
+            # Sin texto (escaneada, letras convertidas en dibujo o que el PDF no sabe decir), la imagen es lo único que hay.
+            solo_imagen = len((text or "").split()) < 5 and (
+                getattr(page, "_ilegible", False) or _tiene_algo_dibujado(page))
+            pendientes.append((page, claves, pagina_con_formulas(page) or _con_anotaciones(page)
+                               or _texto_dudoso(page, text or ""), solo_imagen))
+            if con_senales is not None and _con_senales(page, text or ""):
+                con_senales.append(n_pagina + 1)
             _liberar(page)
-        repetidas = Counter(k for _, claves, _ in pendientes for k, _c in claves)
-        for page, claves, formulas in pendientes:
-            if len(images) >= MAX_IMAGE_PAGES:
-                break
+        repetidas = Counter(k for _, claves, _, _ in pendientes for k, _c in claves)
+        elegidas = []                               # (índice, ¿solo tiene imagen?)
+        for i, (page, claves, otras, solo_imagen) in enumerate(pendientes):
             significativa = any(completa or repetidas[k] <= 1 or len(pendientes) <= 1 for k, completa in claves)
-            if significativa or formulas:
-                # 200 DPI en vez de 150: el color de las marcas de respuesta
-                # se distingue mejor a esta resolución, sin disparar
-                # demasiado el tamaño de la imagen.
-                images.append(_render(page))
+            if significativa or otras or solo_imagen:
+                elegidas.append((i, solo_imagen))
+        if len(elegidas) > MAX_IMAGE_PAGES:
+            # No caben todas: primero las que no tienen texto (las demás, al menos su texto sí se lee).
+            sin_texto = [i for i, solo in elegidas if solo]
+            caben = set((sin_texto + [i for i, solo in elegidas if not solo])[:MAX_IMAGE_PAGES])
+            if sin_leer is not None:
+                sin_leer.extend(i + 1 for i in sin_texto if i not in caben)
+            elegidas = [(i, s) for i, s in elegidas if i in caben]
+        for i, _solo in elegidas:
+            page = pendientes[i][0]
+            # 200 DPI en vez de 150: el color de las marcas de respuesta
+            # se distingue mejor a esta resolución, sin disparar
+            # demasiado el tamaño de la imagen.
+            images.append(_render(page))
     return (full_text, images, textos) if con_paginas else (full_text, images)
 
 
@@ -467,20 +548,32 @@ def _is_marker_fill(color) -> bool:
     return max(abs(r - g), abs(g - b), abs(r - b)) > 0.15
 
 
+def _es_blanco(color) -> bool:
+    rgb = _a_rgb(color)
+    return rgb is None or min(rgb) > 0.95
+
+
 def _highlight_boxes(page) -> List[tuple]:
     """Cajas (x0, top, x1, bottom) de resaltado: rectángulos rellenos de
     color detrás del texto (así exporta Word el resaltado) y anotaciones
     de resaltado hechas con un lector de PDF."""
-    area = float(page.width * page.height) or 1.0
+    hoja = getattr(page, "root_page", page)          # `page` puede ser el recorte de una columna
+    area = float(hoja.width * hoja.height) or 1.0
     boxes = []
     for r in page.rects:
         if r.get("fill") and _is_marker_fill(r.get("non_stroking_color")) \
                 and (r["width"] * r["height"]) / area < 0.3:
             boxes.append((r["x0"], r["top"], r["x1"], r["bottom"]))
-    for a in page.annots or []:
+    for a in hoja.annots or []:
         subtype = str((a.get("data") or {}).get("Subtype", "")).lower()
         if "highlight" in subtype:
             boxes.append((a["x0"], a["top"], a["x1"], a["bottom"]))
+    # Un óvalo dibujado alrededor de la opción o de su letra (sin relleno, de un solo renglón de alto).
+    if len(page.curves) <= MAX_OBJETOS_MARCAS:
+        for c in page.curves:
+            if (not c.get("fill") or _es_blanco(c.get("non_stroking_color"))) and c.get("stroke", True) \
+                    and 9 <= c["height"] <= 45 and 9 <= c["width"] <= 0.6 * float(hoja.width) and len(c.get("pts") or ()) >= 4:
+                boxes.append((c["x0"], c["top"], c["x1"], c["bottom"]))
     return boxes
 
 
@@ -492,6 +585,20 @@ def _underline_segments(page) -> List[tuple]:
     # Ordenados por altura: _word_style solo revisa los que están cerca del
     # borde inferior de cada palabra (bisect), no todos contra todas.
     return sorted(segs, key=lambda s: s[2])
+
+
+def _sin_bordes_de_celda(segmentos: List[tuple], celdas: List[tuple]) -> List[tuple]:
+    """Las rayas de una tabla no subrayan: en una tabla apretada, el borde de abajo de cada celda pasa pegado a su texto
+    y todas las palabras de la última línea salían como ⟦subrayado⟧."""
+    if not celdas or not segmentos:
+        return segmentos
+    bordes: dict = {}
+    for x0, top, x1, bottom in celdas:
+        for y in (top, bottom):
+            for k in (int(y) - 1, int(y), int(y) + 1):
+                bordes.setdefault(k, []).append((x0, x1, y))
+    return [s for s in segmentos
+            if not any(abs(s[2] - y) <= 1.6 and s[0] <= x0 + 3 and s[1] >= x1 - 3 for x0, x1, y in bordes.get(int(s[2]), ()))]
 
 
 def _word_style(word: dict, highlights: List[tuple], underlines: List[tuple],
@@ -550,10 +657,8 @@ def _enriched_page_text(page) -> str:
       ⟦resaltado⟧…⟦/resaltado⟧, ⟦subrayado⟧… y ⟦negrita⟧… (prioridad:
       color > resaltado > subrayado > negrita, una sola marca por palabra).
 
-    Las líneas se agrupan por altura igual que lo hace pdfplumber.
+    Las líneas se agrupan por altura igual que lo hace pdfplumber, columna por columna si la hoja las tiene.
     """
-    from pdfplumber.utils import cluster_objects
-
     juntar_exponentes(page)
 
     # Página con demasiados objetos o caracteres (un PDF armado a propósito,
@@ -561,13 +666,21 @@ def _enriched_page_text(page) -> str:
     if (len(page.lines) + len(page.rects) + len(page.annots or []) > MAX_OBJETOS_MARCAS
             or len(page.chars) > MAX_CARACTERES_MARCAS):
         return page.extract_text() or ""
+    textos = [_texto_con_marcas(z) for z in zonas_de_lectura(page)]
+    return "\n".join(t for t in textos if t.strip()) if len(textos) > 1 else textos[0]
 
-    tables = []
+
+def _texto_con_marcas(page) -> str:
+    """Lo que hace `_enriched_page_text` con una página, o con el recorte de una de sus columnas."""
+    from pdfplumber.utils import cluster_objects
+
+    tables, celdas = [], []
     try:
         for t in page.find_tables():
             rows = t.extract()
             if rows and len(rows) >= 2 and max(len(r) for r in rows) >= 2:
                 tables.append((t.bbox, rows))
+                celdas += [c for c in t.cells if c]
     except Exception:  # noqa: BLE001 — una tabla rara no debe tumbar la extracción
         tables = []
 
@@ -575,7 +688,7 @@ def _enriched_page_text(page) -> str:
     all_words = words
     words = [w for w in words if not any(_in_bbox(w, bbox) for bbox, _ in tables)]
     highlights = _highlight_boxes(page)
-    underlines = _underline_segments(page)
+    underlines = _sin_bordes_de_celda(_underline_segments(page), celdas)
     under_y = [u[2] for u in underlines]
 
     blocks = []  # (top, texto)
@@ -643,6 +756,7 @@ def _filas_con_marcas(page, bbox, rows, all_words, highlights, underlines, under
 
 
 def _page_needs_enrichment(page) -> bool:
+    limpiar_letras(page)                    # una negrita fingida (letra dibujada dos veces) también es una marca
     if any(_char_has_color(ch) for ch in page.chars):
         return True
     if _highlight_boxes(page) or _underline_segments(page):
@@ -688,10 +802,11 @@ def _page_tables(page) -> List[List[List[str]]]:
     tables: List[List[List[str]]] = []
     try:
         juntar_exponentes(page)
-        for t in page.extract_tables():
-            rows = [[" ".join(str(c or "").split()) for c in row] for row in t]
-            if len(rows) >= 2:
-                tables.append(rows)
+        for zona in zonas_de_lectura(page):
+            for t in zona.extract_tables():
+                rows = [[" ".join(str(c or "").split()) for c in row] for row in t]
+                if len(rows) >= 2:
+                    tables.append(rows)
     except Exception:  # noqa: BLE001
         pass
     return tables
@@ -775,30 +890,136 @@ def pdf_has_colored_text(file_bytes: bytes) -> bool:
     return bool(get_colored_text_pages(file_bytes))
 
 
-def extract_text_from_txt(file_bytes: bytes) -> str:
-    """
-    Decodifica un .txt: UTF-8 (con o sin BOM), UTF-16/UTF-32 si traen BOM
-    (el Bloc de notas de Windows guarda así con «Unicode»), Windows-1252 y,
-    como último recurso, latin-1. Windows-1252 va antes que latin-1: sus
-    comillas, guiones y «…» (bytes 0x80–0x9F) en latin-1 salen como
-    caracteres de control invisibles.
-    """
-    for bom in (codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE):
-        if file_bytes.startswith(bom):
+# ── Texto (.txt) ─────────────────────────────────────────────────────────────
+
+_LETRAS_ES = frozenset("áéíóúüñÁÉÍÓÚÜÑ")
+_LETRAS_LATINAS = _LETRAS_ES | frozenset("àèìòùâêîôûãõäëïöçÀÈÌÒÙÂÊÎÔÛÃÕÄËÏÖÇ")
+_SIGNOS = frozenset("°ºª²³½¼¾·•…€£™®©×÷±µ«»“”‘’")
+_LEJANO = re.compile(r"[^\x00-\x7f]")
+_CP1252_ALTOS = {b: bytes([b]).decode("cp1252", "ignore") or chr(b) for b in range(0x80, 0x100)}
+_A_CP1252 = {**{chr(b): b for b in range(0x80, 0x100)}, **{c: b for b, c in _CP1252_ALTOS.items()}}
+_CONTINUA = "[" + "".join(re.escape(c) for c, b in _A_CP1252.items() if 0x80 <= b < 0xC0) + "]"
+# «Â¿CuÃ¡l»: un UTF-8 leído como Windows-1252 y vuelto a guardar.
+_MOJIBAKE = re.compile(f"[ÂÃ]{_CONTINUA}|â{_CONTINUA}{{2}}")
+_INVISIBLES_TXT = dict.fromkeys(map(ord, "\u00ad\u200b\u200e\u200f\u2060\ufeff\x00"))
+_SALTOS_TXT = re.compile("\r\n?|[\u2028\u2029\u0085\x0b\x0c]")
+
+
+def _verosimil(texto: str) -> float:
+    """Cuánto se parecen a un texto de verdad los caracteres que no son ASCII: una «é» dentro de una palabra suma; un
+    «¢», o una raya larga entre dos letras, resta."""
+    total = 0.0
+    for m in _LEJANO.finditer(texto):
+        c, i = m.group(), m.start()
+        antes, despues = texto[i - 1:i].isalpha(), texto[i + 1:i + 2].isalpha()
+        if c in _LETRAS_LATINAS:
+            # Una mayúscula acentuada tras una minúscula («cuÁl») es de otra codificación.
+            total += (-1 if c.isupper() and texto[i - 1:i].islower() else 0 if not (antes or despues)
+                      else 1 if c in _LETRAS_ES else 0.6)
+        elif c in "¿¡":
+            total += 1 if despues and not antes else -1
+        elif c in "“«‘":
+            total += 1 if texto[i + 1:i + 2].strip() and not antes else -1
+        elif c in "”»" or (c in "–—" and not (antes and despues)):
+            total += 1 if texto[i - 1:i].strip() or c in "–—" else -1
+        elif c in "–—" or c in _SIGNOS:
+            total += -1 if antes and despues and c not in "’·" else 0.3
+        elif c == "\u00a0":
+            total += -0.5 if antes and despues else 0.1
+        else:
+            total -= 1
+    return total
+
+
+def _decodificar(datos: bytes) -> str:
+    for bom, nombre in ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"), (codecs.BOM_UTF16_LE, "utf-16"),
+                        (codecs.BOM_UTF16_BE, "utf-16")):
+        if datos.startswith(bom):
             try:
-                return file_bytes.decode("utf-32")
+                return datos.decode(nombre)
             except UnicodeDecodeError:
                 break
+    # UTF-16 sin su marca inicial: casi todas las letras del español llevan un byte 0 al lado.
+    muestra = datos[:4_000]
+    for resto, nombre in ((1, "utf-16-le"), (0, "utf-16-be")):
+        mitad, otra = muestra[resto::2], muestra[1 - resto::2]
+        if len(mitad) >= 4 and mitad.count(0) > 0.7 * len(mitad) and otra.count(0) < 0.1 * len(otra):
+            return datos[:len(datos) // 2 * 2].decode(nombre, "replace")
     try:
-        return file_bytes.decode("utf-8-sig")
+        return datos.decode("utf-8-sig")
     except UnicodeDecodeError:
         pass
-    if file_bytes.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+    # UTF-8 con unos pocos bytes estropeados: antes TODO el archivo pasaba a leerse como Windows-1252.
+    casi = datos.decode("utf-8-sig", "surrogateescape")
+    malos = sum(1 for c in casi if "\udc80" <= c <= "\udcff")
+    if malos * 3 <= len(_LEJANO.findall(casi)) - malos:
+        return "".join(_CP1252_ALTOS[ord(c) - 0xDC00] if "\udc80" <= c <= "\udcff" else c for c in casi)
+    # Un byte por letra: Windows, un Mac antiguo o la consola (cp850). Gana la que da palabras de verdad.
+    candidatas = [datos.decode("cp1252", "replace"), datos.decode("mac_roman"), datos.decode("cp850")]
+    notas = [_verosimil(c[:200_000]) for c in candidatas]
+    mejor = notas.index(max(notas))              # si empatan, Windows-1252
+    return candidatas[mejor] if mejor or "\ufffd" not in candidatas[0] else datos.decode("latin-1")
+
+
+def _deshacer_mojibake(texto: str) -> str:
+    if len(_MOJIBAKE.findall(texto)) < 3:
+        return texto
+
+    def sub(m):
         try:
-            return file_bytes.decode("utf-16")
+            return bytes(_A_CP1252.get(c, 0xE2 if c == "â" else 0) for c in m.group()).decode("utf-8")
         except UnicodeDecodeError:
-            pass
+            return m.group()
+    return _MOJIBAKE.sub(sub, texto)
+
+
+def extract_text_from_txt(file_bytes: bytes) -> str:
+    """
+    El texto de un .txt, venga guardado como venga: UTF-8 (con o sin BOM, también con algún byte estropeado), UTF-16 o
+    UTF-32, Windows-1252, Mac antiguo o la consola de Windows (cp850). Deshace el «Â¿CuÃ¡l» de un archivo guardado dos
+    veces, quita los caracteres que no se ven y deja todos los saltos de línea como «\\n».
+    """
+    texto = _deshacer_mojibake(_decodificar(file_bytes))
+    return _SALTOS_TXT.sub("\n", texto).translate(_INVISIBLES_TXT)
+
+
+# ── Hojas giradas ────────────────────────────────────────────────────────────
+
+def enderezar_paginas(raw: bytes) -> bytes:
+    """El mismo PDF con las hojas acostadas o de cabeza puestas al derecho (solo si casi todas sus letras van giradas):
+    leídas como están, las palabras salen sueltas o al revés. Si no hay ninguna, o algo falla, el PDF tal cual."""
     try:
-        return file_bytes.decode("cp1252")
-    except UnicodeDecodeError:
-        return file_bytes.decode("latin-1")
+        import pypdfium2 as pdfium
+        import pypdfium2.raw as pdfium_c
+
+        with CERROJO_PDFIUM:
+            doc = pdfium.PdfDocument(raw)
+            try:
+                giradas = 0
+                for i in range(min(len(doc), MAX_PAGINAS)):
+                    pagina = doc[i]
+                    texto = pagina.get_textpage()
+                    try:
+                        n = texto.count_chars()
+                        if n < 40:
+                            continue
+                        angulos = Counter(round(math.degrees(pdfium_c.FPDFText_GetCharAngle(texto.raw, k)) / 90) % 4
+                                          for k in range(0, n, max(1, n // 300)))
+                        angulo, cuantas = angulos.most_common(1)[0]
+                        derecho = (4 - angulo) % 4 * 90
+                        if cuantas >= 0.8 * sum(angulos.values()) and derecho != pagina.get_rotation():
+                            pagina.set_rotation(derecho)
+                            giradas += 1
+                    finally:
+                        texto.close()
+                        pagina.close()
+                if not giradas:
+                    return raw
+                salida = io.BytesIO()
+                doc.save(salida)
+                return salida.getvalue()
+            finally:
+                doc.close()
+    except Exception as exc:  # noqa: BLE001 — con contraseña o dañado: ya lo dirá la lectura
+        logger.info("No se comprobó si el PDF tiene hojas giradas: %s", exc)
+        return raw

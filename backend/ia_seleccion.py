@@ -33,6 +33,8 @@ from config import (
 )
 from ia_cancelacion import ConversionCancelada
 from ia_prompts import PREFIJO_FALTANTES, RESPONSE_SCHEMA, SYSTEM_PROMPT_JSON
+from schema_adapter import sanear_payload
+from xml_builder import quitar_sustitutos
 from ia_proveedor import (
     ParteIA, RespuestaInterrumpida, RespuestaIA, SolicitudIA, parte_imagen, parte_texto,
 )
@@ -191,6 +193,10 @@ def parse_structured_response(result: RespuestaIA) -> dict:
     # intento fallido con su propio mensaje (ver comprobar_finalizacion).
     comprobar_finalizacion(result)
     data = json.loads(result.text)
+    if not isinstance(data, dict):
+        raise ValueError("respuesta sin objeto JSON")
+    # Un dato con el tipo equivocado o un emoji partido («\\ud83d» suelto) no tumba la conversión en los pasos que siguen.
+    data = sanear_payload(quitar_sustitutos(data))
     logger.info(
         "Gemini prefiltro (JSON): es_examen=%s, %d pregunta(s).",
         data.get("es_examen"), len(data.get("preguntas") or []),

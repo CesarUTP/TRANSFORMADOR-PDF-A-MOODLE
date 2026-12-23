@@ -1,5 +1,4 @@
 import webview
-import time
 
 class Api:
     def __init__(self):

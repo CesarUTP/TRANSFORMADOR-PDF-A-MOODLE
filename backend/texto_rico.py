@@ -280,12 +280,28 @@ def _sangria(linea: str) -> str:
     return re.sub(r"^[ \t]+", lambda m: "&nbsp;" * len(m.group(0).replace("\t", "    ")), linea)
 
 
+_BLANCOS = re.compile(r"(?<=[ \t])[ \t]|\t")
+
+
+def _blancos_seguidos(s: str) -> str:
+    """Los espacios seguidos y los tabuladores, como espacios duros: el navegador junta los normales en uno solo. Dentro
+    de una fórmula no hacen falta."""
+    if "  " not in s and "\t" not in s:
+        return s
+    salida, fin = [], 0
+    duros = lambda x: _BLANCOS.sub(lambda m: "\xa0" * (4 if m.group(0) == "\t" else 1), x)  # noqa: E731
+    for f in _FORMULA.finditer(s):
+        salida += [duros(s[fin:f.start()]), f.group(0)]
+        fin = f.end()
+    return "".join(salida) + duros(s[fin:])
+
+
 def _tramos_html(tramos: List[Dict[str, Any]], escapar: Callable[[str], str], inicio_de_linea: bool = True) -> str:
     salida = []
     for k, t in enumerate(tramos):
-        s = escapar(t["x"])
-        if k == 0 and inicio_de_linea:
-            s = _sangria(s)
+        x = t["x"]
+        sin_sangria = x.lstrip(" \t") if k == 0 and inicio_de_linea else x
+        s = _sangria(x[:len(x) - len(sin_sangria)]) + escapar(_blancos_seguidos(sin_sangria))
         for m in reversed(t.get("m") or []):
             # «class="catedra"»: al volver a abrir el XML, un exponente puesto en Cátedra se recupera como tal.
             extra = ' class="catedra"' if m in ("sup", "sub") else ""
@@ -544,7 +560,7 @@ def _recortar(tramos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             break
         tramos.pop(0)
     while tramos:
-        tramos[-1]["x"] = tramos[-1]["x"].rstrip(" ")
+        tramos[-1]["x"] = tramos[-1]["x"].rstrip(" ") if not tramos[-1].get("m") else tramos[-1]["x"]
         if tramos[-1]["x"]:
             break
         tramos.pop()

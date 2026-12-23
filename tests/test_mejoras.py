@@ -27,7 +27,6 @@ from PIL import Image  # noqa: E402
 import extractor  # noqa: E402
 import extractor_docx  # noqa: E402
 import imagenes  # noqa: E402
-import formatter  # noqa: E402
 import ia_gemini  # noqa: E402
 import ia_reintentos  # noqa: E402
 import pipeline  # noqa: E402
@@ -582,6 +581,68 @@ for original, nuevo, etiqueta in [
      "campo de estudio sustenta este enfoque?", "«con» agregado como preposición"),
 ]:
     ok(ayuda_ia.cambios_indebidos(original, nuevo) == [], f"corrección legítima ({etiqueta}) sí se aplica")
+
+print("Mejorar redacción: qué se frena y qué solo se señala (3.30)")
+TABLA = "Mira la tabla.\n| Mes | Piezas |\n| ene | 120 |\n| feb | 95 |\n¿Que mes vendio mas?"
+for original, nuevo, que in [
+    ("¿Quién formuló la teoría, Einstein?", "¿Quién formuló la teoría, Newton?", "un nombre por otro"),
+    ("¿Cuál es el valor mayor?", "¿Cuál es el valor menor?", "«mayor» por «menor»"),
+    ("Esto siempre ocurre.", "Esto a veces ocurre.", "«siempre» por «a veces»"),
+    ("Marque las incorrectas.", "Marque las correctas.", "«incorrectas» por «correctas»"),
+    ("Hay 2 razones.", "Hay tres razones.", "una cantidad por otra, en letras"),
+    ("La recta y = x + 6 corta al eje.", "La recta \\(y = x - 6\\) corta al eje.", "una fórmula nueva con otro signo"),
+    ("Una rueda tiene radio 5.", "Una rueda tiene radio 5. \\(A = \\pi r^2\\)", "una fórmula que no estaba"),
+    ("Todos son mamíferos excepto uno.", "Todos son mamíferos.", "se quita el «excepto»"),
+    (TABLA, TABLA.replace("ene | 120", "ene | 95").replace("feb | 95", "feb | 120"), "dos celdas cruzadas"),
+    (TABLA, TABLA.replace("| ene | 120 |\n| feb | 95 |", "| feb | 95 |\n| ene | 120 |"), "las filas en otro orden"),
+    ("¿Qué imprime?\nx = 1\nx = x + 2\nprint(x)", "¿Qué imprime?\nx = x + 2\nx = 1\nprint(x)", "las líneas del código en otro orden"),
+]:
+    ok(ayuda_ia.comparar_redaccion(original, nuevo)[0] != [], f"se frena: {que}")
+for original, nuevo, que in [
+    ("mencione por lo menos 2 razones", "Mencione al menos dos razones.", "«2» en letras"),
+    ("Dada la recta y = x + 6, halla su pendiente.", "Dada la recta \\(y = x + 6\\), halla su pendiente.", "una fórmula que ya estaba, bien escrita"),
+    ("Tiene centro en (3, -2) y radio r = 5.\n¿Donde corta al eje?", "Tiene su centro en (3, -2) y un radio r = 5.\n¿Dónde corta al eje?", "una frase con «=» no es código"),
+    ("la relacion costo-beneficio del plan de compras", "La relación costo beneficio del plan de compras", "un guion entre palabras no es una resta"),
+    (TABLA, TABLA.replace("¿Que mes vendio mas?", "¿Qué mes vendió más?"), "corregir alrededor de una tabla"),
+    ("Una planta consume el dióxido.\n¿Qué produce la planta?", "Una planta consume el dióxido. ¿Qué produce la planta?", "juntar dos renglones"),
+]:
+    ok(ayuda_ia.comparar_redaccion(original, nuevo) == ([], []), f"se acepta: {que} {ayuda_ia.comparar_redaccion(original, nuevo)}")
+ok(ayuda_ia.comparar_redaccion("ella compra a 10 dolares y vende a 15", "Ella compra cada prenda a 10 dólares y vende a 15")[0] == [], "agregar «cada» se señala, no se frena")
+
+_turnos, _pedidos = [], []
+def _por_turnos(body, n, parse, timeout, **_):
+    _pedidos.append(_a_gemini(body)["contents"][0]["parts"][0]["text"])
+    t = _turnos.pop(0)
+    if isinstance(t, Exception):
+        raise t
+    _respuesta_ia["t"] = t
+    return parse(_RespE())
+def _mejorar(original, *turnos):
+    _turnos[:], _pedidos[:] = list(turnos), []
+    try:
+        return ayuda_ia.mejorar_enunciado({"type": "essay", "data": {"stem": original}})
+    except HTTPException as e:
+        return e
+ia_reintentos.generar_con_reintentos = _por_turnos
+try:
+    r = _mejorar("cuantos hay en 3 cajas", "¿Cuántos hay en 4 cajas?", "¿Cuántos hay en 3 cajas?")
+    ok(r == {"enunciado": "¿Cuántos hay en 3 cajas?", "cambio": True} and "Cambió: números" in _pedidos[1], "si cambia un dato, lo intenta otra vez sabiendo cuál")
+    r = _mejorar("cuantos hay en 3 cajas", "¿Cuántos hay en 4 cajas?", "¿Cuántos hay en 5 cajas?")
+    ok(isinstance(r, HTTPException) and r.status_code == 422 and "los números" in r.detail and "dejé el enunciado como estaba" in r.detail, "dos veces mal: no se propone y se dice por qué")
+    r = _mejorar("compra a 10 y vende a 15", "Compra cada una a 10 y vende a 15.", "Compra a 11 y vende a 15.")
+    ok(r["enunciado"] == "Compra cada una a 10 y vende a 15." and "agregó «cada»" in r["nota"], "una duda leve se propone con su nota")
+    r = _mejorar("Explique qué es una variable.", "Explique qué es una variable.", "¿Qué es una variable?")
+    ok(r["cambio"] and r["enunciado"] == "¿Qué es una variable?" and r["nota"].startswith("Ya estaba bien escrito"), "si ya estaba bien, ofrece otra forma y lo dice")
+    r = _mejorar("Explique qué es una variable.", "Explique qué es una variable.", "Explique  qué es una variable.")
+    ok(r["cambio"] is False, "si no hay otra mejor, no propone lo mismo")
+    r = _mejorar("Explique qué es una variable.", "Explique qué es una variable.", HTTPException(429, "ocupado"))
+    ok(r["cambio"] is False, "si la segunda llamada falla, no se vuelve un error")
+    r = _mejorar("cuantos hay en 3 cajas", "¿Cuántos hay en 4 cajas?", HTTPException(503, "ocupado"))
+    ok(isinstance(r, HTTPException) and r.status_code == 422, "…y lo malo de la primera no se cuela")
+    r = _mejorar("Mira\n| a | 1 |\nque es", "Mira:\n\n| a | 1 |\n\n¿Qué es?")
+    ok(r["enunciado"] == "Mira:\n| a | 1 |\n¿Qué es?", "sin renglones en blanco de más junto a la tabla")
+finally:
+    ia_reintentos.generar_con_reintentos = _original
 
 print("LaTeX dañado por el JSON de la IA")
 ok(schema_adapter._line("\\(\x0crac{3}{4}\\) y \\(\x08eta + \theta\\)") == "\\(\\frac{3}{4}\\) y \\(\\beta + \\theta\\)",

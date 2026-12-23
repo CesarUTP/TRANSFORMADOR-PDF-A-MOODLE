@@ -234,9 +234,9 @@ con = asistente_ia.partes_material(mats, asistente_ia._figuras_a_usar(enc_si, ma
 ok(sum(p.es_imagen for p in con) == 3 and enc_si["con_imagenes"] == 3, "con la opción viajan las 3")
 ok(any("página 2" in (p.texto or "") for p in con), "y cada una dice de dónde sale")
 ok(asistente_ia.tokens_aprox(con) > asistente_ia.tokens_aprox(sin) + 3000, "los tokens de las imágenes cuentan para el caché")
-texto_enc = asistente_ia.texto_encargo(enc_si, {"multichoice": 5})
+texto_enc = asistente_ia.texto_encargo(enc_si)
 ok("IMÁGENES" in texto_enc and "NO llevan imágenes" in texto_enc, "el encargo dice que hay imágenes y que las preguntas deben bastarse con palabras")
-ok("IMÁGENES" not in asistente_ia.texto_encargo(enc_no, {"multichoice": 5}), "sin la opción, el encargo queda igual que antes")
+ok("IMÁGENES" not in asistente_ia.texto_encargo(enc_no), "sin la opción, el encargo queda igual que antes")
 ok(asistente_ia.normalizar_encargo({"origen": "tema", "tema": "x", "total": 3, "leer_imagenes": True})["leer_imagenes"] is False, "con un tema (sin material) la opción no aplica")
 ok(asistente_ia.normalizar_encargo({"origen": "material", "materiales": [mm["id"]], "total": 3, "leer_imagenes": "sí"})["leer_imagenes"] is False, "solo un verdadero de verdad la activa")
 

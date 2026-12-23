@@ -6,7 +6,8 @@
  *     · Escribir la retroalimentación de las preguntas que no la tienen: una propuesta en cada pregunta.
  *   De UNA pregunta:
  *     · Mejorar opciones incorrectas (selección múltiple): propuesta por opción, con lo que cambia.
- *     · Reescribir en otro tipo: se elige el tipo y se ve la pregunta nueva antes de reemplazar nada.
+ *     · «Más con Cato» (3.30): dame otra (una pregunta nueva del mismo tema), reescribir en otro tipo y agregar formato
+ *       (tabla, fórmula o código). Las tres muestran la pregunta como quedaría antes de cambiar nada.
  *
  * Regla de siempre: la IA PROPONE. Nada cambia hasta «Aceptar»; lo aceptado se puede deshacer y queda «para
  * revisar». Las propuestas sin decidir llevan `q-ia-propuesta` («Generar XML» avisa de ellas).
@@ -18,7 +19,8 @@ import { puntosEnMoodle } from '../puntos.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 import { showToast } from '../ui/toast.js';
 import { ponerRico, ricoDe } from './campo-rico.js';
-import { conservarFormato, enumerar, formatoAlReescribir } from './texto-rico-logica.js';
+import { conservarFormato, desdePlano, enumerar, formatoAlReescribir } from './texto-rico-logica.js';
+import { vistaDeDoc } from './rico-pm.js';
 import { crearIconos, esc_html, scrollBehavior } from '../util.js';
 import { FILTRO_REVISAR } from './procedencia.js';
 import { abrirTarjeta, abiertasEnOrden } from './plegado.js';
@@ -26,7 +28,7 @@ import { togglePanel } from './paneles.js';
 import { scrollToEditorCard } from './panel.js';
 import { QUESTION_TYPE_DEFS, collectEditorData, diffHtml, iconoDeTipo, pedirIA, proponerTexto,
   renderEditor, syncParseResultFromDOM } from './tarjetas.js';
-import { huellaRevision, resumenDeRevision, textoDeRevision, vistaDePregunta } from './revision-logica.js';
+import { huellaRevision, pedidoDeOtra, resumenDeRevision, textoDeRevision, vistaDePregunta } from './revision-logica.js';
 
 const tarjetas = () => Array.from(document.querySelectorAll('#editor-questions-container .editor-card'));
 const BOTONES = (aceptar) => `
@@ -145,13 +147,13 @@ export function escribirRetroalimentaciones(btn) {
       return;
     }
     let primera = null, puestas = 0;
-    (datos.retroalimentaciones || []).forEach(({ num, texto }) => {
+    (datos.retroalimentaciones || []).forEach(({ num, texto, rico }) => {
       const card = cards[num - 1];
       const area = card && card.querySelector('.q-feedback');
       if (!area || area.value.trim() || !texto) return;      // el docente la escribió mientras: no se le propone encima
       abrirTarjeta(card);
       area.closest('details').open = true;
-      proponerTexto(area, texto, { que: 'la retroalimentación', pos: num, aviso: 'Retroalimentación aplicada', enfocar: false });
+      proponerTexto(area, texto, { que: 'la retroalimentación', pos: num, aviso: 'Retroalimentación aplicada', enfocar: false, rico });
       puestas++;
       primera = primera || card;
     });
@@ -200,7 +202,8 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
     return;
   }
   const campoDe = L => card.querySelector(`.q-opt[data-letter="${CSS.escape(L)}"]`);
-  const pierden = cambios.filter(([L, t]) => { const doc = ricoDe(campoDe(L)); return doc && conservarFormato(doc, t).perdido.length; })
+  const suyo = L => (datos.rico || {})[L] || null;         // el código que escribió la IA en la opción nueva
+  const pierden = cambios.filter(([L, t]) => { const doc = !suyo(L) && ricoDe(campoDe(L)); return doc && conservarFormato(doc, t).perdido.length; })
     .map(([L]) => L);
   const box = document.createElement('div');
   box.className = 'q-ia-propuesta';
@@ -221,7 +224,8 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
       if (!el) return;
       const doc = llevar ? ricoDe(el) : null;
       el.value = t;                                       // al deshacer, el campo recupera su formato
-      if (doc) ponerRico(el, conservarFormato(doc, t).doc);
+      if (llevar && suyo(L)) ponerRico(el, suyo(L));
+      else if (doc) ponerRico(el, conservarFormato(doc, t).doc);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.classList.remove('q-ia-aplicado');
       void el.offsetWidth;
@@ -253,119 +257,266 @@ function mostrarOpciones(card, datos, pos, antes, marcadas) {
   box.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }
 
-// ── Reescribir en otro tipo (una pregunta) ──────────────────────────────
+// ── «Más con Cato» (una pregunta) ───────────────────────────────────────
 
-function _cerrarTipo(card, devolverFoco = false) {
+function _cerrarMas(card, devolverFoco = false) {
   card.querySelector('.q-tipo-ia')?.replaceChildren();
   const btn = card.querySelector('.q-tipo-btn');
   btn?.setAttribute('aria-expanded', 'false');
   if (devolverFoco) btn?.focus({ preventScroll: true });
 }
 
-/** Primer paso: elegir el tipo. No llama a la IA. */
-export function abrirCambioTipo(btn) {
-  const card = btn.closest('.editor-card');
-  const ancla = card && card.querySelector('.q-tipo-ia');
-  if (!ancla) return;
-  if (ancla.querySelector('.q-tipo-elegir')) { _cerrarTipo(card, true); return; }
-  const actual = card.dataset.qtype;
-  ancla.replaceChildren();
+/** Una caja dentro de la pregunta (reemplaza a la que hubiera) con su «Cancelar». Devuelve la caja. */
+function _caja(card, etiqueta, html, clase = '') {
+  const ancla = card.querySelector('.q-tipo-ia');
   const box = document.createElement('div');
-  box.className = 'q-tipo-elegir';
+  box.className = `q-tipo-elegir ${clase}`.trim();
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Tipo en el que Cato reescribe la pregunta');
-  box.innerHTML = `
-    <p class="q-ia-cambios-titulo"><i data-lucide="replace" aria-hidden="true"></i> ¿En qué tipo la reescribe Cato?</p>
+  box.setAttribute('aria-label', etiqueta);
+  box.innerHTML = html;
+  ancla.replaceChildren(box);
+  crearIconos(box);
+  card.querySelector('.q-tipo-btn')?.setAttribute('aria-expanded', 'true');
+  box.querySelector('.q-tipo-cancelar')?.addEventListener('click', () => _cerrarMas(card, true));
+  box.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    _cerrarMas(card, true);
+  });
+  return box;
+}
+
+/** Lo que tenía la pregunta al pedir la propuesta: si cambió mientras tanto, no se reemplaza. */
+function _huellaDe(card) {
+  const pos = tarjetas().indexOf(card);
+  const { questions, answer_key } = collectEditorData({ conImagenes: false });
+  const q = questions[pos];
+  return q ? `${huellaRevision(q, answer_key[pos + 1])}·${JSON.stringify([q.data.rico, q.data.col_a, q.data.col_b, answer_key[pos + 1]?.pairs])}` : '';
+}
+
+/** ¿Trae la pregunta? Sin ella no hay nada que mostrar: se dice, en vez de que el botón parezca no hacer nada. */
+function _llego(datos) {
+  if (datos.pregunta?.data) return true;
+  showToast('Cato no devolvió la pregunta. Vuelve a intentarlo.', 'error');
+  return false;
+}
+
+const nombreDeTipo = tipo => (QUESTION_TYPE_DEFS.find(t => t.key === tipo) || {}).label || tipo;
+
+export function abrirMasConCato(btn) {
+  const card = btn.closest('.editor-card');
+  if (!card) return;
+  if (card.querySelector('.q-tipo-ia .q-tipo-elegir')) { _cerrarMas(card, true); return; }
+  const accion = (que, icono, nombre, texto) => `
+    <button type="button" class="q-mas-opcion" data-mas="${que}"><i data-lucide="${icono}" aria-hidden="true"></i>
+      <span class="q-mas-nombre" data-etiqueta>${nombre}</span><span class="q-mas-texto">${texto}</span></button>`;
+  const box = _caja(card, 'Más ayudas de Cato', `
+    <p class="q-ia-cambios-titulo"><i data-lucide="bot" aria-hidden="true"></i> ¿Qué hago con esta pregunta? <span class="opcional">— la ves antes de que cambie nada</span></p>
+    ${accion('otra', 'refresh-cw', 'Dame otra', 'Una pregunta nueva en su lugar: mismo tema y mismo tipo. Puedes pedirla con una tabla, más exigente o más corta.')}
+    ${accion('formato', 'table-2', 'Agregar formato', 'Los datos en una tabla, la fórmula escrita como fórmula y el código como código, sin cambiar palabras ni números.')}
+    ${accion('tipo', 'replace', 'Reescribir en otro tipo', 'La misma pregunta escrita, por ejemplo, como completar o como desarrollo.')}
+    <div class="q-ia-acciones"><button type="button" class="btn btn-ghost btn-sm q-tipo-cancelar">Cancelar</button></div>`);
+  box.querySelector('[data-mas="otra"]').addEventListener('click', () => _elegirOtra(card));
+  box.querySelector('[data-mas="tipo"]').addEventListener('click', () => _elegirTipo(card));
+  box.querySelector('[data-mas="formato"]').addEventListener('click', e => _pedirFormato(card, e.currentTarget));
+  box.querySelector('[data-mas="otra"]').focus({ preventScroll: true });
+}
+
+function _elegirTipo(card) {
+  const actual = card.dataset.qtype;
+  const box = _caja(card, 'Tipo en el que Cato reescribe la pregunta', `
+    <p class="q-ia-cambios-titulo"><i data-lucide="replace" aria-hidden="true"></i> ¿En qué tipo la reescribo?</p>
     <div class="q-tipo-opciones">${QUESTION_TYPE_DEFS.filter(t => t.key !== actual).map(t => `
       <button type="button" class="btn btn-ghost btn-sm q-tipo-opcion" data-tipo="${t.key}">${iconoDeTipo(t.key, 'q-tipo-icono')}<span data-etiqueta>${esc_html(t.label)}</span></button>`).join('')}
     </div>
-    <p class="card-note">Escribe la misma pregunta en el tipo que elijas. La ves antes de que cambie nada.</p>
-    <div class="q-ia-acciones"><button type="button" class="btn btn-ghost btn-sm q-tipo-cancelar">Cancelar</button></div>`;
-  ancla.appendChild(box);
-  crearIconos(box);
-  btn.setAttribute('aria-expanded', 'true');
-  box.querySelector('.q-tipo-cancelar').addEventListener('click', () => _cerrarTipo(card, true));
+    <div class="q-ia-acciones"><button type="button" class="btn btn-ghost btn-sm q-tipo-cancelar">Cancelar</button></div>`);
   box.querySelectorAll('.q-tipo-opcion').forEach(b => b.addEventListener('click', () => {
-    const tipo = b.dataset.tipo;
-    const pos = tarjetas().indexOf(card);
-    const { questions, answer_key } = collectEditorData({ conImagenes: false });
-    const huella = huellaRevision(questions[pos], answer_key[pos + 1]);
-    pedirIA(b, '/api/cambiar_tipo', (pregunta, respuesta) => ({ pregunta, respuesta, tipo }),
-      (c, datos, n) => mostrarTipo(c, datos, n, huella), 'Reescribiendo…');
+    const tipo = b.dataset.tipo, huella = _huellaDe(card);
+    pedirIA(b, '/api/cambiar_tipo', (pregunta, respuesta) => ({ pregunta, respuesta, tipo }), (c, datos, pos) => {
+      if (!b.isConnected || !_llego(datos)) return;      // la canceló mientras Cato escribía
+      const actualizada = collectEditorData({ conImagenes: false }).questions[pos - 1];
+      const nombre = nombreDeTipo(datos.pregunta.type).toLowerCase();
+      mostrarNueva(c, datos, pos, huella, {
+        titulo: `La pregunta como ${nombre}`, aceptar: 'Aceptar y reemplazar', hecho: n => `La pregunta ${n} quedó como ${nombre}`,
+        // Desde cero y sin puntos tocados, el total se reparte según el tipo: el nuevo puede valer otra cosa.
+        nota: `Al aceptarla reemplaza la pregunta ${pos}; conserva ${estado.currentUploadMetadata?.reparto_auto ? '' : 'sus puntos, '}sus imágenes y su enunciado compartido. Queda para revisar.`,
+        perdido: formatoAlReescribir(actualizada && actualizada.data, datos.pregunta.data).perdido,
+      });
+    }, 'Reescribiendo…');
   }));
   box.querySelector('.q-tipo-opcion')?.focus({ preventScroll: true });
 }
 
-function _vistaHtml(datos) {
-  const v = vistaDePregunta(datos.pregunta, datos.respuesta);
-  const tipo = datos.pregunta.type;
-  const items = v.items.length ? `<ul class="q-ia-opciones">${v.items.map(it => `
-      <li${it.correcta ? ' class="es-correcta"' : ''}><span class="q-ia-letra">${esc_html(it.etiqueta)}</span>
-        <p class="q-ia-cambios-texto">${esc_html(it.texto)}${it.correcta ? ' <span class="q-ia-correcta">correcta</span>' : ''}</p></li>`).join('')}</ul>` : '';
-  const etiqueta = tipo === 'truefalse' ? 'La afirmación es' : 'Respuesta';
-  return `<p class="q-ia-cambios-texto q-ia-enunciado">${esc_html(v.enunciado)}</p>${items}
-    ${v.respuesta ? `<p class="card-note"><strong>${etiqueta}:</strong> ${esc_html(v.respuesta)}</p>` : ''}
-    ${v.rubrica ? `<p class="card-note"><strong>Rúbrica:</strong> ${esc_html(v.rubrica)}</p>` : ''}
-    ${datos.pregunta.data.feedback ? `<p class="card-note"><strong>Retroalimentación:</strong> ${esc_html(datos.pregunta.data.feedback)}</p>` : ''}`;
+// Lo que se puede pedir de la otra. Cada grupo admite una sola: marcar «Más sencilla» quita «Más exigente».
+const PEDIR = [['recurso', 'tabla', 'Con una tabla'], ['recurso', 'formula', 'Con una fórmula'], ['recurso', 'codigo', 'Con código'],
+  ['cambio', 'mas', 'Más exigente'], ['cambio', 'menos', 'Más sencilla'], ['corta', 'si', 'Más corta']];
+
+function _elegirOtra(card) {
+  const tipo = card.dataset.qtype;
+  const caben = PEDIR.filter(([grupo]) => grupo !== 'recurso' || !['matching', 'cloze'].includes(tipo));
+  const id = `otra-texto-${tarjetas().indexOf(card)}`;
+  const box = _caja(card, 'Cómo quieres la otra pregunta', `
+    <p class="q-ia-cambios-titulo"><i data-lucide="refresh-cw" aria-hidden="true"></i> ¿Cómo quieres la otra?</p>
+    <div class="ia-chips q-otra-chips" role="group" aria-label="Lo que le pides (opcional)">${caben.map(([grupo, valor, texto]) => `
+      <label class="ia-chip"><input type="checkbox" data-grupo="${grupo}" value="${valor}"><span>${texto}</span></label>`).join('')}</div>
+    <label class="field-label" for="${id}">Algo más <span class="opcional">(opcional)</span></label>
+    <input type="text" class="form-input q-otra-texto" id="${id}" maxlength="240" autocomplete="off" placeholder="Ej.: que use decimales">
+    <p class="card-note">Será del mismo tema y del mismo tipo, sin repetir las que ya tienes.</p>
+    <div class="q-ia-acciones">
+      <button type="button" class="btn btn-primary btn-sm q-otra-pedir"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> <span>Dame otra</span></button>
+      <button type="button" class="btn btn-ghost btn-sm q-tipo-cancelar">Cancelar</button>
+    </div>`);
+  const marcas = Array.from(box.querySelectorAll('.q-otra-chips input'));
+  marcas.forEach(m => m.addEventListener('change', () => {
+    if (m.checked) marcas.forEach(x => { if (x !== m && x.dataset.grupo === m.dataset.grupo) x.checked = false; });
+  }));
+  const pedir = box.querySelector('.q-otra-pedir');
+  box.querySelector('.q-otra-texto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pedir.click(); } });
+  pedir.addEventListener('click', () => {
+    const huella = _huellaDe(card);
+    const pedido = pedidoDeOtra(marcas.filter(m => m.checked).map(m => [m.dataset.grupo, m.value]), box.querySelector('.q-otra-texto').value);
+    const pos = tarjetas().indexOf(card);
+    const { questions } = collectEditorData({ conImagenes: false });
+    const otras = questions.filter((_, i) => i !== pos).map(q => String(q.data.stem || q.data.text || '').slice(0, 300)).filter(Boolean);
+    pedirIA(pedir, '/api/otra_pregunta',
+      (pregunta, respuesta) => ({ pregunta, respuesta, pedido, otras, base: (estado.catoBases || {})[pregunta.data.lote_ia] || {} }),
+      (c, datos, n) => {
+        if (!pedir.isConnected || !_llego(datos)) return;
+        mostrarNueva(c, datos, n, huella, {
+          titulo: 'La otra pregunta', aceptar: 'Aceptar y reemplazar', hecho: x => `Cato cambió la pregunta ${x} por otra`, sinFormatoViejo: true,
+          nota: `Al aceptarla reemplaza la pregunta ${n}; conserva sus puntos, sus imágenes y su enunciado compartido.`, otraVez: () => _elegirOtra(c),
+        });
+      }, 'Escribiéndola…');
+  });
+  marcas[0]?.focus({ preventScroll: true });
 }
 
-function mostrarTipo(card, datos, pos, huella) {
+function _pedirFormato(card, btn) {
+  const huella = _huellaDe(card);
+  pedirIA(btn, '/api/agregar_formato', (pregunta, respuesta) => ({ pregunta, respuesta }), (c, datos, pos) => {
+    if (!btn.isConnected || !_llego(datos)) return;
+    if (!datos.cambio) {
+      _cerrarMas(c, true);
+      showToast(`En la pregunta ${pos} no vi datos para una tabla, fórmulas ni código que poner con formato.`, 'info');
+      return;
+    }
+    const conTabla = Object.values(datos.pregunta.data.rico || {}).some(d => Array.isArray(d) && d.some(b => b.t === 'tabla'));
+    mostrarNueva(c, datos, pos, huella, {
+      titulo: 'La pregunta con formato', aceptar: 'Aceptar', hecho: n => `Formato agregado en la pregunta ${n}`, entera: true, perdido: datos.perdido || [],
+      nota: `No cambié palabras ni números.${conTabla ? ' Comprueba que cada dato quedó en su sitio de la tabla.' : ''}`,
+    });
+  }, 'Dando formato…');
+}
+
+/** La pregunta propuesta, como se verá: con sus tablas, su código y sus fórmulas. */
+function _vista(datos) {
+  const { data, type } = datos.pregunta;
+  const v = vistaDePregunta(datos.pregunta, datos.respuesta);
+  const rico = data.rico || {};
+  const caja = document.createElement('div');
+  const texto = (contenido, doc, clase) => {
+    const el = vistaDeDoc(doc || desdePlano(contenido));
+    if (clase) el.classList.add(clase);
+    return el;
+  };
+  // En «Completar» el enunciado se muestra sin las opciones dentro de sus espacios: el formato, en el editor.
+  caja.appendChild(texto(v.enunciado, type === 'cloze' ? null : rico.stem, 'q-ia-enunciado'));
+  if (v.items.length) {
+    const lista = document.createElement('ul');
+    lista.className = 'q-ia-opciones';
+    v.items.forEach(it => {
+      const li = document.createElement('li');
+      if (it.correcta) li.className = 'es-correcta';
+      li.innerHTML = `<span class="q-ia-letra">${esc_html(it.etiqueta)}</span>`;
+      const cuerpo = document.createElement('div');
+      cuerpo.appendChild(texto(it.texto, type === 'multichoice' ? (rico.options || {})[it.etiqueta] : null));
+      if (it.correcta) cuerpo.insertAdjacentHTML('beforeend', '<span class="q-ia-correcta">correcta</span>');
+      li.appendChild(cuerpo);
+      lista.appendChild(li);
+    });
+    caja.appendChild(lista);
+  }
+  const aparte = (nombre, contenido, doc) => {
+    if (!contenido) return;
+    const el = document.createElement('div');
+    el.className = 'q-ia-aparte';
+    el.innerHTML = `<strong>${nombre}:</strong>`;
+    el.appendChild(texto(contenido, doc));
+    caja.appendChild(el);
+  };
+  aparte(type === 'truefalse' ? 'La afirmación es' : 'Respuesta', v.respuesta);
+  aparte('Rúbrica', v.rubrica, rico.info_calificador);
+  aparte('Retroalimentación', data.feedback, rico.feedback);
+  return caja;
+}
+
+/**
+ * La propuesta de una pregunta entera, con «Aceptar» y «Rechazar». `modo`: titulo, aceptar, hecho(n) (el aviso al
+ * aceptar), nota, perdido (formato que no pasa), entera (los datos vuelven completos: «Agregar formato»),
+ * sinFormatoViejo (es otra pregunta: nada de la anterior le sirve) y otraVez (vuelve a pedirla).
+ */
+function mostrarNueva(card, datos, pos, huella, modo) {
   const ancla = card.querySelector('.q-tipo-ia');
-  if (!ancla || !datos.pregunta) return;
-  ancla.replaceChildren();
+  if (!ancla) return;
   card.querySelector('.q-tipo-btn')?.setAttribute('aria-expanded', 'false');
-  const nombre = (QUESTION_TYPE_DEFS.find(t => t.key === datos.pregunta.type) || {}).label || datos.pregunta.type;
   const box = document.createElement('div');
   box.className = 'q-ia-propuesta q-ia-tipo';
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', `Pregunta ${pos} reescrita por la IA como ${nombre}`);
-  const idxActual = tarjetas().indexOf(card);
-  const actual = collectEditorData({ conImagenes: false }).questions[idxActual];
-  const { perdido } = formatoAlReescribir(actual && actual.data, datos.pregunta.data);
+  box.setAttribute('aria-label', `${modo.titulo}: propuesta de la IA para la pregunta ${pos}`);
+  const avisos = modo.entera ? [] : (datos.pregunta.data.avisos_ia || []);
+  const perdido = modo.perdido || [];
   box.innerHTML = `
-    <p class="q-ia-cambios-titulo">${iconoDeTipo(datos.pregunta.type, 'q-tipo-icono')} La pregunta como ${esc_html(nombre.toLowerCase())} <span class="opcional">— no se aplica hasta que la aceptes</span></p>
-    ${_vistaHtml(datos)}
-    <p class="card-note">Al aceptarla reemplaza la pregunta ${pos}; conserva sus puntos, sus imágenes y su enunciado compartido. Queda para revisar.</p>
+    <p class="q-ia-cambios-titulo">${iconoDeTipo(datos.pregunta.type, 'q-tipo-icono')} ${esc_html(modo.titulo)} <span class="opcional">— no se aplica hasta que la aceptes</span></p>
+    <div class="q-ia-vista"></div>
+    ${avisos.length ? `<p class="q-ia-pierde"><strong>Revisar:</strong> ${avisos.map(esc_html).join('. ')}.</p>` : ''}
+    <p class="card-note">${esc_html(modo.nota)}</p>
     ${perdido.length ? `<p class="q-ia-pierde">Al aceptarla se pierde ${esc_html(enumerar(perdido))}.</p>` : ''}
-    ${BOTONES('Aceptar y reemplazar')}`;
-  ancla.appendChild(box);
+    ${BOTONES(modo.aceptar)}`;
+  box.querySelector('.q-ia-vista').appendChild(_vista(datos));
+  if (modo.otraVez) {
+    box.querySelector('.q-ia-acciones').insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-ghost btn-sm q-ia-otra"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Pedir otra</button>');
+    box.querySelector('.q-ia-otra').addEventListener('click', modo.otraVez);
+  }
+  ancla.replaceChildren(box);
   crearIconos(box);
   box.querySelector('.q-ia-aceptar').addEventListener('click', () => {
     const idx = tarjetas().indexOf(card);
-    const { questions, answer_key } = collectEditorData({ conImagenes: false });
-    if (idx < 0 || huellaRevision(questions[idx], answer_key[idx + 1]) !== huella) {
+    if (idx < 0 || _huellaDe(card) !== huella) {
       box.remove();
       showToast(`Cambiaste la pregunta ${pos} después de pedir la propuesta. Vuelve a pedirla.`, 'info');
       return;
     }
-    reemplazarPregunta(idx, datos);
+    reemplazarPregunta(idx, datos, modo);
   });
   box.querySelector('.q-ia-descartar').addEventListener('click', () => {
-    box.remove();
-    card.querySelector('.q-tipo-btn')?.focus({ preventScroll: true });
+    _cerrarMas(card, true);
     notificar('propuesta descartada');
   });
   box.querySelector('.q-ia-aceptar').focus({ preventScroll: true });
   box.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }
 
-function reemplazarPregunta(idx, datos) {
+function reemplazarPregunta(idx, datos, modo) {
   syncParseResultFromDOM();
   const res = estado.currentParseResult;
   const vieja = res.questions[idx];
   if (!vieja) return;
   const claveVieja = res.answer_key[vieja.num];
   const data = { ...datos.pregunta.data };
-  // Lo que es de la pregunta y no de su tipo: el enunciado compartido, las imágenes y la página del original.
-  ['contexto', 'images', 'page'].forEach(k => { if (vieja.data && vieja.data[k] !== undefined) data[k] = vieja.data[k]; else delete data[k]; });
-  delete data.origen_respuesta;
-  delete data.confianza;
-  const { rico } = formatoAlReescribir(vieja.data, data);
-  if (rico) data.rico = rico;
-  else delete data.rico;
+  // Lo que es de la pregunta y no de su tipo: el enunciado compartido, las imágenes, la página y el material de Cato.
+  ['contexto', 'images', 'page', 'lote_ia'].forEach(k => { if (vieja.data && vieja.data[k] !== undefined) data[k] = vieja.data[k]; else delete data[k]; });
+  if (!modo.entera) {
+    delete data.origen_respuesta;
+    delete data.confianza;
+    const contexto = vieja.data?.rico?.contexto;
+    const antes = modo.sinFormatoViejo ? { rico: contexto ? { contexto } : {} } : vieja.data;
+    const { rico } = formatoAlReescribir(antes, data);
+    if (rico) data.rico = rico;
+    else delete data.rico;
+  }
   res.questions[idx] = { ...vieja, type: datos.pregunta.type, data };
   // «Completar» vale puntos enteros, al menos uno por espacio (Moodle suma los de sus espacios): como al agregar una.
-  if (datos.pregunta.type === 'cloze') res.questions[idx].points = puntosEnMoodle(data.text || '', vieja.points).enMoodle;
+  if (datos.pregunta.type === 'cloze' && !modo.entera) res.questions[idx].points = puntosEnMoodle(data.text || '', vieja.points).enMoodle;
   res.answer_key[vieja.num] = { ...(datos.respuesta || {}), type: datos.pregunta.type };
   renderEditor(res, { abiertas: abiertasEnOrden() });
   const nueva = tarjetas()[idx];
@@ -374,8 +525,8 @@ function reemplazarPregunta(idx, datos) {
     scrollToEditorCard(nueva);
     nueva.querySelector('.q-stem, .cloze-builder [contenteditable], .cloze-builder textarea')?.focus({ preventScroll: true });
   }
-  notificar('tipo cambiado');
-  showToast(`La pregunta ${idx + 1} quedó como ${(QUESTION_TYPE_DEFS.find(t => t.key === datos.pregunta.type) || {}).label?.toLowerCase() || 'otro tipo'}`, 'success', {
+  notificar('pregunta reemplazada');
+  showToast(modo.hecho(idx + 1), 'success', {
     accion: {
       texto: 'Deshacer', alPulsar: () => {
         const i = nueva ? tarjetas().indexOf(nueva) : -1;
@@ -386,7 +537,7 @@ function reemplazarPregunta(idx, datos) {
         r.questions[i] = { ...vieja, num };
         r.answer_key[num] = claveVieja;
         renderEditor(r, { abiertas: abiertasEnOrden() });
-        notificar('tipo restaurado');
+        notificar('pregunta restaurada');
         return tarjetas()[i]?.querySelector('.q-tipo-btn') || null;
       },
     },

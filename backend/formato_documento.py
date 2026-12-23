@@ -23,9 +23,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from lxml import etree
 
 import texto_rico
+from columnas_pdf import limpiar_letras, zonas_de_lectura
 from extractor import (MAX_CARACTERES_MARCAS, MAX_PAGINAS, _BOLD_FONT, _ITALIC_FONT, _underline_segments,
                        escribir_exponente, extract_text_from_txt)
-from extractor_docx import MAX_DESCOMPRIMIDO, NS, W, _PARSER, _encendido, _leer, _val
+from extractor_docx import (MAX_DESCOMPRIMIDO, NS, W, _PARSER, _encendido, _leer, _texto_de_run, _val, dentro_de,
+                            parte_auxiliar, parte_principal)
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,8 @@ _FUENTE_CODIGO = re.compile(r"courier|consol|menlo|monaco|monospace|mono\b|sourc
                             r"sfmono|ubuntumono|spacemono|ptmono|notomono|notosansmono|ibmplexmono", re.IGNORECASE)
 _ESTILO_CODIGO = re.compile(r"code|c[oó]digo|monospace|preformat", re.IGNORECASE)
 _CERCA = re.compile(r"^\s*```[\w+#.-]{0,20}\s*$")
+_SOLO_NUMERO = re.compile(r"^[-+−]?\d[\d.,]*\s?%?$")
+_BARRA = re.compile(r"(?<!\\)\|")            # la que separa celdas; «\\|» es una barra dentro de la celda
 _SEPARADOR_MD = re.compile(r"^:?-{2,}:?$")
 
 
@@ -83,9 +87,10 @@ class Formato:
 
 def _estilos_word(z: zipfile.ZipFile) -> Dict[str, frozenset]:
     """styleId → marcas que pone el estilo (con su herencia)."""
-    if "word/styles.xml" not in z.namelist():
+    parte = parte_auxiliar(z, "styles")
+    if parte is None:
         return {}
-    raiz = etree.fromstring(_leer(z, "word/styles.xml"), _PARSER)
+    raiz = etree.fromstring(_leer(z, parte), _PARSER)
     crudos = {}
     for st in raiz.findall("w:style", NS):
         sid = _val(st, "styleId")
@@ -135,7 +140,7 @@ def _leer_word(raw: bytes) -> Formato:
     z = zipfile.ZipFile(io.BytesIO(raw))
     if sum(i.file_size for i in z.infolist()) > MAX_DESCOMPRIMIDO:
         return out
-    doc = etree.fromstring(_leer(z, "word/document.xml"), _PARSER)
+    doc = etree.fromstring(_leer(z, parte_principal(z)), _PARSER)
     estilos = _estilos_word(z)
     for p in doc.iter(W + "p"):
         base = dict(estilos.get(_val(p.find("w:pPr/w:pStyle", NS)) or "", ()))
@@ -149,7 +154,7 @@ def _leer_word(raw: bytes) -> Formato:
             for x in r:
                 etiqueta = etree.QName(x).localname if isinstance(x.tag, str) else ""
                 if etiqueta == "t":
-                    texto = x.text or ""
+                    texto = _texto_de_run(x.text or "", rpr)
                     if vertical in ("superscript", "subscript"):
                         texto = escribir_exponente(texto, vertical == "superscript")
                     renglon.append((texto, activas))
@@ -163,7 +168,7 @@ def _leer_word(raw: bytes) -> Formato:
         out.linea(renglon)
     for tbl in doc.iter(W + "tbl"):
         filas = [[" ".join("".join(t.text or "" for t in p.iter(W + "t")) for p in tc.iter(W + "p"))
-                  for tc in tr.findall("w:tc", NS)] for tr in tbl.findall("w:tr", NS)]
+                  for tc in dentro_de(tr, "tc")] for tr in dentro_de(tbl, "tr")]
         out.tablas.append(filas)
     return out
 
@@ -176,8 +181,9 @@ def _leer_pdf(raw: bytes) -> Formato:
         for page in pdf.pages[:MAX_PAGINAS]:
             if len(page.chars) > MAX_CARACTERES_MARCAS:
                 continue
+            limpiar_letras(page)
             rayas = _underline_segments(page)[:400]
-            renglones = page.extract_text_lines(return_chars=True)
+            renglones = [r for zona in zonas_de_lectura(page) for r in zona.extract_text_lines(return_chars=True)]
             anteriores: List[Tuple[float, float, str]] = []      # (x0, tamaño, texto) de un bloque de código en curso
 
             def cerrar_bloque() -> None:
@@ -251,12 +257,18 @@ def leer(raw: bytes, filename: str) -> Formato:
 def _celdas_de_barras(linea: str) -> Optional[List[str]]:
     t = linea.strip()
     if len(t) > 2 and t.startswith("|") and t.endswith("|") and not t.endswith("\\|"):
-        return [c.strip() for c in t[1:-1].split("|")]
+        return [c.strip().replace("\\|", "|") for c in _BARRA.split(t[1:-1])]
     return None
 
 
 def _sin_barras(linea: str) -> str:
     return _junto(linea.replace("|", " "))
+
+
+def _parece_encabezado(fila: List[str]) -> bool:
+    """¿La primera fila rotula las columnas? No, si trae un número suelto («Ana | 25») o le falta un rótulo que no sea
+    el de la esquina: esa fila ya es de datos. En la duda queda como encabezado (se cambia en el editor)."""
+    return all(fila[1:]) and not any(_SOLO_NUMERO.match(c) for c in fila)
 
 
 def _tablas_en(lineas: List[str], tablas: List[List[List[str]]]) -> Dict[int, Tuple[int, List[List[str]], bool]]:
@@ -276,7 +288,7 @@ def _tablas_en(lineas: List[str], tablas: List[List[List[str]]]) -> Dict[int, Tu
             tramo = range(i, i + len(filas))
             if claves[i:i + len(filas)] == buscadas and not usadas.intersection(tramo):
                 usadas.update(tramo)
-                out[i] = (len(filas), filas, True)
+                out[i] = (len(filas), filas, _parece_encabezado(filas[0]))
                 break
     # Filas «| a | b |» que no salieron de una tabla del documento (un TXT, o lo que escribió la IA).
     i = 0
@@ -296,7 +308,7 @@ def _tablas_en(lineas: List[str], tablas: List[List[List[str]]]) -> Dict[int, Tu
         if con_separador:
             del filas[1]
         if 2 <= len(filas) <= texto_rico.MAX_FILAS and len(celdas) <= texto_rico.MAX_COLUMNAS:
-            out[i] = (j - i, filas, True)
+            out[i] = (j - i, filas, con_separador or _parece_encabezado(filas[0]))
         i = j
     return out
 
@@ -464,63 +476,199 @@ def aplicar(preguntas: List[Dict[str, Any]], raw: bytes, filename: str) -> int:
 
 
 # ── Lo que escribe Cato ─────────────────────────────────────────────────────
+# Cato escribe el formato con marcas en el texto: ``` y ` para el código, «| a | b |» para una tabla, «- » o «1. » para
+# una lista y **…** para una palabra clave. Aquí se vuelven formato de verdad, y donde no puede haberlo se quitan.
 
 _EN_LINEA = re.compile(r"(?<!`)`([^`\n]{1,200})`(?!`)")
+_CERCA_EN_LINEA = re.compile(r"```([^`\n]{1,200})```")
+_NEGRITA = re.compile(r"(?<![\w*])\*\*(?=[^\s*])([^*\n]{1,200})(?<=\S)\*\*(?![\w*])")
+_VINETA = re.compile(r"^\s{0,8}[-•*]\s{1,4}(?=\S)")
+_NUMERADA = re.compile(r"^\s{0,8}(\d{1,2})[.)]\s{1,4}(?=\S)")
+_HUECO = re.compile(r"\[[A-Z]{1,2}:[^\]\n]{0,2000}\]")
+_PUEDE_LLEVAR_FORMATO = re.compile(r"[`|]|\*\*|^\s{0,8}(?:[-•*]|\d{1,2}[.)])\s", re.MULTILINE)
 
 
 def sin_comillas_de_codigo(texto: str) -> str:
     """Para lo que Moodle muestra como texto plano (la respuesta, las listas desplegables): sin las ` del código."""
-    return _EN_LINEA.sub(r"\1", texto)
+    return _EN_LINEA.sub(r"\1", _CERCA_EN_LINEA.sub(r"\1", texto))
 
 
-def _con_codigo_en_linea(tramos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def sin_marcas(texto: str) -> str:
+    """El texto sin ninguna marca de formato: para los campos que no lo admiten."""
+    if "`" not in texto and "**" not in texto:
+        return texto
+    lineas = [ln for ln in texto.split("\n") if not _CERCA.match(ln)]
+    return _NEGRITA.sub(r"\1", sin_comillas_de_codigo("\n".join(lineas)))
+
+
+def _marcar(tramos: List[Dict[str, Any]], patron, marca: str) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for t in tramos:
-        for k, parte in enumerate(_EN_LINEA.split(t.get("x", ""))):
+        m = list(t.get("m") or [])
+        if "code" in m:                         # dentro del código, los asteriscos son código
+            out.append(t)
+            continue
+        for k, parte in enumerate(patron.split(t.get("x", ""))):
             if parte:
-                out.append({"x": parte, "m": list(t.get("m") or []) + ["code"]} if k % 2 else {**t, "x": parte})
+                out.append({"x": parte, "m": m + [marca]} if k % 2 else {**t, "x": parte})
     return out
 
 
-def _de_la_ia(texto: str) -> Optional[texto_rico.Doc]:
-    """```bloques```, `código` en la línea y tablas «| a | b |» de un texto que escribió la IA."""
+def _con_marcas(tramos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """`código` y **negrita** dentro de un renglón. Si casi todo el renglón va en negrita, no destaca nada: se quita."""
+    tramos = _marcar(_marcar(tramos, _EN_LINEA, "code"), _NEGRITA, "b")
+    largo = sum(len(t["x"]) for t in tramos)
+    if sum(len(t["x"]) for t in tramos if "b" in (t.get("m") or ())) > largo * _PARTE_MAXIMA:
+        tramos = [{**t, "m": [m for m in t.get("m") or [] if m != "b"]} for t in tramos]
+    return tramos
+
+
+def _quitar_inicio(tramos: List[Dict[str, Any]], n: int) -> List[Dict[str, Any]]:
+    out = []
+    for t in tramos:
+        x = t.get("x", "")
+        if n >= len(x):
+            n -= len(x)
+            continue
+        out.append({**t, "x": x[n:]})
+        n = 0
+    return out
+
+
+def _con_listas(doc: texto_rico.Doc) -> texto_rico.Doc:
+    """Dos o más renglones seguidos con guion o viñeta (o numerados desde 1) son una lista."""
+    def rotulo(b: Dict[str, Any], k: int) -> Tuple[str, int]:
+        texto = "".join(t.get("x", "") for t in b["c"]) if b["t"] == "p" else ""
+        m = _VINETA.match(texto)
+        if m:
+            return "v", m.end()
+        m = _NUMERADA.match(texto)
+        return ("n", m.end()) if m and int(m.group(1)) == k + 1 else ("", 0)
+
+    out: texto_rico.Doc = []
+    i = 0
+    while i < len(doc):
+        clase, items, j = rotulo(doc[i], 0)[0], [], i
+        while clase and j < len(doc):
+            otra, largo = rotulo(doc[j], j - i)
+            if otra != clase:
+                break
+            items.append(_quitar_inicio(doc[j]["c"], largo))
+            j += 1
+        if len(items) >= 2:
+            out.append({"t": "lista", "num": clase == "n", "items": items})
+            i = j
+        else:
+            out.append(doc[i])
+            i += 1
+    return out
+
+
+def de_la_ia(texto: str, listas: bool = True) -> Optional[texto_rico.Doc]:
+    """El documento con formato de un texto que escribió la IA, o None si no lleva ninguno."""
+    texto = _CERCA_EN_LINEA.sub(r"`\1`", texto)
     doc = armar(texto, Formato(), "") or texto_rico.desde_plano(texto)
+    if listas:
+        doc = _con_listas(doc)
     for b in doc:
         if b["t"] == "p":
-            b["c"] = _con_codigo_en_linea(b["c"])
+            b["c"] = _con_marcas(b["c"])
+        elif b["t"] == "lista":
+            b["items"] = [_con_marcas(c) for c in b["items"]]
         elif b["t"] == "tabla":
-            b["filas"] = [[_con_codigo_en_linea(c) for c in fila] for fila in b["filas"]]
+            b["filas"] = [[_con_marcas(c) for c in fila] for fila in b["filas"]]
     doc = texto_rico.validar(doc)
     return doc if doc and texto_rico.tiene_formato(doc) else None
 
 
-def aplicar_a_la_ia(preguntas: List[Dict[str, Any]]) -> int:
-    """El código que Cato marca con ` o ``` queda como código. Devuelve cuántas preguntas cambiaron."""
+def texto_y_rico(texto: str) -> Tuple[str, Optional[texto_rico.Doc]]:
+    """(el texto como se lee, su formato o None) de un campo corto que escribió la IA con código o negritas."""
+    doc = de_la_ia(texto, listas=False)
+    return (texto_rico.plano(doc), doc) if doc else (sin_marcas(texto), None)
+
+
+def filas_en_texto(filas: List[List[str]], encabezado: bool = True) -> List[str]:
+    """Las filas de una tabla como renglones «| a | b |» (una barra dentro de una celda va como «\\|»)."""
+    lineas = ["| " + " | ".join(_junto(c).replace("\\|", "|").replace("|", "\\|") for c in f) + " |" for f in filas]
+    if encabezado and filas:
+        lineas.insert(1, "|" + " --- |" * len(filas[0]))
+    return lineas
+
+
+def a_la_ia(texto: Any, doc: Optional[texto_rico.Doc]) -> str:
+    """Lo contrario de `de_la_ia`: un campo del editor escrito con las marcas que Cato entiende y sabe devolver."""
+    if not doc:
+        return str(texto or "")
+
+    def linea(tramos: List[Dict[str, Any]]) -> str:
+        out = ""
+        for t in tramos:
+            x, m = texto_rico.plano([{"t": "p", "c": [t]}]), t.get("m") or ()
+            marca = "`" if "code" in m else "**" if "b" in m else ""
+            out += f"{marca}{x}{marca}" if marca and x.strip() == x and marca[0] not in x else x
+        return out
+
+    partes: List[str] = []
+    for b in doc:
+        if b["t"] == "p":
+            partes.append(linea(b["c"]))
+        elif b["t"] == "codigo":
+            partes += ["```", b["x"], "```"]
+        elif b["t"] == "lista":
+            partes += [(f"{k}. " if b.get("num") else "- ") + linea(it) for k, it in enumerate(b["items"], 1)]
+        else:
+            partes += filas_en_texto([[linea(c) for c in f] for f in b["filas"]], bool(b.get("enc")))
+    return "\n".join(partes)
+
+
+def aplicar_a_la_ia(preguntas: List[Dict[str, Any]], clave: Optional[Dict[Any, Dict[str, Any]]] = None) -> int:
+    """Las marcas que escribió Cato quedan como formato, y la clave se pone al día con los textos ya limpios: si no, una
+    opción escrita `x == 10` dejaba de coincidir con su respuesta. Devuelve cuántas preguntas cambiaron."""
     n = 0
     for q in preguntas:
         data, puesto = q.get("data"), False
         if not isinstance(data, dict):
             continue
-        if q.get("type") == "cloze":            # sus corchetes son espacios: sin formato, solo sin las marcas
-            if isinstance(data.get("text"), str):
-                data["text"] = sin_comillas_de_codigo("\n".join(ln for ln in data["text"].split("\n") if not _CERCA.match(ln)))
-            continue
-        sitios = [(data, campo, campo, None) for campo in ("stem", "contexto", "feedback", "info_calificador")]
+        r = (clave or {}).get(q.get("num"))
+        r = r if isinstance(r, dict) else {}
+        tipo = q.get("type")
+        if tipo == "cloze" and isinstance(data.get("text"), str):
+            # Las opciones de un espacio van en una lista desplegable: sin formato. Lo demás del texto, sí.
+            data["text"] = _HUECO.sub(lambda m: sin_marcas(m.group(0)), data["text"])
+            if isinstance(r.get("answer"), str):
+                r["answer"] = sin_marcas(r["answer"])
+            for h in r.get("huecos") or []:
+                if isinstance(h, dict) and isinstance(h.get("options"), list):
+                    h["options"] = [sin_marcas(o) if isinstance(o, str) else o for o in h["options"]]
+        elif tipo in ("shortanswer", "numerical") and isinstance(r.get("answer"), str):
+            r["answer"] = sin_marcas(r["answer"])
+        elif tipo == "matching" and isinstance(data.get("col_b"), dict):
+            data["col_b"] = {k: sin_marcas(v) if isinstance(v, str) else v for k, v in data["col_b"].items()}
+        letras = sorted(data["options"]) if isinstance(data.get("options"), dict) else []
+        correctas = [letras[i] for i in r.get("correct_idx") or [] if isinstance(i, int) and 0 <= i < len(letras)]
+
+        sitios = [(data, campo, campo, None) for campo in texto_rico.CAMPOS]
         for grupo in texto_rico.CAMPOS_POR_CLAVE:
-            sitios += [(data.get(grupo), clave, grupo, str(clave)) for clave in list(data.get(grupo) or {})]
-        for contenedor, clave, campo, sub in sitios:
-            texto = contenedor.get(clave) if isinstance(contenedor, dict) else None
-            if not isinstance(texto, str) or "`" not in texto and "|" not in texto:
+            if isinstance(data.get(grupo), dict):
+                sitios += [(data[grupo], k, grupo, str(k)) for k in list(data[grupo])]
+        for contenedor, k, campo, sub in sitios:
+            texto = contenedor.get(k)
+            if not isinstance(texto, str) or not _PUEDE_LLEVAR_FORMATO.search(texto):
                 continue
-            doc = _de_la_ia(texto)
-            if not doc:
+            doc = de_la_ia(texto, listas=sub is None)
+            if doc is None:
+                limpio = sin_marcas(texto)          # marcas que no dieron formato (una frase entera en negrita)
+                if limpio != texto:
+                    contenedor[k], puesto = limpio, True
                 continue
-            contenedor[clave] = texto_rico.plano(doc).strip("\n")
+            contenedor[k] = texto_rico.plano(doc).strip("\n")
             rico = data.setdefault("rico", {})
             if sub is None:
                 rico[campo] = doc
             else:
                 rico.setdefault(campo, {})[sub] = doc
             puesto = True
+        if tipo == "multichoice" and correctas and puesto:
+            r["answer"] = " | ".join(str(data["options"][L]) for L in correctas)
         n += puesto
     return n

@@ -1,0 +1,886 @@
+{
+ "caso": "fisica-problemas-8",
+ "descripcion": "Problemas con fórmulas y datos con unidades, exigente.",
+ "encargo": {
+  "evaluacion": "Quiz",
+  "nivel_estudiantes": "Primeros años de universidad",
+  "exigencia": "analisis",
+  "casos": false,
+  "origen": "tema",
+  "tema": "Cinemática: movimiento rectilíneo uniforme y uniformemente acelerado",
+  "total": 8,
+  "enfoque": [
+   "problemas"
+  ],
+  "recursos": {
+   "formula": "muchas",
+   "tabla": "algunas"
+  },
+  "toque": [
+   "todos los datos con sus unidades"
+  ],
+  "tipos": {
+   "modo": "mezcla"
+  }
+ },
+ "modelo": "gemini-3.1-flash-lite",
+ "grabado": "2026-12-23",
+ "uso": {
+  "llamadas": 6,
+  "prompt_tokens": 12111,
+  "output_tokens": 6046,
+  "cached_tokens": 3325,
+  "segundos": 22.2,
+  "reloj": 22.3
+ },
+ "metricas": {
+  "pedidas": 8,
+  "creadas": 8,
+  "para_revisar": 0,
+  "omitidas": 0,
+  "tipos_pedidos": {
+   "truefalse": 1,
+   "shortanswer": 1,
+   "multichoice": 4,
+   "numerical": 2
+  },
+  "tipos_creados": {
+   "truefalse": 1,
+   "shortanswer": 1,
+   "multichoice": 4,
+   "numerical": 2
+  },
+  "recursos_pedidos": {
+   "formula": 4,
+   "tabla": 2
+  },
+  "recursos_que_faltan": 0,
+  "reglas_pedidas": 8,
+  "reglas_que_faltan": 0,
+  "con_formato": 2,
+  "niveles": {
+   "comprender": 2,
+   "aplicar": 3,
+   "analizar": 3
+  },
+  "avisos": {},
+  "avisos_generales": [
+   "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
+  ],
+  "correcta_por_letra": {
+   "A": 1,
+   "B": 1,
+   "C": 1,
+   "D": 1
+  },
+  "correcta_es_la_mas_larga": 0,
+  "faltan": null
+ },
+ "ia": {
+  "temas": {
+   "temas": {
+    "titulo": "Quiz: Cinemática MRU y MRUA",
+    "temas": [
+     {
+      "nombre": "Análisis de gráficas cinemáticas",
+      "idea": "Interpretar gráficas de posición, velocidad y aceleración frente al tiempo.",
+      "trae": [
+       "tabla"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Cálculo de variables cinemáticas",
+      "idea": "Aplicar ecuaciones de movimiento para hallar posición, velocidad o aceleración.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Sistemas de referencia",
+      "idea": "Evaluar el movimiento relativo entre dos objetos con velocidades constantes.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Análisis de frenado y colisiones",
+      "idea": "Determinar distancias de seguridad y tiempos de reacción en casos reales.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "alto"
+     }
+    ],
+    "advertencia": ""
+   }
+  },
+  "toque": {
+   "toque": {
+    "ideas": [
+     {
+      "n": 1,
+      "estado": "clara",
+      "regla": "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente.",
+      "alcance": [
+       "todas"
+      ],
+      "opciones": [],
+      "mensaje": ""
+     }
+    ]
+   }
+  },
+  "propuesta": {
+   "ideas": {
+    "1": {
+     "orden": 1,
+     "datos": "",
+     "idea": "Distinguir si la velocidad relativa entre dos objetos es nula cuando ambos se mueven con la misma velocidad vectorial.",
+     "razonamiento": "Un observador en un sistema de referencia inercial concluye que la velocidad relativa es la diferencia vectorial de las velocidades; si son idénticas, la diferencia es cero.",
+     "giro": "Confundir velocidad relativa nula con reposo absoluto en el sistema de referencia del laboratorio.",
+     "error_comun": "Afirmar que los objetos están en reposo.",
+     "caso": "Dos vehículos circulan por una autopista recta a velocidades constantes."
+    },
+    "2": {
+     "orden": 2,
+     "datos": "",
+     "idea": "Definir el concepto de distancia de reacción en función del tiempo de percepción y la velocidad del vehículo.",
+     "razonamiento": "La distancia de reacción es el producto de la velocidad constante del vehículo por el tiempo que tarda el conductor en reaccionar antes de aplicar los frenos.",
+     "giro": "Confundir la distancia de reacción con la distancia total de frenado que incluye la deceleración.",
+     "error_comun": "Incluir la distancia de frenado en la definición de distancia de reacción.",
+     "caso": ""
+    },
+    "3": {
+     "orden": 3,
+     "datos": "Un móvil parte del reposo con aceleración constante de 2 m/s^2 durante 10 s. Usar x = x0 + v0t + 0.5at^2.",
+     "idea": "Calcular la posición final del móvil tras el intervalo de aceleración constante.",
+     "razonamiento": "Identificar x0=0, v0=0, a=2 m/s^2 y t=10 s, sustituir en la fórmula de posición y resolver el cuadrado del tiempo multiplicado por la aceleración y 0.5.",
+     "giro": "Olvidar elevar al cuadrado el tiempo o aplicar mal el factor 0.5.",
+     "error_comun": "Obtener 20 m en lugar de 100 m por error en la fórmula.",
+     "caso": "Un vehículo acelera desde el reposo en un tramo recto."
+    },
+    "4": {
+     "orden": 4,
+     "datos": "Tren A a 80 km/h y Tren B a 100 km/h en la misma dirección. Calcular velocidad de B respecto a A usando v_rel = vB - vA.",
+     "idea": "Determinar la velocidad relativa de un objeto respecto a otro que se mueve en la misma dirección.",
+     "razonamiento": "Restar vectorialmente las velocidades de ambos trenes considerando sus sentidos para hallar la magnitud relativa.",
+     "giro": "Sumar las velocidades en lugar de restarlas al moverse en la misma dirección.",
+     "error_comun": "Obtener 180 km/h en lugar de 20 km/h.",
+     "caso": "Dos trenes circulan por vías paralelas."
+    },
+    "5": {
+     "orden": 5,
+     "datos": "Coche a 30 m/s frena con aceleración de -6 m/s^2. Usar v^2 = v0^2 + 2a(d).",
+     "idea": "Calcular la distancia mínima de frenado hasta detenerse completamente.",
+     "razonamiento": "Despejar d de la fórmula v^2 = v0^2 + 2ad, sabiendo que v=0, v0=30 m/s y a=-6 m/s^2.",
+     "giro": "No considerar el signo negativo de la aceleración de frenado.",
+     "error_comun": "Obtener un valor negativo o erróneo por despeje incorrecto.",
+     "caso": "Un conductor detecta un obstáculo y aplica los frenos."
+    },
+    "6": {
+     "orden": 6,
+     "datos": "Tabla con: t=0s, v=0m/s; t=2s, v=4m/s; t=4s, v=8m/s. Calcular la aceleración media.",
+     "idea": "Calcular la aceleración a partir de los datos de velocidad y tiempo en una tabla.",
+     "razonamiento": "Calcular la pendiente de la recta (v2-v1)/(t2-t1) usando dos puntos cualesquiera de la tabla.",
+     "giro": "Confundir la velocidad final con la aceleración al leer la tabla.",
+     "error_comun": "Responder 8 m/s^2 en lugar de 2 m/s^2.",
+     "caso": "Un objeto se mueve con aceleración constante según los datos registrados."
+    },
+    "7": {
+     "orden": 7,
+     "datos": "Móvil con v0=10 m/s y a=2 m/s^2. Comparar posición a los 5 s usando x = v0t + 0.5at^2.",
+     "idea": "Evaluar la posición final comparando el efecto de la velocidad inicial y la aceleración.",
+     "razonamiento": "Calcular la distancia recorrida por velocidad constante (v0t) y sumarla a la distancia por aceleración (0.5at^2).",
+     "giro": "Ignorar el término de la velocidad inicial en el cálculo de la posición.",
+     "error_comun": "Calcular solo 25 m en lugar de 75 m.",
+     "caso": "Un vehículo inicia un movimiento con velocidad inicial."
+    },
+    "8": {
+     "orden": 8,
+     "datos": "Tabla: t=0s, x=0m; t=2s, x=10m; t=4s, x=40m. Analizar el tipo de movimiento.",
+     "idea": "Deducir si el movimiento es uniforme o acelerado analizando la variación de posición en intervalos iguales.",
+     "razonamiento": "Calcular la velocidad media en cada intervalo; si la velocidad cambia, el movimiento es acelerado.",
+     "giro": "Creer que el movimiento es uniforme porque la posición aumenta.",
+     "error_comun": "Identificar erróneamente como movimiento rectilíneo uniforme.",
+     "caso": "Se registra la posición de un móvil en distintos instantes."
+    }
+   }
+  },
+  "crear": {
+   "crear:0": {
+    "preguntas": [
+     {
+      "orden": 1,
+      "tema": "Sistemas de referencia",
+      "nivel": "comprender",
+      "tipo": "truefalse",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Dos vehículos circulan por una autopista recta manteniendo exactamente la misma velocidad vectorial en todo momento.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "En estas condiciones, la velocidad relativa entre ambos vehículos es nula, por lo que se encuentran en reposo uno respecto al otro.",
+      "solucion": "Verdadero",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": true
+       },
+       {
+        "texto": "Falso",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "Verdadero",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": []
+     },
+     {
+      "orden": 2,
+      "tema": "Análisis de frenado y colisiones",
+      "nivel": "comprender",
+      "tipo": "shortanswer",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Cuando un conductor observa un peligro y decide pisar el pedal del freno, el vehículo recorre una distancia durante el intervalo de tiempo que transcurre desde que detecta el estímulo hasta que acciona el mecanismo de frenado.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cómo se denomina técnicamente a esta distancia recorrida antes de que comience la deceleración efectiva?",
+      "solucion": "distancia de reacción",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "distancia de reacción",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": []
+     },
+     {
+      "orden": 3,
+      "tema": "Cálculo de variables cinemáticas",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un móvil parte del reposo con una aceleración constante de 2 m/s^2 durante un intervalo de tiempo de 10 s.",
+      "formula": "\\text{x} = \\text{x}_0 + \\text{v}_0 \\cdot \\text{t} + 0.5 \\cdot \\text{a} \\cdot \\text{t}^2",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la posición final del móvil tras finalizar el intervalo de aceleración?",
+      "solucion": "x = 0 + 0*10 + 0.5 * 2 * (10^2) = 0 + 0 + 1 * 100 = 100 m",
+      "operacion": "0.5 * 2 * 10**2",
+      "opciones": [
+       {
+        "texto": "20 m",
+        "correcta": false
+       },
+       {
+        "texto": "100 m",
+        "correcta": true
+       },
+       {
+        "texto": "50 m",
+        "correcta": false
+       },
+       {
+        "texto": "200 m",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "0.5 * 2 * 10**2"
+       }
+      ]
+     },
+     {
+      "orden": 4,
+      "tema": "Sistemas de referencia",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Dos trenes, A y B, se desplazan en la misma dirección y sentido. El tren A circula a 80 km/h y el tren B circula a 100 km/h.",
+      "formula": "\\text{v}_{\\text{rel}} = \\text{v}_{\\text{B}} - \\text{v}_{\\text{A}}",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la magnitud de la velocidad del tren B respecto al tren A en km/h?",
+      "solucion": "100 - 80 = 20",
+      "operacion": "100 - 80",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "20",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "80 km/h"
+       }
+      ]
+     },
+     {
+      "orden": 5,
+      "tema": "Análisis de frenado y colisiones",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un coche que circula a una velocidad inicial de 30 m/s aplica los frenos, experimentando una aceleración constante de -6 m/s^2 hasta detenerse por completo.",
+      "formula": "\\text{v}^2 = \\text{v}_0^2 + 2 \\cdot \\text{a} \\cdot \\text{d}",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la distancia mínima de frenado en metros hasta que el coche se detiene?",
+      "solucion": "0 = 30^2 + 2 * (-6) * d; 0 = 900 - 12 * d; 12 * d = 900; d = 900 / 12 = 75 m",
+      "operacion": "(0 - 30**2) / (2 * -6)",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "75",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "30 m/s"
+       }
+      ]
+     },
+     {
+      "orden": 6,
+      "tema": "Análisis de gráficas cinemáticas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "A continuación se presentan los datos cinemáticos de un objeto en movimiento:",
+      "formula": "",
+      "tabla": [
+       [
+        "Tiempo (s)",
+        "Velocidad (m/s)"
+       ],
+       [
+        "0",
+        "0"
+       ],
+       [
+        "2",
+        "4"
+       ],
+       [
+        "4",
+        "8"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la aceleración media del objeto en m/s^2?",
+      "solucion": "a = (8 - 4) / (4 - 2) = 4 / 2 = 2 m/s^2",
+      "operacion": "(8 - 4) / (4 - 2)",
+      "opciones": [
+       {
+        "texto": "8 m/s^2",
+        "correcta": false
+       },
+       {
+        "texto": "2 m/s^2",
+        "correcta": true
+       },
+       {
+        "texto": "4 m/s^2",
+        "correcta": false
+       },
+       {
+        "texto": "0 m/s^2",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "2 m/s^2"
+       }
+      ]
+     },
+     {
+      "orden": 7,
+      "tema": "Cálculo de variables cinemáticas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un móvil inicia su movimiento con una velocidad inicial de 10 m/s y una aceleración constante de 2 m/s^2.",
+      "formula": "\\text{x} = \\text{v}_0 \\cdot \\text{t} + 0.5 \\cdot \\text{a} \\cdot \\text{t}^2",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué distancia total recorre el móvil a los 5 s?",
+      "solucion": "x = 10 * 5 + 0.5 * 2 * (5^2) = 50 + 1 * 25 = 75 m",
+      "operacion": "10 * 5 + 0.5 * 2 * 5**2",
+      "opciones": [
+       {
+        "texto": "25 m",
+        "correcta": false
+       },
+       {
+        "texto": "50 m",
+        "correcta": false
+       },
+       {
+        "texto": "75 m",
+        "correcta": true
+       },
+       {
+        "texto": "100 m",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "10 m/s"
+       }
+      ]
+     },
+     {
+      "orden": 8,
+      "tema": "Análisis de gráficas cinemáticas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se analizan los datos de posición de un objeto en diferentes instantes de tiempo:",
+      "formula": "",
+      "tabla": [
+       [
+        "Tiempo (s)",
+        "Posición (m)"
+       ],
+       [
+        "0",
+        "0"
+       ],
+       [
+        "2",
+        "10"
+       ],
+       [
+        "4",
+        "40"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Qué tipo de movimiento describe el objeto según los datos observados?",
+      "solucion": "v1 = 10/2 = 5 m/s; v2 = (40-10)/(4-2) = 30/2 = 15 m/s. Como la velocidad cambia, es un movimiento acelerado.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Movimiento rectilíneo uniforme",
+        "correcta": false
+       },
+       {
+        "texto": "Movimiento rectilíneo uniformemente acelerado",
+        "correcta": true
+       },
+       {
+        "texto": "Movimiento en reposo",
+        "correcta": false
+       },
+       {
+        "texto": "Movimiento con velocidad constante",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Movimiento rectilíneo uniformemente acelerado"
+       }
+      ]
+     }
+    ]
+   },
+   "equilibrar": {
+    "preguntas": [
+     {
+      "orden": 8,
+      "incorrectas": [
+       "Movimiento rectilíneo con velocidad constante y trayectoria curva",
+       "Movimiento de traslación rectilínea con velocidad nula en el origen",
+       "Movimiento rectilíneo uniforme con una rapidez constante de 5 m/s"
+      ]
+     }
+    ]
+   },
+   "comprobar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "Si la velocidad vectorial es idéntica, la diferencia es cero.",
+      "respuesta": "Verdadero",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "comprender"
+     },
+     {
+      "orden": 2,
+      "pasos": "Tiempo de reacción multiplicado por velocidad inicial.",
+      "respuesta": "distancia de reacción",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "recordar"
+     },
+     {
+      "orden": 3,
+      "pasos": "x = 0 + 0*10 + 0.5 * 2 * 10^2 = 1 * 100 = 100.",
+      "respuesta": "100 m",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "x = x_0 + v_0 * t + 0.5 * a * t^2",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 4,
+      "pasos": "100 - 80 = 20.",
+      "respuesta": "20",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "v_rel = v_B - v_A",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 5,
+      "pasos": "0^2 = 30^2 + 2 * (-6) * d; 0 = 900 - 12d; 12d = 900; d = 75.",
+      "respuesta": "75",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "v^2 = v_0^2 + 2 * a * d",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 6,
+      "pasos": "a = (v2 - v1) / (t2 - t1) = (4 - 0) / (2 - 0) = 2.",
+      "respuesta": "2 m/s²",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 7,
+      "pasos": "x = 10 * 5 + 0.5 * 2 * 5^2 = 50 + 25 = 75.",
+      "respuesta": "75 m",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "x = v_0 * t + 0.5 * a * t^2",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 8,
+      "pasos": "t=0, x=0; t=2, x=10 (v=5); t=4, x=40 (v=15). La velocidad cambia, es acelerado.",
+      "respuesta": "Movimiento rectilíneo uniformemente acelerado",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "analizar"
+     }
+    ]
+   }
+  }
+ },
+ "esperado": {
+  "temas": [
+   {
+    "nombre": "Análisis de gráficas cinemáticas",
+    "idea": "Interpretar gráficas de posición, velocidad y aceleración frente al tiempo.",
+    "peso": "alto",
+    "trae": [
+     "tabla"
+    ]
+   },
+   {
+    "nombre": "Cálculo de variables cinemáticas",
+    "idea": "Aplicar ecuaciones de movimiento para hallar posición, velocidad o aceleración.",
+    "peso": "alto",
+    "trae": [
+     "formula"
+    ]
+   },
+   {
+    "nombre": "Sistemas de referencia",
+    "idea": "Evaluar el movimiento relativo entre dos objetos con velocidades constantes.",
+    "peso": "medio",
+    "trae": [
+     "formula"
+    ]
+   },
+   {
+    "nombre": "Análisis de frenado y colisiones",
+    "idea": "Determinar distancias de seguridad y tiempos de reacción en casos reales.",
+    "peso": "alto",
+    "trae": [
+     "formula"
+    ]
+   }
+  ],
+  "advertencia": "",
+  "avisos_propuesta": [],
+  "toque": [
+   {
+    "estado": "clara",
+    "regla": "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente",
+    "alcance": [
+     "todas"
+    ]
+   }
+  ],
+  "lineas": [
+   {
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "tema": "Sistemas de referencia",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Distinguir si la velocidad relativa entre dos objetos es nula cuando ambos se mueven con la misma velocidad vectorial.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "tema": "Análisis de frenado y colisiones",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Definir el concepto de distancia de reacción en función del tiempo de percepción y la velocidad del vehículo.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "tema": "Cálculo de variables cinemáticas",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la posición final del móvil tras el intervalo de aceleración constante.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "tema": "Sistemas de referencia",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Determinar la velocidad relativa de un objeto respecto a otro que se mueve en la misma dirección.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "tema": "Análisis de frenado y colisiones",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la distancia mínima de frenado hasta detenerse completamente.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Análisis de gráficas cinemáticas",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la aceleración a partir de los datos de velocidad y tiempo en una tabla.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Cálculo de variables cinemáticas",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Evaluar la posición final comparando el efecto de la velocidad inicial y la aceleración.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Análisis de gráficas cinemáticas",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Deducir si el movimiento es uniforme o acelerado analizando la variación de posición en intervalos iguales.",
+    "reglas": [
+     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+    ]
+   }
+  ],
+  "catedra_ia": {
+   "avisos": [
+    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
+   ],
+   "pedidas": 8,
+   "creadas": 8,
+   "para_revisar": 0
+  },
+  "completeness_notice": null,
+  "omitidas": 0,
+  "preguntas": [
+   {
+    "num": 1,
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "enunciado": "Dos vehículos circulan por una autopista recta manteniendo exactamente la misma velocidad ",
+    "respuesta": "Verdadero",
+    "avisos": []
+   },
+   {
+    "num": 2,
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "Cuando un conductor observa un peligro y decide pisar el pedal del freno, el vehículo reco",
+    "respuesta": "distancia de reacción",
+    "avisos": []
+   },
+   {
+    "num": 3,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Un móvil parte del reposo con una aceleración constante de 2 m/s² durante un intervalo de ",
+    "respuesta": "100 m",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Dos trenes, A y B, se desplazan en la misma dirección y sentido. El tren A circula a 80 km",
+    "respuesta": "20",
+    "avisos": []
+   },
+   {
+    "num": 5,
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Un coche que circula a una velocidad inicial de 30 m/s aplica los frenos, experimentando u",
+    "respuesta": "75",
+    "avisos": []
+   },
+   {
+    "num": 6,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "A continuación se presentan los datos cinemáticos de un objeto en movimiento:\n| Tiempo (s)",
+    "respuesta": "2 m/s²",
+    "avisos": []
+   },
+   {
+    "num": 7,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Un móvil inicia su movimiento con una velocidad inicial de 10 m/s y una aceleración consta",
+    "respuesta": "75 m",
+    "avisos": []
+   },
+   {
+    "num": 8,
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "Se analizan los datos de posición de un objeto en diferentes instantes de tiempo:\n| Tiempo",
+    "respuesta": "Movimiento rectilíneo uniformemente acelerado",
+    "avisos": []
+   }
+  ],
+  "xml_sha256": "c2a635ba24ad9b71c9d4291da326a9392ac464b53c3d6536c1626e6dc57c5975"
+ }
+}

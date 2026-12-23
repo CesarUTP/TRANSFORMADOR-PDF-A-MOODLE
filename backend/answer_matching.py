@@ -85,24 +85,39 @@ _CLOZE_SLOT_OPEN = re.compile(r"([A-Za-z]):\s*")
 
 # Opciones que dependen de su POSICIÓN («todas las anteriores», «A y B», «la opción C»…): al mezclar el orden
 # pierden el sentido, así que esa pregunta NO se mezcla (ni en el PDF y el Word ni en el XML de Moodle).
-# Las letras sueltas se separan con coma o con « y / e / o »: así «def», «bed» o «age» no cuentan.
-# «Ambos», «los dos» o «anteriores» solo cuentan cuando se refieren a las OPCIONES («Ambas son correctas», «Todas las
-# anteriores», «Las dos anteriores»), no en una frase («casi horizontal en ambos extremos», «las etapas anteriores»):
-# antes bastaba la palabra y una opción normal dejaba sin mezclar la pregunta (caso real, 3-dic-2026). La MISMA regla
-# está en frontend/js/editor/calidad.js (DEPENDE_DEL_ORDEN), con la misma tabla de pruebas.
-_A_OPCIONES = "opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales"
-# «Los dos son ágiles» habla de otra cosa (dos proyectos); «Las dos son correctas» habla de las opciones (caso real,
-# 4-dic-2026): tras «son/están» tiene que venir un juicio de verdad.
-_VERDAD = r"(?:in)?correct[ao]s|verdader[ao]s|fals[ao]s|v[aá]lid[ao]s|ciert[ao]s|acertad[ao]s|bien|mal"
+# Cuentan solo si la opción HABLA DE LAS DEMÁS, no porque traiga esas palabras: «Los puntos A y B», «una opción a
+# considerar», «el doble que el anterior» o «todas las opciones del menú» son opciones normales (aviso del usuario,
+# 23-dic-2026: preguntas buenas salían «sin mezclar»). Por eso casi todo se busca desde el principio de la opción y
+# exige que la frase termine ahí o siga con un juicio («son correctas»). La MISMA regla está en
+# frontend/js/editor/calidad.js (DEPENDE_DEL_ORDEN); las dos se prueban con tests/casos_posicionales.json.
+_LAS_OPCIONES = "opciones|opci[oó]n|respuestas|respuesta|alternativas|alternativa|afirmaciones|afirmaci[oó]n|incisos|inciso|literales|literal"
+_JUICIO = (r"(?:in)?correct[ao]s?|verdader[ao]s?|fals[ao]s?|(?:in)?v[aá]lid[ao]s?|ciert[ao]s?|acertad[ao]s?|bien|mal"
+           r"|correct|incorrect|true|false|right|wrong")
+# Fin de la frase: no queda nada, viene un signo, un juicio de verdad o una excepción.
+_FIN = (rf"(?=\s*(?:$|[.,;:()]|(?:no\s+)?(?:son|es|est[aá]n|est[aá]|are|is)\s+(?:{_JUICIO})(?!\w)|(?:menos|excepto|salvo|except)(?!\w)))")
+_CUANTAS = (r"(?:todas|todos|ninguna|ninguno|cualquiera|algunas?|algunos?|ambas|ambos|solo|s[oó]lo|solamente|[uú]nicamente"
+            r"|(?:m[aá]s\s+de\s+)?un[ao]|dos|tres)")
+_LETRA = r"\(?[A-J]\)?(?!\w)"
+_ENTRE_LETRAS = r"(?:\s*,\s*(?:(?:y|e|o|and|or)\s+)?|\s+(?:y|e|o|u|ni|como|and|or)\s+)"
 OPCION_POSICIONAL = re.compile(
-    r"(?<!\w)(?:"
-    r"(?:todas|todos|ninguna|ninguno)\s+(?:de\s+)?(?:las|los)\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\s+arriba)"
-    r"|(?:las|los)\s+(?:dos\s+|tres\s+)?anteriores"
-    r"|(?:la|el)\s+anterior\s*(?:\.\s*)?$"
-    rf"|^\s*(?:ambas|ambos|las\s+dos|los\s+dos|las\s+tres|los\s+tres)(?=\s*(?:\.\s*)?$|\s+(?:son|est[aá]n)\s+(?:{_VERDAD})\b|\s+(?:{_A_OPCIONES})\b)"
-    rf"|(?:ambas|ambos|las\s+dos|los\s+dos)\s+(?:{_A_OPCIONES})"
-    r"|(?:opci[oó]n|incisos?|literal(?:es)?)\s+[A-J]"
-    r")(?!\w)|\b[A-J]\s*,\s*[A-J]\b|\b[A-J]\s+(?:y|e|o)\s+[A-J]\b", re.I)
+    # «Todas las anteriores», «Ninguna de las opciones anteriores», «Las dos anteriores», «La anterior», «Todas las demás»
+    rf"^\s*(?:{_CUANTAS}\s+)?(?:de\s+)?(?:(?:las|los|la|el)\s+)?(?:(?:dos|tres|cuatro)\s+)?(?:(?:{_LAS_OPCIONES})\s+)?(?:anteriores|anterior|de\s+arriba|dem[aá]s){_FIN}"
+    # …también al final de una frase: «No es ninguna de las anteriores», «La combinación de las dos anteriores»
+    r"|(?<!\w)(?:todas|todos|ninguna|ninguno|cualquiera|dos|tres)\s+(?:de\s+)?(?:(?:las|los)\s+)?anteriores\s*\.?\s*$"
+    # «Todas las opciones», «Ambas respuestas son correctas», «Ambas», «Las dos», «Las dos primeras»
+    rf"|^\s*(?:todas|todos|ninguna|ninguno|ambas|ambos)\s+(?:de\s+)?(?:(?:las|los)\s+)?(?:(?:dos|tres|cuatro)\s+)?(?:{_LAS_OPCIONES}){_FIN}"
+    rf"|^\s*(?:ambas|ambos|(?:las|los)\s+(?:dos|tres)(?:\s+(?:primeras|primeros|[uú]ltimas|[uú]ltimos))?){_FIN}"
+    # «A y B», «A, B y C», «Solo la A», «Las opciones A y C son correctas», «Ni A ni B», «Todas menos la C»
+    rf"|^\s*(?:(?:tanto|ni|both|only|either|neither)\s+)?{_LETRA}(?:{_ENTRE_LETRAS}{_LETRA})+{_FIN}"
+    rf"|^\s*(?:solo|s[oó]lo|solamente|[uú]nicamente|only)\s+(?:(?:las|los|la|el)\s+)?(?:(?:{_LAS_OPCIONES})\s+)?{_LETRA}(?:{_ENTRE_LETRAS}{_LETRA})*{_FIN}"
+    rf"|^\s*(?:todas|todos)\s+(?:menos|excepto|salvo)\s+(?:(?:la|el|las|los)\s+)?{_LETRA}"
+    # «la opción C», «los incisos a y c»: nombradas así, en cualquier parte (pero no «una opción a considerar»)
+    rf"|(?<!\w)(?:opciones|opci[oó]n|incisos|inciso|literales|literal|alternativas|alternativa|respuestas|respuesta)\s+{_LETRA}(?:{_ENTRE_LETRAS}{_LETRA})+"
+    rf"|(?<!\w)(?:opci[oó]n|incisos|inciso|literal|alternativa|respuesta)\s+{_LETRA}{_FIN}"
+    # En inglés
+    rf"|^\s*(?:all|none|both|any|neither)\s+of\s+(?:the\s+)?(?:above|previous|(?:other\s+|above\s+)?(?:options|answers|choices)){_FIN}(?!-)"
+    rf"|^\s*(?:both|neither){_FIN}", re.I)
+
 
 def find_cloze_brackets(text: str) -> List[Tuple[int, int, str, str]]:
     """

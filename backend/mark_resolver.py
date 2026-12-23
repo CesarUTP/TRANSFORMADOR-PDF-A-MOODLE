@@ -23,7 +23,7 @@ que dijo el modelo.
 import re
 import unicodedata
 from collections import Counter
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from patrones import entre_parentesis
 
 # Nombre de la "marca" cuando cada pregunta usa la suya (ver resolve_answer_marks).
@@ -66,6 +66,31 @@ def quitar_marca_texto(texto: str) -> Tuple[str, bool]:
     return (sin, True) if sin != t and re.search(r"\w", _SOLO_ROTULO.sub("", sin)) else (t, False)
 
 
+# Casillas junto a la opción: «☒ a) Marte / ☐ b) Júpiter», «[x] Marte / [ ] Júpiter», «a) ○ Marte / b) ● Júpiter»,
+# «a) Marte ☐». Solo dicen algo si TODAS las opciones de la pregunta llevan la suya (ver _candidates): con una sola, «●» es
+# una viñeta y «( )» un espacio en blanco.
+_CASILLA_LLENA = r"(?:[☑☒✓✔✅🗹■●◉⦿]|[\[(][_ ]{0,4}[xX✓✔][_ ]{0,4}[\])])"
+_CASILLA_VACIA = r"(?:[☐□▢◻○◯❑❏⬜]|\[[ _]{0,6}\]|\([ _]{0,6}\))"
+_CASILLA = rf"(?:(?P<si>{_CASILLA_LLENA})|(?P<no>{_CASILLA_VACIA}))"
+# «__X__ b) …» y «_____ a) …»: la raya solo cuenta delante de una letra de opción.
+_CASILLA_DELANTE = re.compile(rf"^\s*(?:{_CASILLA}\s*(?=\S)|(?:(?P<si2>_{{1,8}}[ ]?[xX✓✔][ ]?_{{0,8}})|(?P<no2>_{{2,12}}))\s*(?=\(?[A-Za-z]\s*[.)]\s))")
+_CASILLA_TRAS_LETRA = re.compile(rf"^(\s*\(?[A-Za-z]\s*[.)\-]\s*){_CASILLA}\s*(?=\S)")
+# Al final, el paréntesis va separado y no vacío del todo: «print()» y «f(x)» son parte de la opción.
+_CASILLA_DETRAS = re.compile(rf"(?<!\s)(?:\s+(?!\(\)|\[\]){_CASILLA}|(?P<si2>[☑☒✓✔✅🗹])|(?P<no2>[☐□]))\s*$")
+
+
+def quitar_casilla(texto: str) -> Tuple[str, Optional[bool]]:
+    """(el texto sin su casilla, True si está marcada / False si está vacía / None si no tiene)."""
+    for patron in (_CASILLA_DELANTE, _CASILLA_TRAS_LETRA, _CASILLA_DETRAS):
+        m = patron.search(texto)
+        if m:
+            sin = (m.group(1) if patron is _CASILLA_TRAS_LETRA else "") + texto[m.end():] if patron is not _CASILLA_DETRAS \
+                else texto[:m.start()]
+            if re.search(r"\w", _SOLO_ROTULO.sub("", sin)):
+                return sin, bool(m.group("si") or (m.groupdict().get("si2")))
+    return texto, None
+
+
 def _norm(s: Any) -> str:
     # Una fórmula LaTeX (\(…\)) se escribe de más de una forma equivalente
     # (el documento trae \frac{{x}^{2}}{2} y la IA \frac{x^2}{2}): sin
@@ -81,12 +106,15 @@ def _norm(s: Any) -> str:
 
 
 class _Line:
-    __slots__ = ("raw", "plain", "norm", "completo", "colors", "final_ambiguo")
+    __slots__ = ("raw", "plain", "norm", "completo", "colors", "final_ambiguo", "casilla")
 
     def __init__(self, raw: str):
         self.raw = raw
         self.plain = _TAG.sub("", raw)
+        sin_casilla, self.casilla = quitar_casilla(self.plain)
         base, escrita = quitar_marca_texto(self.plain)
+        if self.casilla is not None:
+            base = sin_casilla
         self.norm = _norm(_LABEL.sub("", base))
         self.completo = _norm(_LABEL.sub("", self.plain))      # con lo que parecía marca («char*»)
         self.final_ambiguo = bool(escrita and _FINAL_AMBIGUO.search(self.plain))
@@ -168,6 +196,21 @@ def _partir_opciones(raw: str) -> List[str]:
     return [x for x in limpias if re.sub(r"⟦/?[a-záéíóú]+⟧", "", x).strip()]
 
 
+_SOLO_MARCA = re.compile(r"(?:⟦[a-záéíóú]+⟧)?\s?(?:[xX*✗]|" + _CASILLA_LLENA + "|" + _CASILLA_VACIA + r")\s?(?:⟦/[a-záéíóú]+⟧)?")
+
+
+def _celdas_de_fila(raw: str) -> List[str]:
+    """Las celdas con texto de una fila. Una celda que solo trae la marca («| X | b) Júpiter |», «| ☐ | Marte |») se une a
+    la opción de al lado; en una fila de verdadero/falso («| a) … | X |  |») hay más de dos columnas y no se toca."""
+    todas = [c.strip() for c in raw.strip().strip("|").split("|")]
+    celdas = [c for c in todas if c]
+    if len(todas) <= 3 and len(celdas) == 2:
+        for marca, texto in (celdas, celdas[::-1]):
+            if _SOLO_MARCA.fullmatch(marca) and not _SOLO_MARCA.fullmatch(texto):
+                return [f"{_TAG.sub('', marca).strip()} {texto}"]
+    return celdas
+
+
 def _lines(pages: List[str], ampliar: bool = False) -> List[_Line]:
     """Los renglones del documento. Con `ampliar` (para leer las marcas de las opciones), también los de las tablas de
     opciones —cada celda es un renglón— y las opciones que van varias en un mismo renglón, una por renglón."""
@@ -181,14 +224,14 @@ def _lines(pages: List[str], ampliar: bool = False) -> List[_Line]:
                 celdas = []
             elif in_table and raw.startswith("[/Tabla]"):
                 in_table = False
-                if ampliar and (sum(1 for c in celdas if _CELDA_CON_ROTULO.match(c)) >= 2
+                if ampliar and (sum(1 for c in celdas if _CELDA_CON_ROTULO.match(c) or quitar_casilla(_TAG.sub("", c))[1] is not None) >= 2
                                 or any(len(_ROTULO_EN_LINEA.findall(_ETIQUETA.sub("", c))) >= 2 for c in celdas)):
                     for c in celdas:
                         for parte in _partir_opciones(c):
                             out.append(_Line(parte))
                 celdas = []
             elif in_table:
-                celdas += [c.strip() for c in raw.strip().strip("|").split("|") if c.strip()]
+                celdas += _celdas_de_fila(raw)
             elif raw.strip():
                 for parte in (_partir_opciones(raw) if ampliar else [raw]):
                     out.append(_Line(parte))
@@ -250,7 +293,7 @@ def _option_line(lines: List[_Line], lo: int, hi: int, option: str) -> Optional[
     exacta = [i for i in range(lo, hi) if completa and lines[i].completo == completa]
     if len(exacta) == 1:
         return exacta[0]
-    opt = _norm(quitar_marca_texto(option)[0])
+    opt = _norm(quitar_marca_texto(quitar_casilla(option)[0])[0])
     if not opt:
         return None
     for i in range(lo, hi):
@@ -308,6 +351,10 @@ def _candidates(questions: List[Dict[str, Any]], lines: List[_Line], anchors: Li
                      and _FINAL_AMBIGUO.search(options[L] or "") else lines[i].colors) for L, i in sorted(found.items())}
         if only != CURSIVA:
             marks = {L: (None if m == CURSIVA else m) for L, m in marks.items()}
+        # Una casilla por opción, unas marcadas y otras no: eso es la respuesta, sin importar los colores.
+        casillas = {L: lines[i].casilla for L, i in sorted(found.items())}
+        if None not in casillas.values() and any(casillas.values()) and not all(casillas.values()):
+            marks = {L: MARCA_TEXTO if puesta else None for L, puesta in casillas.items()}
         if only is not None:
             letters = [L for L, m in marks.items() if m == only]
         else:
@@ -353,6 +400,7 @@ def resolve_answer_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, 
     lo que dijo el modelo}.
     """
     result = {"mark": None, "applied": 0, "changed": 0}
+    _quitar_casillas_copiadas(questions)
     lines = _lines(pages, ampliar=True)
     anchors = _anchors(questions, lines)
     dominant = _mark_color(lines)
@@ -395,6 +443,21 @@ def resolve_answer_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, 
     return result
 
 
+def _quitar_casillas_copiadas(questions: List[Dict[str, Any]]) -> None:
+    """Si la IA copió la casilla del documento en TODAS las opciones («☐ Marte», «☒ Júpiter»), se quita: el estudiante la
+    vería. Con una sola podría ser parte del texto."""
+    for q in questions:
+        opciones = (q.get("data") or {}).get("options") if q.get("type") == "multichoice" else None
+        if not opciones:
+            continue
+        limpias = {L: quitar_casilla(str(t)) for L, t in opciones.items()}
+        estados = [estado for _t, estado in limpias.values()]
+        # Alguna tiene que estar vacía: «f (x)», «g (x)» y «h (x)» no son tres casillas marcadas.
+        if len(limpias) >= 2 and None not in estados and False in estados:
+            for L, (texto, _estado) in limpias.items():
+                opciones[L] = texto.strip()
+
+
 def _limpiar_marcas_escritas(q: Dict[str, Any], entry: Dict[str, Any]) -> None:
     """Si la IA copió la marca dentro de la opción («Júpiter ✓», «*b) …»), se quita: el estudiante la vería."""
     opciones = q["data"].get("options") or {}
@@ -408,6 +471,9 @@ def _limpiar_marcas_escritas(q: Dict[str, Any], entry: Dict[str, Any]) -> None:
 
 
 # ── Cuadros de marcas (REGLA 10) ─────────────────────────────────────────────
+
+_CELDA_MARCADA = {"x", "(x)", "[x]", "✓", "✔", "✅", "☑", "☒", "🗹", "●", "◉", "■", "*"}
+
 
 def resolve_table_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
                         tables: List[List[List[str]]]) -> int:
@@ -442,7 +508,7 @@ def resolve_table_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, D
                 row = rows.get(_norm(item))
                 if row is None:
                     break
-                marks = [j for j, c in enumerate(row[1:], start=1) if str(c or "").strip().lower() == "x"]
+                marks = [j for j, c in enumerate(row[1:], start=1) if str(c or "").strip().lower() in _CELDA_MARCADA]
                 if len(marks) != 1 or marks[0] >= len(header):
                     break
                 letter = b_by_norm.get(header[marks[0]])
@@ -718,8 +784,8 @@ def resolve_inline_matching(questions: List[Dict[str, Any]], answer_key: Dict[in
 # Brasil" devolvía "Falso", lo que él cree cierto y no lo que marcó el docente).
 
 _TF_WORD = {"verdadero": "Verdadero", "cierto": "Verdadero", "v": "Verdadero", "falso": "Falso", "f": "Falso"}
-_TF_BOX_X = r"[\(\[]\s*[xX✓✔]\s*[\)\]]"
-_TF_BOX_EMPTY = r"[\(\[]\s*[\)\]]"
+_TF_BOX_X = r"(?:[\(\[]\s*[xX✓✔]\s*[\)\]]|[☑☒✓✔✅🗹●◉⦿■])"
+_TF_BOX_EMPTY = r"(?:[\(\[]\s*[\)\]]|[☐□▢◻○◯❑❏⬜])"
 # "v" y "f" sueltas solo valen como palabra si NO van pegadas a un paréntesis o
 # corchete: "f(x)" y "v[x]" son una función o un arreglo, no "Falso" con una
 # casilla marcada (una respuesta inventada).
@@ -747,7 +813,7 @@ def _tf_mark(raw_lines: List[str]) -> Optional[str]:
     # (tipo, valor, inicio, fin) de cada token: el emparejamiento exige que
     # casilla y palabra estén pegadas (solo espacios o ":" entre ambas). Sin
     # esto, en "Si f (x) = 2x…" la casilla "(x)" se emparejaba con la "f".
-    tokens = [("box", bool(re.search(r"[xX✓✔]", m.group("box"))), m.start(), m.end()) if m.group("box") is not None
+    tokens = [("box", bool(re.search(r"[xX☑☒✓✔✅🗹●◉⦿■]", m.group("box"))), m.start(), m.end()) if m.group("box") is not None
               else ("word", _TF_WORD[m.group("word").lower()], m.start(), m.end())
               for m in _TF_TOKEN.finditer(text)]
 
@@ -773,6 +839,77 @@ def _tf_mark(raw_lines: List[str]) -> Optional[str]:
 
     found |= {_TF_WORD[m.group(2).lower()] for m in _TF_MARKED_WORD.finditer(text)}
     return found.pop() if len(found) == 1 else None
+
+
+# ── Respuestas que la IA puso sin que el documento las diga ──────────────────
+
+_HABLA_DE_RESPUESTA = re.compile(r"\b(?:respuestas?|claves?|correct[ao]s?|soluci[oó]n(?:es|ario)?|pauta|rptas?|gabarito|answers?|key)\b",
+                                 re.IGNORECASE)
+_INDICACION = re.compile(r"\b(?:seleccion[ae]|marqu?[ae]|elij|elige|escoj|escoge|encierr|indi[cq]u?[ae]|subray[ae]|coloqu|rellen[ae]|contest[ae]|respond[ae]|lea|cada)(?:n|r|s)?\b",
+                         re.IGNORECASE)
+_PAR_DE_CLAVE = re.compile(r"(?<!\w)\d{1,3}\s?[-.:)]?\s?\(?[A-Ha-h]\b(?!\s?[.)]\s?\w)")
+
+
+def quitar_sin_respaldo(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], pages: List[str],
+                        paginas_con_senales: Optional[Sequence[int]] = None) -> int:
+    """
+    Con figuras en el documento, la IA contesta a veces preguntas que nadie marcó y dice que lo estaban (medido con Gemini
+    real en la 3.29: 12 de 12, y pedírselo en las instrucciones no cambia nada). Sin marca no se inventa respuesta: se
+    quita, y la pregunta queda sin contestar para el docente.
+
+    Solo si se puede DEMOSTRAR que el documento no la dice: sus opciones están en el texto sin ninguna marca, ningún
+    renglón habla de respuestas ni parece una clave, y en su página no se ve nada que pudiera señalarla
+    (`paginas_con_senales`: un chulo dibujado a mano sí lo lee la IA; None en un Word, donde la IA no ve la página). Ante
+    la duda queda como estaba, con su aviso de «la IA dedujo la respuesta». Selección múltiple y verdadero o falso.
+    """
+    lines = _lines(pages, ampliar=True)
+    anchors = _anchors(questions, lines)
+    if any(a is None for a in anchors):
+        return 0
+    propias: set = set()                      # renglones de enunciados y opciones: ahí «respuesta» no dice nada
+    casos = []
+    for idx, q in enumerate(questions):
+        lo = anchors[idx]
+        hi = next((a for a in anchors[idx + 1:] if a > lo), len(lines))
+        stem = _norm((q.get("data") or {}).get("stem") or (q.get("data") or {}).get("text") or "")
+        propias |= {i for i in range(max(0, lo - 6), min(hi, lo + 6)) if lines[i].norm and lines[i].norm in stem} | {lo}
+        opciones = ((q.get("data") or {}).get("options") or {}) if q.get("type") == "multichoice" else {}
+        donde = [_option_line(lines, lo + 1, hi, str(t)) for t in opciones.values()]
+        propias |= {i for i in donde if i is not None}
+        casos.append((q, lo, hi, opciones, donde))
+    for i, ln in enumerate(lines):
+        if i in propias:
+            continue
+        if _HABLA_DE_RESPUESTA.search(ln.plain) and not _INDICACION.search(ln.plain) \
+                or len(ln.plain) < 200 and (len(_PAR_DE_CLAVE.findall(ln.plain)) >= 2 or _PAR_DE_CLAVE.fullmatch(ln.plain.strip())):
+            return 0
+    quitadas = 0
+    for q, lo, hi, opciones, donde in casos:
+        entry = answer_key.get(q["num"]) or {}
+        d = q.get("data") or {}
+        if not entry.get("answer") or entry.get("from_key") or d.get("answer_from_marks"):
+            continue
+        if paginas_con_senales is not None and (not d.get("page") or d["page"] in paginas_con_senales):
+            continue
+        if any(_TAG.search(lines[i].raw) or lines[i].colors or lines[i].casilla is not None or quitar_marca_texto(lines[i].plain)[1]
+               for i in range(lo + 1, hi)):
+            continue
+        if q.get("type") == "multichoice":
+            if len(opciones) < 2 or None in donde or len(set(donde)) != len(donde):
+                continue
+            if len({lines[i].plain.isupper() for i in donde}) > 1 or any(lines[i].completo != lines[i].norm for i in donde):
+                continue                      # una sola en mayúsculas, o con algo escrito al lado
+        elif q.get("type") == "truefalse":
+            texto = " ".join(ln.raw for ln in lines[lo:hi])
+            palabras = [_TF_WORD[m.group("word").lower()] for m in _TF_TOKEN.finditer(texto) if m.group("word")]
+            if _TAG.search(texto) or sorted(palabras) not in ([], ["Falso", "Verdadero"]) or re.search(r"[xX✓✔☑☒]\s?[)\]]", texto):
+                continue
+        else:
+            continue
+        entry["answer"] = ""
+        entry.pop("correct_idx", None)
+        quitadas += 1
+    return quitadas
 
 
 # La respuesta ESCRITA en el espacio del verdadero/falso: «7. V  El agua…», «( F ) La Luna…», «__V__ El agua…», o al

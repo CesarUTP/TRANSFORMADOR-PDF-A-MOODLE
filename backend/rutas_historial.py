@@ -22,6 +22,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from database import (
+    es_base_ocupada,
     LIMITE_CAMPO_MATERIA, delete_history_item, delete_history_items, get_editor_data, get_history_list, get_uso, get_xml_content,
     move_history_items, update_history_item,
 )
@@ -40,9 +41,11 @@ def _historial(operacion, *args):
         return operacion(*args)
     except (sqlite3.Error, OSError) as exc:
         logger.exception("Error en el historial (%s)", getattr(operacion, "__name__", operacion))
+        if es_base_ocupada(exc):
+            raise HTTPException(status_code=503, detail="Cátedra está terminando otra tarea. Inténtalo en unos segundos.")
         raise HTTPException(status_code=503, detail=(
-            "No se pudo acceder a las evaluaciones guardadas en este equipo "
-            f"({type(exc).__name__}). Cierra y vuelve a abrir la aplicación; si se repite, envía al "
+            "No se pudo acceder a las evaluaciones guardadas en este equipo. "
+            "Cierra y vuelve a abrir Cátedra; si se repite, envía al "
             f"desarrollador el registro «{ERROR_LOG_PATH}». Convertir y descargar siguen funcionando."
         ))
 

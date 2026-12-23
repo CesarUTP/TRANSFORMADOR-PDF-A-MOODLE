@@ -122,8 +122,9 @@ def textos_de(q: Dict[str, Any]) -> Iterable[str]:
     if isinstance(opciones, dict):
         yield from (v for v in opciones.values() if isinstance(v, str))
     for clave in ("col_a", "col_b"):
-        if isinstance(d.get(clave), list):
-            yield from (v for v in d[clave] if isinstance(v, str))
+        columna = d.get(clave)
+        if isinstance(columna, (dict, list)):
+            yield from (v for v in (columna.values() if isinstance(columna, dict) else columna) if isinstance(v, str))
 
 
 def paginas_con_texto(texto_documento: str, minimo: int = 30) -> Optional[Set[int]]:
@@ -131,7 +132,8 @@ def paginas_con_texto(texto_documento: str, minimo: int = 30) -> Optional[Set[in
     partes = re.split(r"\[Página (\d+)\]", texto_documento or "")
     if len(partes) < 3:
         return None
-    return {int(n) for n, t in zip(partes[1::2], partes[2::2]) if len(t.split()) >= minimo}
+    # Una página con letras que el PDF no deja descifrar («(cid:12)») va a la IA también como imagen: su texto no sirve.
+    return {int(n) for n, t in zip(partes[1::2], partes[2::2]) if len(t.split()) >= minimo and "(cid:" not in t}
 
 
 def revisar(questions: List[Dict[str, Any]], texto_documento: str) -> int:

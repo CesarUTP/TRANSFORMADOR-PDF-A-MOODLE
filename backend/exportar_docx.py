@@ -42,7 +42,7 @@ from reportlab.pdfbase import pdfmetrics
 
 from plan_impreso import (
     HUECO_ETIQUETA, HUECO_NUMERO, HUECO_NUMERO_RAYA,
-    FUENTES, GRIS, GRIS_CLARO, GRIS_CODIGO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Burbujas, Columnas,
+    FUENTES, GRIS, GRIS_CLARO, GRIS_CODIGO, LADO_CASILLA, PASO_BURBUJAS, PASO_CUADRICULA, PASO_HUECOS, PASO_RENGLONES, Columnas,
     CuadroEstudiante, DatosExamen, Espacio, Estilo, FilaDocente, FilaOpciones, Filete, Grupo, Huecos, Imagen, LogosCabecera, Marco,
     Opcion, Parrafo, Plan, RejillaBurbujas, Recuadro, SaltoPagina, Sangrado, Seccion, Tabla, TablaHuecos, TablaPareo, TablaPuntos,
     _DIR_FUENTES, GROSOR_RECUADRO,

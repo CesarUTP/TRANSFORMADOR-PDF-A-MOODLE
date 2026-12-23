@@ -136,6 +136,17 @@ export function aPM(modo, doc) {
   return n.doc.create(null, bloques.length ? bloques : [n.paragraph.create()]);
 }
 
+/** El documento dibujado para leerlo (tablas, código y fórmulas), sin poder escribir en él. */
+export function vistaDeDoc(doc) {
+  const caja = document.createElement('div');
+  caja.className = 'cr-texto cr-vista';
+  const nodo = aPM('completo', doc);
+  caja.appendChild(PM.DOMSerializer.fromSchema(esquema('completo')).serializeFragment(nodo.content));
+  if (doc.at(-1)?.t !== 'p') caja.lastElementChild?.remove();        // el párrafo donde se seguiría escribiendo
+  caja.querySelectorAll('.cr-formula').forEach(f => f.removeAttribute('title'));
+  return caja;
+}
+
 function tramosDe(nodo) {
   const out = [];
   nodo.forEach(h => {

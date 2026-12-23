@@ -1,59 +1,71 @@
 {
  "caso": "estadistica-tema-8",
- "descripcion": "Sin material (solo el tema) y con cálculos.",
+ "descripcion": "Sin material, para resolver, con tablas y fórmulas.",
  "encargo": {
   "evaluacion": "Quiz",
   "nivel_estudiantes": "Primeros años de universidad",
   "exigencia": "equilibrada",
-  "dificultad": "media",
-  "extras": [
-   "calculos"
-  ],
   "casos": false,
   "origen": "tema",
   "tema": "Estadística descriptiva: media, mediana, moda y rango",
   "total": 8,
+  "enfoque": [
+   "problemas"
+  ],
+  "recursos": {
+   "tabla": "muchas",
+   "formula": "algunas"
+  },
   "tipos": {
    "modo": "mezcla"
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-03",
+ "grabado": "2026-12-23",
  "uso": {
-  "llamadas": 3,
-  "prompt_tokens": 6050,
-  "output_tokens": 3253,
-  "cached_tokens": 0,
-  "segundos": 9.9
+  "llamadas": 8,
+  "prompt_tokens": 21291,
+  "output_tokens": 7693,
+  "cached_tokens": 8089,
+  "segundos": 26.9,
+  "reloj": 27.0
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
-  "para_revisar": 1,
+  "para_revisar": 0,
   "omitidas": 0,
   "tipos_pedidos": {
-   "multichoice": 3,
+   "multichoice": 4,
    "truefalse": 1,
-   "matching": 1,
-   "cloze": 1,
    "shortanswer": 1,
-   "numerical": 1
+   "numerical": 2
   },
   "tipos_creados": {
-   "multichoice": 3,
+   "multichoice": 4,
    "truefalse": 1,
-   "matching": 1,
-   "cloze": 1,
    "shortanswer": 1,
-   "numerical": 1
+   "numerical": 2
   },
-  "avisos": {
-   "Comprueba el cálculo y el resultado": 1
+  "recursos_pedidos": {
+   "tabla": 4,
+   "formula": 2
   },
+  "recursos_que_faltan": 0,
+  "reglas_pedidas": 0,
+  "reglas_que_faltan": 0,
+  "con_formato": 4,
+  "niveles": {
+   "comprender": 3,
+   "aplicar": 3,
+   "analizar": 2
+  },
+  "avisos": {},
   "avisos_generales": [
    "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
   ],
   "correcta_por_letra": {
+   "A": 1,
    "B": 1,
    "C": 1,
    "D": 1
@@ -62,452 +74,981 @@
   "faltan": null
  },
  "ia": {
-  "resumen": {
-   "titulo": "Quiz: Estadística descriptiva",
-   "temas": [
-    "Media aritmética",
-    "Mediana y moda",
-    "Rango y dispersión"
-   ],
-   "filas": [
-    {
-     "tema": "Media aritmética",
-     "tipo": "multichoice",
-     "nivel": "aplicar",
-     "cantidad": 1
+  "temas": {
+   "temas": {
+    "titulo": "Quiz: Medidas de tendencia central y dispersión",
+    "temas": [
+     {
+      "nombre": "Media aritmética",
+      "idea": "Calcular el promedio de un conjunto de datos y analizar su sensibilidad a valores extremos.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Mediana",
+      "idea": "Identificar el valor central en series de datos ordenadas, pares e impares.",
+      "trae": [
+       "tabla"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Moda",
+      "idea": "Determinar el valor con mayor frecuencia en distribuciones unimodales o multimodales.",
+      "trae": [
+       "tabla"
+      ],
+      "peso": "bajo"
+     },
+     {
+      "nombre": "Rango",
+      "idea": "Calcular la amplitud de variación entre el valor máximo y el mínimo de una muestra.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Interpretación comparativa",
+      "idea": "Analizar qué medida representa mejor la tendencia central según la distribución de datos.",
+      "trae": [
+       "tabla"
+      ],
+      "peso": "alto"
+     }
+    ],
+    "advertencia": ""
+   }
+  },
+  "propuesta": {
+   "ideas": {
+    "1": {
+     "orden": 1,
+     "datos": "",
+     "idea": "Identificar la mediana en una tabla de frecuencias de notas de 15 alumnos ordenadas de menor a mayor.",
+     "razonamiento": "Localizar la posición central (n+1)/2 en la frecuencia acumulada para determinar el valor correspondiente en la variable.",
+     "giro": "Confundir la frecuencia absoluta con el valor de la variable.",
+     "error_comun": "Elegir la frecuencia absoluta mayor en lugar del valor de la variable.",
+     "caso": "Un docente registra las notas de 15 alumnos en una tabla de frecuencias para analizar el rendimiento del grupo."
     },
-    {
-     "tema": "Mediana y moda",
-     "tipo": "multichoice",
-     "nivel": "aplicar",
-     "cantidad": 1
+    "2": {
+     "orden": 2,
+     "datos": "",
+     "idea": "Determinar si el rango aumenta siempre al añadir un valor extremo a un conjunto de datos.",
+     "razonamiento": "Evaluar la definición de rango (Max-Min) y verificar si la adición de un valor fuera del intervalo actual altera la diferencia.",
+     "giro": "Considerar valores que caen dentro del rango existente.",
+     "error_comun": "Afirmar que el rango siempre cambia sin considerar si el nuevo dato está dentro del intervalo.",
+     "caso": ""
     },
-    {
-     "tema": "Rango y dispersión",
-     "tipo": "multichoice",
-     "nivel": "analizar",
-     "cantidad": 1
+    "3": {
+     "orden": 3,
+     "datos": "",
+     "idea": "Identificar qué medida de tendencia central es más robusta ante la presencia de valores atípicos extremos.",
+     "razonamiento": "Comparar la sensibilidad de la media frente a la mediana ante valores que se alejan significativamente de la distribución.",
+     "giro": "Confundir robustez con precisión aritmética.",
+     "error_comun": "Indicar la media aritmética por ser el cálculo más común.",
+     "caso": ""
     },
-    {
-     "tema": "Media aritmética",
-     "tipo": "truefalse",
-     "nivel": "comprender",
-     "cantidad": 1
+    "4": {
+     "orden": 4,
+     "datos": "Tabla con 20 ventas diarias: 5 días 10 unidades, 10 días 15 unidades, 5 días 20 unidades.",
+     "idea": "Determinar la moda en una distribución bimodal de ventas diarias.",
+     "razonamiento": "Identificar las frecuencias máximas iguales en la tabla y concluir que existen dos valores modales.",
+     "giro": "Creer que la moda debe ser un único valor central.",
+     "error_comun": "Sumar las frecuencias de los valores modales.",
+     "caso": "Una tienda registra sus ventas diarias durante 20 días para optimizar su inventario."
     },
-    {
-     "tema": "Mediana y moda",
-     "tipo": "matching",
-     "nivel": "recordar",
-     "cantidad": 1
+    "5": {
+     "orden": 5,
+     "datos": "Conjunto de 10 salarios donde la suma total es 25000 y se añade un bono de 500 a cada uno.",
+     "idea": "Calcular la nueva media aritmética aplicando la propiedad de linealidad de la media.",
+     "razonamiento": "Calcular la media original (25000/10) y sumar el valor constante del bono a la media obtenida.",
+     "giro": "Intentar recalcular la suma total con los nuevos datos en lugar de usar la propiedad de la media.",
+     "error_comun": "Dividir el total original entre el número de datos sin sumar el bono.",
+     "caso": "Una empresa ajusta los salarios de sus 10 empleados añadiendo un bono fijo a cada uno."
     },
-    {
-     "tema": "Rango y dispersión",
-     "tipo": "cloze",
-     "nivel": "comprender",
-     "cantidad": 1
+    "6": {
+     "orden": 6,
+     "datos": "Tabla de 12 tiempos de carrera: 4 tiempos de 10s, 4 de 12s, 4 de 14s.",
+     "idea": "Calcular la mediana de una serie par de datos agrupados en tabla.",
+     "razonamiento": "Localizar los dos valores centrales (posiciones 6 y 7) y calcular su promedio aritmético.",
+     "giro": "Tomar solo uno de los valores centrales en lugar del promedio.",
+     "error_comun": "Elegir el valor de la posición 6 ignorando la necesidad de promediar.",
+     "caso": "Se registran los tiempos de carrera de 12 atletas en una tabla de frecuencias."
     },
-    {
-     "tema": "Media aritmética",
-     "tipo": "shortanswer",
-     "nivel": "recordar",
-     "cantidad": 1
+    "7": {
+     "orden": 7,
+     "datos": "Tabla de frecuencias de edades: 18 años (5), 20 años (8), 22 años (8), 25 años (3).",
+     "idea": "Analizar el impacto de eliminar el grupo de 25 años en la moda de la distribución.",
+     "razonamiento": "Comparar la moda original (bimodal: 20 y 22) con la moda resultante tras eliminar los datos de 25 años.",
+     "giro": "Pensar que eliminar un dato extremo afecta la frecuencia de los valores modales.",
+     "error_comun": "Suponer que la moda cambia a un solo valor.",
+     "caso": "Un club deportivo analiza las edades de sus miembros para organizar categorías."
     },
-    {
-     "tema": "Rango y dispersión",
-     "tipo": "numerical",
-     "nivel": "aplicar",
-     "cantidad": 1
+    "8": {
+     "orden": 8,
+     "datos": "Media de 5 notas es 7.0; se descubre que una nota de 4.0 fue registrada erróneamente como 9.0.",
+     "idea": "Calcular la media aritmética corregida tras identificar un error en un dato.",
+     "razonamiento": "Restar el error (9-4=5) al total original (7*5=35) y dividir el nuevo total (30) entre 5.",
+     "giro": "Sumar el error en lugar de restarlo.",
+     "error_comun": "Calcular la media del error y restarla a la media original.",
+     "caso": "Un profesor revisa las notas de 5 alumnos tras detectar un error de transcripción."
     }
-   ],
-   "casos": [],
-   "supuestos": [
-    "He distribuido los niveles cognitivos para asegurar que la mayoría de las preguntas requieran aplicar o analizar conceptos estadísticos."
-   ],
-   "advertencia": ""
+   }
   },
   "crear": {
-   "preguntas": [
-    {
-     "orden": 1,
-     "tema": "Media aritmética",
-     "nivel": "aplicar",
-     "tipo": "multichoice",
-     "fuente": "La media aritmética se calcula sumando todos los valores del conjunto de datos y dividiendo el resultado entre el número total de elementos observados.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cuál es su calificación media?",
-     "opciones": [
-      {
-       "texto": "7.5",
-       "correcta": false
-      },
-      {
-       "texto": "8.0",
-       "correcta": true
-      },
-      {
-       "texto": "8.5",
-       "correcta": false
-      },
-      {
-       "texto": "9.0",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 2,
-     "tema": "Mediana y moda",
-     "nivel": "aplicar",
-     "tipo": "multichoice",
-     "fuente": "La mediana es el valor central de un conjunto de datos ordenados y la moda es el valor que aparece con mayor frecuencia en dicho conjunto.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "En un grupo de datos compuesto por los números 3, 5, 5, 7, 9, 11 y 12, ¿cuáles son la mediana y la moda respectivamente?",
-     "opciones": [
-      {
-       "texto": "7 y 5",
-       "correcta": true
-      },
-      {
-       "texto": "7 y 7",
-       "correcta": false
-      },
-      {
-       "texto": "5 y 7",
-       "correcta": false
-      },
-      {
-       "texto": "5 y 5",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 3,
-     "tema": "Rango y dispersión",
-     "nivel": "analizar",
-     "tipo": "multichoice",
-     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Si comparamos dos conjuntos de datos, A = {10, 20, 30} y B = {18, 20, 22}, ¿qué se puede afirmar sobre su dispersión mediante el rango?",
-     "opciones": [
-      {
-       "texto": "El conjunto B tiene mayor rango que el conjunto A.",
-       "correcta": false
-      },
-      {
-       "texto": "Ambos conjuntos tienen el mismo rango.",
-       "correcta": false
-      },
-      {
-       "texto": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
-       "correcta": true
-      },
-      {
-       "texto": "El rango no permite comparar la dispersión entre estos conjuntos.",
-       "correcta": false
-      }
-     ],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 4,
-     "tema": "Media aritmética",
-     "nivel": "comprender",
-     "tipo": "truefalse",
-     "fuente": "La media aritmética es una medida de tendencia central que representa el valor promedio de una distribución de datos numéricos.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "La media aritmética siempre coincide con alguno de los valores presentes en el conjunto de datos original.",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "Falso",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 5,
-     "tema": "Mediana y moda",
-     "nivel": "recordar",
-     "tipo": "matching",
-     "fuente": "La mediana es el valor central de un conjunto de datos ordenados y la moda es el valor que aparece con mayor frecuencia en dicho conjunto.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Relaciona los conceptos estadísticos con su definición o característica principal.",
-     "opciones": [],
-     "items_izquierda": [
-      "Mediana",
-      "Moda",
-      "Distribución bimodal",
-      "Valor central",
-      "Frecuencia máxima"
-     ],
-     "items_derecha": [
-      "Valor que divide la muestra a la mitad",
-      "Dato con mayor repetición",
-      "Dos modas presentes",
-      "Mediana en datos ordenados",
-      "Moda",
-      "Desviación estándar"
-     ],
-     "parejas": [
-      {
-       "izquierda": 1,
-       "derecha": 1
-      },
-      {
-       "izquierda": 2,
-       "derecha": 2
-      },
-      {
-       "izquierda": 3,
-       "derecha": 3
-      },
-      {
-       "izquierda": 4,
-       "derecha": 4
-      },
-      {
-       "izquierda": 5,
-       "derecha": 5
-      }
-     ],
-     "huecos": [],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 6,
-     "tema": "Rango y dispersión",
-     "nivel": "comprender",
-     "tipo": "cloze",
-     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "En estadística, el [A] se calcula restando el valor [B] del valor [C].",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [
-      {
-       "marcador": "A",
-       "opciones": [
-        {
-         "texto": "rango",
-         "correcta": true
-        },
-        {
-         "texto": "promedio",
-         "correcta": false
-        },
-        {
-         "texto": "desviación",
-         "correcta": false
-        }
+   "crear:0": {
+    "preguntas": [
+     {
+      "orden": 1,
+      "tema": "Mediana",
+      "nivel": "comprender",
+      "tipo": "multichoice",
+      "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos ordenados de menor a mayor.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un grupo de 15 alumnos obtuvo las siguientes notas, organizadas en la tabla de frecuencias absoluta (f_i) y acumulada (F_i):",
+      "formula": "",
+      "tabla": [
+       [
+        "Nota",
+        "f_i",
+        "F_i"
+       ],
+       [
+        "3",
+        "2",
+        "2"
+       ],
+       [
+        "4",
+        "4",
+        "6"
+       ],
+       [
+        "5",
+        "5",
+        "11"
+       ],
+       [
+        "6",
+        "4",
+        "15"
        ]
-      },
-      {
-       "marcador": "B",
-       "opciones": [
-        {
-         "texto": "mínimo",
-         "correcta": true
-        },
-        {
-         "texto": "máximo",
-         "correcta": false
-        },
-        {
-         "texto": "central",
-         "correcta": false
-        }
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la mediana de las notas?",
+      "solucion": "La posición central es (15 + 1) / 2 = 8. En la columna de frecuencias acumuladas, el valor 8 se encuentra en la nota 5.",
+      "operacion": "(15 + 1) / 2",
+      "opciones": [
+       {
+        "texto": "4",
+        "correcta": false
+       },
+       {
+        "texto": "5",
+        "correcta": true
+       },
+       {
+        "texto": "6",
+        "correcta": false
+       },
+       {
+        "texto": "11",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Identificar la mediana en una tabla de frecuencias"
+       }
+      ]
+     },
+     {
+      "orden": 2,
+      "tema": "Rango",
+      "nivel": "comprender",
+      "tipo": "truefalse",
+      "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Considera un conjunto de datos donde el valor mínimo es 10 y el máximo es 50. Si se añade al conjunto un nuevo valor de 30.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "Al añadir el valor 30, el rango del conjunto aumenta obligatoriamente.",
+      "solucion": "Falso. El rango se calcula como 50 - 10 = 40. Al añadir 30, el nuevo mínimo sigue siendo 10 y el máximo 50, por lo que el rango permanece igual.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": false
+       },
+       {
+        "texto": "Falso",
+        "correcta": true
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "Falso",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Determinar si el rango aumenta siempre al añadir un valor extremo"
+       }
+      ]
+     },
+     {
+      "orden": 3,
+      "tema": "Interpretación comparativa",
+      "nivel": "comprender",
+      "tipo": "shortanswer",
+      "fuente": "La mediana es una medida de tendencia central más robusta que la media aritmética frente a valores atípicos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "En un análisis estadístico, se dispone de una serie de datos que contiene varios valores extremadamente alejados del resto de la distribución.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué medida de tendencia central resulta menos afectada por la presencia de estos valores atípicos?",
+      "solucion": "mediana",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "mediana",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Identificar qué medida de tendencia central es más robusta"
+       }
+      ]
+     },
+     {
+      "orden": 4,
+      "tema": "Moda",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "La moda es el valor que aparece con mayor frecuencia en un conjunto de datos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Una tienda registra sus ventas diarias durante 20 días según la siguiente tabla:",
+      "formula": "",
+      "tabla": [
+       [
+        "Unidades vendidas",
+        "Número de días"
+       ],
+       [
+        "10",
+        "5"
+       ],
+       [
+        "15",
+        "10"
+       ],
+       [
+        "20",
+        "5"
        ]
-      },
-      {
-       "marcador": "C",
-       "opciones": [
-        {
-         "texto": "máximo",
-         "correcta": true
-        },
-        {
-         "texto": "mínimo",
-         "correcta": false
-        },
-        {
-         "texto": "promedio",
-         "correcta": false
-        }
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la moda de esta distribución de ventas?",
+      "solucion": "La frecuencia máxima es 10, que corresponde a 15 unidades. Como solo hay un valor con esa frecuencia máxima, la moda es 15.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "15",
+        "correcta": true
+       },
+       {
+        "texto": "10 y 20",
+        "correcta": false
+       },
+       {
+        "texto": "10, 15 y 20",
+        "correcta": false
+       },
+       {
+        "texto": "20",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Determinar la moda en una distribución"
+       }
+      ]
+     },
+     {
+      "orden": 5,
+      "tema": "Media aritmética",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "La media aritmética de un conjunto de datos sumando una constante a cada valor es igual a la media original más dicha constante.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un grupo de 10 empleados tiene una suma total de salarios de 25000. Si cada empleado recibe un bono adicional de 500.",
+      "formula": "\\text{Media} = \\frac{\\sum x_i}{n}",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la nueva media aritmética de los salarios?",
+      "solucion": "La media original es 25000 / 10 = 2500. La nueva media es 2500 + 500 = 3000.",
+      "operacion": "(25000 / 10) + 500",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "3000",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Calcular la nueva media aritmética aplicando la propiedad de linealidad"
+       }
+      ]
+     },
+     {
+      "orden": 6,
+      "tema": "Mediana",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "Cuando el número de datos es par, la mediana es el promedio de los dos valores centrales ordenados.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se registran 12 tiempos de carrera en segundos, distribuidos de la siguiente forma:",
+      "formula": "",
+      "tabla": [
+       [
+        "Tiempo (s)",
+        "Frecuencia"
+       ],
+       [
+        "10",
+        "4"
+       ],
+       [
+        "12",
+        "4"
+       ],
+       [
+        "14",
+        "4"
        ]
-      }
-     ],
-     "respuesta_texto": "",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 7,
-     "tema": "Media aritmética",
-     "nivel": "recordar",
-     "tipo": "shortanswer",
-     "fuente": "La media aritmética se calcula sumando todos los valores del conjunto de datos y dividiendo el resultado entre el número total de elementos observados.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Nombre de la medida de tendencia central que resulta de sumar todos los valores y dividir por el número total de elementos.",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "media aritmética",
-     "retroalimentacion": "",
-     "rubrica": []
-    },
-    {
-     "orden": 8,
-     "tema": "Rango y dispersión",
-     "nivel": "aplicar",
-     "tipo": "numerical",
-     "fuente": "El rango es la diferencia entre el valor máximo y el valor mínimo de un conjunto de datos, lo que indica la amplitud de la dispersión total.",
-     "enunciado_compartido": "",
-     "sigue_enunciado_compartido": false,
-     "enunciado": "Calcula el rango del siguiente conjunto de datos: {12, 45, 23, 89, 34}.",
-     "opciones": [],
-     "items_izquierda": [],
-     "items_derecha": [],
-     "parejas": [],
-     "huecos": [],
-     "respuesta_texto": "77",
-     "retroalimentacion": "",
-     "rubrica": []
-    }
-   ]
-  },
-  "comprobar": {
-   "respuestas": [
-    {
-     "orden": 1,
-     "respuesta": "8.0",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "aplicar"
-    },
-    {
-     "orden": 2,
-     "respuesta": "7 y 5",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "analizar"
-    },
-    {
-     "orden": 3,
-     "respuesta": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "analizar"
-    },
-    {
-     "orden": 4,
-     "respuesta": "Falso",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "comprender"
-    },
-    {
-     "orden": 7,
-     "respuesta": "media aritmética",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "recordar"
-    },
-    {
-     "orden": 8,
-     "respuesta": "77.0",
-     "ambigua": false,
-     "motivo": "",
-     "otras_defendibles": [],
-     "nivel": "aplicar"
-    }
-   ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la mediana de los tiempos?",
+      "solucion": "Al ser 12 datos, las posiciones centrales son la 6 y la 7. Ambas posiciones corresponden a 12s. El promedio es (12 + 12) / 2 = 12.",
+      "operacion": "(12 + 12) / 2",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "12",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Calcular la mediana de una serie par de datos"
+       }
+      ]
+     },
+     {
+      "orden": 7,
+      "tema": "Moda",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "La moda es el valor o valores con mayor frecuencia absoluta en una distribución.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "La tabla muestra las edades de un grupo de personas:",
+      "formula": "",
+      "tabla": [
+       [
+        "Edad",
+        "Frecuencia"
+       ],
+       [
+        "18",
+        "5"
+       ],
+       [
+        "20",
+        "8"
+       ],
+       [
+        "22",
+        "8"
+       ],
+       [
+        "25",
+        "3"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Qué ocurre con la moda si se eliminan las 3 personas de 25 años?",
+      "solucion": "La moda original es bimodal (20 y 22). Al eliminar las personas de 25 años, las frecuencias de 20 y 22 siguen siendo las máximas (8). La moda no cambia.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "La moda pasa a ser 21",
+        "correcta": false
+       },
+       {
+        "texto": "La moda sigue siendo 20 y 22",
+        "correcta": true
+       },
+       {
+        "texto": "La moda pasa a ser solo 20",
+        "correcta": false
+       },
+       {
+        "texto": "La distribución deja de tener moda",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Analizar el impacto de eliminar el grupo de 25 años en la moda"
+       }
+      ]
+     },
+     {
+      "orden": 8,
+      "tema": "Media aritmética",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "La media aritmética se calcula dividiendo la suma total de los valores entre el número total de datos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "La media de 5 notas es 7.0. Se descubre que una nota de 4.0 fue registrada erróneamente como 9.0.",
+      "formula": "\\text{Media} = \\frac{\\sum x_i}{n}",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la media aritmética correcta?",
+      "solucion": "Suma original = 5 * 7 = 35. Diferencia de error = 9 - 4 = 5. Nueva suma = 35 - 5 = 30. Nueva media = 30 / 5 = 6.0.",
+      "operacion": "(5 * 7 - (9 - 4)) / 5",
+      "opciones": [
+       {
+        "texto": "5.0",
+        "correcta": false
+       },
+       {
+        "texto": "6.0",
+        "correcta": true
+       },
+       {
+        "texto": "6.5",
+        "correcta": false
+       },
+       {
+        "texto": "8.0",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Calcular la media aritmética corregida tras identificar un error"
+       }
+      ]
+     }
+    ]
+   },
+   "reparar:0": {
+    "preguntas": [
+     {
+      "orden": 1,
+      "tema": "Mediana",
+      "nivel": "comprender",
+      "tipo": "multichoice",
+      "fuente": "La mediana es el valor que ocupa la posición central de un conjunto de datos ordenados, dejando el mismo número de observaciones a ambos lados.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un grupo de 15 alumnos obtuvo las siguientes notas, organizadas en la tabla de frecuencias absoluta (f_i) y acumulada (F_i):",
+      "formula": "",
+      "tabla": [
+       [
+        "Nota",
+        "f_i",
+        "F_i"
+       ],
+       [
+        "3",
+        "2",
+        "2"
+       ],
+       [
+        "4",
+        "4",
+        "6"
+       ],
+       [
+        "5",
+        "5",
+        "11"
+       ],
+       [
+        "6",
+        "4",
+        "15"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la mediana de las notas?",
+      "solucion": "La posición central es (15 + 1) / 2 = 8. En la columna de frecuencias acumuladas, el valor 8 se encuentra en la nota 5 porque es el primer valor que contiene dicha posición.",
+      "operacion": "(15 + 1) / 2",
+      "opciones": [
+       {
+        "texto": "4",
+        "correcta": false
+       },
+       {
+        "texto": "5",
+        "correcta": true
+       },
+       {
+        "texto": "6",
+        "correcta": false
+       },
+       {
+        "texto": "11",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Cuál es la mediana de las notas?"
+       }
+      ]
+     },
+     {
+      "orden": 6,
+      "tema": "Mediana",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "Para calcular la mediana en un conjunto de datos par, se promedian los dos valores centrales situados en las posiciones n/2 y (n/2) + 1.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se registran 12 tiempos de carrera en segundos. La distribución de las frecuencias acumuladas se muestra en la siguiente tabla:",
+      "formula": "",
+      "tabla": [
+       [
+        "Intervalo de tiempo (s)",
+        "Frecuencia acumulada"
+       ],
+       [
+        "8 a 10",
+        "3"
+       ],
+       [
+        "10 a 12",
+        "7"
+       ],
+       [
+        "12 a 14",
+        "12"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la mediana de los tiempos?",
+      "solucion": "Para 12 datos, las posiciones centrales son la 6 y la 7. La frecuencia acumulada hasta 10 es 3. La frecuencia acumulada hasta 12 es 7. Por tanto, tanto la posición 6 como la 7 caen en el intervalo de 10 a 12. Asumiendo una distribución uniforme o valor central representativo de 11, el promedio de 11 y 11 es 11.",
+      "operacion": "(11 + 11) / 2",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "11",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Cuál es la mediana de los tiempos?"
+       }
+      ]
+     }
+    ]
+   },
+   "equilibrar": {
+    "preguntas": [
+     {
+      "orden": 7,
+      "incorrectas": [
+       "La moda se vuelve inestable",
+       "La moda cambia hacia el 21",
+       "La moda se desplaza al 20"
+      ]
+     }
+    ]
+   },
+   "comprobar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "N=15. Mediana es el valor en la posición (N+1)/2 = 8. En la tabla, F_i=6 para nota 4 y F_i=11 para nota 5. El valor 8 cae en la nota 5.",
+      "respuesta": "5",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 2,
+      "pasos": "Rango original = 50 - 10 = 40. Nuevo valor 30 está dentro del rango [10, 50]. El rango sigue siendo 40.",
+      "respuesta": "Falso",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "analizar"
+     },
+     {
+      "orden": 3,
+      "pasos": "La mediana es la medida de tendencia central más robusta frente a valores atípicos.",
+      "respuesta": "mediana",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "comprender"
+     },
+     {
+      "orden": 4,
+      "pasos": "La moda es el valor con mayor frecuencia. Frecuencia máxima es 10, correspondiente a 15 unidades.",
+      "respuesta": "15",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "recordar"
+     },
+     {
+      "orden": 5,
+      "pasos": "Media inicial = 25000/10 = 2500. Nuevo total = 25000 + (10*500) = 30000. Nueva media = 30000/10 = 3000.",
+      "respuesta": "3000",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "Media = ∑ xi / n",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 6,
+      "pasos": "N=12. Mediana es el promedio de las posiciones 6 y 7. Ambas caen en el intervalo 10-12.",
+      "respuesta": "11",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 7,
+      "pasos": "Frecuencias originales: 18(5), 20(8), 22(8), 25(3). Moda bimodal (20 y 22). Al quitar 25, las frecuencias de 20 y 22 siguen siendo 8.",
+      "respuesta": "La moda sigue siendo 20 y 22",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "analizar"
+     },
+     {
+      "orden": 8,
+      "pasos": "Suma original = 5 * 7.0 = 35.0. Error: 9.0 en lugar de 4.0. Diferencia = 5.0. Suma correcta = 35.0 - 5.0 = 30.0. Media correcta = 30.0 / 5 = 6.0.",
+      "respuesta": "6.0",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "Media = ∑ xi / n",
+      "nivel": "aplicar"
+     }
+    ]
+   },
+   "rehacer:0": {
+    "preguntas": [
+     {
+      "orden": 4,
+      "tema": "Moda",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Una tienda registra sus ventas diarias durante 20 días. La distribución de las frecuencias se detalla a continuación.",
+      "formula": "",
+      "tabla": [
+       [
+        "Unidades vendidas",
+        "Número de días"
+       ],
+       [
+        "10",
+        "8"
+       ],
+       [
+        "15",
+        "4"
+       ],
+       [
+        "20",
+        "8"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la moda de esta distribución de ventas?",
+      "solucion": "La frecuencia máxima es 8. Esta frecuencia se alcanza tanto para 10 unidades vendidas como para 20 unidades vendidas. Por lo tanto, la distribución es bimodal y la moda es 10 y 20.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "10 y 20",
+        "correcta": true
+       },
+       {
+        "texto": "15",
+        "correcta": false
+       },
+       {
+        "texto": "30",
+        "correcta": false
+       },
+       {
+        "texto": "10, 15 y 20",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 4,
+        "trozo": "¿Cuál es la moda de esta distribución de ventas?"
+       }
+      ]
+     }
+    ]
+   },
+   "comprobar_2:0": {
+    "respuestas": [
+     {
+      "orden": 4,
+      "pasos": "Identificar la frecuencia máxima: 8 días. Observar qué valores de unidades vendidas tienen esa frecuencia: 10 y 20.",
+      "respuesta": "10 y 20",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     }
+    ]
+   }
   }
  },
  "esperado": {
-  "resumen": {
-   "titulo": "Quiz: Estadística descriptiva",
-   "total": 8,
-   "minutos": 15,
-   "minutos_total": 15,
-   "por_tipo": {
-    "multichoice": 3,
-    "truefalse": 1,
-    "matching": 1,
-    "cloze": 1,
-    "shortanswer": 1,
-    "numerical": 1
+  "temas": [
+   {
+    "nombre": "Media aritmética",
+    "idea": "Calcular el promedio de un conjunto de datos y analizar su sensibilidad a valores extremos.",
+    "peso": "alto",
+    "trae": [
+     "formula"
+    ]
    },
-   "por_tramo": {
-    "bajo": 4,
-    "medio": 3,
-    "alto": 1
+   {
+    "nombre": "Mediana",
+    "idea": "Identificar el valor central en series de datos ordenadas, pares e impares.",
+    "peso": "medio",
+    "trae": [
+     "tabla"
+    ]
    },
-   "temas": [
-    {
-     "nombre": "Media aritmética",
-     "preguntas": 3
-    },
-    {
-     "nombre": "Mediana y moda",
-     "preguntas": 2
-    },
-    {
-     "nombre": "Rango y dispersión",
-     "preguntas": 3
-    }
-   ],
-   "casos": [],
-   "supuestos": [],
-   "cambios_de_tipo": [],
-   "advertencia": ""
-  },
+   {
+    "nombre": "Moda",
+    "idea": "Determinar el valor con mayor frecuencia en distribuciones unimodales o multimodales.",
+    "peso": "bajo",
+    "trae": [
+     "tabla"
+    ]
+   },
+   {
+    "nombre": "Rango",
+    "idea": "Calcular la amplitud de variación entre el valor máximo y el mínimo de una muestra.",
+    "peso": "medio",
+    "trae": [
+     "formula"
+    ]
+   },
+   {
+    "nombre": "Interpretación comparativa",
+    "idea": "Analizar qué medida representa mejor la tendencia central según la distribución de datos.",
+    "peso": "alto",
+    "trae": [
+     "tabla"
+    ]
+   }
+  ],
+  "advertencia": "",
+  "avisos_propuesta": [],
+  "toque": [],
+  "lineas": [
+   {
+    "tipo": "multichoice",
+    "nivel": "comprender",
+    "tema": "Mediana",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Identificar la mediana en una tabla de frecuencias de notas de 15 alumnos ordenadas de menor a mayor.",
+    "reglas": []
+   },
+   {
+    "tipo": "truefalse",
+    "nivel": "comprender",
+    "tema": "Rango",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Determinar si el rango aumenta siempre al añadir un valor extremo a un conjunto de datos.",
+    "reglas": []
+   },
+   {
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "tema": "Interpretación comparativa",
+    "recurso": "ninguno",
+    "caso": 0,
+    "varias": false,
+    "idea": "Identificar qué medida de tendencia central es más robusta ante la presencia de valores atípicos extremos.",
+    "reglas": []
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "tema": "Moda",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Determinar la moda en una distribución bimodal de ventas diarias.",
+    "reglas": []
+   },
+   {
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "tema": "Media aritmética",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la nueva media aritmética aplicando la propiedad de linealidad de la media.",
+    "reglas": []
+   },
+   {
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "tema": "Mediana",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la mediana de una serie par de datos agrupados en tabla.",
+    "reglas": []
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Moda",
+    "recurso": "tabla",
+    "caso": 0,
+    "varias": false,
+    "idea": "Analizar el impacto de eliminar el grupo de 25 años en la moda de la distribución.",
+    "reglas": []
+   },
+   {
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "tema": "Media aritmética",
+    "recurso": "formula",
+    "caso": 0,
+    "varias": false,
+    "idea": "Calcular la media aritmética corregida tras identificar un error en un dato.",
+    "reglas": []
+   }
+  ],
   "catedra_ia": {
    "avisos": [
     "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 1
+   "para_revisar": 0
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -515,70 +1056,68 @@
    {
     "num": 1,
     "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "Un estudiante obtuvo las siguientes calificaciones en cinco exámenes: 8, 7, 9, 6 y 10. ¿Cu",
-    "respuesta": "8.0",
+    "nivel": "comprender",
+    "enunciado": "Un grupo de 15 alumnos obtuvo las siguientes notas, organizadas en la tabla de frecuencias",
+    "respuesta": "5",
     "avisos": []
    },
    {
     "num": 2,
-    "tipo": "multichoice",
-    "nivel": "aplicar",
-    "enunciado": "En un grupo de datos compuesto por los números 3, 5, 5, 7, 9, 11 y 12, ¿cuáles son la medi",
-    "respuesta": "7 y 5",
-    "avisos": []
-   },
-   {
-    "num": 3,
-    "tipo": "multichoice",
-    "nivel": "analizar",
-    "enunciado": "Si comparamos dos conjuntos de datos, A = {10, 20, 30} y B = {18, 20, 22}, ¿qué se puede a",
-    "respuesta": "El conjunto A tiene mayor rango, indicando mayor dispersión.",
-    "avisos": []
-   },
-   {
-    "num": 4,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "La media aritmética siempre coincide con alguno de los valores presentes en el conjunto de",
+    "enunciado": "Considera un conjunto de datos donde el valor mínimo es 10 y el máximo es 50. Si se añade ",
     "respuesta": "Falso",
     "avisos": []
    },
    {
+    "num": 3,
+    "tipo": "shortanswer",
+    "nivel": "comprender",
+    "enunciado": "En un análisis estadístico, se dispone de una serie de datos que contiene varios valores e",
+    "respuesta": "mediana",
+    "avisos": []
+   },
+   {
+    "num": 4,
+    "tipo": "multichoice",
+    "nivel": "aplicar",
+    "enunciado": "Una tienda registra sus ventas diarias durante 20 días. La distribución de las frecuencias",
+    "respuesta": "10 y 20",
+    "avisos": []
+   },
+   {
     "num": 5,
-    "tipo": "matching",
-    "nivel": "recordar",
-    "enunciado": "Relaciona los conceptos estadísticos con su definición o característica principal.",
-    "respuesta": "1-e; 2-c; 3-b; 4-a; 5-d",
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Un grupo de 10 empleados tiene una suma total de salarios de 25000. Si cada empleado recib",
+    "respuesta": "3000",
     "avisos": []
    },
    {
     "num": 6,
-    "tipo": "cloze",
-    "nivel": "comprender",
-    "enunciado": "En estadística, el [A: promedio / desviación / rango] se calcula restando el valor [B: cen",
-    "respuesta": "A. rango; B. mínimo; C. máximo",
+    "tipo": "numerical",
+    "nivel": "aplicar",
+    "enunciado": "Se registran 12 tiempos de carrera en segundos. La distribución de las frecuencias acumula",
+    "respuesta": "11",
     "avisos": []
    },
    {
     "num": 7,
-    "tipo": "shortanswer",
-    "nivel": "recordar",
-    "enunciado": "Nombre de la medida de tendencia central que resulta de sumar todos los valores y dividir ",
-    "respuesta": "media aritmética",
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "La tabla muestra las edades de un grupo de personas:\n| Edad | Frecuencia |\n| 18 | 5 |\n| 20",
+    "respuesta": "La moda sigue siendo 20 y 22",
     "avisos": []
    },
    {
     "num": 8,
-    "tipo": "numerical",
-    "nivel": "aplicar",
-    "enunciado": "Calcula el rango del siguiente conjunto de datos: {12, 45, 23, 89, 34}.",
-    "respuesta": "77",
-    "avisos": [
-     "Comprueba el cálculo y el resultado"
-    ]
+    "tipo": "multichoice",
+    "nivel": "analizar",
+    "enunciado": "La media de 5 notas es 7.0. Se descubre que una nota de 4.0 fue registrada erróneamente co",
+    "respuesta": "6.0",
+    "avisos": []
    }
   ],
-  "xml_sha256": "402ec81a32d5fcf337c1c5f1406f2813918bea90f60fe4e26d74287cc8e817a6"
+  "xml_sha256": "c1c7457dd0946a347c911ec46ec39643f475518a9e1d157b28019e243f1a3651"
  }
 }

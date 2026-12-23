@@ -7,7 +7,7 @@ tamaños y arma frontend/img/icono.png, assets/Icon.ico, packaging/windows/asset
 En tamaños de 48 px o menos los puntos y los renglones van un poco más gruesos para que se lean. Hace falta macOS
 (iconutil) para el .icns.
 """
-import io, math, struct, subprocess, shutil, sys
+import io, math, struct, subprocess, shutil
 from pathlib import Path
 from PIL import Image, ImageDraw
 

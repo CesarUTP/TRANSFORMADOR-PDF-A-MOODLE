@@ -16,7 +16,7 @@ tests/test_exportar_pdf.py lo comprueba contra el archivo de la fuente.
 """
 
 import re
-from typing import Callable, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from patrones import entre_parentesis
 
@@ -47,7 +47,7 @@ _SIMBOLOS = {
     "forall": "∀", "exists": "∃", "neg": "¬", "lnot": "¬", "land": "∧", "wedge": "∧",
     "lor": "∨", "vee": "∨", "therefore": "∴", "because": "∵",
     # flechas
-    "to": "→", "rightarrow": "→", "leftarrow": "←", "leftrightarrow": "↔",
+    "to": "→", "rightarrow": "→", "leftarrow": "←", "leftrightarrow": "↔", "rightleftharpoons": "⇌",
     "Rightarrow": "⇒", "Leftarrow": "⇐", "Leftrightarrow": "⇔", "implies": "⇒", "iff": "⇔",
     "uparrow": "↑", "downarrow": "↓", "mapsto": "↦",
     # puntos

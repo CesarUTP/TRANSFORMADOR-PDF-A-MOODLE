@@ -103,6 +103,13 @@ async def _error_de_validacion(request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": _sin_infinito(exc.errors())})
 
 
+@app.exception_handler(OverflowError)
+async def _numero_imposible(request, exc: OverflowError):
+    """Un número de más de 19 cifras no cabe en la base de datos: nada guardado puede llevarlo."""
+    logger.warning("Número fuera de rango en %s: %s", request.url.path, exc)
+    return JSONResponse(status_code=422, content={"detail": "Uno de los números enviados es demasiado grande."})
+
+
 def startup_event():
     # El historial es secundario: si no se puede preparar, la app arranca igual
     # (convertir y descargar no dependen de él) y el motivo queda en el

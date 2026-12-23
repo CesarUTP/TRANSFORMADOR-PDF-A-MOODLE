@@ -21,16 +21,19 @@ salida de texto plano: con JSON, la IA escribía «\\frac» sin escapar y
 import base64
 import binascii
 import difflib
+import logging
 import re
 import unicodedata
 from collections import Counter
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
 
 from patrones import entre_parentesis
+import formato_documento
 import ia_reintentos
-from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR, PROMPT_ESPERADA  # noqa: F401 — los textos viven en ia_prompts.py
+import texto_rico
+from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR, PROMPT_ESPERADA, REDACCION_CORREGIR, REDACCION_OTRA_FORMA  # noqa: F401 — los textos viven en ia_prompts.py
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen_b64, parte_texto
 
 MAX_CARACTERES = 600
@@ -40,6 +43,7 @@ _TIMEOUT = 60
 # cortada (o vacía). Holgura amplia: lo que se escribe de verdad es corto.
 _TOKENS_RETRO = 4096
 _TOKENS_REDACCION = 8192
+logger = logging.getLogger(__name__)
 _TOKENS_SUGERIR = 4096
 _TIPOS = {"multichoice", "truefalse", "matching", "cloze", "essay", "shortanswer", "numerical"}
 _MIME = {"image/png", "image/jpeg"}
@@ -56,31 +60,41 @@ def _s(v: Any, limite: int = 4000) -> str:
     return str(v if v is not None else "").strip()[:limite]
 
 
-def _lineas_compartido(data: Dict[str, Any]) -> List[str]:
+def _campo(data: Dict[str, Any], campo: str, con_formato: bool, clave: Optional[str] = None, limite: int = 4000) -> str:
+    """El texto de un campo; con `con_formato`, con su tabla, su código y sus negritas escritos como los escribe Cato."""
+    texto = data.get(campo) if clave is None else (data.get(campo) or {}).get(clave)
+    if con_formato and isinstance(texto, str):
+        doc = texto_rico.rico_de(data.get("rico"), campo, texto, clave)
+        if doc is not None:
+            return formato_documento.a_la_ia(texto, doc).strip()[:max(limite, 6000)]
+    return _s(texto, limite)
+
+
+def _lineas_compartido(data: Dict[str, Any], con_formato: bool = False) -> List[str]:
     """El enunciado compartido, si lo hay: sin él la IA no sabría de qué se pregunta."""
-    contexto = _s(data.get("contexto"))
+    contexto = _campo(data, "contexto", con_formato)
     return ["Enunciado compartido con otras preguntas: " + contexto] if contexto else []
 
 
-def texto_pregunta(q: Dict[str, Any], respuesta: Any) -> str:
-    """La pregunta en texto legible para la IA."""
+def texto_pregunta(q: Dict[str, Any], respuesta: Any, con_formato: bool = True) -> str:
+    """La pregunta en texto legible para la IA, con sus tablas («| a | b |») y su código (```)."""
     tipo = q.get("type")
     data = q.get("data") or {}
     r = respuesta.get("answer") if isinstance(respuesta, dict) else respuesta
     r = _s(r, 2000)
     lineas = [f"PREGUNTA ({_TIPO_ES.get(tipo, tipo)})"]
-    lineas += _lineas_compartido(data)
+    lineas += _lineas_compartido(data, con_formato)
 
     if tipo == "cloze":
-        lineas.append("Texto con espacios [letra: opciones]: " + _s(data.get("text")))
+        lineas.append("Texto con espacios [letra: opciones]: " + _campo(data, "text", con_formato))
     else:
-        lineas.append("Enunciado: " + _s(data.get("stem")))
+        lineas.append("Enunciado: " + _campo(data, "stem", con_formato))
 
     if tipo == "multichoice":
         opciones = data.get("options") or {}
         if isinstance(opciones, dict):
-            for letra, texto in list(opciones.items())[:12]:
-                lineas.append(f"  {_s(letra, 3)}) {_s(texto, 500)}")
+            for letra in list(opciones)[:12]:
+                lineas.append(f"  {_s(letra, 3)}) {_campo(data, 'options', con_formato, letra, 500)}")
     elif tipo == "matching":
         col_a = data.get("col_a") or {}
         col_b = data.get("col_b") or {}
@@ -103,7 +117,8 @@ def texto_pregunta(q: Dict[str, Any], respuesta: Any) -> str:
 
 def _imagenes(q: Dict[str, Any]) -> List[ParteIA]:
     partes = []
-    for im in ((q.get("data") or {}).get("images") or [])[:5]:
+    imagenes = (q.get("data") or {}).get("images")
+    for im in imagenes[:5] if isinstance(imagenes, list) else []:
         if not isinstance(im, dict) or im.get("mime") not in _MIME:
             continue
         b64 = im.get("b64") or ""
@@ -145,7 +160,7 @@ def _leer(resultado) -> str:
     return texto
 
 
-def _llamar(prompt: str, texto: str, imagenes: List[ParteIA], leer, temperatura: float, max_tokens: int) -> str:
+def _llamar(prompt: str, texto: str, imagenes: List[ParteIA], leer, temperatura: float, max_tokens: int) -> Any:
     solicitud = SolicitudIA(instruccion=prompt, partes=[parte_texto(texto)] + imagenes,
                             temperatura=temperatura, max_tokens=max_tokens)
     # Una sola pregunta: pocas esperas de cuota o saturación (el docente
@@ -188,8 +203,51 @@ _OPERADOR = re.compile(r"==|!=|<=|>=|\*\*|\+\+|--|[+\-*/%<>=]")
 _NEGACION = re.compile(r"\b(no|nunca|ningun[ao]?|excepto|salvo|incorrect[ao]|falso|false)\b", re.I)
 
 
+# Una línea que seguro es código, y una frase corrida («La recta y = x + 6 corta al eje»): la frase se puede corregir
+# aunque lleve un «=» o un paréntesis (sus números, fórmulas y operadores se comparan aparte).
+_EMPIEZA_CODIGO = re.compile(r"^\s*(?:#|//|/\*|\*/|\||[}\])]|(?:print|printf|input|def|return|elif|else|import|from|try|except|public|private|static|void"
+                             r"|int|float|double|char|bool|boolean|string|String|var|let|const|console|System|cout|cin|echo|SELECT|INSERT|UPDATE|DELETE"
+                             r"|FROM|WHERE|CREATE|JOIN|GROUP|ORDER|VALUES|SET)\b|(?:if|for|while|class|switch|with)\b.*[:{;)]\s*$)")
+_FRASE = re.compile(r"(?<![^\W\d_])(?:[^\W\d_]+(?:,\s|\s)\s{0,3}){3}[^\W\d_]+")
+
+
+def _es_frase(linea: str) -> bool:
+    """Varias palabras seguidas, o una oración completa: mayúscula al empezar y punto o signo al terminar."""
+    t = linea.strip()
+    return bool(_FRASE.search(t)) or (t.lstrip("¿¡«\"")[:1].isupper() and t[-1:] in ".?!:" and sum(len(w) >= 2 and w.isalpha() for w in t.split()) >= 4)
+
+
 def _lineas_codigo(texto: str) -> List[str]:
-    return [ln for ln in texto.splitlines() if ln.strip() and _CODIGO.search(ln)]
+    """Las líneas que deben volver idénticas: código y filas de una tabla."""
+    salida = []
+    for ln in texto.splitlines():
+        sin_formulas = _FORMULA.sub(" ", ln)
+        if ln.strip() and (_EMPIEZA_CODIGO.search(ln) or (_CODIGO.search(sin_formulas) and not _es_frase(sin_formulas))):
+            salida.append(ln.rstrip())
+    return salida
+
+
+# «2 razones» y «dos razones» dicen lo mismo.
+_EN_LETRAS = {"dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10"}
+_DELIMITADORES = re.compile(r"\\[()\[\]]")
+_UNE_PALABRAS = re.compile(r"(?<=[^\W\d_]{3})[-/](?=[^\W\d_]{3})")       # «costo-beneficio» no es una resta
+
+
+def _numeros(texto: str) -> "Counter":
+    cuenta = Counter(_NUMERO.findall(texto))
+    cuenta.update(_EN_LETRAS[w] for w in _palabras(texto) if w in _EN_LETRAS)
+    return cuenta
+
+
+def _sin_espacios(t: str) -> str:
+    return re.sub(r"\s+", "", _DELIMITADORES.sub("", t))
+
+
+def _formulas_cambiadas(original: str, nuevo: str) -> bool:
+    """Las que había siguen igual; una nueva solo vale si envuelve algo que ya estaba escrito («y = x + 6»)."""
+    antes, ahora = Counter(map(_sin_espacios, _FORMULA.findall(original))), Counter(map(_sin_espacios, _FORMULA.findall(nuevo)))
+    escrito = _sin_espacios(original)
+    return bool(antes - ahora) or any(f not in escrito for f in ahora - antes)
 
 
 def _conteo(rx: "re.Pattern", texto: str) -> "Counter":
@@ -211,10 +269,9 @@ _TOKEN = re.compile(r"[^\W_]+")
 # (clave, regex sobre la palabra ya sin tildes). Palabras de la misma clave
 # son intercambiables (plural, género); claves distintas NO lo son.
 _SENTIDO = [(clave, re.compile(rx)) for clave, rx in [
-    ("no", r"^(?:no|not)$"), ("nunca", r"^(?:nunca|jamas|never)$"),
+    ("no", r"^(?:no|not|excepto|salvo|except|unless)$"), ("nunca", r"^(?:nunca|jamas|never)$"),
     ("ningun", r"^(?:ningun\w*|none|nobody)$"), ("nada", r"^(?:nada|nadie|tampoco|nothing)$"),
     ("sin", r"^(?:sin|without)$"), ("con", r"^(?:con|with)$"),
-    ("excepto", r"^(?:excepto|salvo|except|unless)$"),
     ("todo", r"^(?:tod[oa]s?|all|every|each)$"), ("algun", r"^(?:algun\w*|some)$"),
     ("siempre", r"^(?:siempre|always)$"), ("veces", r"^(?:veces|sometimes)$"),
     ("casi", r"^(?:casi|almost)$"), ("solo", r"^(?:solo|solos|solamente|unicamente|unic[oa]s?|only)$"),
@@ -263,7 +320,7 @@ uno dos tres cuatro cinco seis siete ocho nueve diez primero segundo tercero pre
 the a an of in on to is are which what who how when where why select choose identify state explain describe define
 """.split())
 
-_MAYUSCULA = re.compile(r"[A-ZÁÉÍÓÚÑÜ][\wáéíóúñüÁÉÍÓÚÑÜ]*")
+_MAYUSCULA = re.compile(r"(?<!\w)[a-záéíóúñü]{0,3}[A-ZÁÉÍÓÚÑÜ]\w*")
 _INICIO_ORACION = ".?!¿¡:;\n\"“«"
 
 
@@ -324,26 +381,31 @@ def _raices_contenido(texto: str) -> set:
 
 def cambios_indebidos(original: str, nuevo: str) -> List[str]:
     """Qué cambió la IA que no debía cambiar (vacío = se puede aplicar)."""
-    motivos = []
-    sin_formulas = lambda t: _FORMULA.sub(" ", t)
-    if sorted(_FORMULA.findall(original)) != sorted(_FORMULA.findall(nuevo)):
-        motivos.append("fórmulas")
-    if sorted(_NUMERO.findall(sin_formulas(original))) != sorted(_NUMERO.findall(sin_formulas(nuevo))):
-        motivos.append("números")
-    if _conteo(_OPERADOR, original) != _conteo(_OPERADOR, nuevo):
-        motivos.append("operadores")
-    if _conteo(_NEGACION, original) != _conteo(_NEGACION, nuevo):
-        motivos.append("negaciones")
-    # Palabras que cambian el sentido (negaciones, cuantificadores,
-    # comparativos, «sin»/«con», antónimos): deben quedar EXACTAMENTE igual
-    # en cantidad — o cambia lo que se pregunta.
-    sin_o, sin_n = sin_formulas(original), sin_formulas(nuevo)
+    graves, dudas = comparar_redaccion(original, nuevo)
+    return graves + dudas
+
+
+def comparar_redaccion(original: str, nuevo: str) -> "tuple[List[str], List[str]]":
+    """(lo que impide aplicarla, lo que el docente debe mirar). Impide: datos cambiados (números, fórmulas, operadores,
+    código) o un sentido invertido (una negación de más o de menos, «mayor» por «menor», un nombre por otro). Lo demás
+    (una palabra que se agrega, frases más cortas) suele ser una corrección buena: el docente ve la diferencia y decide."""
+    graves, dudas = [], []
+    if _formulas_cambiadas(original, nuevo):
+        graves.append("fórmulas")
+    if _numeros(original) != _numeros(nuevo):
+        graves.append("números")
+    operadores = lambda t: _conteo(_OPERADOR, _UNE_PALABRAS.sub(" ", _DELIMITADORES.sub(" ", t)))
+    if operadores(original) != operadores(nuevo):
+        graves.append("operadores")
+    if sum(_conteo(_NEGACION, original).values()) != sum(_conteo(_NEGACION, nuevo).values()):
+        graves.append("negaciones")
+    # Palabras que cambian el sentido (cuantificadores, comparativos, «sin»/«con», antónimos).
+    sin_o, sin_n = _FORMULA.sub(" ", original), _FORMULA.sub(" ", nuevo)
     tot_o, ej_o = _por_clave(_claves_sentido(sin_o))
     tot_n, ej_n = _por_clave(_claves_sentido(sin_n))
     difieren = [c for c in set(tot_o) | set(tot_n) if tot_o[c] != tot_n[c]]
     # «con» es sobre todo una preposición («las personas que interactúan con ella»): solo cambia el sentido cuando
-    # ocupa el lugar de un «sin» (y entonces «sin» también difiere). Caso del usuario, 5-dic-2026: una redacción
-    # correcta se rechazaba por agregar «con».
+    # ocupa el lugar de un «sin» (y entonces «sin» también difiere). Caso del usuario, 5-dic-2026.
     difieren = sorted(c for c in difieren if c not in _SOLO_CON_SU_OPUESTO or _SOLO_CON_SU_OPUESTO[c] in difieren)
     if difieren:
         quitadas_p = [ej_o[c] for c in difieren if tot_o[c] > tot_n[c]]
@@ -351,38 +413,35 @@ def cambios_indebidos(original: str, nuevo: str) -> List[str]:
         pares = [f"«{a}» por «{b}»" for a, b in zip(quitadas_p, puestas_p)]
         pares += [f"quitó «{a}»" for a in quitadas_p[len(puestas_p):]]
         pares += [f"agregó «{b}»" for b in puestas_p[len(quitadas_p):]]
-        motivos.append("palabras que cambian el sentido (" + ", ".join(pares[:3]) + ")")
-    # Nombres propios y siglas: cada uno del original debe seguir (con tildes o
-    # mayúsculas corregidas, o a lo sumo una errata), y no debe aparecer
-    # ninguno nuevo.
+        motivo = "palabras que cambian el sentido (" + ", ".join(pares[:3]) + ")"
+        (graves if quitadas_p and puestas_p else dudas).append(motivo)
+    # Nombres propios y siglas: cada uno del original debe seguir (con tildes o mayúsculas corregidas, o a lo sumo una
+    # errata), y no debe aparecer ninguno nuevo.
     prop_o, prop_n = _nombres_propios(sin_o), _nombres_propios(sin_n)
     todas_o, todas_n = set(_palabras(sin_o)), set(_palabras(sin_n))
     perdidos = [w for k, w in prop_o.items() if not _se_parece(k, todas_n)]
     nuevos = [w for k, w in prop_n.items() if not _se_parece(k, todas_o)]
     if perdidos or nuevos:
-        motivos.append("nombres propios (" + ", ".join(f"«{w}»" for w in (perdidos + nuevos)[:3]) + ")")
-    # Contenido: no se pueden borrar ni inventar demasiadas ideas (palabras de
-    # contenido, comparadas por su raíz).
+        motivo = "nombres propios (" + ", ".join(f"«{w}»" for w in (perdidos + nuevos)[:3]) + ")"
+        (graves if perdidos and nuevos else dudas).append(motivo)
+    # Contenido: no se pueden borrar ni inventar demasiadas ideas (palabras de contenido, comparadas por su raíz).
     raices_o, raices_n = _raices_contenido(sin_o), _raices_contenido(sin_n)
     quitadas, agregadas = raices_o - raices_n, raices_n - raices_o
     if len(quitadas) > max(1, 0.35 * len(raices_o)) or len(agregadas) > max(1, 0.35 * len(raices_n)):
-        motivos.append("demasiadas palabras del contenido")
-    # Código en sus propias líneas (enunciado de varias líneas): cada una
-    # debe seguir idéntica, SANGRÍA incluida (en Python cambia el
-    # significado del programa). En una sola línea ("¿Qué imprime
-    # print(2)?") el texto alrededor sí se puede corregir; ahí ya cuidan
-    # números, fórmulas y operadores.
+        dudas.append("demasiadas palabras del contenido")
+    # Código y tablas en sus propias líneas: vuelven idénticas y en su orden, SANGRÍA incluida (en Python cambia el
+    # programa). En una sola línea («¿Qué imprime print(2)?») el texto de alrededor sí se puede corregir.
     if "\n" in original.strip():
-        lineas_nuevas = {ln.rstrip() for ln in nuevo.splitlines()}
-        if any(ln.rstrip() not in lineas_nuevas for ln in _lineas_codigo(original)):
-            motivos.append("código")
-    # Un enunciado muy corto puede crecer más (agregar «¿Cuál es…?»); uno
-    # normal, no debe perder ni ganar mucho.
+        fijas = _lineas_codigo(original)
+        resto = iter([ln.rstrip() for ln in nuevo.splitlines()])
+        if not all(any(ln == otra for otra in resto) for ln in fijas):
+            graves.append("código")
+    # Un enunciado muy corto puede crecer más (agregar «¿Cuál es…?»); uno normal, no debe perder ni ganar mucho.
     largo = len(nuevo) / max(1, len(original))
     minimo, maximo = (0.5, 1.8) if len(original.strip()) < 30 else (0.7, 1.4)
     if not (minimo <= largo <= maximo):
-        motivos.append("longitud")
-    return motivos
+        dudas.append("longitud")
+    return graves, dudas
 
 
 def _leer_enunciado(resultado) -> str:
@@ -398,7 +457,7 @@ def _leer_enunciado(resultado) -> str:
 
 
 def mejorar_enunciado(q: Dict[str, Any]) -> Dict[str, Any]:
-    """«Mejorar redacción»: {"enunciado": texto, "cambio": bool}."""
+    """«Mejorar redacción»: {"enunciado": texto, "cambio": bool} y, si hay algo que mirar, su "nota"."""
     _comprobar(q)
     if q.get("type") == "cloze":
         raise HTTPException(status_code=422, detail="Las preguntas de completar se editan en su propio constructor.")
@@ -411,13 +470,43 @@ def mejorar_enunciado(q: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(opciones, dict) and opciones:
         contexto = "\n\nOPCIONES (solo contexto, no las devuelvas):\n" + "\n".join(
             f"{_s(k, 3)}) {_s(v, 300)}" for k, v in list(opciones.items())[:12])
-    nuevo = _llamar(PROMPT_REDACCION, "ENUNCIADO:\n" + original + contexto, [], _leer_enunciado, 0.2, _TOKENS_REDACCION)
-    motivos = cambios_indebidos(original, nuevo)
-    if motivos:
-        raise HTTPException(status_code=422, detail=(
-            "La IA cambió " + ", ".join(motivos) + " del enunciado, así que no se aplicó. "
-            "Puedes intentarlo otra vez o corregirlo a mano."))
-    return {"enunciado": nuevo, "cambio": nuevo.strip() != original.strip()}
+    pedido = "ENUNCIADO:\n" + original + contexto
+    igual = lambda t: " ".join(t.split()) == " ".join(original.split())
+
+    def pedir(texto: str, temperatura: float) -> str:
+        t = _llamar(PROMPT_REDACCION, texto, [], _leer_enunciado, temperatura, _TOKENS_REDACCION)
+        # Los renglones en blanco que pone alrededor de una tabla o un código los arma el editor, no el texto.
+        return t if re.search(r"\n[ \t]*\n", original) else re.sub(r"\n(?:[ \t]*\n)+", "\n", t)
+
+    nuevo = pedir(pedido, 0.2)
+    graves, dudas = comparar_redaccion(original, nuevo)
+    if not graves and not dudas and not igual(nuevo):
+        return {"enunciado": nuevo, "cambio": True}
+    # Otra oportunidad antes de decirle al docente que no: sabiendo qué cambió de más, o que se busca otra forma de decirlo.
+    ya_bien = igual(nuevo)
+    pide = REDACCION_OTRA_FORMA if ya_bien else REDACCION_CORREGIR.format(anterior=nuevo, motivos=", ".join(graves + dudas))
+    segunda = ""
+    try:
+        segunda = pedir(pedido + "\n\n" + pide, 0.4)
+    except HTTPException:                                  # sin la segunda vale lo que haya dejado la primera
+        logger.info("Mejorar redacción: no se pudo pedir la segunda versión.")
+    candidatas = [(len(d), i, t, d) for i, t in enumerate([segunda, nuevo]) if t and not igual(t)
+                  for g, d in [comparar_redaccion(original, t)] if not g]
+    if candidatas:
+        _, _, texto, dudas = min(candidatas)
+        nota = "Ya estaba bien escrito. Esta es otra forma de decirlo. " if ya_bien else ""
+        nota += f"Cambió {_y(dudas)}: comprueba que siga preguntando lo mismo." if dudas else ""
+        return {"enunciado": texto, "cambio": True, **({"nota": nota.strip()} if nota else {})}
+    if ya_bien or not graves:
+        return {"enunciado": original, "cambio": False}
+    raise HTTPException(status_code=422, detail=(
+        f"No encontré una redacción mejor sin cambiar {_y(graves)}, así que dejé el enunciado como estaba."))
+
+
+def _y(partes: List[str]) -> str:
+    dichas = [{"longitud": "el largo", "demasiadas palabras del contenido": "varias palabras", "código": "el código o la tabla", "fórmulas": "las fórmulas",
+               "números": "los números", "operadores": "los signos de una operación", "negaciones": "una negación"}.get(p, p) for p in partes]
+    return dichas[0] if len(dichas) == 1 else ", ".join(dichas[:-1]) + " y " + dichas[-1]
 
 
 # ── «Sugerir respuesta» (IA asistida, 2.0) ───────────────────────────────

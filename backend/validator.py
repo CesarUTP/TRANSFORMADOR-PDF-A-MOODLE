@@ -59,6 +59,15 @@ class ValidationResult:
 
 # ── Validador principal ─────────────────────────────────────────────────────
 
+def _textos_validos(data: Dict[str, Any]) -> bool:
+    """Opciones y columnas: diccionarios de letra → texto (o no están)."""
+    for campo in ("options", "col_a", "col_b"):
+        valor = data.get(campo)
+        if isinstance(valor, dict) and not all(isinstance(t, str) for t in valor.values()):
+            return False
+    return True
+
+
 def validate_questions(
     questions: List[Dict[str, Any]],
     answer_key: Dict[int, Dict[str, Any]],
@@ -88,10 +97,12 @@ def validate_questions(
             result.errors.append(f"Error: la pregunta en la posición {pos} no tiene un número válido.")
         elif "error" in q:
             continue  # ya viene marcada por el parser; se informa más abajo
-        elif q.get("type") not in VALID_QUESTION_TYPES:
+        elif not isinstance(q.get("type"), str) or q["type"] not in VALID_QUESTION_TYPES:
             result.errors.append(f"Error: la Pregunta {num} tiene un tipo desconocido.")
         elif not isinstance(q.get("data"), dict):
             result.errors.append(f"Error: la Pregunta {num} no tiene datos válidos.")
+        elif not _textos_validos(q["data"]):
+            result.errors.append(f"Error: la Pregunta {num} tiene una opción o una pareja que no es texto. Escríbela de nuevo.")
         else:
             # Imágenes y retroalimentación vuelven del navegador y van al XML.
             result.errors.extend(errores_imagenes(num, q["data"].get("images")))

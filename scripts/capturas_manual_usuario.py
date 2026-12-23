@@ -393,7 +393,6 @@ def g_corregir(page, c, ctx):
     """Corregir con el celular, de punta a punta: la casilla, la hoja, el código y el corrector en un «teléfono».
     La foto es simulada (tests/omr_foto.py): la hoja que sale de Cátedra, rellenada y puesta sobre una mesa."""
     import base64
-    import json
     import random
     import socket
     import subprocess
@@ -625,39 +624,25 @@ def g_cato(page, c, ctx):
     c.esperar(3000)
     page.evaluate("(() => { const b = document.getElementById('asistente-burbuja'); if (b) b.style.display = 'none'; })()")
     c.esperar(300)
+    elegir("evaluacion", "Quiz")
     c.foto("24-cato-material.png", marcas=[("label:has(input[name='origen'][value='material'])", 1, "izq", 6, 6), ("#ia-archivos", 2),
                                            ("#ia-siguiente", 3)])
-    siguiente()
+    siguiente()                                          # Cato lee el material y propone los temas
+    page.wait_for_selector("#ia-temas .ia-tema-nombre", state="visible", timeout=30000)
     c.ocultar_robot()                                    # después del paso 1 el robot vuelve a su esquina
-    elegir("evaluacion", "Quiz")
+    c.esperar(800)
+    c.foto("25-cato-temas.png", marcas=[("#ia-temas", 1, "izq", 6, 6), ("#ia-tema-nuevo", 2)])
     siguiente()
-    siguiente()                                          # el tema: vacío, se usa todo el material
-    elegir("nivel", "Primeros años de universidad")
-    siguiente()
-    elegir("duracion", "45")
-    siguiente()
-    elegir("tipos", "mezcla")
+    page.wait_for_selector("#ia-cantidad", state="visible")
     page.fill("#ia-cantidad", "10")
     page.dispatch_event("#ia-cantidad", "input")
     c.esperar(500)
-    c.foto("25-cato-tipos.png", marcas=[("label:has(input[name='tipos'][value='mezcla'])", 1, "izq", 6, 6), ("#ia-cantidad", 2),
-                                        ("#ia-formas", 3, "izq", 6, 6)])
-    siguiente()
-    elegir("casos", "no")
-    siguiente()
-    elegir("exigencia", "equilibrada")
-    siguiente()
-    page.locator("label:has(input[name='extras'][value='calculos'])").first.click()
-    c.esperar(500)
-    c.foto("26-cato-algo-mas.png", marcas=[("label:has(input[name='extras'][value='calculos'])", 1, "izq", 6, 6), ("#ia-extra-calculos", 2)])
-    page.locator("label:has(input[name='extras'][value='calculos'])").first.click()
-    c.esperar(300)
-    siguiente()                                          # «Ver el resumen»
-    page.wait_for_selector("#ia-crear", state="visible", timeout=30000)
+    c.foto("26-cato-como.png", marcas=[("#ia-cantidad", 1), ("#ia-recursos", 2, "izq", 6, 6), ("#ia-idea-caja", 3, "izq", 6, 6)])
+    siguiente()                                          # la propuesta, línea por línea
+    page.wait_for_selector("#ia-propuesta", state="visible", timeout=30000)
     c.esperar(1200)
-    c.foto("27-cato-resumen.png", marcas=[(".ia-res-tipos", 1, "izq", -18, 0), ("#ia-res-tiempo", 2, "izq", 150, 10),
-                                          (".ia-respuestas summary", 3), ("#ia-crear", 4)])
-    page.click("#ia-crear")
+    c.foto("27-cato-propuesta.png", marcas=[("#ia-propuesta", 1, "izq", 6, 6), ("#ia-siguiente", 2)])
+    page.click("#ia-siguiente")
     page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=60000)
     c.esperar(2500)
     c.ocultar_robot()

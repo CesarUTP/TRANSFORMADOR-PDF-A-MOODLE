@@ -6,10 +6,12 @@ import { togglePanel } from './paneles.js';
 import { abrirTarjeta } from './plegado.js';
 import { ponerRico, ricoDe } from './campo-rico.js';
 import { plano, reemplazarEnDoc, reemplazarEnTexto } from './texto-rico-logica.js';
+import { huellaDeCampos, lugarDe, ubicarCajas } from './buscar-logica.js';
 import { showToast } from '../ui/toast.js';
 
-const CAMPOS = ['.q-stem', '.compartido-texto', '.q-feedback', '.q-rubrica', '.q-opt', '.pair-left', '.pair-right',
-  '.cloze-text-input', '.cloze-option-input', '.q-sa-answer'].join(',');
+const TIPOS = ['.q-stem', '.compartido-texto', '.q-feedback', '.q-rubrica', '.q-opt', '.pair-left', '.pair-right',
+  '.cloze-text-input', '.cloze-option-input', '.q-sa-answer'];
+const CAMPOS = TIPOS.join(',');
 
 let _ultimo = -1;          // el último campo al que llevó «Ver la siguiente»
 
@@ -69,16 +71,45 @@ export function verSiguienteCoincidencia() {
   (campo.closest('.editor-card, .grupo-compartido') || campo).scrollIntoView({ block: 'start', behavior: 'auto' });
 }
 
+/** Los campos agrupados por su pregunta (o por el enunciado que comparten): [{caja, campos, huella}]. */
+function _cajas() {
+  const cajas = new Map();
+  for (const campo of _campos()) {
+    const caja = campo.closest('.editor-card, .grupo-compartido');
+    if (!cajas.has(caja)) cajas.set(caja, []);
+    cajas.get(caja).push({ campo, sel: TIPOS.find(t => campo.matches(t)), texto: campo.value });
+  }
+  return [...cajas].map(([caja, campos]) => ({ caja, campos, huella: huellaDeCampos(campos) }));
+}
+
+/** Devuelve los campos a como estaban. Los que se editaron después no se tocan: dice cuántos fueron. */
+function _deshacer(antes) {
+  const cajas = _cajas();
+  const donde = ubicarCajas(antes, cajas);
+  const destinos = antes.map((a, i) => {
+    if (a.campo.isConnected) return a.campo.value === a.puesto ? a.campo : null;
+    return cajas[donde[i]]?.campos.filter(c => c.texto.trim())[a.lugar]?.campo || null;
+  });
+  destinos.forEach((campo, i) => { if (campo) _poner(campo, antes[i].valor, antes[i].rico); });
+  const faltan = destinos.filter(d => !d).length;
+  if (faltan) {
+    showToast(faltan === antes.length ? 'No se pudo deshacer: esas preguntas cambiaron después.'
+      : `${faltan} ${faltan === 1 ? 'texto cambió' : 'textos cambiaron'} después del reemplazo y no se ${faltan === 1 ? 'deshizo' : 'deshicieron'}.`, 'info');
+  }
+}
+
 export function reemplazarTodo() {
   const hallados = _coincidencias();
   if (!hallados.length) return;
-  const antes = hallados.map(({ campo }) => ({ campo, valor: campo.value, rico: ricoDe(campo) }));
+  const previos = new Map(hallados.map(({ campo }) => [campo, { valor: campo.value, rico: ricoDe(campo) }]));
   const total = hallados.reduce((s, c) => s + c.n, 0);
   hallados.forEach(({ campo, valor, rico }) => _poner(campo, valor, rico));
+  const antes = _cajas().flatMap(({ caja, campos, huella }) => campos.flatMap((c, i) => (previos.has(c.campo)
+    ? [{ ...previos.get(c.campo), campo: c.campo, puesto: c.campo.value, caja, huella, lugar: lugarDe(campos, i) }] : [])));
   _contar();
   showToast(`${total} ${total === 1 ? 'cambio hecho' : 'cambios hechos'}.`, 'success', {
     accion: { texto: 'Deshacer', alPulsar: () => {
-      antes.filter(a => a.campo.isConnected).forEach(a => _poner(a.campo, a.valor, a.rico));
+      _deshacer(antes);
       _contar();
       return _el('buscar-texto');
     } },

@@ -236,8 +236,8 @@ for nombre, qs_ex in PARES.items():
     tiempos[nombre] = seg
     total += len(preguntas)
     ubicadas += len(ubic)
-    if nombre.startswith(("x05", "x10")):
-        ok(not ubic, f"{nombre}: dos columnas / escaneado → no ubica nada")
+    if nombre.startswith("x10"):
+        ok(not ubic, f"{nombre}: escaneado → no ubica nada")
         continue
     ok(not fallos, f"{nombre}: {len(ubic)} de {len(preguntas)} ubicadas; el recuadro cae sobre su texto y no el de la vecina"
        + (f" — {fallos[:3]}" if fallos else ""))

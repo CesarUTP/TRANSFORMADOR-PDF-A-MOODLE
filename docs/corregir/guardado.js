@@ -89,6 +89,39 @@ export function paraGuardar(almacen) {
   return { ...resto, evaluaciones: { ...ilegibles, ...evaluaciones } };
 }
 
+const DANADO = 'catedra.mal.';        // más corta que la del almacén: así lo apartado siempre cabe donde cabía
+
+/** Lo guardado con esa llave. Si no se puede leer (quedó a medias o dañado), NO se pierde: pasa a otra llave antes de que
+ *  se escriba nada encima. `deposito` es localStorage. */
+export function abrirAlmacen(deposito, llave) {
+  let crudo = null;
+  try { crudo = deposito.getItem(llave); } catch { return limpiar(null); }
+  if (!crudo) return limpiar(null);
+  try {
+    const leido = JSON.parse(crudo);
+    if (leido && typeof leido === 'object' && !Array.isArray(leido)) return limpiar(leido);
+  } catch { /* dañado: se aparta */ }
+  const aparte = DANADO + Math.floor(Date.now() / 1000).toString(36);
+  // Se quita primero: dos copias juntas podrían no caber.
+  try {
+    deposito.removeItem(llave);
+    try { deposito.setItem(aparte, crudo); } catch { deposito.setItem(llave, crudo); }
+  } catch { /* sin espacio ni para lo mismo: no hay nada más que hacer */ }
+  return limpiar(null);
+}
+
+/** Lo que se apartó por estar dañado: [[llave, texto]]. */
+export function danados(deposito) {
+  try {
+    return Object.keys(deposito).filter((k) => k.startsWith(DANADO)).map((k) => [k, deposito.getItem(k) || '']);
+  } catch { return []; }
+}
+
+/** Guarda y dice si de verdad quedó guardado. */
+export function escribirAlmacen(deposito, llave, almacen) {
+  try { deposito.setItem(llave, JSON.stringify(paraGuardar(almacen))); return true; } catch { return false; }
+}
+
 /** La copia de seguridad: evaluaciones, notas y listas. El permiso de correo de este teléfono no va. */
 export function copiaDe(almacen) {
   const { evaluaciones, grupos } = paraGuardar(almacen);

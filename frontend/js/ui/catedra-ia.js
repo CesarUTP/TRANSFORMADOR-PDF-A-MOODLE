@@ -1,18 +1,19 @@
 /**
- * catedra-ia.js — la pantalla de Cato: una conversación de diez preguntas, UNA a la vez (lo que se pregunta
- * y en qué orden está en catedra-ia-logica.js), un resumen escrito como frase que el docente aprueba y la creación
- * con avance. Al terminar, las preguntas se suman al final del editor, que es donde se revisan.
+ * catedra-ia.js — la pantalla de Cato (3.30): cuatro pasos —Material, Temas, Cómo la quieres y la propuesta, una línea
+ * por pregunta— y la creación con avance. Al terminar, las preguntas se suman al final del editor, donde se revisan.
+ * Qué se pregunta, qué falta y qué se envía está en catedra-ia-logica.js (sin DOM y con pruebas).
  *
- * Si el editor ya tiene preguntas, Cato las AGREGA (modo «agregar», `L.esAgregar`): nueve preguntas (no pregunta qué
- * evaluación es), la duración es la de toda la evaluación, «¿Cuántas agrego?» y «Lo que le falta» como tipos. Se
- * decide al abrir, con lo que haya en el editor en ese momento.
+ * Lo que se elige es cerrado (radios, casillas, contadores): así el pedido a la IA siempre es coherente. Lo que hace
+ * propia la evaluación va en «Tu toque»: el docente escribe una idea, Cato dice cómo la entendió y él la confirma.
  *
- * Se abre desde la tarjeta «Cato» del editor (data-accion="abrirCatedraIA"). El servidor está en
- * backend/asistente_ia.py. Formulario según Modern Web Guidance («forms», «progress»): <form> con fieldset y legend,
- * radios con la etiqueta al lado, el campo de «Otro» solo cuando se elige «Otro», foco al título de cada pregunta,
- * errores al pulsar «Siguiente» con el foco en el campo, y <progress> nativo con un estado anunciado.
+ * Si el editor ya tiene preguntas, Cato las AGREGA (`L.esAgregar`). «Como la última vez» repite lo que se eligió en la
+ * misma materia y va directo a la propuesta (se guarda en este equipo; nunca el material).
+ *
+ * Se abre desde la tarjeta «Cato» del editor (data-accion="abrirCatedraIA"). El servidor: backend/cato_plan.py y
+ * cato_crear.py. Formulario según Modern Web Guidance («forms»): <form>, fieldset y legend, la etiqueta al lado, los
+ * pasos que no se ven con `hidden` (fuera del tabulador), errores al avanzar con el foco en el campo.
  */
-import { CABECERA_TOKEN, TOKEN } from '../api.js';
+import { CABECERA_TOKEN, TOKEN, apiFetch } from '../api.js';
 import { guardarBorradorAhora } from '../borrador.js';
 import { estado } from '../estado.js';
 import { nombreDeMateria } from '../materias.js';
@@ -21,7 +22,7 @@ import { subir } from '../subida.js';
 import { crearIconos, detalleDeError, esc_html, friendlyHttpError } from '../util.js';
 import { NOMBRE_SIN_TITULO, nombreDeExamen } from '../editor/nuevo-logica.js';
 import { scrollToEditorCard } from '../editor/panel.js';
-import { QUESTION_TYPE_DEFS, collectEditorData, renderEditor, syncParseResultFromDOM } from '../editor/tarjetas.js';
+import { QUESTION_TYPE_DEFS, collectEditorData, iconoDeTipo, renderEditor, syncParseResultFromDOM } from '../editor/tarjetas.js';
 import { pedirClaveSiFalta } from './clave.js';
 import { abrirModal, cerrarModal } from './modales.js';
 import { showToast } from './toast.js';
@@ -31,28 +32,36 @@ import * as AV from '../avance-logica.js';
 
 const $ = id => document.getElementById(id);
 const vista = () => $('vista-ia');
-const preguntas = () => L.preguntasDe(S.r);          // cambian según el modo (crear o agregar)
 const COLOR_TIPO = Object.fromEntries(QUESTION_TYPE_DEFS.map(d => [d.key, d]));
+const PASO = Object.fromEntries(L.PASOS.map((p, i) => [p.id, i]));
 
 // El estado vive mientras la app está abierta: si el docente cierra y vuelve, sus respuestas siguen ahí.
-const S = { r: null, i: 0, archivos: [], resumen: null, filas: null, pedido: null, abort: null, armado: false, volverAlResumen: false };
+// `lectura`/`pedido`: con qué se pidieron los temas y la propuesta (si no cambió, no se vuelve a pedir).
+const S = { r: null, paso: 0, archivos: [], titulo: '', advertencia: '', lectura: null, lineas: null, avisos: [], pedido: null,
+  abort: null, armado: false, materia: null, tocoRecursos: false };
 
 // ── Plantillas ──────────────────────────────────────────────────────────
 
-/** Una lista de opciones (radio o casilla) con la etiqueta al lado. Con `otro`, una fila «Otro» y su campo, oculto
- * hasta que se elige. `pastillas`: opciones cortas en una fila (números, minutos). */
-function opciones(nombre, lista, { tipo = 'radio', otro = null, pastillas = false } = {}) {
-  const filas = lista.map(([valor, texto, ayuda]) => `<label class="ia-fila"><input type="${tipo}" name="${nombre}" value="${esc_html(valor)}">
-      <span class="ia-fila-texto"><strong>${esc_html(texto)}</strong>${ayuda ? `<small>${esc_html(ayuda)}</small>` : ''}</span></label>`).join('');
-  const conOtro = otro ? `<label class="ia-fila ia-fila-otro"><input type="radio" name="${nombre}" value="otro" aria-controls="ia-${nombre}-otro-caja">
-      <span class="ia-fila-texto"><strong>Otro</strong></span></label>` : '';
-  const campo = otro ? `<div class="ia-otro" id="ia-${nombre}-otro-caja" hidden>
+/** Una lista de opciones (radio o casilla) con la etiqueta y su explicación al lado. */
+function filas(nombre, lista, tipo = 'radio') {
+  return `<div class="ia-opciones">${lista.map(([valor, texto, ayuda]) => `<label class="ia-fila"><input type="${tipo}" name="${nombre}" value="${esc_html(valor)}">
+      <span class="ia-fila-texto"><strong>${esc_html(texto)}</strong>${ayuda ? `<small>${esc_html(ayuda)}</small>` : ''}</span></label>`).join('')}</div>`;
+}
+
+/** Opciones cortas en una línea, con «Otro» y su campo (que sale solo al elegirlo). */
+function pastillas(nombre, lista, otro) {
+  return `<div class="ia-chips">${[...lista, ['otro', 'Otro']].map(([valor, texto]) => `<label class="ia-chip"><input type="radio" name="${nombre}" value="${esc_html(valor)}"${
+    valor === 'otro' ? ` aria-controls="ia-${nombre}-otro-caja"` : ''}><span>${esc_html(texto)}</span></label>`).join('')}</div>
+    <div class="ia-otro" id="ia-${nombre}-otro-caja" hidden>
       <label class="sr-only" for="ia-${nombre}-otro">${esc_html(otro.etiqueta)}</label>
-      <input type="text" id="ia-${nombre}-otro" name="${nombre}Otro" class="form-input" autocomplete="off"
-        ${otro.numero ? 'inputmode="numeric" maxlength="3"' : 'maxlength="120"'} placeholder="${esc_html(otro.ejemplo)}">
-      ${otro.unidad ? `<span class="ia-otro-unidad" aria-hidden="true">${esc_html(otro.unidad)}</span>` : ''}
-    </div>` : '';
-  return `<div class="ia-opciones${pastillas ? ' ia-pastillas' : ''}">${filas}${conOtro}</div>${campo}`;
+      <input type="text" id="ia-${nombre}-otro" name="${nombre}Otro" class="form-input" autocomplete="off" maxlength="120" placeholder="${esc_html(otro.ejemplo)}">
+    </div>`;
+}
+
+/** Dos a cuatro opciones excluyentes, a la vista (el mismo control de Exportar). */
+function segmentos(nombre, lista, elegida, extra = '') {
+  return `<div class="vpdf-segmentos ia-segmentos">${lista.map(([v, texto]) =>
+    `<label><input type="radio" name="${esc_html(nombre)}" value="${v}"${v === elegida ? ' checked' : ''}${extra}><span>${esc_html(texto)}</span></label>`).join('')}</div>`;
 }
 
 /** Un contador «− n +» para un número entre min y max. */
@@ -62,15 +71,6 @@ function contador(id, nombre, etiqueta, valor, min, max, describe = '') {
       <input type="text" id="${id}" name="${nombre}" class="form-input" inputmode="numeric" maxlength="2" autocomplete="off" value="${valor}" aria-label="${esc_html(etiqueta)}"${describe ? ` aria-describedby="${describe}"` : ''}>
       <button type="button" class="ia-contador-btn" data-contar="${id}" data-delta="1" aria-label="${esc_html(etiqueta)}: uno más"><i data-lucide="plus"></i></button>
     </span>`;
-}
-
-function pregunta(id, contenido, ayuda = '') {
-  const p = L.PREGUNTAS.find(x => x.id === id);
-  return `<section class="ia-pregunta" data-pregunta="${id}" aria-labelledby="ia-q-${id}" hidden>
-      <h3 id="ia-q-${id}" class="ia-q" tabindex="-1">${esc_html(p.titulo)}</h3>
-      ${ayuda ? `<p class="ia-q-ayuda" id="ia-q-${id}-ayuda">${ayuda}</p>` : ''}
-      ${contenido}
-    </section>`;
 }
 
 /**
@@ -102,139 +102,125 @@ function grupoDeForma(t) {
     </fieldset>`;
 }
 
-/**
- * «¿Algo más?»: una opción por fila, cada una con lo que cambia en la evaluación y, al marcarla, su campo justo
- * debajo (proximidad). Antes solo «Casos prácticos» y «Retroalimentación» decían algo, y solo los casos tenían campo:
- * el docente no sabía qué cambiaba al marcar «Código» ni podía decir el lenguaje.
- */
-function extrasHtml() {
-  return `<div class="ia-extras">${L.OPCIONES.extras.map(([valor, titulo, efecto]) => {
-    const d = L.DETALLE_EXTRA[valor];
-    const id = valor === 'casos_reales' ? 'ia-contexto' : `ia-extra-${valor}`;
-    const nombre = valor === 'casos_reales' ? 'contextoCasos' : `extra-${valor}`;
-    return `<div class="ia-extra">
-        <label class="ia-fila"><input type="checkbox" name="extras" value="${valor}" aria-controls="${id}-caja">
-          <span class="ia-fila-texto"><strong>${esc_html(titulo)}</strong><small>${esc_html(efecto)}</small></span></label>
-        <div class="ia-extra-detalle" id="${id}-caja" hidden>
-          <label class="field-label" for="${id}">${esc_html(d.etiqueta)} <span class="opcional">(opcional)</span></label>
-          <input type="text" id="${id}" name="${nombre}" class="form-input" maxlength="200" autocomplete="off" placeholder="${esc_html(d.ejemplo)}" aria-describedby="${id}-ayuda">
-          <p id="${id}-ayuda" class="ia-ayuda">${esc_html(d.ayuda)}</p>
-        </div>
-      </div>`;
-  }).join('')}</div>`;
+function paso(id, contenido, ayuda = '') {
+  const p = L.PASOS[PASO[id]];
+  return `<section class="ia-pregunta" data-paso="${id}" aria-labelledby="ia-q-${id}" hidden>
+      <div class="ia-q-cab"><h3 id="ia-q-${id}" class="ia-q" tabindex="-1">${esc_html(p.titulo)}</h3>
+      ${ayuda ? `<p class="ia-q-ayuda" id="ia-q-${id}-ayuda">${ayuda}</p>` : ''}</div>
+      ${contenido}
+    </section>`;
 }
 
-function formularioHtml() {
-  const cantidades = L.TIPOS.map(([t, nombre]) => `<div class="ia-tipo-fila">
-      <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${nombre}</span>
-      ${contador(`ia-cant-${t}`, `cant-${t}`, nombre, 0, 0, L.MAX_PREGUNTAS)}
-    </div>`).join('');
-  const formas = [...new Set(Object.values(L.FORMA).map(f => f.tipo))].map(grupoDeForma).join('');
+/** Una parte de un paso: su nombre y su control. */
+function parte(titulo, contenido, { ayuda = '', id = '', clase = '' } = {}) {
+  return `<fieldset class="ia-parte ${clase}"${id ? ` id="${id}"` : ''}><legend>${titulo}</legend>${ayuda ? `<p class="ia-ayuda">${ayuda}</p>` : ''}${contenido}</fieldset>`;
+}
 
-  return `<div class="ia-avance">
-      <div class="ia-avance-barra">
-        <label for="ia-avance" class="sr-only">Avance de las preguntas</label>
-        <progress id="ia-avance" max="${L.PREGUNTAS.length}" value="1"></progress>
-        <span id="ia-avance-texto" class="ia-avance-texto">1 de ${L.PREGUNTAS.length}</span>
+const pasoMaterial = () => paso('material', `
+    ${parte('<span class="sr-only">De dónde salen las preguntas</span>', filas('origen', L.OPCIONES.origen), { clase: 'ia-parte-sin-titulo' })}
+    <p id="ia-origen-nota" class="ia-ayuda ia-origen-nota" hidden></p>
+    <div class="ia-origen" data-origen="material">
+      <div id="ia-zona" class="ia-zona">
+        <i data-lucide="upload" aria-hidden="true"></i>
+        <p><button type="button" id="ia-elegir" class="btn btn-ghost btn-sm" aria-describedby="ia-archivo-ayuda">Elegir archivos</button> o arrástralos aquí</p>
+        <p id="ia-archivo-ayuda" class="ia-ayuda">PDF, Word (.docx), PowerPoint (.pptx) o TXT, hasta ${L.MAX_ARCHIVOS}. Se leen en tu equipo y no se guardan.</p>
+        <input type="file" id="ia-archivo" multiple accept=".pdf,.docx,.pptx,.txt" hidden>
       </div>
+      <ul id="ia-archivos" class="ia-archivos" aria-live="polite"></ul>
+      <label id="ia-imagenes-caja" class="ia-fila ia-imagenes" hidden><input type="checkbox" id="ia-imagenes" name="leer_imagenes">
+        <span class="ia-fila-texto"><strong>Leer también las imágenes y los diagramas</strong><small id="ia-imagenes-texto"></small></span></label>
     </div>
-  <form id="ia-form" class="ia-form" novalidate aria-labelledby="ia-tarea">
-    <div id="ia-errores" class="callout is-warning ia-errores" role="alert" tabindex="-1" hidden></div>
+    <div class="ia-origen form-group" data-origen="texto" hidden>
+      <label class="field-label" for="ia-texto">Tu texto</label>
+      <textarea id="ia-texto" name="texto" class="form-input" rows="7" aria-describedby="ia-texto-ayuda"></textarea>
+      <p id="ia-texto-ayuda" class="ia-ayuda">Al menos ${L.PALABRAS_MIN_TEXTO} palabras.</p>
+    </div>
+    <div class="ia-origen form-group" data-origen="tema" hidden>
+      <label class="field-label" for="ia-tema">Tu tema</label>
+      <input type="text" id="ia-tema" name="tema" class="form-input" maxlength="300" autocomplete="off" aria-describedby="ia-tema-ayuda">
+      <p id="ia-tema-ayuda" class="ia-ayuda">Con sus subtemas si los tienes claros; si no, te los propongo en el paso siguiente.</p>
+    </div>
+    ${parte('Qué evaluación es', pastillas('evaluacion', L.OPCIONES.evaluacion, { etiqueta: 'Qué evaluación es', ejemplo: 'Ej.: Taller práctico' }), { id: 'ia-parte-evaluacion' })}
+    ${parte('Para quién es', pastillas('nivel', L.OPCIONES.nivel, { etiqueta: 'Para quién es la evaluación', ejemplo: 'Ej.: Técnico superior, segundo año' }))}
+    <div class="form-group ia-asignatura">
+      <label class="field-label" for="ia-asignatura">Asignatura <span class="opcional">(opcional)</span></label>
+      <input type="text" id="ia-asignatura" name="asignatura" class="form-input" maxlength="120" autocomplete="off" aria-describedby="ia-asignatura-ayuda">
+      <p id="ia-asignatura-ayuda" class="ia-ayuda">Para usar su vocabulario. No cambia dónde se guarda la evaluación.</p>
+    </div>
+    <div id="ia-ultima" class="ia-ultima" hidden>
+      <div><strong id="ia-ultima-titulo"></strong><p id="ia-ultima-texto" class="ia-ayuda"></p></div>
+      <button type="button" id="ia-ultima-usar" class="btn btn-ghost" aria-describedby="ia-ultima-texto"><i data-lucide="history" class="ico-16" aria-hidden="true"></i> Como la última vez</button>
+    </div>
+    <p class="ia-privacidad">Con la clave gratuita de Gemini, Google puede usar lo que se envía para mejorar sus productos. Usa material tuyo o de uso permitido.</p>`);
 
-    ${pregunta('origen', `<fieldset class="ia-grupo"><legend class="sr-only">De dónde salen las preguntas</legend>
-        ${opciones('origen', L.OPCIONES.origen)}</fieldset>
-      <p id="ia-origen-nota" class="ia-ayuda ia-origen-nota" hidden></p>
-      <div class="ia-origen" data-origen="material">
-        <div id="ia-zona" class="ia-zona">
-          <i data-lucide="upload" aria-hidden="true"></i>
-          <p><button type="button" id="ia-elegir" class="btn btn-ghost btn-sm" aria-describedby="ia-archivo-ayuda">Elegir archivos</button> o arrástralos aquí</p>
-          <p id="ia-archivo-ayuda" class="ia-ayuda">PDF, Word (.docx), PowerPoint (.pptx) o TXT, hasta ${L.MAX_ARCHIVOS}. Se leen en tu equipo y no se guardan.</p>
-          <input type="file" id="ia-archivo" multiple accept=".pdf,.docx,.pptx,.txt" hidden>
-        </div>
-        <ul id="ia-archivos" class="ia-archivos" aria-live="polite"></ul>
-        <label id="ia-imagenes-caja" class="ia-fila ia-imagenes" hidden><input type="checkbox" id="ia-imagenes" name="leer_imagenes">
-          <span class="ia-fila-texto"><strong>Leer también las imágenes y los diagramas</strong><small id="ia-imagenes-texto"></small></span></label>
+const pasoTemas = () => paso('temas', `
+    <div id="ia-temas-aviso" class="callout is-warning" hidden><i data-lucide="alert-triangle" aria-hidden="true"></i><p></p></div>
+    <ul id="ia-temas" class="ia-temas-lista"></ul>
+    <div class="ia-agregar">
+      <label class="field-label" for="ia-tema-nuevo">¿Falta alguno?</label>
+      <div class="ia-agregar-fila"><input type="text" id="ia-tema-nuevo" class="form-input" maxlength="80" autocomplete="off" placeholder="Escribe el tema">
+        <button type="button" id="ia-tema-agregar" class="btn btn-ghost"><i data-lucide="plus" class="ico-16" aria-hidden="true"></i> Agregar tema</button></div>
+    </div>`, 'Deja fuera lo que no viste en clase y dale más peso a lo que más te importa.');
+
+const pasoComo = () => paso('como', `
+    ${parte('<span id="ia-cuantas-titulo">Cuántas y de qué tipos</span>', `${filas('tipos', [L.OPCION_COMPLEMENTAR, ...L.OPCIONES.tipos])}
+      <div id="ia-total-caja" class="ia-total">
+        <label for="ia-cantidad">Preguntas</label>
+        ${contador('ia-cantidad', 'cantidad', 'Número de preguntas', 20, 1, L.MAX_PREGUNTAS, 'ia-cuenta')}
       </div>
-      <div class="ia-origen form-group" data-origen="texto" hidden>
-        <label class="field-label" for="ia-texto">Tu texto</label>
-        <textarea id="ia-texto" name="texto" class="form-input" rows="7" aria-describedby="ia-texto-ayuda"></textarea>
-        <p id="ia-texto-ayuda" class="ia-ayuda">Al menos ${L.PALABRAS_MIN_TEXTO} palabras.</p>
-      </div>
-      <p class="ia-privacidad">Con la clave gratuita de Gemini, Google puede usar lo que se envía para mejorar sus productos. Usa material tuyo o de uso permitido.</p>`)}
-
-    ${pregunta('evaluacion', `<fieldset class="ia-grupo"><legend class="sr-only">Qué evaluación es</legend>
-        ${opciones('evaluacion', L.OPCIONES.evaluacion, { otro: { etiqueta: 'Qué evaluación es', ejemplo: 'Ej.: Taller práctico' } })}</fieldset>`,
-      'Así la nombro y ajusto su alcance.')}
-
-    ${pregunta('tema', `<div class="form-group ia-grupo">
-        <label class="sr-only" for="ia-tema">Tema <span id="ia-tema-nota"></span></label>
-        <input type="text" id="ia-tema" name="tema" class="form-input" maxlength="300" autocomplete="off" placeholder="Ej.: Unidad 2" aria-describedby="ia-tema-ayuda">
-        <p id="ia-tema-ayuda" class="ia-ayuda"></p>
-      </div>
-      <div class="form-group ia-grupo">
-        <label class="field-label" for="ia-asignatura">Asignatura <span class="opcional">(opcional)</span></label>
-        <input type="text" id="ia-asignatura" name="asignatura" class="form-input" maxlength="120" autocomplete="off" aria-describedby="ia-asignatura-ayuda">
-        <p id="ia-asignatura-ayuda" class="ia-ayuda">Para usar su vocabulario y sus ejemplos. No cambia dónde se guarda la evaluación.</p>
-      </div>`)}
-
-    ${pregunta('nivel', `<fieldset class="ia-grupo"><legend class="sr-only">Para quién es</legend>
-        ${opciones('nivel', L.OPCIONES.nivel, { otro: { etiqueta: 'Para quién es la evaluación', ejemplo: 'Ej.: Técnico superior, segundo año' } })}</fieldset>`)}
-
-    ${pregunta('duracion', `<fieldset class="ia-grupo"><legend class="sr-only">Cuánto dura</legend>
-        ${opciones('duracion', L.OPCIONES.duracion, { pastillas: true, otro: { etiqueta: 'Minutos que dura', ejemplo: 'Ej.: 60', numero: true, unidad: 'minutos' } })}</fieldset>`,
-      'Con la duración te sugiero cuántas preguntas caben.')}
-
-    ${pregunta('tipos', `<fieldset class="ia-grupo"><legend class="sr-only">Cuántas preguntas y de qué tipos</legend>
-        ${opciones('tipos', [L.OPCION_COMPLEMENTAR, ...L.OPCIONES.tipos])}</fieldset>
+      <div id="ia-cantidades" class="ia-tabla" hidden>${L.TIPOS.map(([t, nombre]) => `<div class="ia-tipo-fila">
+        <span class="ia-tipo-nombre"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${nombre}</span>
+        ${contador(`ia-cant-${t}`, `cant-${t}`, nombre, 0, 0, L.MAX_PREGUNTAS)}</div>`).join('')}</div>
       <p id="ia-cuenta" class="ia-cuenta" role="status"></p>
+      <p id="ia-mezcla" class="ia-mezcla"></p>
       <div id="ia-material-corto" class="callout is-warning ia-material-corto" hidden>
         <i data-lucide="alert-triangle" aria-hidden="true"></i>
-        <div><p id="ia-material-corto-texto"></p>
-          <button type="button" id="ia-material-usar" class="btn btn-ghost btn-sm"></button></div>
+        <div><p id="ia-material-corto-texto"></p><button type="button" id="ia-material-usar" class="btn btn-ghost btn-sm"></button></div>
+      </div>`)}
+    ${parte('Exigencia', `${segmentos('exigencia', L.OPCIONES.exigencia, '', ' aria-describedby="ia-exigencia-nota"')}<p id="ia-exigencia-nota" class="ia-ayuda"></p>`)}
+    ${parte('Enfoque', filas('enfoque', L.OPCIONES.enfoque, 'checkbox'), { ayuda: 'Marca los que quieras. Sin marcar ninguno, van de todo un poco.' })}
+    ${parte('Lo que se ve en las preguntas', `<div id="ia-recursos" class="ia-recursos">${L.RECURSOS.map(([k, nombre]) => `<fieldset class="ia-recurso" data-recurso="${k}">
+        <legend>${nombre}</legend>${segmentos(`recurso-${k}`, L.OPCIONES.cantidadRecurso, 'ninguna')}</fieldset>`).join('')}</div>
+      <p id="ia-recursos-nota" class="ia-ayuda">${L.NOTA_RECURSOS}</p>
+      <p id="ia-recursos-faltan" class="ia-ayuda" hidden><span></span> <button type="button" id="ia-recursos-igual" class="ia-enlace">Ofrecerlos igual</button></p>`)}
+    ${parte('Tu toque <span class="opcional">(opcional)</span>', `
+      <ul id="ia-ideas" class="ia-ideas"></ul>
+      <div class="ia-agregar" id="ia-idea-caja">
+        <label class="field-label" for="ia-idea">Tu idea</label>
+        <div class="ia-agregar-fila"><input type="text" id="ia-idea" class="form-input" maxlength="${L.LARGO_IDEA}" autocomplete="off" placeholder="Ej.: que en los problemas se vea la fórmula" aria-describedby="ia-idea-ayuda">
+          <button type="button" id="ia-idea-agregar" class="btn btn-ghost"><i data-lucide="plus" class="ico-16" aria-hidden="true"></i> Agregar idea</button></div>
+        <p id="ia-idea-ayuda" class="ia-ayuda">Una idea a la vez, hasta ${L.MAX_IDEAS}. Te digo cómo la entendí antes de usarla.</p>
+      </div>`, { ayuda: '¿Cómo te gusta preguntar? Escríbelo con tus palabras y lo cumplo en cada pregunta que toque.' })}
+    <details id="ia-formas" class="ia-tabla ia-formas">
+      <summary><span class="ia-formas-texto"><span class="ia-tabla-titulo">Ajustar detalles</span><small id="ia-formas-resumen"></small></span>
+        <span class="ia-formas-accion" aria-hidden="true"></span></summary>
+      ${[...new Set(Object.values(L.FORMA).map(f => f.tipo))].map(grupoDeForma).join('')}
+      <div class="ia-detalles">
+        <label class="ia-casilla"><input type="checkbox" id="ia-casos"><span>Varias preguntas sobre un mismo caso<small>Una situación que se lee una vez y sirve para 2 o 3 preguntas seguidas.</small></span></label>
+        <label class="ia-casilla"><input type="checkbox" id="ia-retro"><span>Escribir la retroalimentación<small>Explica cada respuesta; en Moodle se ve al revisar el intento.</small></span></label>
+        <div class="ia-forma-fila ia-duracion"><label for="ia-duracion" id="ia-duracion-etiqueta">Duración en minutos</label>
+          <input type="text" id="ia-duracion" name="duracion" class="form-input" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="ia-duracion-nota">
+          <p id="ia-duracion-nota" class="ia-forma-nota"></p></div>
+        <div class="form-group"><label class="field-label" for="ia-objetivos">Objetivos o competencias que debe medir</label>
+          <textarea id="ia-objetivos" name="objetivos" class="form-input" rows="3" maxlength="3000"></textarea></div>
       </div>
-      <div id="ia-total-caja" class="ia-tabla">
-        <div class="ia-tipo-fila">
-          <span class="ia-tipo-nombre"><span><strong>Preguntas</strong><small id="ia-total-ayuda" class="ia-tipo-nota"></small></span></span>
-          ${contador('ia-cantidad', 'cantidad', 'Número de preguntas', 20, 1, L.MAX_PREGUNTAS)}
-        </div>
-        <p id="ia-mezcla" class="ia-mezcla"></p>
-      </div>
-      <div id="ia-cantidades" class="ia-tabla" hidden>
-        ${cantidades}
-      </div>
-      <details id="ia-formas" class="ia-tabla ia-formas">
-        <summary><span class="ia-formas-texto"><span class="ia-tabla-titulo">Cómo es cada pregunta</span><small id="ia-formas-resumen"></small></span>
-          <span class="ia-formas-accion" aria-hidden="true"></span></summary>
-        ${formas}
-      </details>`, 'Cada pareja de un emparejamiento y cada espacio de un completar cuentan como un ítem.')}
+    </details>`);
 
-    ${pregunta('casos', `<fieldset class="ia-grupo"><legend class="sr-only">Si algunas preguntas comparten un caso</legend>
-        ${opciones('casos', L.OPCIONES.casos)}</fieldset>`)}
-
-    ${pregunta('exigencia', `<fieldset class="ia-grupo"><legend class="sr-only">Qué tan exigente</legend>
-        ${opciones('exigencia', L.OPCIONES.exigencia, { otro: { etiqueta: 'Qué tan exigente la quieres', ejemplo: 'Ej.: que razonen con casos, no que memoricen' } })}</fieldset>`)}
-
-    ${pregunta('extras', `<fieldset class="ia-grupo"><legend class="sr-only">Qué incluir</legend>
-        ${extrasHtml()}</fieldset>
-      <details class="ia-mas">
-        <summary>Objetivos o indicaciones <span class="opcional">(opcional)</span></summary>
-        <div class="form-group ia-grupo">
-          <label class="field-label" for="ia-objetivos">Objetivos o competencias que debe medir</label>
-          <textarea id="ia-objetivos" name="objetivos" class="form-input" rows="3" maxlength="3000" placeholder="Ej.: Aplicar los conceptos de la unidad a casos nuevos"></textarea>
-        </div>
-        <div class="form-group ia-grupo">
-          <label class="field-label" for="ia-indicaciones">Otras indicaciones</label>
-          <textarea id="ia-indicaciones" name="indicaciones" class="form-input" rows="3" maxlength="2000" placeholder="Ej.: Sin preguntas sobre el capítulo 3"></textarea>
-        </div>
-      </details>`, 'Todo es opcional. Cada opción dice qué cambia en tu evaluación; al marcarla, puedes darme un detalle.')}
-
+function formularioHtml() {
+  return `<nav class="ia-avance" aria-label="Pasos"><ol id="ia-avance" class="ia-pasos">${L.PASOS.map((p, i) => `<li>
+      <button type="button" class="ia-paso" data-ir="${i}"><span class="ia-paso-n" aria-hidden="true">${i + 1}</span><span class="ia-paso-nombre">${esc_html(p.nombre)}</span></button></li>`).join('')}</ol></nav>
+  <p id="ia-anuncio" class="sr-only" role="status"></p>
+  <form id="ia-form" class="ia-form" novalidate aria-labelledby="ia-tarea">
+    ${pasoMaterial()}
+    ${pasoTemas()}
+    ${pasoComo()}
+    ${paso('propuesta', '<div id="ia-propuesta" class="ia-propuesta"></div>')}
     <div class="ia-nav">
+      <div id="ia-errores" class="callout is-warning ia-errores" role="alert" tabindex="-1" hidden></div>
       <button type="button" id="ia-atras" class="btn btn-ghost"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
-      <button type="submit" id="ia-siguiente" class="btn btn-primary"><span>Siguiente</span> <i data-lucide="arrow-right" class="ico-16" aria-hidden="true"></i></button>
+      <button type="submit" id="ia-siguiente" class="btn btn-primary"><span></span> <i data-lucide="arrow-right" class="ico-16" aria-hidden="true"></i></button>
     </div>
   </form>
-
-  <section id="ia-resumen" class="ia-resumen" aria-labelledby="ia-resumen-titulo" hidden></section>
 
   <section id="ia-trabajando" class="ia-trabajando" aria-labelledby="ia-trabajando-titulo" hidden>
     <div class="avance">
@@ -258,165 +244,159 @@ function formularioHtml() {
 // ── El formulario ↔ las respuestas ─────────────────────────────────────
 
 const form = () => $('ia-form');
-const RADIOS = ['origen', 'evaluacion', 'nivel', 'duracion', 'tipos', 'casos', 'exigencia'];
-const TEXTOS = ['texto', 'evaluacionOtro', 'tema', 'asignatura', 'nivelOtro', 'duracionOtro', 'exigenciaOtro', 'contextoCasos', 'objetivos', 'indicaciones'];
-
+const TEXTOS = ['texto', 'evaluacionOtro', 'tema', 'asignatura', 'nivelOtro', 'duracion', 'objetivos'];
+const RADIOS = ['origen', 'evaluacion', 'nivel', 'tipos', 'exigencia'];
 /** Al agregar, la evaluación ya tiene su tipo de actividad: su grupo no se lee ni se escribe (está oculto). */
 const radiosDelModo = () => (L.esAgregar(S.r) ? RADIOS.filter(n => n !== 'evaluacion') : RADIOS);
 
-/** Pone en el formulario lo que dicen las respuestas (al abrir y al volver). */
+/** Pone en el formulario lo que dicen las respuestas (al abrir y al repetir lo de la última vez). */
 function volcar() {
   const f = form();
   const r = S.r;
-  for (const nombre of radiosDelModo()) {
-    const conocido = [...f.querySelectorAll(`input[name="${nombre}"]`)].some(x => x.value === r[nombre]);
-    f.querySelectorAll(`input[name="${nombre}"]`).forEach(x => { x.checked = x.value === (conocido ? r[nombre] : 'otro'); });
-  }
-  for (const nombre of TEXTOS) {
-    const el = f.elements[nombre];
-    if (el && !(el instanceof RadioNodeList)) el.value = r[nombre] || '';
-  }
+  for (const nombre of radiosDelModo()) f.querySelectorAll(`input[name="${nombre}"]`).forEach(x => { x.checked = x.value === r[nombre]; });
+  for (const nombre of TEXTOS) f.elements[nombre].value = r[nombre] || '';
+  f.querySelectorAll('input[name="enfoque"]').forEach(x => { x.checked = r.enfoque.includes(x.value); });
+  L.RECURSOS.forEach(([k]) => f.querySelectorAll(`input[name="recurso-${k}"]`).forEach(x => { x.checked = x.value === r.recursos[k]; }));
   $('ia-imagenes').checked = r.leerImagenes === true;
-  f.querySelectorAll('input[name="extras"]').forEach(x => { x.checked = r.extras.includes(x.value); });
-  L.OPCIONES.extras.forEach(([v]) => { if (v !== 'casos_reales') $(`ia-extra-${v}`).value = (r.detallesExtras || {})[v] || ''; });
+  $('ia-retro').checked = r.retroalimentacion;
   L.TIPOS.forEach(([t]) => { $(`ia-cant-${t}`).value = String(r.cantidades[t] || 0); });
   if (r.cantidad !== null) $('ia-cantidad').value = String(r.cantidad);
   Object.keys(L.FORMA).forEach(k => { $(`ia-forma-${k}`).value = String(r.forma[k]); });
   f.querySelectorAll('input[name="mc_correctas"]').forEach(x => { x.checked = x.value === (r.forma.mc_correctas || 'unica'); });
   $('ia-mc-varias').value = String(r.forma.mc_varias ?? L.MC_VARIAS_INICIAL);
+  pintarTemas();
+  pintarIdeas();
   actualizar();
-  pintarArchivos();
 }
 
-/** Lee el formulario a las respuestas. */
+/** Lee el formulario a las respuestas (los temas y las ideas se guardan al tocarlos). */
 function leer() {
   const f = form();
   const r = S.r;
   for (const nombre of radiosDelModo()) r[nombre] = f.querySelector(`input[name="${nombre}"]:checked`)?.value ?? r[nombre];
-  for (const nombre of TEXTOS) {
-    const el = f.elements[nombre];
-    if (el && !(el instanceof RadioNodeList)) r[nombre] = el.value;
-  }
+  for (const nombre of TEXTOS) r[nombre] = f.elements[nombre].value;
+  r.enfoque = [...f.querySelectorAll('input[name="enfoque"]:checked')].map(x => x.value);
+  L.RECURSOS.forEach(([k]) => { r.recursos[k] = f.querySelector(`input[name="recurso-${k}"]:checked`)?.value || 'ninguna'; });
   r.leerImagenes = $('ia-imagenes').checked;
-  r.extras = [...f.querySelectorAll('input[name="extras"]:checked')].map(x => x.value);
-  r.detallesExtras = Object.fromEntries(L.OPCIONES.extras.filter(([v]) => v !== 'casos_reales').map(([v]) => [v, $(`ia-extra-${v}`).value]));
+  r.retroalimentacion = $('ia-retro').checked;
   L.TIPOS.forEach(([t]) => { r.cantidades[t] = L.entero($(`ia-cant-${t}`).value) ?? 0; });
-  Object.keys(L.FORMA).forEach(k => { r.forma[k] = L.entero($(`ia-forma-${k}`).value) ?? r.forma[k]; });
+  Object.keys(L.FORMA).forEach(k => { r.forma[k] = L.entero($(`ia-forma-${k}`).value) ?? NaN; });
   r.forma.mc_correctas = f.querySelector('input[name="mc_correctas"]:checked')?.value || 'unica';
   r.forma.mc_varias = L.entero($('ia-mc-varias').value);
 }
 
-/** Lo que depende de otras respuestas: el campo de cada «Otro», el material o el texto, la tabla de tipos… */
+const enTipos = reparto => L.enLista(Object.entries(reparto).map(([t, n]) => `${n} de ${L.NOMBRE_TIPO[t].toLowerCase()}`));
+
+/** Lo que depende de otras respuestas: el campo de «Otro», el material o el texto, la cuenta en vivo, los recursos… */
 function actualizar() {
   const f = form();
   const r = S.r;
-  for (const nombre of ['evaluacion', 'nivel', 'duracion', 'exigencia']) {
-    const caja = $(`ia-${nombre}-otro-caja`);
-    if (caja) caja.hidden = f.querySelector(`input[name="${nombre}"]:checked`)?.value !== 'otro';
-  }
-  f.querySelectorAll('.ia-origen').forEach(el => { el.hidden = el.dataset.origen !== r.origen; });
-  const sinMaterial = r.origen === 'tema';
-  $('ia-tema-nota').textContent = sinMaterial ? '' : '(opcional)';
-  $('ia-tema').required = sinMaterial;
-  $('ia-tema').placeholder = sinMaterial ? 'Ej.: El tema: sus subtemas, separados por comas' : 'Ej.: Unidad 2';
-  $('ia-tema-ayuda').textContent = sinMaterial ? 'Sin material, el tema es lo único que tengo: escríbelo con sus subtemas.'
-    : 'Si lo dejas vacío, uso todo tu material.';
-  L.OPCIONES.extras.forEach(([v]) => { $(`${v === 'casos_reales' ? 'ia-contexto' : `ia-extra-${v}`}-caja`).hidden = !r.extras.includes(v); });
-
-  // Al agregar: lo que ya tiene la evaluación se dice donde importa (material, duración, tipos).
   const agregar = L.esAgregar(r);
-  const enLista = reparto => Object.entries(reparto).map(([t, n]) => `${n} de ${L.NOMBRE_TIPO[t].toLowerCase()}`).join(', ');
+  // Paso 1
+  for (const nombre of ['evaluacion', 'nivel']) $(`ia-${nombre}-otro-caja`).hidden = f.querySelector(`input[name="${nombre}"]:checked`)?.value !== 'otro';
+  $('ia-parte-evaluacion').hidden = agregar;
+  f.querySelectorAll('.ia-origen').forEach(el => { el.hidden = el.dataset.origen !== r.origen; });
   $('ia-origen-nota').hidden = !agregar;
-  $('ia-origen-nota').textContent = agregar
-    ? 'Las preguntas que ya tiene tu evaluación no las uso como material: solo las leo para no repetirlas.' : '';
-  const ayudaDuracion = $('ia-q-duracion-ayuda');
-  if (ayudaDuracion) {
-    ayudaDuracion.textContent = agregar
-      ? `Cuento lo que ya tiene (unos ${L.minutosPrevios(r)} minutos) y, con el tiempo que queda, te sugiero cuántas agregar.`
-      : 'Con la duración te sugiero cuántas preguntas caben.';
-  }
-  const complementar = f.querySelector('input[name="tipos"][value="complementar"]')?.closest('.ia-fila');
-  if (complementar) complementar.hidden = !agregar;
+  $('ia-origen-nota').textContent = agregar ? 'Las preguntas que ya tiene tu evaluación no las uso como material: solo las leo para no repetirlas.' : '';
+  pintarArchivos();
+  pintarUltima();
 
-  // ¿Cuántas y de qué tipos? Con «Elijo cuántas de cada tipo» el total es su suma; si no, el contador (que muestra la
-  // sugerida mientras no se toque). Debajo, en vivo: preguntas, ítems y minutos.
+  // Paso 3: cuántas y de qué tipos, con la cuenta en vivo.
+  f.querySelector('input[name="tipos"][value="complementar"]').closest('.ia-fila').hidden = !agregar;
+  $('ia-cuantas-titulo').textContent = agregar ? 'Cuántas agrego y de qué tipos' : 'Cuántas y de qué tipos';
   const personalizado = r.tipos === 'personalizado';
   const reparto = L.repartoDe(r);
   const duracion = L.duracionDe(r);
   $('ia-cantidades').hidden = !personalizado;
   $('ia-total-caja').hidden = personalizado;
   if (!personalizado && r.cantidad === null) $('ia-cantidad').value = String(L.totalDe(r) ?? '');
-  $('ia-total-ayuda').textContent = textoSugerida(r, duracion);
-  $('ia-mezcla').hidden = r.tipos === 'solo_mc';
-  $('ia-mezcla').textContent = r.tipos === 'complementar' && agregar ? `Ya tiene ${enLista(r.previas)}. Le agrego ${enLista(reparto)}.`
-    : `Reparto: ${enLista(reparto)}.`;
+  $('ia-mezcla').hidden = personalizado || r.tipos === 'solo_mc' || !L.sumaCantidades(reparto);
+  $('ia-mezcla').textContent = r.tipos === 'complementar' && agregar ? `Ya tiene ${enTipos(r.previas)}. Le agrego ${enTipos(reparto)}.` : `Reparto: ${enTipos(reparto)}.`;
   const minutos = L.minutosDe(reparto, r.forma);
   const conPrevias = agregar ? L.minutosDe(L.sumarTipos(r.previas, reparto), r.forma) : minutos;
-  const noCabe = duracion && conPrevias > Math.max(duracion * 1.1, duracion + 5);
-  let tiempo = '';
-  if (minutos && duracion) tiempo = agregar ? ` · unos ${minutos} minutos más (${conPrevias} de ${duracion})` : ` · unos ${minutos} minutos de ${duracion}`;
-  else if (minutos) tiempo = ` · unos ${minutos} minutos`;
+  const noCabe = L.noCabe(conPrevias, duracion);
+  let tiempo = minutos ? ` · unos ${minutos} minutos` : '';
+  if (minutos && duracion) tiempo = agregar ? ` · unos ${minutos} minutos más (${conPrevias} de ${duracion})` : ` · unos ${minutos} de ${duracion} minutos`;
   $('ia-cuenta').textContent = Object.keys(reparto).length ? `${L.cuentaEnTexto(reparto, r.forma)}${tiempo}${noCabe ? '. No cabe en la duración.' : ''}` : '';
-  $('ia-cuenta').classList.toggle('ia-no-cabe', Boolean(noCabe));
-  const aplican = L.formasQueAplican(r);
-  f.querySelectorAll('[data-forma-tipo]').forEach(el => { el.hidden = !aplican.some(k => L.FORMA[k].tipo === el.dataset.formaTipo); });
-  $('ia-formas').hidden = !aplican.length;
-  $('ia-formas-resumen').textContent = L.resumenDeForma(r);
+  $('ia-cuenta').classList.toggle('ia-no-cabe', noCabe);
   const corto = L.materialCorto(r, S.archivos);
   $('ia-material-corto').hidden = !corto;
   if (corto) {
     $('ia-material-corto-texto').textContent = `Tu material es corto para ${corto.total} preguntas (trae unas ${corto.palabras} palabras): tendré que completar con mi conocimiento. Con lo que trae caben unas ${corto.caben}.`;
-    const usar = $('ia-material-usar');
-    usar.hidden = personalizado;
-    usar.textContent = `Usar ${corto.caben}`;
+    $('ia-material-usar').hidden = personalizado;
+    $('ia-material-usar').textContent = `Usar ${corto.caben}`;
   }
+  $('ia-exigencia-nota').textContent = L.OPCIONES.exigencia.find(([v]) => v === r.exigencia)?.[2] || '';
+  // Solo los recursos que los temas elegidos admiten; los demás, en una línea y se pueden pedir igual.
+  const ofrecidos = L.recursosOfrecidos(r);
+  f.querySelectorAll('[data-recurso]').forEach(el => { el.hidden = !ofrecidos.includes(el.dataset.recurso); });
+  const faltan = L.RECURSOS.filter(([k]) => !ofrecidos.includes(k)).map(([, , t]) => t);
+  $('ia-recursos-nota').hidden = !ofrecidos.length;
+  $('ia-recursos-faltan').hidden = !faltan.length;
+  $('ia-recursos-faltan').querySelector('span').textContent = `No vi ${faltan.length > 1 ? `${faltan.slice(0, -1).join(', ')} ni ${faltan.at(-1)}` : faltan.join('')} en tus temas.`;
+  f.querySelectorAll('.ia-idea-alcance').forEach(el => pintarAlcance(el));
+  // Los detalles, plegados con su resumen.
+  const aplican = L.formasQueAplican(r);
+  f.querySelectorAll('[data-forma-tipo]').forEach(el => { el.hidden = !aplican.some(k => L.FORMA[k].tipo === el.dataset.formaTipo); });
+  $('ia-casos').checked = L.comparteCasos(r);
+  $('ia-formas-resumen').textContent = [L.resumenDeForma(r), L.comparteCasos(r) && 'preguntas con un caso en común', r.retroalimentacion && 'con retroalimentación',
+    duracion && `${duracion} minutos`, r.objetivos.trim() && 'con tus objetivos'].filter(Boolean).join(' · ') || 'Duración, retroalimentación y objetivos';
+  $('ia-duracion-etiqueta').textContent = agregar ? 'Duración de toda la evaluación, en minutos' : 'Duración en minutos';
+  const sugerida = duracion ? L.sugeridaDe(r) : null;
+  $('ia-duracion-nota').textContent = !duracion ? 'Vacía, sin tiempo fijo.'
+    : agregar ? `Lo que ya tiene toma unos ${L.minutosPrevios(r)}: caben unas ${sugerida} más.` : `En ${duracion} minutos caben unas ${sugerida}.`;
   const nMc = reparto.multichoice || 0;
   $('ia-mc-varias-caja').hidden = r.forma.mc_correctas !== 'cuantas';
   $('ia-mc-varias-texto').textContent = L.textoCuantas(nMc);
   $('ia-mc-nota').textContent = L.notaCorrectas(r.forma, nMc);
-  pintarArchivos();
 }
 
-/** La ayuda del contador: cuántas caben en la duración (al agregar, contando lo que ya tiene). */
-function textoSugerida(r, duracion) {
-  const sugerida = L.sugeridaDe(r);
-  if (!sugerida) return 'Sin tiempo fijo: elige las que quieras.';
-  if (!L.esAgregar(r)) return `Para ${duracion} minutos te sugiero ${sugerida}.`;
-  const previos = L.minutosPrevios(r);
-  return previos >= duracion ? `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: casi no queda tiempo.`
-    : `Lo que ya tiene toma unos ${previos} de los ${duracion} minutos: te sugiero agregar ${sugerida}.`;
-}
-
-// ── Las preguntas, una a la vez ─────────────────────────────────────────
+// ── Los pasos ───────────────────────────────────────────────────────────
 
 function mostrar(que) {
-  // El saludo («Hola, soy Cato» y cómo funciona) solo en el primer paso: después sobra y empuja el contenido hacia
-  // abajo (pedido del docente). Fuera de él, Cato vuelve a su esquina, desde donde sigue abriendo su recorrido.
-  const bienvenida = que === 'pasos' && S.i === 0;
+  // El saludo («Hola, soy Cato») solo en el primer paso: después sobra y empuja el contenido hacia abajo (pedido del
+  // docente). Fuera de él, Cato vuelve a su esquina, desde donde sigue abriendo su recorrido.
+  const bienvenida = que === 'pasos' && S.paso === 0;
   vista().querySelector('.vm-cab').hidden = !bienvenida;
   if (bienvenida) sentarCato(); else devolverCato();
   form().hidden = que !== 'pasos';
   document.querySelector('.ia-avance').hidden = que !== 'pasos';
-  $('ia-resumen').hidden = que !== 'resumen';
   $('ia-trabajando').hidden = que !== 'trabajando';
 }
 
+/** El texto del botón que avanza: dice lo que va a pasar. */
+function textoDelBoton() {
+  if (S.paso === PASO.material) return S.r.origen === 'tema' ? 'Proponer los temas' : S.r.origen === 'texto' ? 'Leer mi texto' : 'Leer mi material';
+  if (S.paso === PASO.temas) return 'Siguiente';
+  if (S.paso === PASO.como) return 'Ver la propuesta';
+  return L.esAgregar(S.r) ? 'Agregar las preguntas' : 'Crear la evaluación';
+}
+
+function pintarBoton() {
+  const boton = $('ia-siguiente');
+  boton.querySelector('span').textContent = textoDelBoton();
+  // Solo en la propuesta puede no haber nada que crear (sin preguntas, o con una que Cato está pensando). En los demás
+  // pasos siempre avanza: si no, al volver atrás quedaba apagado y no se podía pedir otra propuesta.
+  boton.disabled = S.paso === PASO.propuesta && (!(S.lineas || []).length || S.lineas.some(ln => ln.ocupada));
+}
+
 function irA(i, { enfocar = true } = {}) {
-  const lista = preguntas();
-  const n = lista.length;
-  S.i = Math.max(0, Math.min(n - 1, i));
-  const { id, titulo } = lista[S.i];
+  S.paso = Math.max(0, Math.min(L.PASOS.length - 1, i));
+  const { id } = L.PASOS[S.paso];
   mostrar('pasos');
-  // Las preguntas que este modo no hace quedan ocultas (fuera del orden del tabulador y del árbol de accesibilidad).
-  form().querySelectorAll('.ia-pregunta').forEach(s => { s.hidden = s.dataset.pregunta !== id; });
-  $(`ia-q-${id}`).textContent = titulo;
-  $('ia-atras').hidden = S.i === 0 && !S.volverAlResumen;
-  $('ia-avance').max = n;
-  $('ia-avance').value = S.i + 1;
-  $('ia-avance-texto').textContent = `${S.i + 1} de ${n}`;
-  $('ia-siguiente').querySelector('span').textContent = S.volverAlResumen ? 'Volver al resumen' : S.i === n - 1 ? 'Ver el resumen' : 'Siguiente';
+  // Los pasos que no se ven quedan fuera del tabulador y del árbol de accesibilidad.
+  form().querySelectorAll('.ia-pregunta').forEach(s => { s.hidden = s.dataset.paso !== id; });
+  form().classList.toggle('es-propuesta', id === 'propuesta');
+  $('ia-atras').hidden = S.paso === 0;
+  document.querySelectorAll('.ia-paso').forEach((b, k) => {
+    b.disabled = k >= S.paso;                          // con clic se vuelve; para avanzar está el botón
+    b.classList.toggle('es-hecho', k < S.paso);
+    if (k === S.paso) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  pintarBoton();
   limpiarErrores();
   actualizar();
+  if (id === 'propuesta') pintarPropuesta();
   $('ia-cuerpo').scrollTop = 0;
   if (enfocar) $(`ia-q-${id}`)?.focus({ preventScroll: true });
 }
@@ -440,29 +420,52 @@ function mostrarErrores(errores, { enfocarCaja = false } = {}) {
   (primero && !primero.closest('[hidden]') ? primero : caja).focus();
 }
 
+/** Lleva al primer paso con algo mal (de los que ya se llenaron) y lo dice. Devuelve true si había algo. */
+function hayErrores(hasta) {
+  for (let i = 0; i <= hasta; i += 1) {
+    const errores = L.erroresDe(L.PASOS[i].id, S.r, S.archivos);
+    if (errores.length) {
+      if (i !== S.paso) irA(i, { enfocar: false });
+      mostrarErrores(errores);
+      return true;
+    }
+  }
+  return false;
+}
+
 async function alEnviar(e) {
   e.preventDefault();
+  if (S.paso === PASO.propuesta) { await crear(); return; }
   leer();
-  const lista = preguntas();
-  const errores = L.erroresDe(lista[S.i].id, S.r, S.archivos);
-  if (errores.length) { mostrarErrores(errores); return; }
-  // Al pasar «¿Cuántas preguntas y de qué tipos?» la cantidad queda fija: la forma de los tipos (20 espacios…) cambia los
-  // con ellos la sugerida, y el total no debe moverse solo mientras el docente reparte por tipo.
-  if (lista[S.i].id === 'tipos' && S.r.tipos !== 'personalizado' && S.r.cantidad === null) S.r.cantidad = String(L.totalDe(S.r));
-  if (S.volverAlResumen || S.i === lista.length - 1) {
-    // Antes del resumen se revisan TODAS las respuestas: un cambio en una (la duración, la cantidad) puede dejar mal
-    // otra (el reparto por tipo). Se lleva al docente a la primera que no cuadra.
-    const mal = lista.findIndex(p => L.erroresDe(p.id, S.r, S.archivos).length);
-    if (mal >= 0) {
-      irA(mal, { enfocar: false });
-      mostrarErrores(L.erroresDe(lista[mal].id, S.r, S.archivos));
-      return;
-    }
-    S.volverAlResumen = false;
-    await pedirResumen();
+  limpiarErrores();
+  if (hayErrores(S.paso)) return;
+  if (S.paso === PASO.material) { if (await pedirTemas()) irA(PASO.temas); return; }
+  if (S.paso === PASO.temas) {
+    // Un tema escrito y sin «Agregar» se agrega: quien lo escribió lo quiere en la evaluación.
+    if ($('ia-tema-nuevo').value.trim() && !agregarTema()) return;
+    irA(PASO.como);
     return;
   }
-  irA(S.i + 1);
+  if ($('ia-idea').value.trim() && !$('ia-idea-caja').hidden) {
+    mostrarErrores([{ campo: 'ia-idea', mensaje: 'Tu idea está escrita pero sin agregar. Haz clic en «Agregar idea» para que la lea, o borra el texto.' }]);
+    return;
+  }
+  if (await pedirPropuesta()) irA(PASO.propuesta);
+}
+
+/** «Como la última vez»: lee el material, repite lo elegido en esta materia y va directo a la propuesta. */
+async function comoLaUltimaVez() {
+  leer();
+  limpiarErrores();
+  if (hayErrores(PASO.material)) return;
+  // Lo de este paso es de esta evaluación: se queda como está. Lo demás, como la última vez.
+  const { evaluacion, evaluacionOtro, nivel, nivelOtro, leerImagenes } = S.r;
+  L.aplicarRecordado(S.r, almacen()[S.materia]);
+  Object.assign(S.r, { evaluacion, evaluacionOtro, nivel, nivelOtro, leerImagenes });
+  if (!(await pedirTemas())) { volcar(); return; }
+  volcar();
+  if (hayErrores(PASO.como)) return;
+  if (await pedirPropuesta()) irA(PASO.propuesta); else if (S.paso === PASO.material) irA(PASO.como);
 }
 
 function contar(boton) {
@@ -522,9 +525,283 @@ async function agregarArchivos(lista) {
     } catch (_) {
       Object.assign(a, { estado: 'error', error: 'No se pudo leer el archivo. Vuelve a intentarlo.' });
     }
-    S.resumen = null;
     pintarArchivos();
   }));
+}
+
+// ── Los temas ───────────────────────────────────────────────────────────
+
+function pintarTemas() {
+  const lista = $('ia-temas');
+  lista.innerHTML = S.r.temas.map((t, i) => {
+    const detalle = [t.idea, t.trae === null ? 'Lo agregaste tú.' : L.loQueTrae(t) && `${L.loQueTrae(t)}.`].filter(Boolean).join(' ');
+    return `<li class="ia-tema es-${t.peso}"><fieldset>
+      <legend class="ia-tema-nombre">${esc_html(t.nombre)}</legend>
+      ${detalle ? `<p class="ia-ayuda">${esc_html(detalle)}</p>` : ''}
+      <div class="ia-tema-peso">${segmentos(`peso-${i}`, L.OPCIONES.peso, t.peso, ` data-tema="${i}"`)}
+        ${t.trae === null ? `<button type="button" class="btn btn-icon btn-danger-text" data-tema-quitar="${i}" aria-label="Quitar el tema ${esc_html(t.nombre)}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>` : ''}</div>
+    </fieldset></li>`;
+  }).join('');
+  const aviso = $('ia-temas-aviso');
+  aviso.hidden = !S.advertencia;
+  aviso.querySelector('p').textContent = S.advertencia;
+  crearIconos(lista);
+}
+
+function agregarTema() {
+  const campo = $('ia-tema-nuevo');
+  const { temas, error } = L.agregarTema(S.r.temas, campo.value);
+  if (error) { mostrarErrores([{ campo: 'ia-tema-nuevo', mensaje: error }]); return false; }
+  limpiarErrores();
+  S.r.temas = temas;
+  campo.value = '';
+  pintarTemas();
+  actualizar();
+  anunciar(`Agregué el tema ${temas.at(-1).nombre}.`);
+  campo.focus();
+  return true;
+}
+
+function anunciar(texto) { $('ia-anuncio').textContent = texto; }
+
+// ── Los pedidos a Cato ──────────────────────────────────────────────────
+
+const encargo = () => L.encargoDe(S.r, { materiales: S.archivos.filter(a => a.estado === 'listo').map(a => a.info.id), existentes: existentes() });
+
+// La lista que trae cada respuesta.
+const LISTA_DE = { temas: 'temas', propuesta: 'lineas', crear: 'questions' };
+
+const abierta = () => vista().classList.contains('open');
+
+/** Pide algo con avance. Devuelve los datos, o null (se canceló o falló: queda dicho en el paso donde estaba). */
+async function esperar(url, cuerpo, que, titulo, estadoTexto, n = 0) {
+  if (!abierta()) return null;                       // la cerró mientras se comprobaba la clave: no se pide nada
+  const volverA = S.paso;
+  trabajando(titulo, estadoTexto, que, n);
+  let final;
+  try {
+    final = await pedirConAvance(url, cuerpo, alAvanzar);
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      finEspera(false);
+      // Al cerrar la pantalla también se cancela: ahí no se vuelve al paso (el robot se quedaría dentro de una pantalla cerrada).
+      if (abierta()) irA(volverA);
+      return null;
+    }
+    final = falloInesperado(err);
+  }
+  // Una respuesta sin su lista no sirve: sin esto, la pantalla se quedaría esperando.
+  if (final.type === 'result' && !(Array.isArray(final.data?.[LISTA_DE[que]]) && (que !== 'crear' || final.data.questions.length))) final = falloInesperado(new Error(`respuesta sin ${LISTA_DE[que]}`));
+  finEspera(final.type === 'result');
+  if (final.type !== 'error') return final.data;
+  irA(volverA, { enfocar: false });
+  mostrarErrores([{ campo: '', mensaje: detalleDeError(final.detail, friendlyHttpError(final.status)) }], { enfocarCaja: true });
+  return null;
+}
+
+/** Lee el material (o piensa el tema) y trae los temas. Si nada de eso cambió, valen los que ya están. */
+async function pedirTemas() {
+  const pedido = encargo();
+  const lectura = L.pedidoDeLectura(pedido);
+  if (S.r.temas.length && L.mismaPeticion(lectura, S.lectura)) return true;
+  if (!(await pedirClaveSiFalta('ayuda'))) return false;
+  const datos = await esperar('/api/asistente/temas', { encargo: { ...pedido, temas: [] } }, 'temas',
+    S.r.origen === 'tema' ? 'Pensando los temas' : 'Leyendo tu material', S.r.origen === 'tema' ? 'Estoy pensando en el tema…' : 'Estoy leyendo tu material…');
+  if (!datos) return false;
+  S.lectura = lectura;
+  S.titulo = datos.titulo || '';
+  S.advertencia = datos.advertencia || '';
+  S.r.temas = L.conTemas(S.r.temas, datos.temas);
+  pintarTemas();
+  return true;
+}
+
+async function pedirPropuesta() {
+  const pedido = encargo();
+  if (S.lineas && S.lineas.length && L.mismaPeticion(pedido, S.pedido)) return true;
+  if (!(await pedirClaveSiFalta('ayuda'))) return false;
+  const datos = await esperar('/api/asistente/propuesta', { encargo: pedido }, 'propuesta', 'Preparando la propuesta', 'Estoy pensando qué preguntar…');
+  if (!datos) return false;
+  S.pedido = pedido;
+  S.lineas = L.conClaves(datos.lineas);
+  S.avisos = [...(datos.avisos || []), ...L.ideasSinUso(S.r).map(i => `Tu idea «${L.recorte(i.texto, 80)}» no la usé: esta vez no hay preguntas así.`)];
+  return true;
+}
+
+// ── «Tu toque» ──────────────────────────────────────────────────────────
+
+let _nIdea = 0;
+const MOTIVO = { choca: 'No la puedo cumplir con lo que ya elegiste.', decision: 'Eso se elige más arriba, en su control.', no_se_puede: 'Eso no lo puedo hacer.', ajena: 'Eso no trata de cómo son las preguntas.' };
+
+function ideaHtml(i) {
+  const quitar = `<button type="button" class="btn btn-icon btn-danger-text" data-idea-quitar="${i.clave}" aria-label="Quitar la idea: ${esc_html(L.recorte(i.texto, 60))}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>`;
+  let cuerpo;
+  if (i.estado === 'pensando') cuerpo = '<p class="ia-ayuda ia-idea-leyendo"><i data-lucide="loader-2" class="ico-14" aria-hidden="true"></i> La estoy leyendo…</p>';
+  else if (i.estado === 'error') cuerpo = `<p class="ia-ayuda">${esc_html(i.mensaje)}</p><button type="button" class="btn btn-ghost btn-sm" data-idea-reintentar="${i.clave}">Volver a intentarlo</button>`;
+  else if (i.estado === 'clara') {
+    cuerpo = `<label class="field-label" for="ia-regla-${i.clave}">Así la entendí</label>
+      <input type="text" id="ia-regla-${i.clave}" class="form-input" data-regla="${i.clave}" maxlength="240" autocomplete="off" value="${esc_html(i.regla)}">
+      <details class="ia-idea-alcance" data-alcance="${i.clave}"><summary></summary><div class="ia-chips" role="group" aria-label="A qué preguntas se aplica"></div></details>`;
+  } else if (i.estado === 'vaga' && i.opciones.length) {
+    cuerpo = `<p class="ia-ayuda">Se puede entender de varias formas. ¿Cuál quieres?</p>
+      <div class="ia-idea-opciones">${i.opciones.map((o, k) => `<button type="button" class="btn btn-ghost btn-sm" data-idea-opcion="${i.clave}" data-k="${k}">${esc_html(o)}</button>`).join('')}</div>`;
+  } else cuerpo = `<p class="ia-ayuda">${esc_html(i.mensaje || MOTIVO[i.estado] || 'Escríbela con más detalle: qué se ve en la pregunta.')} No la uso.</p>`;
+  return `<li class="ia-idea es-${i.estado}" id="ia-idea-${i.clave}" tabindex="-1"><div class="ia-idea-cab"><p>«${esc_html(i.texto)}»</p>${quitar}</div>${cuerpo}</li>`;
+}
+
+function pintarIdeas() {
+  const lista = $('ia-ideas');
+  lista.innerHTML = S.r.ideas.map(ideaHtml).join('');
+  lista.querySelectorAll('.ia-idea-alcance').forEach(el => pintarAlcance(el));
+  $('ia-idea-caja').hidden = S.r.ideas.length >= L.MAX_IDEAS;
+  crearIconos(lista);
+}
+
+/** A qué preguntas se aplica una idea: casillas con lo que de verdad hay (cambian si cambian los tipos o los temas). */
+function pintarAlcance(el) {
+  const idea = S.r.ideas.find(i => i.clave === el.dataset.alcance);
+  if (!idea) return;
+  const vigente = L.alcanceVigente(idea, S.r);
+  el.querySelector('summary').textContent = `Se aplica a: ${L.alcanceEnTexto(idea, S.r)}`;
+  const posibles = L.alcancesDe(S.r);
+  const firma = JSON.stringify([posibles, vigente]);
+  if (el.dataset.firma === firma) return;            // no se redibuja lo que el docente está tocando
+  const enfocada = el.contains(document.activeElement) ? document.activeElement.value : null;
+  el.dataset.firma = firma;
+  el.querySelector('.ia-chips').innerHTML = posibles.map(([k, nombre]) => `<label class="ia-chip"><input type="checkbox" value="${esc_html(k)}" data-alcance-de="${idea.clave}"${vigente.includes(k) ? ' checked' : ''}><span>${esc_html(nombre)}</span></label>`).join('');
+  if (enfocada !== null) [...el.querySelectorAll('input')].find(x => x.value === enfocada)?.focus({ preventScroll: true });
+}
+
+async function agregarIdea() {
+  const campo = $('ia-idea');
+  const idea = L.ideaNueva(`n${_nIdea += 1}`, campo.value);
+  if (!idea.texto) { mostrarErrores([{ campo: 'ia-idea', mensaje: 'Escribe tu idea.' }]); return; }
+  if (S.r.ideas.length >= L.MAX_IDEAS) return;
+  limpiarErrores();
+  if (!(await pedirClaveSiFalta('ayuda'))) return;
+  campo.value = '';
+  S.r.ideas.push(idea);
+  await leerIdea(idea);
+}
+
+async function leerIdea(idea) {
+  Object.assign(idea, { estado: 'pensando', mensaje: '' });
+  pintarIdeas();
+  try {
+    const d = await pedirJson('/api/asistente/toque', { encargo: encargo(), ideas: [idea.texto] });
+    const x = (d.ideas || [])[0] || {};
+    Object.assign(idea, { estado: x.estado || 'vaga', regla: x.regla || '', alcance: Array.isArray(x.alcance) && x.alcance.length ? x.alcance : ['todas'],
+      opciones: x.opciones || [], mensaje: x.mensaje || '' });
+  } catch (err) {
+    Object.assign(idea, { estado: 'error', mensaje: err.message });
+  }
+  if (!S.r.ideas.includes(idea)) return;               // la quitó mientras la leía
+  pintarIdeas();
+  anunciar(idea.estado === 'clara' ? `Entendí tu idea: ${idea.regla}` : 'Mira lo que digo de tu idea.');
+  if (!$('ia-idea-caja').hidden && document.activeElement === document.body) $('ia-idea').focus({ preventScroll: true });
+}
+
+/** Una petición corta (sin avance). Lanza un error con el mensaje para el docente. */
+async function pedirJson(url, cuerpo) {
+  let res;
+  try {
+    res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+  } catch (_) {
+    throw new Error('No se pudo conectar con Cátedra. Ciérrala y vuelve a abrirla.');
+  }
+  let datos = null;
+  try { datos = await res.json(); } catch (_) { /* sin JSON */ }
+  if (!res.ok || !datos) throw new Error(detalleDeError(datos && datos.detail, friendlyHttpError(res.status)));
+  return datos;
+}
+
+// ── La propuesta ────────────────────────────────────────────────────────
+
+const formaPedida = () => ({ ...S.r.forma, ...((S.pedido && S.pedido.detalles) || {}) });
+
+function lineaHtml(ln, i, lineas) {
+  const primeraDelCaso = ln.caso && (i === 0 || lineas[i - 1].caso !== ln.caso);
+  const nCaso = ln.caso ? lineas.filter(x => x.caso === ln.caso).length : 0;
+  const datos = [L.NOMBRE_TIPO[ln.tipo], `pide ${ln.nivel}`, ln.tema, L.NOMBRE_RECURSO[ln.recurso], ln.varias && 'varias correctas'].filter(Boolean);
+  const detalle = [['Datos', ln.datos], ['Para contestarla', ln.razonamiento], ['Lo que la hace pensar', ln.giro], ['Error común', ln.error_comun],
+    ['Cumple', (ln.reglas || []).join('; ')]].filter(([, t]) => t);
+  const accion = (que, icono, texto, extra = '') => `<button type="button" class="ia-linea-accion${que === 'quitar' ? ' es-quitar' : ''}" data-linea="${ln.clave}" data-que="${que}"${extra}><i data-lucide="${icono}" aria-hidden="true"></i> ${texto}<span class="sr-only">: pregunta ${i + 1}</span></button>`;
+  const cambio = (que, icono, texto) => accion(que, icono, texto, ln.ocupada ? ' disabled' : L.nivelVecino(ln.tipo, ln.nivel, que) ? '' : ` disabled title="${esc_html(`${L.NOMBRE_TIPO[ln.tipo]}: no da para ${que === 'mas' ? 'más' : 'menos'}`)}"`);
+  return `<li class="ia-linea${ln.caso ? ' es-de-caso' : ''}${ln.ocupada ? ' es-ocupada' : ''}" id="ia-linea-${ln.clave}" tabindex="-1"${ln.ocupada ? ' aria-busy="true"' : ''}>
+    ${primeraDelCaso ? `<p class="ia-linea-caso"><strong>Un caso para ${nCaso} preguntas.</strong> ${esc_html(ln.situacion)}</p>` : ''}
+    <div class="ia-linea-fila">
+      <span class="ia-linea-n">${i + 1}</span>${iconoDeTipo(ln.tipo, 'q-tipo-icono')}
+      <div class="ia-linea-texto">
+        <p class="ia-linea-idea">${esc_html(ln.idea)}</p>
+        <p class="ia-linea-datos">${datos.map(esc_html).join(' · ')}</p>
+        ${ln.error ? `<p class="ia-linea-error" role="alert">${esc_html(ln.error)}</p>` : ''}
+        <div class="ia-linea-acciones">${ln.ocupada ? '<span class="ia-ayuda ia-idea-leyendo"><i data-lucide="loader-2" class="ico-14" aria-hidden="true"></i> Pensando otra…</span>' : `
+          ${accion('otra', 'refresh-cw', 'Otra idea')}${cambio('mas', 'chevrons-up', 'Más exigente')}${cambio('menos', 'chevrons-down', 'Más sencilla')}${accion('quitar', 'x', 'Quitar')}`}</div>
+        ${detalle.length ? `<details class="ia-linea-detalle"><summary>Cómo la pienso</summary><dl>${detalle.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc_html(d)}</dd></div>`).join('')}</dl></details>` : ''}
+      </div>
+    </div>
+  </li>`;
+}
+
+function pintarPropuesta() {
+  const r = S.r;
+  const lineas = S.lineas || [];
+  const c = L.cifrasDeLaPropuesta(lineas, formaPedida(), r.previas);
+  const yaTiene = L.sumaCantidades(r.previas);
+  const duracion = L.duracionDe(r);
+  const pasa = L.noCabe(c.minutosTotal, duracion);
+  const abiertos = new Set([...$('ia-propuesta').querySelectorAll('.ia-linea-detalle[open]')].map(d => d.closest('.ia-linea').id));
+  const nombre = nombreDeExamen(S.titulo);
+  const tiempo = `${yaTiene ? `unos ${c.minutos} minutos más` : `unos ${c.minutos} minutos`}${duracion ? ` (${yaTiene ? `${c.minutosTotal} en total, ` : ''}dura ${duracion})` : ''}`;
+  $('ia-propuesta').innerHTML = `
+    <p class="ia-q-ayuda">${yaTiene ? `Se suman a las ${yaTiene} que ya tiene tu evaluación. ` : nombre ? `Se llamará «${esc_html(nombre)}». ` : ''}Una línea por pregunta: cambia o quita las que no te gusten antes de que las escriba.</p>
+    <p class="ia-propuesta-cifras"><strong>${esc_html(L.cuentaEnTexto(c.tipos, formaPedida()))}</strong> · <span class="${pasa ? 'ia-no-cabe' : ''}">${esc_html(tiempo)}${pasa ? '. No cabe: quita alguna' : ''}</span> · ${c.tramos.medio + c.tramos.alto} de ${c.total} piden aplicar o más</p>
+    ${S.avisos.map(a => `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(a)}</p></div>`).join('')}
+    <ol class="ia-lineas">${lineas.map(lineaHtml).join('')}</ol>
+    ${lineas.length ? '' : '<p class="ia-ayuda">No queda ninguna pregunta. Con «Atrás» puedes pedir otra propuesta.</p>'}
+    <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Lo que no pude comprobar sale marcado como «Revisar», con el motivo.</p>`;
+  abiertos.forEach(id => $(id)?.querySelector('.ia-linea-detalle')?.setAttribute('open', ''));
+  pintarBoton();
+  crearIconos($('ia-propuesta'));
+}
+
+async function cambiarLinea(clave, que) {
+  const ln = S.lineas.find(x => x.clave === clave);
+  if (!ln || ln.ocupada) return;
+  if (que === 'quitar') {
+    const i = S.lineas.indexOf(ln);
+    S.lineas = L.quitarLinea(S.lineas, clave);
+    pintarPropuesta();
+    anunciar(`Quité la pregunta ${i + 1}. Quedan ${S.lineas.length}.`);
+    const vecina = S.lineas[Math.min(i, S.lineas.length - 1)];
+    (vecina ? $(`ia-linea-${vecina.clave}`) : $('ia-q-propuesta')).focus({ preventScroll: true });
+    return;
+  }
+  if (!(await pedirClaveSiFalta('ayuda'))) return;
+  const { pedido } = S;
+  ponerEnLinea(clave, { ocupada: true, error: '' });
+  let cambio;
+  try {
+    const { linea } = await pedirJson('/api/asistente/otra_idea', { encargo: pedido, lineas: L.lineasParaEnviar(S.lineas), orden: S.lineas.findIndex(x => x.clave === clave) + 1, cambio: que });
+    if (!linea || typeof linea.idea !== 'string' || !linea.idea.trim()) throw new Error('No me salió otra idea. Vuelve a intentarlo.');
+    cambio = linea;
+  } catch (err) {
+    cambio = { error: err.message };
+  }
+  // Mientras tanto pudo quitarla o pedir otra propuesta: entonces la respuesta ya no va a ninguna parte.
+  if (S.pedido !== pedido || !S.lineas || !S.lineas.some(x => x.clave === clave)) return;
+  ponerEnLinea(clave, { error: '', ...cambio, ocupada: false });
+  anunciar(cambio.error || `Nueva idea: ${cambio.idea}`);
+}
+
+function ponerEnLinea(clave, cambio) {
+  S.lineas = L.cambiarLinea(S.lineas, clave, cambio);
+  const enfocada = document.activeElement?.closest?.('.ia-linea')?.id;
+  if (S.paso !== PASO.propuesta || form().hidden) return;
+  const y = $('ia-cuerpo').scrollTop;
+  pintarPropuesta();
+  $('ia-cuerpo').scrollTop = y;
+  if (enfocada) $(enfocada)?.focus({ preventScroll: true });
 }
 
 // ── Pedidos con avance (NDJSON) ─────────────────────────────────────────
@@ -536,6 +813,7 @@ function pedirConAvance(url, cuerpo, alEvento) {
   // El resultado (o el error) puede llegar en cualquier tanda, también antes de que se cierre la conexión.
   let final = null;
   const procesar = ev => {
+    if (!ev || typeof ev !== 'object') return;
     if (!final && (ev.type === 'result' || ev.type === 'error')) final = ev;
     alEvento(ev);
   };
@@ -552,7 +830,7 @@ function pedirConAvance(url, cuerpo, alEvento) {
         resolve({ type: 'error', status: xhr.status, detail: detalle });
         return;
       }
-      [...lector.leer(xhr.responseText), ...lector.terminar()].forEach(procesar);
+      try { [...lector.leer(xhr.responseText), ...lector.terminar()].forEach(procesar); } catch (err) { reject(err); return; }
       resolve(final || { type: 'error', status: 0, detail: 'La conexión se cortó antes de terminar. Vuelve a intentarlo.' });
     };
     xhr.onerror = () => resolve({ type: 'error', status: 0, detail: 'No se pudo conectar con Cátedra. Ciérrala y vuelve a abrirla.' });
@@ -581,15 +859,15 @@ let avanceCato = null;
 const barra = () => (avanceCato ||= crearAvance({
   relleno: 'ia-progreso-relleno', barra: 'ia-progreso', transcurrido: 'ia-transcurrido', restante: 'ia-restante', fila: 'ia-reloj',
 }));
-// Qué se espera ahora: 'resumen' o 'crear' (con cuántas preguntas).
-let espera = { que: 'resumen', n: 0 };
+// Qué se espera ahora: 'temas', 'propuesta' o 'crear' (con cuántas preguntas).
+let espera = { que: 'temas', n: 0 };
 
 function trabajando(titulo, estadoTexto, que, n = 0) {
   mostrar('trabajando');
   $('ia-trabajando-titulo').textContent = titulo;
   $('ia-estado').textContent = estadoTexto;
   espera = { que, n };
-  const previsto = que === 'crear' ? AV.previstoCrear(medidas(), n) : AV.previstoResumen(medidas());
+  const previsto = que === 'crear' ? AV.previstoCrear(medidas(), n) : AV.previstoCorto(medidas(), que);
   barra().iniciar(previsto);
   if (que === 'crear') {
     const [desde, hasta] = AV.TRAMOS_CREAR.escribir;
@@ -653,158 +931,21 @@ function existentes() {
   return delEditor().map(q => q.data.stem || q.data.text || '');
 }
 
-// ── El resumen ──────────────────────────────────────────────────────────
-
-async function pedirResumen() {
-  if (!(await pedirClaveSiFalta('ayuda'))) return;
-  const materiales = S.archivos.filter(a => a.estado === 'listo').map(a => a.info.id);
-  const pedido = L.encargoDe(S.r, { materiales, existentes: existentes() });
-  if (S.resumen && L.mismaPeticion(pedido, S.pedido)) { pintarResumen(); return; }
-  trabajando('Preparando el resumen', S.r.origen === 'tema' ? 'Estoy pensando la evaluación…' : 'Estoy leyendo tu material…', 'resumen');
-  let final;
-  try {
-    final = await pedirConAvance('/api/asistente/resumen', { encargo: pedido }, alAvanzar);
-  } catch (err) {
-    if (err.name === 'AbortError') { finEspera(false); irA(preguntas().length - 1); return; }
-    final = falloInesperado(err);
-  }
-  finEspera(final.type === 'result');
-  if (final.type === 'error') {
-    irA(preguntas().length - 1, { enfocar: false });
-    mostrarErrores([{ campo: '', mensaje: detalleDeError(final.detail, friendlyHttpError(final.status)) }], { enfocarCaja: true });
-    return;
-  }
-  S.resumen = final.data;
-  S.filas = final.data.filas;
-  S.pedido = pedido;
-  pintarResumen();
-}
-
-function pintarResumen({ enfocar = true } = {}) {
-  const res = S.resumen;
-  const r = S.r;
-  const forma = { ...r.forma, ...(res.detalles || {}) };
-  const c = L.cifrasDelResumen(S.filas, forma, r.previas);
-  const yaTiene = L.sumaCantidades(r.previas);
-  const duracion = L.duracionDe(r);
-  const filaTipo = ([t, n]) => {
-    const d = COLOR_TIPO[t];
-    const detalle = L.formaEnTexto(t, forma, n);
-    return `<li class="ia-res-tipo">
-      <span class="ia-punto" style="--c:${d.colorVar}"></span>
-      <span class="ia-res-tipo-nombre">${esc_html(d.label)}${detalle ? ` <small>${esc_html(detalle)}</small>` : ''}</span>
-      <span class="ia-contador ia-contador-res" role="group" aria-label="${esc_html(d.label)}">
-        <button type="button" class="ia-contador-btn" data-ia-ajustar="${t}" data-delta="-1" aria-label="Una pregunta menos de ${esc_html(d.label)}"><i data-lucide="minus"></i></button>
-        <strong class="ia-res-n">${n}</strong>
-        <button type="button" class="ia-contador-btn" data-ia-ajustar="${t}" data-delta="1" aria-label="Una pregunta más de ${esc_html(d.label)}"${c.total >= L.MAX_PREGUNTAS ? ' disabled' : ''}><i data-lucide="plus"></i></button>
-      </span>
-    </li>`;
-  };
-  const tramos = [['bajo', 'Recordar y comprender'], ['medio', 'Aplicar'], ['alto', 'Analizar y evaluar']];
-  const notas = [...(res.cambios_de_tipo || []), ...(res.supuestos || [])];
-  // Al agregar, la duración es de toda la evaluación: cuenta lo que ya tiene (como asistente_ia.no_cabe).
-  const noCabe = duracion && c.minutosTotal > Math.max(duracion * 1.1, duracion + 5);
-  // El aviso de duración se dice SOLO aquí y se recalcula con cada − y + (el servidor ya no lo repite arriba).
-  let tiempo = `Unos ${c.minutos} minutos`;
-  let tiempoDetalle = 'Sin tiempo fijo.';
-  if (yaTiene) {
-    tiempo += ' más';
-    tiempoDetalle = `Con lo que ya tiene, unos ${c.minutosTotal}${duracion ? ` de ${duracion}` : ''}.`;
-  } else if (duracion) {
-    tiempoDetalle = `La evaluación dura ${duracion}.`;
-  }
-  if (noCabe) tiempoDetalle += ' No cabe: quita preguntas con − o dale más tiempo.';
-  // «21 preguntas · 30 ítems» (al agregar, «21 preguntas nuevas · 30 ítems»).
-  const nuevas = c.total === 1 ? ' nueva' : ' nuevas';
-  const cuenta = yaTiene ? L.cuentaEnTexto(c.tipos, forma).replace(/^(\d+ preguntas?)/, `$1${nuevas}`) : L.cuentaEnTexto(c.tipos, forma);
-  const breve = L.respuestasEnBreve(r, S.archivos);
-  // Lo que eligió el docente está en «Tus respuestas» (desplegable): arriba no se repite, solo lo que resulta.
-  $('ia-resumen').innerHTML = `
-    <header class="ia-res-cab">
-      <h3 id="ia-resumen-titulo" class="ia-resumen-titulo" tabindex="-1">Resumen de tus decisiones</h3>
-      <p class="ia-resumen-meta">${yaTiene ? `Las nuevas se suman a las ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'} que ya tiene tu evaluación.`
-    : `Se llamará «${esc_html(nombreDeExamen(res.titulo))}».`}</p>
-    </header>
-    ${res.advertencia ? `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(res.advertencia)}</p></div>` : ''}
-    <div class="ia-res-grid">
-      <section aria-labelledby="ia-res-tipos">
-        <h4 id="ia-res-tipos" class="ia-res-h">Por tipo <span class="ia-res-total">${esc_html(cuenta)}</span></h4>
-        <ul class="ia-res-tipos">${Object.entries(c.tipos).map(filaTipo).join('')}</ul>
-      </section>
-      <div class="ia-res-lado">
-        <section aria-labelledby="ia-res-exigencia">
-          <h4 id="ia-res-exigencia" class="ia-res-h">Qué piden</h4>
-          <ul class="ia-res-filas">${tramos.map(([k, t]) => `<li><span>${t}</span><strong>${c.tramos[k]}</strong></li>`).join('')}</ul>
-        </section>
-        <section aria-labelledby="ia-res-tiempo">
-          <h4 id="ia-res-tiempo" class="ia-res-h">Tiempo para contestar</h4>
-          <p class="ia-res-tiempo${noCabe ? ' ia-no-cabe' : ''}"><strong>${esc_html(tiempo)}</strong><span>${esc_html(tiempoDetalle)}</span></p>
-        </section>
-      </div>
-    </div>
-    ${c.temas.length ? `<section aria-labelledby="ia-res-temas"><h4 id="ia-res-temas" class="ia-res-h">Temas</h4>
-      <ul class="ia-temas">${c.temas.map(t => `<li>${esc_html(t.nombre)} <span>${t.preguntas}</span></li>`).join('')}</ul></section>` : ''}
-    ${res.casos && res.casos.length ? `<section aria-labelledby="ia-res-casos"><h4 id="ia-res-casos" class="ia-res-h">Casos que comparten varias preguntas</h4>
-      <ul class="ia-notas">${res.casos.map(k => `<li><i data-lucide="text-quote" aria-hidden="true"></i><span>${esc_html(k.descripcion)} <small>(${k.preguntas} preguntas)</small></span></li>`).join('')}</ul></section>` : ''}
-    ${notas.length ? `<ul class="ia-notas">${notas.map(n => `<li><i data-lucide="info" aria-hidden="true"></i><span>${esc_html(n)}</span></li>`).join('')}</ul>` : ''}
-    <details class="ia-respuestas">
-      <summary>Tus respuestas</summary>
-      <dl>${breve.map(([id, etiqueta, valor]) => `<div><dt>${esc_html(etiqueta)}</dt><dd>${esc_html(valor)}</dd>
-        <button type="button" class="btn btn-ghost btn-sm" data-cambiar="${id}" aria-label="Cambiar: ${esc_html(etiqueta)}">Cambiar</button></div>`).join('')}</dl>
-    </details>
-    <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Lo que no pude comprobar sale marcado como «Revisar», con el motivo.</p>
-    <div class="ia-nav">
-      <button type="button" id="ia-res-atras" class="btn btn-ghost"><i data-lucide="arrow-left" class="ico-16" aria-hidden="true"></i> Atrás</button>
-      <button type="button" id="ia-crear" class="btn btn-primary"><i data-lucide="sparkles" class="ico-16" aria-hidden="true"></i> ${yaTiene ? 'Agregar las preguntas' : 'Crear la evaluación'}</button>
-    </div>`;
-  // La cascada de entrada solo cuando el resumen llega (no al ajustar con − y +, que lo vuelve a dibujar).
-  $('ia-resumen').classList.toggle('ia-llega', enfocar);
-  mostrar('resumen');
-  crearIconos($('ia-resumen'));
-  if (enfocar) $('ia-resumen-titulo').focus({ preventScroll: true });
-}
-
-function ajustar(boton) {
-  S.filas = L.ajustarTipo(S.filas, boton.dataset.iaAjustar, Number(boton.dataset.delta));
-  const tipo = boton.dataset.iaAjustar;
-  const delta = boton.dataset.delta;
-  const abiertas = $('ia-resumen').querySelector('.ia-respuestas')?.open;
-  const y = $('ia-cuerpo').scrollTop;
-  pintarResumen({ enfocar: false });
-  if (abiertas) $('ia-resumen').querySelector('.ia-respuestas').open = true;
-  $('ia-cuerpo').scrollTop = y;
-  // El foco se queda en el mismo botón (o en el otro del par si este desapareció o se apagó).
-  const mismo = $('ia-resumen').querySelector(`[data-ia-ajustar="${tipo}"][data-delta="${delta}"]:not([disabled])`)
-    || $('ia-resumen').querySelector(`[data-ia-ajustar="${tipo}"]:not([disabled])`) || $('ia-crear');
-  mismo.focus();
-}
-
 // ── Crear ───────────────────────────────────────────────────────────────
 
 async function crear() {
+  if (!S.lineas || !S.lineas.length) { showToast('La propuesta se quedó sin preguntas. Vuelve atrás y pide otra.', 'error'); return; }
+  if (S.lineas.some(ln => ln.ocupada)) return;
   if (!(await pedirClaveSiFalta('ayuda'))) return;
-  const total = L.cifrasDelResumen(S.filas).total;
-  if (!total) { showToast('El resumen no tiene preguntas: agrega alguna con +.', 'error'); return; }
-  trabajando(L.esAgregar(S.r) ? 'Agregando las preguntas nuevas' : 'Creando tu evaluación', 'Estoy escribiendo las preguntas…', 'crear', total);
-  let final;
+  const datos = await esperar('/api/asistente/crear', { encargo: S.pedido, lineas: L.lineasParaEnviar(S.lineas), titulo: S.titulo, advertencia: S.advertencia },
+    'crear', L.esAgregar(S.r) ? 'Agregando las preguntas nuevas' : 'Creando tu evaluación', 'Estoy escribiendo las preguntas…', S.lineas.length);
+  if (!datos) return;
   try {
-    final = await pedirConAvance('/api/asistente/crear', { encargo: S.pedido, resumen: { ...S.resumen, filas: S.filas } }, alAvanzar);
-  } catch (err) {
-    if (err.name === 'AbortError') { finEspera(false); pintarResumen(); return; }
-    final = falloInesperado(err);
-  }
-  finEspera(final.type === 'result');
-  if (final.type === 'error') {
-    pintarResumen();
-    showToast(detalleDeError(final.detail, friendlyHttpError(final.status)), 'error');
-    return;
-  }
-  try {
-    cargarEnEditor(final.data);
+    cargarEnEditor(datos);
   } catch (err) {
     // Sin esto, la pantalla se quedaría en «Creando tu evaluación» y «Cancelar» ya no haría nada.
     console.error('Cato: no se pudieron cargar las preguntas en el editor', err);
-    if (vista().classList.contains('open')) pintarResumen();
+    if (abierta() && S.lineas) irA(PASO.propuesta);
     showToast('No pude llevar las preguntas al editor. Vuelve a intentarlo.', 'error');
   }
 }
@@ -854,9 +995,15 @@ function cargarEnEditor(datos) {
     completeness_notice: datos.completeness_notice || null,
     skipped_questions: [...(actual.skipped_questions || []), ...(datos.skipped_questions || [])],
   };
-  cerrarModal(vista());
-  S.resumen = null;
+  // «Dame otra» escribe con el mismo material mientras Cátedra siga abierta (solo en memoria: no va en el borrador).
+  const lote = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  nuevas.forEach(q => { q.data.lote_ia = lote; });
+  estado.catoBases = { ...estado.catoBases, [lote]: L.baseParaOtra(S.pedido) };
+  S.lineas = null;
   S.pedido = null;
+  S.paso = 0;
+  recordarParaLaProxima();
+  cerrarModal(vista());
   renderEditor(resultado, { nuevo: vacio });
   irAPrimeraCreada(r.nuevas[0]);
   guardarBorradorAhora();
@@ -864,7 +1011,112 @@ function cargarEnEditor(datos) {
   showToast(`Cato creó ${nuevas.length} ${nuevas.length === 1 ? 'pregunta' : 'preguntas'}${revisar ? `; ${revisar} para revisar` : ''}.`);
 }
 
+// ── «Como la última vez»: lo que se recuerda de cada materia ────────────
+
+const CLAVE_ULTIMA = 'conversor.cato-ultima.v1';
+
+function almacen() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_ULTIMA));
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  } catch (_) { return {}; }
+}
+
+function recordarParaLaProxima() {
+  try {
+    const todo = almacen();
+    localStorage.setItem(CLAVE_ULTIMA, JSON.stringify(L.guardarEnAlmacen(todo, S.materia, L.paraRecordar(S.r, todo[S.materia]))));
+  } catch (_) { /* sin localStorage: no se recuerda */ }
+}
+
+/** La franja del paso 1: qué se va a repetir y el botón. Solo si ya se creó algo en esta materia. */
+function pintarUltima() {
+  const guardado = almacen()[S.materia];
+  const r = L.respuestasIniciales({ actividad: S.r.evaluacion, previas: S.r.previas });
+  const hay = L.aplicarRecordado(r, guardado);
+  $('ia-ultima').hidden = !hay;
+  if (!hay) return;
+  const materia = S.materia === L.claveDeMateria(null) ? '' : nombreDeMateria(S.materia);
+  $('ia-ultima-titulo').textContent = materia ? `La última vez, en ${materia}` : 'La última vez';
+  $('ia-ultima-texto').textContent = `${L.resumenDeRecordado(r)}. Lo repito con ${S.r.origen === 'tema' ? 'este tema' : 'este material'} y te muestro la propuesta.`;
+}
+
 // ── Abrir, cerrar y eventos ─────────────────────────────────────────────
+
+/** Los botones de la pantalla (un solo oyente: las listas se redibujan). */
+function alClic(e) {
+  const con = sel => e.target.closest(sel);
+  let b;
+  if ((b = con('[data-ia-quitar]'))) {
+    S.archivos = S.archivos.filter(a => a.clave !== b.dataset.iaQuitar);
+    actualizar();
+    $('ia-elegir').focus();
+  } else if ((b = con('[data-contar]'))) contar(b);
+  else if ((b = con('[data-ir]'))) { leer(); irA(Number(b.dataset.ir)); }
+  else if (con('#ia-tema-agregar')) agregarTema();
+  else if ((b = con('[data-tema-quitar]'))) {
+    S.r.temas.splice(Number(b.dataset.temaQuitar), 1);
+    pintarTemas();
+    actualizar();
+    $('ia-tema-nuevo').focus();
+  } else if (con('#ia-idea-agregar')) agregarIdea();
+  else if ((b = con('[data-idea-quitar]'))) {
+    S.r.ideas = S.r.ideas.filter(i => i.clave !== b.dataset.ideaQuitar);
+    limpiarErrores();
+    pintarIdeas();
+    $('ia-idea').focus();
+  } else if ((b = con('[data-idea-reintentar]'))) {
+    limpiarErrores();
+    leerIdea(S.r.ideas.find(i => i.clave === b.dataset.ideaReintentar));
+  }
+  else if ((b = con('[data-idea-opcion]'))) {
+    const idea = S.r.ideas.find(i => i.clave === b.dataset.ideaOpcion);
+    Object.assign(idea, { estado: 'clara', regla: idea.opciones[Number(b.dataset.k)] });
+    limpiarErrores();
+    pintarIdeas();
+    $(`ia-regla-${idea.clave}`).focus();
+  } else if (con('#ia-recursos-igual')) {
+    S.r.recursosLibres = true;
+    actualizar();
+    form().querySelector('[data-recurso]:not([hidden]) input:checked')?.focus();
+  } else if ((b = con('[data-linea]'))) cambiarLinea(b.dataset.linea, b.dataset.que);
+  else if (con('#ia-ultima-usar')) comoLaUltimaVez();
+  else if (con('#ia-material-usar')) {
+    const corto = L.materialCorto(S.r, S.archivos);
+    if (!corto) return;
+    S.r.cantidad = String(corto.caben);
+    $('ia-cantidad').value = S.r.cantidad;
+    actualizar();
+    $('ia-cantidad').focus();
+  } else if (con('#ia-cancelar') && S.abort) S.abort.abort();
+}
+
+function alCambiar(e) {
+  const t = e.target;
+  if (t.dataset.tema !== undefined) {
+    S.r.temas[Number(t.dataset.tema)].peso = t.value;
+    t.closest('.ia-tema').className = `ia-tema es-${t.value}`;
+  } else if (t.dataset.alcanceDe) {
+    const idea = S.r.ideas.find(i => i.clave === t.dataset.alcanceDe);
+    idea.alcance = L.cambiarAlcance(L.alcanceVigente(idea, S.r), t.value, t.checked);
+  } else if (t.id === 'ia-casos') S.r.casos = t.checked;
+  else if (t.name.startsWith('recurso-')) S.tocoRecursos = true;
+  leer();
+  // «Elijo cuántas de cada tipo» empieza con lo recomendado (la mezcla o, al agregar, lo que le falta), no en cero.
+  if (t.name === 'tipos' && t.value === 'personalizado' && !L.sumaCantidades(S.r.cantidades)) {
+    const mezcla = L.repartoDe({ ...S.r, tipos: L.esAgregar(S.r) ? 'complementar' : 'mezcla' });
+    L.TIPOS.forEach(([k]) => { S.r.cantidades[k] = mezcla[k] || 0; $(`ia-cant-${k}`).value = String(S.r.cantidades[k]); });
+  }
+  // Problemas en un tema con fórmulas: lo normal es verlas. Se propone «Algunas», justo debajo, si no lo ha decidido él.
+  if (t.name === 'enfoque' && t.value === 'problemas' && t.checked && !S.tocoRecursos && S.r.recursos.formula === 'ninguna' && L.recursosOfrecidos(S.r).includes('formula')) {
+    S.r.recursos.formula = 'algunas';
+    form().querySelectorAll('input[name="recurso-formula"]').forEach(x => { x.checked = x.value === 'algunas'; });
+  }
+  actualizar();
+  pintarBoton();
+  // Elegir «Otro» lleva al campo para escribirlo.
+  if (t.type === 'radio' && t.value === 'otro') $(`ia-${t.name}-otro`)?.focus();
+}
 
 function armar() {
   if (S.armado) return;
@@ -874,65 +1126,30 @@ function armar() {
   const f = form();
   f.addEventListener('submit', alEnviar);
   f.addEventListener('input', e => {
-    if (e.target.getAttribute('aria-invalid') === 'true') e.target.removeAttribute('aria-invalid');
-    if (e.target.id === 'ia-cantidad') S.r.cantidad = e.target.value;   // tocar el contador deja de usar la sugerida
+    const t = e.target;
+    if (t.getAttribute('aria-invalid') === 'true') t.removeAttribute('aria-invalid');
+    if (t.dataset.regla) { S.r.ideas.find(i => i.clave === t.dataset.regla).regla = t.value; return; }
+    if (t.id === 'ia-cantidad') S.r.cantidad = t.value;   // tocar el contador deja de usar la sugerida
+    if (t.type === 'radio' || t.type === 'checkbox') return;   // esos, en «change»
     leer();
     actualizar();
   });
-  f.addEventListener('change', e => {
-    leer();
-    // «Elijo cuántas de cada tipo» empieza con lo recomendado (la mezcla o, al agregar, lo que le falta), no en cero.
-    if (e.target.name === 'tipos' && e.target.value === 'personalizado' && !L.sumaCantidades(S.r.cantidades)) {
-      const mezcla = L.repartoDe({ ...S.r, tipos: L.esAgregar(S.r) ? 'complementar' : 'mezcla' });
-      L.TIPOS.forEach(([t]) => { S.r.cantidades[t] = mezcla[t] || 0; $(`ia-cant-${t}`).value = String(S.r.cantidades[t]); });
-    }
-    actualizar();
-    if (e.target.id === 'ia-imagenes') pintarArchivos();
-    // Elegir «Otro» lleva al campo para escribirlo.
-    if (e.target.type === 'radio' && e.target.value === 'otro') $(`ia-${e.target.name}-otro`)?.focus();
-    // Marcar una opción de «¿Algo más?» lleva a su campo (para decir el contexto, el lenguaje…).
-    if (e.target.name === 'extras' && e.target.checked) $(e.target.value === 'casos_reales' ? 'ia-contexto' : `ia-extra-${e.target.value}`)?.focus();
+  f.addEventListener('change', alCambiar);
+  // En los campos de «agregar», Intro agrega (no avanza de paso).
+  f.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.target.id === 'ia-tema-nuevo') { e.preventDefault(); agregarTema(); }
+    else if (e.target.id === 'ia-idea') { e.preventDefault(); agregarIdea(); }
+    else if (e.target.dataset.regla) e.preventDefault();
   });
-  $('ia-atras').addEventListener('click', () => {
-    leer();
-    if (S.volverAlResumen) { S.volverAlResumen = false; pintarResumen(); return; }
-    irA(S.i - 1);
-  });
+  $('ia-atras').addEventListener('click', () => { leer(); irA(S.paso - 1); });
   $('ia-elegir').addEventListener('click', () => $('ia-archivo').click());
   $('ia-archivo').addEventListener('change', e => { agregarArchivos(e.target.files); e.target.value = ''; });
   const zona = $('ia-zona');
   zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('es-encima'); });
   zona.addEventListener('dragleave', () => zona.classList.remove('es-encima'));
   zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('es-encima'); agregarArchivos(e.dataTransfer.files); });
-  $('ia-contenido').addEventListener('click', e => {
-    const quitar = e.target.closest('[data-ia-quitar]');
-    if (quitar) {
-      S.archivos = S.archivos.filter(a => a.clave !== quitar.dataset.iaQuitar);
-      S.resumen = null;
-      pintarArchivos();
-      $('ia-elegir').focus();
-      return;
-    }
-    const mas = e.target.closest('[data-contar]');
-    if (mas) { contar(mas); return; }
-    const aj = e.target.closest('[data-ia-ajustar]');
-    if (aj) { ajustar(aj); return; }
-    const cambiar = e.target.closest('[data-cambiar]');
-    if (cambiar) { S.volverAlResumen = true; irA(preguntas().findIndex(p => p.id === cambiar.dataset.cambiar)); return; }
-    if (e.target.closest('#ia-crear')) { crear(); return; }
-    if (e.target.closest('#ia-res-atras')) { S.volverAlResumen = false; irA(preguntas().length - 1); return; }
-    if (e.target.closest('#ia-material-usar')) {
-      const corto = L.materialCorto(S.r, S.archivos);
-      if (corto) {
-        S.r.cantidad = String(corto.caben);
-        $('ia-cantidad').value = S.r.cantidad;
-        actualizar();
-        $('ia-cantidad').focus();
-      }
-      return;
-    }
-    if (e.target.closest('#ia-cancelar') && S.abort) S.abort.abort();
-  });
+  $('ia-contenido').addEventListener('click', alClic);
   $('btn-ia-cerrar').addEventListener('click', cerrarCatedraIA);
 }
 
@@ -966,9 +1183,7 @@ function pintarCabecera() {
   $('ia-tarea').textContent = yaTiene ? 'Agregar preguntas' : 'Crear evaluación';
   $('ia-tarea-icono').innerHTML = `<i data-lucide="${yaTiene ? 'list-plus' : 'file-plus'}" class="ico-16"></i>`;
   crearIconos($('ia-tarea-icono'));
-  $('ia-sub').textContent = yaTiene
-    ? `Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}. Te pregunto unas cosas, una a la vez, y te muestro un resumen. Si te gusta, le agrego las nuevas al final del editor para que las revises.`
-    : 'Te pregunto unas cosas, una a la vez, y te muestro un resumen. Si te gusta, armo la evaluación y la dejo en el editor para que la revises.';
+  $('ia-sub').textContent = `${yaTiene ? `Tu evaluación ya tiene ${yaTiene} ${yaTiene === 1 ? 'pregunta' : 'preguntas'}. ` : ''}Leo tu material, eliges los temas y cómo la quieres, y te muestro qué voy a preguntar antes de escribir nada.`;
 }
 
 /** Abre Cato (desde la novena tarjeta del editor o «Agregar pregunta»). */
@@ -982,25 +1197,27 @@ export function abrirCatedraIA() {
   // ¿Crear o agregar? Lo decide lo que tiene el editor ahora (el docente pudo agregar o borrar desde la última vez).
   const previas = L.contarPorTipo(delEditor());
   const actividad = meta.actividad || '';
-  if (!S.r) S.r = L.respuestasIniciales({ asignatura, actividad, previas });
-  else {
+  const materia = L.claveDeMateria(meta.materia_id);
+  if (!S.r || S.materia !== materia) {
+    // Primera vez, u otra materia: lo que se eligió la última vez en ESA materia.
+    S.r = L.respuestasIniciales({ asignatura, actividad, previas });
+    L.aplicarRecordado(S.r, almacen()[materia]);
+    Object.assign(S, { materia, paso: 0, lineas: null, pedido: null, lectura: null, titulo: '', advertencia: '', tocoRecursos: false });
+  } else {
     if (!S.r.asignatura.trim() && asignatura) S.r.asignatura = asignatura;
     const antes = JSON.stringify(S.r.previas);
-    if (L.adaptarAlModo(S.r, { previas, actividad })) S.i = 0;
-    // Si el editor cambió (por ejemplo, Cato ya agregó una tanda), es otra vuelta: el resumen era para otra evaluación,
-    // queda menos tiempo y la cantidad vuelve a la sugerida. Las demás respuestas se conservan.
+    L.adaptarAlModo(S.r, { previas, actividad });
+    // Si el editor cambió (por ejemplo, Cato ya agregó una tanda), es otra vuelta: la propuesta era para otra evaluación.
     if (JSON.stringify(S.r.previas) !== antes) {
-      S.resumen = null;
-      S.i = 0;
+      Object.assign(S, { lineas: null, pedido: null, paso: 0 });
       S.r.cantidad = null;
     }
   }
+  if (S.paso === PASO.propuesta && !S.lineas) S.paso = PASO.como;
   pintarCabecera();
-  S.volverAlResumen = false;
   volcar();
-  if (S.resumen) pintarResumen({ enfocar: false }); else irA(S.i || 0, { enfocar: false });
-  const foco = S.resumen ? $('ia-resumen-titulo') : $(`ia-q-${preguntas()[S.i].id}`);
-  abrirModal(el, { foco, onClose: () => { if (S.abort) S.abort.abort(); devolverCato(); } });
+  irA(S.paso, { enfocar: false });
+  abrirModal(el, { foco: $(`ia-q-${L.PASOS[S.paso].id}`), onClose: () => { if (S.abort) S.abort.abort(); devolverCato(); } });
 }
 
 export function cerrarCatedraIA() {

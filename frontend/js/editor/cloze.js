@@ -2,7 +2,7 @@
  * cloze.js — constructor visual de preguntas de completar,
  * para no escribir la sintaxis de corchetes a mano.
  */
-import { autoGrowTextarea } from './tarjetas.js';
+import { autoGrowTextareas } from './altos.js';
 import { showToast } from '../ui/toast.js';
 import { construirClozeDesdeSegmentos, parseClozeSegments } from './cloze-segmentos.js';
 import { crearIconos, esc_html } from '../util.js';
@@ -138,8 +138,9 @@ export function clozeToggleMulti(checkbox) {
   clozeRerender(builderEl, segments, { i: idx, sel: '.cloze-multi-checkbox' });
 }
 
-export function initClozeBuilder(builderEl) {
-  builderEl.querySelectorAll('textarea').forEach(autoGrowTextarea);
+/** Con `medir: false`, quien dibuja muchos a la vez ajusta los altos de todos después (renderEditor). */
+export function initClozeBuilder(builderEl, { medir = true } = {}) {
+  if (medir) autoGrowTextareas(builderEl.querySelectorAll('textarea'));
   if (builderEl.dataset.bound) { clozeUpdatePreview(builderEl); return; }
   builderEl.addEventListener('input', () => clozeUpdatePreview(builderEl));
   builderEl.addEventListener('change', () => clozeUpdatePreview(builderEl));

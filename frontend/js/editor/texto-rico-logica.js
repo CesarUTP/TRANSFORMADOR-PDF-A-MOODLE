@@ -17,7 +17,8 @@ const _SUB = new Map(Object.entries(pares('0123456789+-=()', '₀₁₂₃₄₅
   'aehijklmnoprstuvx', 'ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ')));
 const _SE_LEEN_BIEN = new Set(['o', 'a', 'º', 'ª', '°', '™', '®']);
 // Una fórmula \( … \): el recorrido se detiene donde empieza la siguiente, como en patrones.py.
-const _FORMULA = /\\\((?:[^\\]|\\(?![()]))+?\\\)/g;
+// La misma regla que backend/patrones.py: «\\(», con una barra más delante, es un salto de línea de LaTeX y no abre nada.
+const _FORMULA = /(?<!(?<!\\)\\)\\\((?:(?!(?<!(?<!\\)\\)\\\()[\s\S])+?\\\)/g;
 const _BASURA = /[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 function pares(a, b, extra, c, d) {
@@ -345,14 +346,16 @@ export const enumerar = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join
 
 /**
  * Lo que pasa con el formato cuando la pregunta se reescribe en otro tipo: {rico, perdido}. El enunciado y la
- * retroalimentación conservan el suyo donde el texto sigue igual; el de opciones y columnas no tiene a dónde ir.
+ * retroalimentación conservan el suyo donde el texto sigue igual; el de opciones y columnas no tiene a dónde ir. Lo
+ * que la pregunta nueva ya trae con formato (la IA recibe y devuelve tablas, código y negritas) vale tal cual.
  */
 export function formatoAlReescribir(vieja = {}, nueva = {}) {
   const de = vieja.rico || {};
+  const { contexto: _suyo, ...trae } = nueva.rico || {};
   const rico = de.contexto ? { contexto: de.contexto } : {};
   const perdido = new Set();
   const llevar = (doc, campo, texto) => {
-    if (!doc) return;
+    if (!doc || trae[campo]) return;
     const r = texto ? conservarFormato(doc, texto) : { doc: null, perdido: ['el formato del enunciado'] };
     if (r.doc && tieneFormato(r.doc)) rico[campo] = r.doc;
     r.perdido.forEach(x => perdido.add(x));
@@ -362,8 +365,9 @@ export function formatoAlReescribir(vieja = {}, nueva = {}) {
   if (de.feedback && nueva.feedback) llevar(de.feedback, 'feedback', nueva.feedback);
   else if (de.feedback) perdido.add('la retroalimentación con formato');
   if (de.info_calificador) llevar(de.info_calificador, 'info_calificador', nueva.info_calificador);
-  if (de.options) perdido.add('el formato de las opciones');
-  if (de.col_a) perdido.add('el formato de la columna A');
+  if (de.options && !trae.options) perdido.add('el formato de las opciones');
+  if (de.col_a && !trae.col_a) perdido.add('el formato de la columna A');
+  Object.assign(rico, trae);
   return { rico: Object.keys(rico).length ? rico : null, perdido: [...perdido] };
 }
 

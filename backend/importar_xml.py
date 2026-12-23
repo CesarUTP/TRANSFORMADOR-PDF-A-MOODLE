@@ -42,7 +42,7 @@ from extractor import escribir_exponente
 from patrones import entre_parentesis
 from schema_adapter import adapt
 from validator import partition_questions
-from texto_rico import CON_FORMATO, coincide, desde_html, plano, tiene_formato
+from texto_rico import CON_FORMATO, coincide, desde_html, plano, tiene_formato, validar
 from xml_builder import strip_accents, CLASE_CONTEXTO, plural
 
 logger = logging.getLogger(__name__)
@@ -69,8 +69,9 @@ def _raiz(raw: bytes):
     try:
         raiz = etree.fromstring(raw, parser)
     except etree.XMLSyntaxError as exc:
+        logger.info("XML que no se puede leer: %s", exc)
         raise HTTPException(status_code=422, detail=(
-            f"El archivo XML está dañado o incompleto y no se puede leer ({str(exc)[:120]})."))
+            "El archivo XML está dañado o incompleto y no se puede leer. Expórtalo otra vez desde Moodle y vuelve a abrirlo."))
     if raiz.tag != "quiz":
         raise HTTPException(status_code=422, detail=(
             "Este XML no es un archivo de preguntas de Moodle (le falta la etiqueta <quiz>). "
@@ -165,9 +166,9 @@ def _poner_formato(q: Dict[str, Any], docs: Dict[str, list]) -> None:
         if doc:
             rico[campo] = doc
     for campo, nombre in (("options", "opciones"), ("col_a", "col_a")):
-        for k, texto in (data.get(campo) or {}).items():
-            doc = next((d for d in docs.get(nombre, []) if coincide(d, texto)), None)
-            if doc:
+        # En el orden del archivo: dos opciones pueden tener el mismo texto y distinto formato.
+        for (k, texto), doc in zip((data.get(campo) or {}).items(), docs.get(nombre, [])):
+            if doc and coincide(doc, texto):
                 rico.setdefault(campo, {})[k] = doc
     if data.get("text"):
         for doc in docs.get("text", []):
@@ -179,6 +180,23 @@ def _poner_formato(q: Dict[str, Any], docs: Dict[str, list]) -> None:
                 rico["text"] = doc
     if rico:
         data["rico"] = rico
+
+
+def _en_un_renglon(texto: str, doc: Optional[list]) -> Tuple[str, Optional[list]]:
+    """La columna A es de un solo renglón (así la muestra y la edita el editor): se unen sus líneas y se conserva la
+    letra (negrita, código…)."""
+    if not doc:
+        return " ".join(ln.strip() for ln in texto.split("\n") if ln.strip()), None
+    tramos: List[Dict[str, Any]] = []
+    for b in doc:
+        lineas = ([b["c"]] if b["t"] == "p" else b.get("items") if b["t"] == "lista"
+                  else [[{"x": ln.strip(), "m": ["code"]}] for ln in b["x"].split("\n")] if b["t"] == "codigo"
+                  else [[t for i, c in enumerate(f) for t in ([{"x": " | "}] if i else []) + c] for f in b["filas"]])
+        for linea in lineas:
+            if any(t["x"].strip() for t in linea):
+                tramos += ([{"x": " "}] if tramos else []) + linea
+    junto = validar([{"t": "p", "c": tramos}]) or []
+    return plano(junto).strip(), junto if tiene_formato(junto) else None
 
 
 def _tramos(doc: list):
@@ -437,7 +455,9 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str
 
     def leer(html_: str, formato: str, campo: str) -> str:
         texto, doc = _texto_y_formato(html_, formato, perdidas)
-        if doc:
+        if campo == "col_a":
+            texto, doc = _en_un_renglon(texto, doc)
+        if doc or campo in ("opciones", "col_a") and texto.strip():     # estos, uno por cada texto y en su orden
             docs.setdefault(campo, []).append(doc)
         return texto
 

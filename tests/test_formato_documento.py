@@ -155,6 +155,12 @@ pregunta = {"orden": 1, "enunciado": "El metodo `calculo()` esta mal"}
 asistente_ia.aplicar_tildes([pregunta], {"textos": [{"id": "1.enunciado", "texto": "El método `cálculo()` está mal"}]})
 ok(pregunta["enunciado"] == "El método `calculo()` está mal", f"las tildes no tocan el código {pregunta['enunciado']!r}")
 
+# ── La primera fila de una tabla: ¿rotula las columnas o ya es de datos? ───────
+for fila, es in [(["Proceso", "Ráfaga"], True), (["", "Ráfaga"], True), (["País", "Capital", "Moneda"], True), (["x", "f(x)"], True),
+                 (["Ana", "25"], False), (["1", "2", "3"], False), (["P1", "10,5"], False), (["Total", "−3"], False), (["Alza", "15 %"], False),
+                 (["Proceso", ""], False), (["a", "", "c"], False)]:
+    ok(fd._parece_encabezado(fila) is es, f"{'encabezado' if es else 'datos'}: {fila}")
+
 print()
 if fallas:
     print(f"FALLARON {fallas}")

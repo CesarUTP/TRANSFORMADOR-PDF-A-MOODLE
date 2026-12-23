@@ -1,23 +1,24 @@
 /**
- * catedra-ia-logica.js — lógica pura de Cato: las preguntas que hace el asistente (una a la vez), sus
- * comprobaciones, la cantidad que se sugiere según la duración, la forma de cada tipo (opciones, parejas, espacios),
- * el pedido que va al servidor (backend/asistente_ia.py), el resumen que aprueba el docente y cómo se suman las
- * preguntas nuevas a las del editor. Sin DOM: lo prueban pruebas.js en Node y en el navegador.
+ * catedra-ia-logica.js — lógica pura de Cato (3.30): los cuatro pasos (Material · Temas · Cómo la quieres · Esto voy a
+ * preguntar), lo que falta en cada uno, el reparto por tipo (el MISMO de backend/asistente_ia.py), «Tu toque», la
+ * propuesta línea por línea, lo que se recuerda de cada materia («Como la última vez») y cómo se suman las preguntas
+ * nuevas a las del editor. Sin DOM: lo prueban pruebas.js en Node y en el navegador.
+ *
+ * La idea de fondo (decidida con el docente el 22-dic-2026): lo que se puede elegir se pregunta CERRADO, para que el
+ * pedido a la IA sea siempre coherente, y lo que hace propia la evaluación de cada docente va en «Tu toque»: hasta cinco
+ * ideas escritas con sus palabras, que Cato devuelve como reglas claras para que él las confirme.
  *
  * Dos modos (se decide al abrir): «nueva» con el editor vacío, y «agregar» cuando la evaluación ya tiene preguntas
- * (`r.previas` = {tipo: n}). Al agregar no se pregunta qué evaluación es (ya lo dice su tipo de actividad), la duración
- * es la de la evaluación ENTERA (se descuenta lo que ya tiene), el paso de cantidad y tipos es «¿Cuántas agrego y de qué
- * tipos?» y ofrece «Lo que le falta», el mismo reparto de asistente_ia.reparto_complementario.
- *
- * Cantidad y tipos son UN paso (pedido del docente): con «Elijo cuántas de cada tipo» el total ES la suma de cada tipo
- * (antes se pedían por separado y podían contradecirse: «suman 21 de 30»). Además de las preguntas se cuentan los
- * ítems: cada pareja de un emparejamiento y cada espacio de un completar es un ítem (20 de selección múltiple
- * y 1 emparejamiento de 10 parejas = 21 preguntas, 30 ítems).
+ * (`r.previas` = {tipo: n}). Al agregar no se pregunta qué evaluación es, la duración es la de la evaluación ENTERA y
+ * los tipos ofrecen «Lo que le falta» (asistente_ia.reparto_complementario).
  */
 
 export const MAX_PREGUNTAS = 75; // 3.13 (antes 60)
 export const MAX_ARCHIVOS = 5;
 export const PALABRAS_MIN_TEXTO = 30;
+export const MAX_TEMAS = 12;       // los mismos topes que asistente_ia
+export const MAX_IDEAS = 5;
+export const LARGO_IDEA = 300;
 
 // Los mismos tipos y en el mismo orden que el servidor (asistente_ia.TIPOS).
 export const TIPOS = [
@@ -98,68 +99,48 @@ export function formaEnTexto(tipo, forma = {}, n = null) {
   return '';
 }
 
-// Las preguntas del asistente, en orden. Cada una es una pantalla.
-export const PREGUNTAS = [
-  { id: 'origen', titulo: '¿De dónde salen las preguntas?' },
-  { id: 'evaluacion', titulo: '¿Qué evaluación es?' },
-  { id: 'tema', titulo: '¿Sobre qué tema?' },
-  { id: 'nivel', titulo: '¿Para quién es?' },
-  { id: 'duracion', titulo: '¿Cuánto dura?' },
-  { id: 'tipos', titulo: '¿Cuántas preguntas y de qué tipos?' },
-  { id: 'casos', titulo: '¿Algunas preguntas comparten un caso?' },
-  { id: 'exigencia', titulo: '¿Qué tan exigente?' },
-  { id: 'extras', titulo: '¿Algo más?' },
+// Los cuatro pasos. `boton`: lo que dice el botón que lleva al siguiente.
+export const PASOS = [
+  { id: 'material', nombre: 'Material', titulo: '¿De dónde salen las preguntas?' },
+  { id: 'temas', nombre: 'Temas', titulo: '¿Qué temas entran?' },
+  { id: 'como', nombre: 'Cómo la quieres', titulo: '¿Cómo la quieres?' },
+  { id: 'propuesta', nombre: 'Propuesta', titulo: 'Esto voy a preguntar' },
 ];
 
 export const OPCIONES = {
-  origen: [['material', 'De mi material', 'PDF, Word, PowerPoint o TXT. Recomendado: la evaluación va con lo que viste en clase.'],
+  origen: [['material', 'De mi material', 'Adjunta tu PDF, Word, PowerPoint o TXT. Recomendado: la evaluación va con lo que viste en clase.'],
     ['texto', 'De un texto que pego', 'Apuntes, una lectura o un resumen.'],
-    ['tema', 'Solo del tema', 'Sin material: Cato usa su conocimiento y conviene revisar cada dato.']],
+    ['tema', 'Solo del tema', 'Sin material: uso mi conocimiento y conviene revisar cada dato.']],
   evaluacion: [['Quiz', 'Quiz'], ['Parcial', 'Parcial'], ['Examen final', 'Examen final'], ['Diagnóstica', 'Diagnóstica'],
     ['Repaso o práctica', 'Repaso o práctica']],
   nivel: [['Secundaria', 'Secundaria'], ['Primeros años de universidad', 'Primeros años de universidad'],
     ['Últimos años de universidad', 'Últimos años de universidad'], ['Posgrado', 'Posgrado']],
-  duracion: [['45', '45 minutos'], ['90', '90 minutos'], ['135', '135 minutos'], ['sin', 'Sin tiempo fijo', 'Una tarea o un repaso para la casa.']],
-  tipos: [['mezcla', 'Una mezcla', 'Recomendada: de todo un poco, sobre todo selección múltiple, y un desarrollo si pasan de 10.'],
+  tipos: [['mezcla', 'Una mezcla', 'Recomendada: de todo un poco, sobre todo selección múltiple.'],
     ['solo_mc', 'Solo selección múltiple', 'Todas del mismo tipo: rápidas de contestar y de calificar.'],
-    ['personalizado', 'Elijo cuántas de cada tipo', 'Empiezas con lo recomendado y ajustas cada tipo con − y +. El total es la suma.']],
-  casos: [['no', 'No', 'Cada pregunta trae todo lo que necesita.'],
-    ['si', 'Sí', 'Una situación o un texto que se lee una vez y sirve para 2 a 4 preguntas seguidas (enunciado compartido).']],
-  exigencia: [['sencilla', 'Más sencilla', 'Sobre todo recordar y comprender.'],
-    ['equilibrada', 'Equilibrada', 'Recomendada: al menos 6 de cada 10 preguntas piden aplicar, analizar o evaluar.'],
-    ['exigente', 'Más exigente', 'Sobre todo casos y análisis.']],
-  // El tercer texto dice qué cambia en la evaluación al marcarla (lo mismo que pide asistente_ia._EXTRA_EN_ENCARGO).
-  extras: [['casos_reales', 'Casos prácticos', 'Situaciones reales en vez de pedir definiciones.'],
-    ['calculos', 'Cálculos', 'Una de cada cuatro pide calcular; llega marcada para revisar.'],
-    ['codigo', 'Código', 'Una de cada cuatro trae un fragmento de código para analizar.'],
-    ['formulas', 'Fórmulas', 'Una de cada cuatro usa o reconoce las fórmulas del tema.'],
-    ['retroalimentacion', 'Retroalimentación', 'Explica cada respuesta; en Moodle se ve al revisar el intento.']],
+    ['personalizado', 'Elijo cuántas de cada tipo', 'Empiezas con lo recomendado y ajustas cada tipo.']],
+  exigencia: [['comprension', 'Más sencilla', 'Sobre todo recordar y comprender: 6 de cada 10.'],
+    ['equilibrada', 'Equilibrada', 'Al menos 6 de cada 10 piden aplicar, analizar o evaluar.'],
+    ['analisis', 'Más exigente', '8 de cada 10 piden aplicar, analizar o evaluar.']],
+  // Los mismos de asistente_ia.ENFOQUES. Se marcan los que se quieran; ninguno = de todo un poco.
+  enfoque: [['teoria', 'Teoría y conceptos', 'Explicar, distinguir y relacionar ideas.'],
+    ['problemas', 'Problemas para resolver', 'Con datos y varios pasos hasta un resultado.'],
+    ['casos', 'Casos de estudio', 'Decidir en una situación concreta; varias preguntas pueden salir del mismo caso.'],
+    ['opinion', 'Opinión razonada', 'Comparar, valorar y sostener una postura. Agrega preguntas de desarrollo.']],
+  peso: [['no', 'No entra'], ['normal', 'Normal'], ['mas', 'Más peso']],
+  cantidadRecurso: [['ninguna', 'Ninguna'], ['algunas', 'Algunas'], ['muchas', 'Muchas']],
 };
-
-// El campo que se abre al marcar cada opción de «¿Algo más?» (todos opcionales). Los casos usan `contextoCasos`.
-export const DETALLE_EXTRA = {
-  casos_reales: { etiqueta: '¿En qué contexto?', ejemplo: 'Ej.: situaciones de su futuro trabajo', ayuda: 'Si lo dejas vacío, los casos salen de la asignatura y del tema.' },
-  calculos: { etiqueta: '¿Qué cálculos?', ejemplo: 'Ej.: porcentajes y promedios', ayuda: 'Si lo dejas vacío, los del tema. Puedes decir cuántas: «la mitad con cálculos».' },
-  codigo: { etiqueta: '¿En qué lenguaje?', ejemplo: 'Ej.: Python', ayuda: 'Si lo dejas vacío, el de tu material o la asignatura.' },
-  formulas: { etiqueta: '¿Qué fórmulas?', ejemplo: 'Ej.: las de la unidad 2', ayuda: 'Si lo dejas vacío, las del tema.' },
-  retroalimentacion: { etiqueta: '¿Algo que deba decir?', ejemplo: 'Ej.: dónde repasar el tema', ayuda: 'Después la puedes editar en cada pregunta.' },
-};
-
-/** Lo escrito en el campo de una opción de «¿Algo más?» (los casos, en contextoCasos). */
-export function detalleExtra(r, extra) {
-  return String((extra === 'casos_reales' ? r.contextoCasos : (r.detallesExtras || {})[extra]) || '').trim();
-}
-
-// «Más sencilla / Equilibrada / Más exigente» es lo único que se pregunta; el servidor recibe las dos cosas.
-const EXIGENCIA_A_SERVIDOR = {
-  sencilla: { exigencia: 'comprension', dificultad: 'facil' },
-  equilibrada: { exigencia: 'equilibrada', dificultad: 'media' },
-  exigente: { exigencia: 'analisis', dificultad: 'dificil' },
-};
-
-// Al agregar: la evaluación ya existe, así que no se pregunta cuál es, y otras dos preguntas cambian de título.
-const TITULO_AL_AGREGAR = { duracion: '¿Cuánto dura toda la evaluación?', tipos: '¿Cuántas agrego y de qué tipos?' };
 export const OPCION_COMPLEMENTAR = ['complementar', 'Lo que le falta', 'Recomendado: sobre todo los tipos que tu evaluación tiene pocos o no tiene.'];
+
+// Lo que se ve en la pregunta (asistente_ia.RECURSOS). «Algunas»: una de cada cuatro; «Muchas»: la mitad.
+export const RECURSOS = [
+  ['tabla', 'Tablas', 'tablas', 'las que llevan una tabla'],
+  ['formula', 'Fórmulas', 'fórmulas', 'las que llevan una fórmula'],
+  ['codigo', 'Código', 'código', 'las que llevan código'],
+];
+export const NOTA_RECURSOS = 'Algunas: más o menos una de cada cuatro preguntas. Muchas: la mitad.';
+
+// Cuántas se sugieren según la evaluación (sin duración). Al agregar, cinco.
+const CANTIDAD_DE = { Quiz: 10, Parcial: 20, 'Examen final': 30, 'Diagnóstica': 15, 'Repaso o práctica': 15 };
 
 // Minutos que suele tomar contestar cada tipo (los mismos de asistente_ia.minutos_por_pregunta).
 const MINUTOS_POR_TIPO = { multichoice: 1.5, truefalse: 0.75, shortanswer: 1.5, numerical: 4, essay: 10 };
@@ -167,17 +148,20 @@ const TRAMO = { recordar: 'bajo', comprender: 'bajo', aplicar: 'medio', analizar
 
 export function respuestasIniciales({ asignatura = '', actividad = '', previas = {} } = {}) {
   const r = {
-    origen: 'material', texto: '',
-    evaluacion: 'Parcial', evaluacionOtro: '', tema: '', asignatura,
+    origen: 'material', texto: '', tema: '', asignatura,
+    evaluacion: 'Parcial', evaluacionOtro: '',
     nivel: 'Primeros años de universidad', nivelOtro: '',
-    duracion: '90', duracionOtro: '',
-    cantidad: null,                                      // null: la sugerida según la duración (no con «Elijo cuántas»)
+    leerImagenes: false,                                 // 3.26: también las imágenes y los diagramas del material
+    temas: [],                                           // [{nombre, idea, trae: [recursos] o null si lo escribió él, peso: no|normal|mas}]
+    cantidad: null,                                      // null: la sugerida (no con «Elijo cuántas»)
     tipos: 'mezcla', cantidades: Object.fromEntries(TIPOS.map(([t]) => [t, 0])),
     forma: { ...Object.fromEntries(Object.entries(FORMA).map(([k, f]) => [k, f.inicial])), mc_correctas: 'unica', mc_varias: MC_VARIAS_INICIAL },
-    casos: 'no', exigencia: 'equilibrada', exigenciaOtro: '',
-    extras: [], contextoCasos: '', detallesExtras: {}, objetivos: '', indicaciones: '',
+    exigencia: 'equilibrada', enfoque: [],
+    recursos: Object.fromEntries(RECURSOS.map(([k]) => [k, 'ninguna'])), recursosLibres: false,
+    ideas: [],                                           // «Tu toque»: ver ideaNueva
+    casos: null,                                         // null: según el enfoque
+    duracion: '', retroalimentacion: false, objetivos: '',
     previas: {},
-    leerImagenes: false,                                 // 3.26: también las imágenes y los diagramas del material
   };
   adaptarAlModo(r, { previas, actividad });
   return r;
@@ -204,8 +188,7 @@ export function adaptarAlModo(r, { previas = {}, actividad = '' } = {}) {
   r.previas = Object.fromEntries(Object.entries(previas || {}).filter(([t, n]) => NOMBRE_TIPO[t] && Number.isInteger(n) && n > 0));
   const ahora = esAgregar(r);
   if (ahora) {
-    const act = String(actividad || '').trim();
-    r.evaluacion = act || 'Evaluación';
+    r.evaluacion = String(actividad || '').trim() || 'Evaluación';
     r.evaluacionOtro = '';
   }
   if (antes === ahora) return false;
@@ -214,12 +197,6 @@ export function adaptarAlModo(r, { previas = {}, actividad = '' } = {}) {
   if (!ahora && r.tipos === 'complementar') r.tipos = 'mezcla';
   if (!ahora) r.evaluacion = 'Parcial';
   return true;
-}
-
-/** Las preguntas que se hacen, en orden, con el título que llevan en este modo. */
-export function preguntasDe(r) {
-  if (!esAgregar(r)) return PREGUNTAS;
-  return PREGUNTAS.filter(p => p.id !== 'evaluacion').map(p => ({ ...p, titulo: TITULO_AL_AGREGAR[p.id] || p.titulo }));
 }
 
 /** Las opciones de «¿De qué tipos?» en este modo. */
@@ -242,13 +219,12 @@ export function palabras(texto) {
   return String(texto || '').split(/\s+/).filter(Boolean).length;
 }
 
-/** Minutos de la evaluación, o null si no tiene tiempo fijo (o lo escrito no es un número). */
+/** Minutos de la evaluación, o null si no se escribió (o no es un número). */
 export function duracionDe(r) {
-  if (r.duracion === 'sin') return null;
-  return entero(elegido(r.duracion, r.duracionOtro));
+  return entero(r.duracion);
 }
 
-// ── El reparto «Una mezcla»: el mismo de asistente_ia.reparto_por_tipo ──────────────────
+// ── El reparto por tipo: el mismo de asistente_ia (tests/casos_cato.json los compara) ─────────
 
 function mayorResto(total, pesos) {
   const tipos = TIPOS.map(([t]) => t).filter(t => (pesos[t] || 0) > 0);
@@ -262,28 +238,40 @@ function mayorResto(total, pesos) {
   return Object.fromEntries(Object.entries(base).filter(([, n]) => n > 0));
 }
 
-export function repartoMezcla(total, calculos = false) {
-  const desarrollo = total <= 10 ? 0 : total < 30 ? 1 : 2;
+/** asistente_ia._mezcla. `que` = {calculos, opinion, aplicado}. */
+export function repartoMezcla(total, { calculos = false, opinion = false, aplicado = false } = {}) {
+  let desarrollo = total <= 10 ? 0 : total < 30 ? 1 : 2;
+  if (opinion && total >= 4) desarrollo = Math.max(desarrollo, total < 12 ? 1 : 2);
   const resto = total - desarrollo;
-  const pesos = resto <= 5
-    ? { multichoice: 0.6, truefalse: 0.2, shortanswer: 0.2, numerical: calculos ? 0.2 : 0 }
-    : { multichoice: 0.4, truefalse: 0.15, matching: 0.1, cloze: 0.1, shortanswer: 0.1, numerical: calculos ? 0.15 : 0 };
+  let pesos;
+  if (resto <= 5) pesos = { multichoice: 0.6, truefalse: 0.2, shortanswer: 0.2, numerical: calculos ? 0.2 : 0 };
+  else if (aplicado) pesos = { multichoice: 0.55, truefalse: 0.12, matching: 0.04, cloze: 0.04, shortanswer: 0.1, numerical: calculos ? 0.25 : 0 };
+  else pesos = { multichoice: 0.4, truefalse: 0.15, matching: 0.1, cloze: 0.1, shortanswer: 0.1, numerical: calculos ? 0.15 : 0 };
   const r = mayorResto(resto, pesos);
   if (desarrollo) r.essay = desarrollo;
   return Object.fromEntries(TIPOS.map(([t]) => [t, r[t] || 0]).filter(([, n]) => n > 0));
 }
 
 /**
- * «Lo que le falta» (el mismo de asistente_ia.reparto_complementario): la mezcla para la evaluación ENTERA, menos lo
- * que ya tiene de cada tipo; las nuevas se reparten según ese faltante. Si no le falta nada, la mezcla de siempre.
+ * «Lo que le falta» (asistente_ia.reparto_complementario): la mezcla para la evaluación ENTERA, menos lo que ya tiene de
+ * cada tipo; las nuevas se reparten según ese faltante. Si no le falta nada, la mezcla de siempre.
  */
-export function repartoComplementario(total, previas = {}, calculos = false) {
-  const yaTiene = sumaCantidades(previas);
-  const ideal = repartoMezcla(total + yaTiene, calculos);
+export function repartoComplementario(total, previas = {}, que = {}) {
+  const ideal = repartoMezcla(total + sumaCantidades(previas), que);
   const faltante = Object.fromEntries(TIPOS.map(([t]) => [t, (ideal[t] || 0) - (previas[t] || 0)]).filter(([, n]) => n > 0));
-  if (!Object.keys(faltante).length) return repartoMezcla(total, calculos);
+  if (!Object.keys(faltante).length) return repartoMezcla(total, que);
   const r = mayorResto(total, faltante);
   return Object.fromEntries(TIPOS.map(([t]) => [t, r[t] || 0]).filter(([, n]) => n > 0));
+}
+
+/** Lo que el enfoque cambia en la mezcla: numéricas solo si hay problemas con fórmulas, más desarrollo con opinión… */
+export function mezclaQuePide(r) {
+  const e = r.enfoque || [];
+  return {
+    calculos: e.includes('problemas') && recursosDe(r).formula !== 'ninguna',
+    opinion: e.includes('opinion'),
+    aplicado: e.length > 0 && !e.includes('teoria'),
+  };
 }
 
 /** La suma por tipo de dos repartos. */
@@ -309,14 +297,14 @@ export function minutosDe(porTipo, forma = {}) {
  * Cuántas preguntas caben en `duracion` minutos (de 5 en 5; si no cabe ni 5, de 4 a 1); null sin tiempo fijo. Con
  * `previas` (al agregar), la duración es de la evaluación entera: cuenta lo que ya tiene y reparte «lo que le falta».
  */
-export function sugerirCantidad(duracion, { calculos = false, forma = {}, previas = {} } = {}) {
+export function sugerirCantidad(duracion, { que = {}, forma = {}, previas = {} } = {}) {
   if (!duracion) return null;
   const agregar = sumaCantidades(previas) > 0;
-  const cabe = n => minutosDe(sumarTipos(previas, agregar ? repartoComplementario(n, previas, calculos) : repartoMezcla(n, calculos)), forma) <= duracion;
+  const cabe = n => minutosDe(sumarTipos(previas, agregar ? repartoComplementario(n, previas, que) : repartoMezcla(n, que)), forma) <= duracion;
   let mejor = null;
   for (let n = 5; n <= MAX_PREGUNTAS; n += 5) if (cabe(n)) mejor = n;
   for (let n = 4; mejor === null && n >= 1; n -= 1) if (cabe(n)) mejor = n;
-  return mejor ?? 5;
+  return mejor ?? 1;
 }
 
 /** Minutos que ya toma contestar lo que tiene la evaluación (0 si está vacía). */
@@ -324,19 +312,21 @@ export function minutosPrevios(r) {
   return esAgregar(r) ? minutosDe(r.previas, r.forma) : 0;
 }
 
-/** La cantidad sugerida con las respuestas de ahora. */
+/** La cantidad sugerida: la que cabe en la duración si la escribió; si no, la habitual de esa evaluación. */
 export function sugeridaDe(r) {
-  return sugerirCantidad(duracionDe(r), { calculos: r.extras.includes('calculos'), forma: r.forma, previas: r.previas || {} });
+  const d = duracionDe(r);
+  if (d) return sugerirCantidad(d, { que: mezclaQuePide(r), forma: r.forma, previas: r.previas || {} });
+  return esAgregar(r) ? 5 : CANTIDAD_DE[r.evaluacion] || 15;
 }
 
 /**
  * El número de preguntas. Con «Elijo cuántas de cada tipo» es la suma de cada tipo (no hay otro número que pueda
- * contradecirla); si no, el elegido con el contador o, mientras no lo toque, el sugerido para la duración.
+ * contradecirla); si no, el elegido con el contador o, mientras no lo toque, el sugerido.
  */
 export function totalDe(r) {
   if (r.tipos === 'personalizado') return sumaCantidades(r.cantidades);
   if (r.cantidad !== null && r.cantidad !== undefined) return entero(r.cantidad);
-  return sugeridaDe(r) ?? (esAgregar(r) ? 10 : 20);
+  return sugeridaDe(r);
 }
 
 /** Ítems de un reparto {tipo: n}: cada pareja y cada espacio cuenta como uno; las demás preguntas, uno cada una. */
@@ -357,10 +347,16 @@ export function cuentaEnTexto(reparto, forma = {}) {
 /** {tipo: n} de lo que se va a pedir, según el modo elegido. */
 export function repartoDe(r) {
   const total = totalDe(r) || 0;
-  if (r.tipos === 'solo_mc') return total ? { multichoice: total } : {};
+  if (!total) return {};
+  if (r.tipos === 'solo_mc') return { multichoice: total };
   if (r.tipos === 'personalizado') return Object.fromEntries(TIPOS.map(([t]) => [t, r.cantidades[t] || 0]).filter(([, n]) => n > 0));
-  if (r.tipos === 'complementar' && esAgregar(r)) return repartoComplementario(total, r.previas, r.extras.includes('calculos'));
-  return repartoMezcla(total, r.extras.includes('calculos'));
+  if (r.tipos === 'complementar' && esAgregar(r)) return repartoComplementario(total, r.previas, mezclaQuePide(r));
+  return repartoMezcla(total, mezclaQuePide(r));
+}
+
+/** ¿Lo pedido (con lo que ya tiene) se pasa de la duración escrita? (asistente_ia.no_cabe). */
+export function noCabe(minutos, duracion) {
+  return Boolean(duracion) && minutos > Math.max(duracion * 1.1, duracion + 5);
 }
 
 /** La línea de «Cómo es cada pregunta» plegado: «4 opciones, una correcta · 5 parejas y 1 opción de más · 3 espacios». */
@@ -399,110 +395,362 @@ export function sumaCantidades(cantidades) {
   return Object.values(cantidades || {}).reduce((a, n) => a + (Number.isInteger(n) && n > 0 ? n : 0), 0);
 }
 
+// ── Los temas ───────────────────────────────────────────────────────────
+
+const llano = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
 /**
- * Lo que falta o está mal en una pregunta del asistente: [{campo, mensaje}], con `campo` el id del control que
- * recibe el foco. `archivos` = [{estado: 'listo'|'subiendo'|'error'}].
+ * Los temas que leyó Cato, para mostrarlos. Si se vuelve a leer (otro archivo, otra evaluación), los que ya estaban
+ * conservan el peso que les dio el docente y se quedan los que él escribió.
+ */
+export function conTemas(antes, leidos) {
+  const peso = new Map((antes || []).map(t => [llano(t.nombre), t.peso]));
+  const nuevos = (leidos || []).map(t => ({ nombre: t.nombre, idea: t.idea || '', trae: Array.isArray(t.trae) ? t.trae : [],
+    peso: peso.get(llano(t.nombre)) || 'normal' }));
+  const vistos = new Set(nuevos.map(t => llano(t.nombre)));
+  return [...nuevos, ...(antes || []).filter(t => t.trae === null && !vistos.has(llano(t.nombre)))].slice(0, MAX_TEMAS);
+}
+
+/** Agrega un tema escrito por el docente. Devuelve {temas} o {error}. */
+export function agregarTema(temas, nombre) {
+  const n = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!n) return { error: 'Escribe el tema.' };
+  if (temas.some(t => llano(t.nombre) === llano(n))) return { error: `«${n}» ya está en la lista.` };
+  if (temas.length >= MAX_TEMAS) return { error: `Puedo manejar hasta ${MAX_TEMAS} temas: quita alguno antes.` };
+  return { temas: [...temas, { nombre: n, idea: '', trae: null, peso: 'normal' }] };
+}
+
+export const temasQueEntran = r => (r.temas || []).filter(t => t.peso !== 'no');
+
+/** «Trae tablas y fórmulas», o '' (de los escritos por el docente no se sabe). */
+export function loQueTrae(tema) {
+  const n = RECURSOS.filter(([k]) => (tema.trae || []).includes(k)).map(([, , enMinuscula]) => enMinuscula);
+  return n.length ? `Trae ${enLista(n)}` : '';
+}
+
+/** «a, b y c». */
+export function enLista(textos) {
+  return textos.length < 2 ? textos.join('') : `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}`;
+}
+
+/**
+ * Los recursos que los temas elegidos admiten. Un tema que escribió el docente los admite todos (no se sabe qué trae);
+ * con «Ofrecerlos igual» también. Pedir fórmulas donde el tema no las tiene hacía que la IA las inventara.
+ */
+export function recursosOfrecidos(r) {
+  const temas = temasQueEntran(r);
+  if (r.recursosLibres || !temas.length) return RECURSOS.map(([k]) => k);
+  return RECURSOS.map(([k]) => k).filter(k => temas.some(t => t.trae === null || t.trae.includes(k)));
+}
+
+/** Lo que se pide de cada recurso, sin los que los temas no admiten. */
+export function recursosDe(r) {
+  const si = recursosOfrecidos(r);
+  return Object.fromEntries(RECURSOS.map(([k]) => [k, si.includes(k) ? (r.recursos || {})[k] || 'ninguna' : 'ninguna']));
+}
+
+/** ¿Varias preguntas salen de un mismo caso? Con «Casos de estudio», sí, salvo que el docente lo quite. */
+export function comparteCasos(r) {
+  return r.casos === null || r.casos === undefined ? (r.enfoque || []).includes('casos') : r.casos === true;
+}
+
+// ── «Tu toque» ──────────────────────────────────────────────────────────
+
+/**
+ * Una idea del docente: {clave, texto, estado, regla, alcance, opciones, mensaje}. `estado`: «pensando», «error» o el
+ * que devuelve /api/asistente/toque (clara, vaga, choca, decision, no_se_puede, ajena). Solo las claras se usan.
+ */
+export function ideaNueva(clave, texto) {
+  return { clave, texto: String(texto || '').replace(/\s+/g, ' ').trim().slice(0, LARGO_IDEA), estado: 'pensando', regla: '', alcance: ['todas'], opciones: [], mensaje: '' };
+}
+
+/** Las preguntas a las que se puede aplicar una idea: [[clave, nombre]] (las mismas claves que cato_plan.alcances). */
+export function alcancesDe(r) {
+  const reparto = repartoDe(r);
+  const rec = recursosDe(r);
+  return [['todas', 'Todas'], ['algunas', 'Solo algunas'],
+    ...(['multichoice', 'numerical', 'essay'].some(t => reparto[t]) ? [['problemas', 'Los problemas']] : []),
+    ...Object.keys(reparto).map(t => [`tipo:${t}`, NOMBRE_TIPO[t]]),
+    ...RECURSOS.filter(([k]) => rec[k] !== 'ninguna').map(([k, , , las]) => [`recurso:${k}`, las[0].toUpperCase() + las.slice(1)]),
+    ...temasQueEntran(r).map(t => [`tema:${t.nombre}`, `Tema: ${t.nombre}`])];
+}
+
+/** El alcance con una casilla marcada o quitada: «Todas» y las demás se excluyen; sin ninguna, todas. */
+export function cambiarAlcance(alcance, clave, marcada) {
+  if (clave === 'todas') return ['todas'];
+  const otras = alcance.filter(a => a !== 'todas' && a !== clave);
+  const nuevo = marcada ? [...otras, clave] : otras;
+  return nuevo.length ? nuevo : ['todas'];
+}
+
+/** Lo que queda del alcance de una idea con las respuestas de ahora ([]: hoy no hay ninguna pregunta así). */
+export function alcanceVigente(idea, r) {
+  const hay = new Set(alcancesDe(r).map(([k]) => k));
+  const pedido = idea.alcance || ['todas'];
+  const v = pedido.filter(a => hay.has(a));
+  return v.length === 1 && v[0] === 'algunas' && pedido.length > 1 ? [] : v;    // «algunas» de un tipo que ya no hay
+}
+
+/** «Se aplica a: Selección múltiple y Los problemas» (en minúscula, para seguir la frase). */
+export function alcanceEnTexto(idea, r) {
+  const nombres = Object.fromEntries(alcancesDe(r));
+  const vigente = alcanceVigente(idea, r);
+  const algunas = vigente.includes('algunas');
+  const v = vigente.filter(a => a !== 'algunas').map(a => (a.startsWith('tema:') ? `el tema «${a.slice(5)}»` : nombres[a][0].toLowerCase() + nombres[a].slice(1)));
+  if (algunas) return v.length ? `solo algunas de ${enLista(v)}` : 'solo algunas preguntas';
+  return v.length ? enLista(v) : 'ninguna: esta vez no hay preguntas así';
+}
+
+/** Las reglas que van en el pedido: las ideas claras que hoy tienen a qué aplicarse. */
+export function reglasDe(r) {
+  return (r.ideas || []).filter(i => i.estado === 'clara' && i.regla.trim())
+    .map(i => ({ regla: i.regla.trim(), alcance: alcanceVigente(i, r) })).filter(x => x.alcance.length).slice(0, MAX_IDEAS);
+}
+
+/** Las ideas claras que esta vez no se aplican a nada (se dice en la propuesta, para que no parezca que se olvidaron). */
+export function ideasSinUso(r) {
+  return (r.ideas || []).filter(i => i.estado === 'clara' && !alcanceVigente(i, r).length);
+}
+
+// ── Lo que falta en cada paso ───────────────────────────────────────────
+
+/**
+ * Lo que falta o está mal en un paso: [{campo, mensaje}], con `campo` el id del control que recibe el foco.
+ * `archivos` = [{estado: 'listo'|'subiendo'|'error'}].
  */
 export function erroresDe(id, r, archivos = []) {
   const e = [];
-  if (id === 'origen') {
+  const falta = (campo, mensaje) => e.push({ campo, mensaje });
+  if (id === 'material') {
     if (r.origen === 'material') {
-      if (archivos.some(a => a.estado === 'subiendo')) e.push({ campo: 'ia-elegir', mensaje: 'Espera a que termine de leerse tu material.' });
-      else if (!archivos.some(a => a.estado === 'listo')) e.push({ campo: 'ia-elegir', mensaje: 'Adjunta tu material o elige otra opción.' });
+      if (archivos.some(a => a.estado === 'subiendo')) falta('ia-elegir', 'Espera a que termine de leerse tu material.');
+      else if (!archivos.some(a => a.estado === 'listo')) falta('ia-elegir', 'Adjunta tu material o elige otra opción.');
     } else if (r.origen === 'texto' && palabras(r.texto) < PALABRAS_MIN_TEXTO) {
-      e.push({ campo: 'ia-texto', mensaje: `Pega un texto de al menos ${PALABRAS_MIN_TEXTO} palabras o elige otra opción.` });
-    }
-  } else if (id === 'evaluacion') {
-    if (r.evaluacion === 'otro' && !r.evaluacionOtro.trim()) e.push({ campo: 'ia-evaluacion-otro', mensaje: 'Escribe qué evaluación es.' });
-  } else if (id === 'tema') {
-    if (r.origen === 'tema' && !r.tema.trim()) e.push({ campo: 'ia-tema', mensaje: 'Escribe el tema: sin material, es lo único que tengo.' });
-  } else if (id === 'nivel') {
-    if (r.nivel === 'otro' && !r.nivelOtro.trim()) e.push({ campo: 'ia-nivel-otro', mensaje: 'Escribe para quién es la evaluación.' });
-  } else if (id === 'duracion') {
-    const d = duracionDe(r);
-    if (r.duracion === 'otro' && (d === null || d < 5 || d > 600)) e.push({ campo: 'ia-duracion-otro', mensaje: 'Escribe los minutos, entre 5 y 600.' });
-  } else if (id === 'tipos') {
+      falta('ia-texto', `Pega un texto de al menos ${PALABRAS_MIN_TEXTO} palabras o elige otra opción.`);
+    } else if (r.origen === 'tema' && !r.tema.trim()) falta('ia-tema', 'Escribe el tema: sin material, es lo único que tengo.');
+    if (r.evaluacion === 'otro' && !r.evaluacionOtro.trim()) falta('ia-evaluacion-otro', 'Escribe qué evaluación es.');
+    if (r.nivel === 'otro' && !r.nivelOtro.trim()) falta('ia-nivel-otro', 'Escribe para quién es la evaluación.');
+  } else if (id === 'temas') {
+    if (!temasQueEntran(r).length) falta('ia-tema-nuevo', 'Deja al menos un tema en «Normal» o agrega uno.');
+  } else if (id === 'como') {
     const total = totalDe(r);
     if (r.tipos === 'personalizado') {
-      if (!total) e.push({ campo: 'ia-cant-multichoice', mensaje: 'Elige cuántas preguntas quieres de al menos un tipo.' });
-      else if (total > MAX_PREGUNTAS) e.push({ campo: 'ia-cant-multichoice', mensaje: `Entre todos los tipos, como mucho ${MAX_PREGUNTAS} preguntas (ahora suman ${total}).` });
-    } else if (total === null || total < 1 || total > MAX_PREGUNTAS) {
-      e.push({ campo: 'ia-cantidad', mensaje: `Elige entre 1 y ${MAX_PREGUNTAS} preguntas.` });
-    }
+      if (!total) falta('ia-cant-multichoice', 'Elige cuántas preguntas quieres de al menos un tipo.');
+      else if (total > MAX_PREGUNTAS) falta('ia-cant-multichoice', `Entre todos los tipos, como mucho ${MAX_PREGUNTAS} preguntas (ahora suman ${total}).`);
+    } else if (total === null || total < 1 || total > MAX_PREGUNTAS) falta('ia-cantidad', `Elige entre 1 y ${MAX_PREGUNTAS} preguntas.`);
+    if ((r.ideas || []).some(i => i.estado === 'pensando')) falta('ia-idea', 'Espera a que termine de leer tu idea.');
+    const sinLeer = (r.ideas || []).find(i => i.estado === 'error');
+    if (sinLeer) falta(`ia-idea-${sinLeer.clave}`, `No pude leer tu idea «${recorte(sinLeer.texto, 60)}»: vuelve a intentarlo o quítala.`);
+    const vaga = (r.ideas || []).find(i => i.estado === 'vaga');
+    if (vaga) falta(`ia-idea-${vaga.clave}`, `«${recorte(vaga.texto, 60)}» se puede entender de varias formas: elige una o quítala.`);
+    const d = String(r.duracion || '').trim();
+    const min = duracionDe(r);
+    if (d && (min === null || min < 5 || min > 600)) falta('ia-duracion', 'Escribe los minutos, entre 5 y 600, o deja la duración vacía.');
     const nMc = repartoDe(r).multichoice || 0;
     if (nMc && r.forma.mc_correctas === 'cuantas') {
       const k = entero(r.forma.mc_varias);
       if (k === null || k < 1 || k > nMc) {
-        e.push({ campo: 'ia-mc-varias', mensaje: nMc === 1 ? 'Con una sola de selección múltiple, elige «Varias en cada pregunta».'
-          : `De selección múltiple: entre 1 y ${nMc} con varias correctas.` });
+        falta('ia-mc-varias', nMc === 1 ? 'Con una sola de selección múltiple, elige «Una» o «Varias».'
+          : `De selección múltiple: entre 1 y ${nMc} con varias correctas.`);
       }
     }
     for (const k of formasQueAplican(r)) {
       const f = FORMA[k];
       const n = r.forma[k];
-      if (!Number.isInteger(n) || n < f.min || n > f.max) e.push({ campo: `ia-forma-${k}`, mensaje: `De ${NOMBRE_TIPO[f.tipo].toLowerCase()}: entre ${f.min} y ${f.max} ${f.unidad[1]}.` });
+      if (!Number.isInteger(n) || n < f.min || n > f.max) falta(`ia-forma-${k}`, `De ${NOMBRE_TIPO[f.tipo].toLowerCase()}: entre ${f.min} y ${f.max} ${f.unidad[1]}.`);
     }
-  } else if (id === 'exigencia') {
-    if (r.exigencia === 'otro' && !r.exigenciaOtro.trim()) e.push({ campo: 'ia-exigencia-otro', mensaje: 'Escribe qué tan exigente la quieres.' });
   }
   return e;
 }
 
-/** El pedido para /api/asistente/resumen y /crear. `materiales`: ids de los archivos ya leídos. */
+export function recorte(texto, n) {
+  const t = String(texto || '');
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+}
+
+/** El pedido para /api/asistente/{temas,toque,propuesta,otra_idea,crear}. `materiales`: ids de los archivos ya leídos. */
 export function encargoDe(r, { materiales = [], existentes = [] } = {}) {
-  const exigencia = r.exigencia === 'otro'
-    ? { exigencia: r.exigenciaOtro.trim(), dificultad: 'mezclada' } : (EXIGENCIA_A_SERVIDOR[r.exigencia] || EXIGENCIA_A_SERVIDOR.equilibrada);
   const formas = formasQueAplican(r);
   return {
     origen: r.origen,
     materiales: r.origen === 'material' ? materiales.slice(0, MAX_ARCHIVOS) : [],
     texto: r.origen === 'texto' ? r.texto : '',
+    tema: r.origen === 'tema' ? r.tema.trim() : '',
     evaluacion: elegido(r.evaluacion, r.evaluacionOtro),
-    tema: r.tema.trim(), materia: r.asignatura.trim(), nivel_estudiantes: elegido(r.nivel, r.nivelOtro),
-    duracion: duracionDe(r),
+    materia: r.asignatura.trim(), nivel_estudiantes: elegido(r.nivel, r.nivelOtro),
+    ...(r.origen === 'material' && r.leerImagenes === true ? { leer_imagenes: true } : {}),
+    temas: temasQueEntran(r).map(t => ({ nombre: t.nombre, idea: t.idea, peso: t.peso, trae: r.recursosLibres ? null : t.trae })),
     total: totalDe(r),
     tipos: r.tipos === 'personalizado' ? { modo: 'personalizado', cantidades: { ...r.cantidades } }
       : { modo: r.tipos === 'complementar' && !esAgregar(r) ? 'mezcla' : r.tipos },
-    detalles: Object.fromEntries(formas.map(k => [k, r.forma[k]])),
+    exigencia: r.exigencia, enfoque: [...(r.enfoque || [])], recursos: recursosDe(r), reglas: reglasDe(r),
+    casos: comparteCasos(r),
+    // También los de las preguntas que ya tiene: con ellos se calcula cuánto toma contestar la evaluación entera.
+    detalles: Object.fromEntries(Object.keys(FORMA).filter(k => formas.includes(k) || (r.previas[FORMA[k].tipo] && Number.isInteger(r.forma[k]))).map(k => [k, r.forma[k]])),
     ...(formas.includes('mc_opciones') ? { mc_correctas: { modo: r.forma.mc_correctas || 'unica', cuantas: entero(r.forma.mc_varias) ?? 0 } } : {}),
-    casos: r.casos === 'si',
-    ...exigencia,
-    extras: [...r.extras],
-    contexto_casos: r.extras.includes('casos_reales') ? r.contextoCasos.trim() : '',
-    detalles_extras: Object.fromEntries(r.extras.filter(x => x !== 'casos_reales').map(x => [x, detalleExtra(r, x)]).filter(([, v]) => v)),
-    objetivos: r.objetivos.trim(), indicaciones: r.indicaciones.trim(),
-    ...(r.origen === 'material' && r.leerImagenes === true ? { leer_imagenes: true } : {}),
+    duracion: duracionDe(r), retroalimentacion: r.retroalimentacion === true, objetivos: r.objetivos.trim(),
     existentes: existentes.map(s => String(s || '').slice(0, 300)).filter(Boolean).slice(0, 200),
     ...(esAgregar(r) ? { previas: { ...r.previas } } : {}),
   };
 }
 
-/** Cada respuesta en pocas palabras, para «Tus respuestas» del resumen (con «Cambiar»). */
-export function respuestasEnBreve(r, archivos = []) {
-  const listos = archivos.filter(a => a.estado === 'listo');
-  const nombre = (lista, v) => (lista.find(o => o[0] === v) || [, v])[1];
-  const d = duracionDe(r);
-  const reparto = repartoDe(r);
-  const formas = [...new Set(formasQueAplican(r).map(k => FORMA[k].tipo))]
-    .map(t => `${NOMBRE_TIPO[t].toLowerCase()} con ${formaEnTexto(t, r.forma, reparto[t])}`);
-  const agregar = esAgregar(r);
-  const filas = [
-    ['origen', 'Material', r.origen === 'material' ? ((listos.map(a => a.nombre).join(', ') || 'Ninguno') + (r.leerImagenes && imagenesDelMaterial(archivos).n ? ', con sus imágenes' : '')) : nombre(OPCIONES.origen, r.origen)],
-    ['evaluacion', 'Evaluación', elegido(r.evaluacion, r.evaluacionOtro)],
-    ['tema', 'Tema', [r.tema.trim() || 'Todo el material', r.asignatura.trim()].filter(Boolean).join(' · ')],
-    ['nivel', 'Para', elegido(r.nivel, r.nivelOtro)],
-    ['duracion', agregar ? 'Duración de toda la evaluación' : 'Duración', d ? `${d} minutos` : 'Sin tiempo fijo'],
-    ['tipos', agregar ? 'Preguntas nuevas' : 'Preguntas y tipos', [
-      `${cuentaEnTexto(reparto, r.forma)}: ${Object.entries(reparto).map(([t, n]) => `${n} de ${NOMBRE_TIPO[t].toLowerCase()}`).join(', ')}`,
-      ...formas].join('; ')],
-    ['casos', 'Preguntas con un caso en común', r.casos === 'si' ? 'Sí' : 'No'],
-    ['exigencia', 'Exigencia', r.exigencia === 'otro' ? r.exigenciaOtro.trim() : nombre(OPCIONES.exigencia, r.exigencia)],
-    ['extras', 'Algo más', [...r.extras.map(x => nombre(OPCIONES.extras, x) + (detalleExtra(r, x) ? ` (${detalleExtra(r, x)})` : '')),
-      r.objetivos.trim() && 'objetivos', r.indicaciones.trim() && 'indicaciones'].filter(Boolean).join(', ') || 'Nada'],
-  ];
-  // Al agregar no se pregunta qué evaluación es: tampoco se ofrece cambiarlo.
-  return agregar ? filas.filter(([id]) => id !== 'evaluacion') : filas;
+/** La parte del pedido de la que dependen los temas: si no cambió, no se vuelve a leer el material. */
+export function pedidoDeLectura(encargo) {
+  const { origen, materiales, texto, tema, evaluacion, materia, nivel_estudiantes, leer_imagenes } = encargo;
+  return { origen, materiales, texto, tema, evaluacion, materia, nivel_estudiantes, leer_imagenes: leer_imagenes === true };
 }
+
+/** Lo ya pedido sigue valiendo si las respuestas no cambiaron. */
+export function mismaPeticion(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// ── La propuesta: una línea por pregunta ────────────────────────────────
+
+export const NOMBRE_RECURSO = { tabla: 'con una tabla', formula: 'con una fórmula', codigo: 'con código' };
+const ESCALERA = ['recordar', 'comprender', 'aplicar', 'analizar', 'evaluar'];
+
+/** cato_plan.nivel_vecino: el nivel siguiente («mas») o el anterior («menos»), o null si ese tipo no da para más. */
+export function nivelVecino(tipo, nivel, cambio) {
+  const i = ESCALERA.includes(nivel) ? ESCALERA.indexOf(nivel) : ESCALERA.length - 1;
+  const tope = { matching: 2, cloze: 2, shortanswer: 2, truefalse: 3 }[tipo] ?? 4;
+  const piso = { numerical: 2, essay: 1 }[tipo] ?? 0;
+  const j = i + (cambio === 'mas' ? 1 : -1);
+  return j >= piso && j <= tope ? ESCALERA[j] : null;
+}
+
+/** Las líneas con su orden (1..N) y una clave que no cambia al quitar otras. */
+export function conClaves(lineas, desde = 0) {
+  return (lineas || []).map((ln, i) => ({ ...ln, orden: i + 1, clave: ln.clave || `l${desde + i + 1}` }));
+}
+
+/**
+ * Quita una línea. La situación de un caso la lleva su primera pregunta: si se quita esa, pasa a la siguiente; si del
+ * caso queda una sola, deja de ser caso (como cato_plan.lineas_validas).
+ */
+export function quitarLinea(lineas, clave) {
+  const fuera = lineas.find(ln => ln.clave === clave);
+  const quedan = lineas.filter(ln => ln.clave !== clave).map(ln => ({ ...ln }));
+  if (fuera?.caso) {
+    const suyas = quedan.filter(ln => ln.caso === fuera.caso);
+    if (suyas.length && !suyas[0].situacion) suyas[0].situacion = fuera.situacion;
+    if (suyas.length === 1) Object.assign(suyas[0], { caso: 0, situacion: '' });
+  }
+  return conClaves(quedan);
+}
+
+/** Pone la línea nueva en su sitio, sin mover su orden, su caso ni su situación. */
+export function cambiarLinea(lineas, clave, nueva) {
+  return lineas.map(ln => (ln.clave === clave ? { ...ln, ...nueva, clave, orden: ln.orden, caso: ln.caso, situacion: ln.situacion } : ln));
+}
+
+/** Las líneas como las espera el servidor (sin lo que solo usa la pantalla). */
+export function lineasParaEnviar(lineas) {
+  return lineas.map(({ clave: _c, reglas: _r, ...ln }, i) => ({ ...ln, orden: i + 1 }));
+}
+
+/** Lo que resume la propuesta: cuántas de cada tipo, qué piden y cuánto toma. */
+export function cifrasDeLaPropuesta(lineas, forma = {}, previas = {}) {
+  const cuenta = {};
+  const tramos = { bajo: 0, medio: 0, alto: 0 };
+  for (const ln of lineas || []) {
+    cuenta[ln.tipo] = (cuenta[ln.tipo] || 0) + 1;
+    tramos[TRAMO[ln.nivel] || 'medio'] += 1;
+  }
+  const tipos = Object.fromEntries(TIPOS.map(([t]) => [t, cuenta[t] || 0]).filter(([, n]) => n > 0));
+  return {
+    total: (lineas || []).length, tipos, tramos, minutos: minutosDe(tipos, forma),
+    // Al agregar, la duración es de la evaluación entera: lo que ya tiene más lo nuevo.
+    minutosTotal: sumaCantidades(previas) ? minutosDe(sumarTipos(previas, tipos), forma) : minutosDe(tipos, forma),
+  };
+}
+
+// ── «Como la última vez»: lo que se recuerda de cada materia ────────────
+
+export const MAX_MATERIAS_RECORDADAS = 30;
+const MODO = r => (esAgregar(r) ? 'agregar' : 'nueva');
+
+export const claveDeMateria = id => (id === null || id === undefined || id === '' ? 'sin-materia' : String(id));
+
+/** Lo que se guarda al terminar: las elecciones, nunca el material, los temas ni los objetivos de esa evaluación. Tampoco de
+ * dónde salieron las preguntas: si Cato abre en «Solo del tema», parece que ya no se puede adjuntar un archivo. */
+export function paraRecordar(r, antes = null) {
+  const copia = {
+    nivel: r.nivel, nivelOtro: r.nivelOtro, leerImagenes: r.leerImagenes === true,
+    forma: { ...r.forma }, exigencia: r.exigencia, enfoque: [...r.enfoque], recursos: { ...r.recursos },
+    casos: r.casos, duracion: r.duracion, retroalimentacion: r.retroalimentacion === true,
+    ideas: r.ideas.filter(i => i.estado === 'clara').map(({ texto, regla, alcance }) => ({ texto, regla, alcance: [...alcance] })),
+    modos: { ...((antes && antes.modos) || {}), [MODO(r)]: { cantidad: r.tipos === 'personalizado' ? null : totalDe(r), tipos: r.tipos, cantidades: { ...r.cantidades } } },
+  };
+  return esAgregar(r) ? { ...copia, evaluacion: (antes && antes.evaluacion) || 'Parcial', evaluacionOtro: (antes && antes.evaluacionOtro) || '' }
+    : { ...copia, evaluacion: r.evaluacion, evaluacionOtro: r.evaluacionOtro };
+}
+
+/** Agrega lo de una materia al almacén {clave: datos}; la más antigua sale cuando hay demasiadas. */
+export function guardarEnAlmacen(almacen, materia, datos) {
+  const limpio = almacen && typeof almacen === 'object' && !Array.isArray(almacen) ? { ...almacen } : {};
+  delete limpio[materia];
+  return Object.fromEntries([...Object.entries(limpio), [materia, datos]].slice(-MAX_MATERIAS_RECORDADAS));
+}
+
+const uno = (valor, lista, porDefecto) => (lista.includes(valor) ? valor : porDefecto);
+const texto = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+
+/**
+ * Pone en `r` lo recordado de su materia. Lo guardado se valida como si viniera de cualquiera (pudo escribirlo otra
+ * versión): lo que no vale se queda en lo recomendado. Devuelve true si había algo que poner.
+ */
+export function aplicarRecordado(r, u) {
+  if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+  const claves = lista => lista.map(([v]) => v);
+  r.nivel = uno(u.nivel, [...claves(OPCIONES.nivel), 'otro'], r.nivel);
+  r.nivelOtro = texto(u.nivelOtro, 120);
+  if (r.nivel === 'otro' && !r.nivelOtro.trim()) r.nivel = 'Primeros años de universidad';
+  if (!esAgregar(r)) {
+    r.evaluacion = uno(u.evaluacion, [...claves(OPCIONES.evaluacion), 'otro'], r.evaluacion);
+    r.evaluacionOtro = texto(u.evaluacionOtro, 120);
+    if (r.evaluacion === 'otro' && !r.evaluacionOtro.trim()) r.evaluacion = 'Parcial';
+  }
+  r.leerImagenes = u.leerImagenes === true;
+  r.exigencia = uno(u.exigencia, claves(OPCIONES.exigencia), r.exigencia);
+  r.enfoque = claves(OPCIONES.enfoque).filter(k => Array.isArray(u.enfoque) && u.enfoque.includes(k));
+  r.recursos = Object.fromEntries(RECURSOS.map(([k]) => [k, uno((u.recursos || {})[k], claves(OPCIONES.cantidadRecurso), 'ninguna')]));
+  r.casos = typeof u.casos === 'boolean' ? u.casos : null;
+  r.retroalimentacion = u.retroalimentacion === true;
+  const d = entero(u.duracion);
+  r.duracion = d !== null && d >= 5 && d <= 600 ? String(d) : '';
+  const forma = u.forma && typeof u.forma === 'object' ? u.forma : {};
+  for (const [k, f] of Object.entries(FORMA)) if (Number.isInteger(forma[k]) && forma[k] >= f.min && forma[k] <= f.max) r.forma[k] = forma[k];
+  r.forma.mc_correctas = uno(forma.mc_correctas, claves(MC_CORRECTAS), 'unica');
+  const varias = entero(forma.mc_varias);
+  r.forma.mc_varias = varias && varias <= MAX_PREGUNTAS ? varias : MC_VARIAS_INICIAL;
+  r.ideas = (Array.isArray(u.ideas) ? u.ideas : []).filter(i => i && texto(i.regla, 240).trim()).slice(0, MAX_IDEAS).map((i, k) => ({
+    ...ideaNueva(`r${k + 1}`, texto(i.texto, LARGO_IDEA) || i.regla), estado: 'clara', regla: texto(i.regla, 240),
+    alcance: Array.isArray(i.alcance) && i.alcance.some(a => typeof a === 'string') ? i.alcance.filter(a => typeof a === 'string').slice(0, 20) : ['todas'],
+  }));
+  const m = ((u.modos && typeof u.modos === 'object') ? u.modos : {})[MODO(r)];
+  if (m && typeof m === 'object') {
+    r.tipos = uno(m.tipos, claves(opcionesDeTipos(r)), r.tipos);
+    r.cantidades = Object.fromEntries(TIPOS.map(([t]) => [t, Math.min(entero((m.cantidades || {})[t]) ?? 0, MAX_PREGUNTAS)]));
+    if (r.tipos === 'personalizado' && (!sumaCantidades(r.cantidades) || sumaCantidades(r.cantidades) > MAX_PREGUNTAS)) r.tipos = esAgregar(r) ? 'complementar' : 'mezcla';
+    const n = entero(m.cantidad);
+    r.cantidad = n && n <= MAX_PREGUNTAS ? String(n) : null;
+  }
+  return true;
+}
+
+/** «20 preguntas · Una mezcla · Más exigente · Casos de estudio · 2 ideas tuyas»: lo que se va a repetir. */
+export function resumenDeRecordado(r) {
+  const nombre = (lista, v) => (lista.find(o => o[0] === v) || [, v])[1];
+  const n = totalDe(r);
+  const pide = RECURSOS.filter(([k]) => r.recursos[k] !== 'ninguna').map(([, , t]) => t);
+  const ideas = r.ideas.filter(i => i.estado === 'clara').length;
+  return [`${n} ${n === 1 ? 'pregunta' : 'preguntas'}`, nombre(opcionesDeTipos(r), r.tipos), nombre(OPCIONES.exigencia, r.exigencia),
+    enLista(r.enfoque.map((e, i) => (i ? nombre(OPCIONES.enfoque, e).toLowerCase() : nombre(OPCIONES.enfoque, e)))), pide.length ? `con ${enLista(pide)}` : '',
+    ideas ? `${ideas} ${ideas === 1 ? 'idea tuya' : 'ideas tuyas'}` : ''].filter(Boolean).join(' · ');
+}
+
+// ── Lo que llega del servidor ───────────────────────────────────────────
 
 /**
  * Lee una respuesta NDJSON a medida que llega (el texto ACUMULADO cada vez): devuelve los eventos nuevos
@@ -527,55 +775,6 @@ export function lectorNdjson() {
       resto = '';
       return ultimo;
     },
-  };
-}
-
-/** {tipo: n} de las filas del resumen, en el orden de TIPOS y solo los que tienen alguna. */
-export function porTipo(filas) {
-  const cuenta = {};
-  for (const f of filas || []) cuenta[f.tipo] = (cuenta[f.tipo] || 0) + (f.cantidad || 0);
-  return Object.fromEntries(TIPOS.map(([t]) => [t, cuenta[t] || 0]).filter(([, n]) => n > 0));
-}
-
-/**
- * Suma o resta `delta` preguntas de un tipo en el resumen: a la fila más grande de ese tipo (o se quitan de ella).
- * No baja de 0 ni pasa de MAX_PREGUNTAS en total. Devuelve filas NUEVAS (no toca las de entrada).
- */
-export function ajustarTipo(filas, tipo, delta) {
-  const copia = (filas || []).map(f => ({ ...f }));
-  const total = copia.reduce((a, f) => a + f.cantidad, 0);
-  const delTipo = copia.filter(f => f.tipo === tipo).sort((a, b) => b.cantidad - a.cantidad);
-  if (!delTipo.length || !delta) return copia;
-  if (delta > 0) {
-    delTipo[0].cantidad += Math.min(delta, MAX_PREGUNTAS - total);
-    return copia;
-  }
-  let quitar = Math.min(-delta, delTipo.reduce((a, f) => a + f.cantidad, 0));
-  for (const f of delTipo) {
-    const q = Math.min(quitar, f.cantidad);
-    f.cantidad -= q;
-    quitar -= q;
-  }
-  return copia.filter(f => f.cantidad > 0);
-}
-
-/** Lo que muestra el resumen, calculado de sus filas (cambian si el docente ajusta las cantidades). */
-export function cifrasDelResumen(filas, forma = {}, previas = {}) {
-  const tipos = porTipo(filas);
-  const total = Object.values(tipos).reduce((a, n) => a + n, 0);
-  const tramos = { bajo: 0, medio: 0, alto: 0 };
-  const temas = new Map();
-  for (const f of filas || []) {
-    tramos[TRAMO[f.nivel] || 'medio'] += f.cantidad;
-    temas.set(f.tema, (temas.get(f.tema) || 0) + f.cantidad);
-  }
-  return {
-    total, tipos, tramos,
-    temas: [...temas].map(([nombre, preguntas]) => ({ nombre, preguntas })),
-    items: itemsDe(tipos, forma),
-    minutos: minutosDe(tipos, forma),
-    // Al agregar, la duración es de la evaluación entera: lo que ya tiene más lo nuevo.
-    minutosTotal: sumaCantidades(previas) ? minutosDe(sumarTipos(previas, tipos), forma) : minutosDe(tipos, forma),
   };
 }
 
@@ -621,7 +820,9 @@ export function textoDeArchivo(info) {
   return partes.join(' · ');
 }
 
-/** El encargo de un resumen ya mostrado sigue valiendo si las respuestas no cambiaron. */
-export function mismaPeticion(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** Del encargo, lo que «Dame otra» necesita más tarde: de dónde salió la pregunta y para quién. */
+export function baseParaOtra(encargo) {
+  const e = encargo || {};
+  return Object.fromEntries(['origen', 'materiales', 'texto', 'tema', 'evaluacion', 'materia', 'nivel_estudiantes', 'idioma', 'leer_imagenes']
+    .filter(k => e[k] !== undefined).map(k => [k, e[k]]));
 }

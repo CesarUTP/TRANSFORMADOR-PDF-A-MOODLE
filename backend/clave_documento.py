@@ -24,11 +24,14 @@ paréntesis («2-F (el uracilo…)») se ignoran, y la tabla de un pareo del pro
 sección se valida por separado (todas sus entradas tienen que caber en su parte): la que no cuadra se deja sin tocar.
 """
 
+import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from mark_resolver import _Line, _anchors, _find_anchor, _lines, _norm, etiquetas_en_documento
 from modelo import SIN_RESPUESTA
+
+logger = logging.getLogger(__name__)
 
 _TF = {"v": "Verdadero", "verdadero": "Verdadero", "cierto": "Verdadero", "c": "Verdadero",
        "f": "Falso", "falso": "Falso"}
@@ -177,13 +180,21 @@ def _solo_entradas(texto: str) -> bool:
     return bool(_ENTRADA.search(texto)) and len(re.sub(r"[\s,;|/.]+", "", resto)) <= 2
 
 
+def _solo_valores_cortos(texto: str) -> bool:
+    """«1. 5, 2. 7, 3. 25»: tres respuestas o más, seguidas desde la 1, y cada una un número, una letra o V/F (con palabras
+    podría ser cualquier frase). Que el número sirva para SU pregunta lo comprueba después quien aplica la clave."""
+    entradas = _entradas_de(texto)
+    return len(entradas) >= 3 and [n for n, _ in entradas] == list(range(1, len(entradas) + 1)) \
+        and all(_NUMERO.fullmatch(_valor(v)) or re.fullmatch(r"[A-Ha-h]", _valor(v)) or _valor(v).lower() in _TF for _, v in entradas)
+
+
 def _titulo(texto: str) -> Optional[str]:
     """Si el renglón es el título de la clave, lo que trae detrás (quizá la clave misma: «Clave: 1-B, 2-C»)."""
     m = _TITULO_CLAVE.match(texto)
     if not m or len(texto) > 90 or texto.rstrip().endswith("?"):
         return None
     resto = re.sub(r"\([^)]*\)", " ", m.group("resto")).strip(" :.-—–")
-    if resto and not _solo_entradas(resto):
+    if resto and not _solo_entradas(resto) and not _solo_valores_cortos(resto):
         # «CLAVE OFICIAL — USO EXCLUSIVO DEL DOCENTE»: un título con más palabras, pero sin instrucciones («:»)
         # ni nada que parezca una pregunta.
         if ":" in m.group("resto") or len(resto) > 60:
@@ -590,19 +601,20 @@ def _grupos_del_examen(lines, questions, anclas, key_ini: int, key_fin: int) -> 
         h = _encabezado_de_parte(ln.plain)
         if h:
             titulos.append((j, h[0]))
-    grupos: List[Tuple[Optional[int], List[int]]] = []
     if titulos:
+        por_titulo: List[Tuple[Tuple[Optional[int], Optional[int]], List[int]]] = []
         for i, a in enumerate(anclas):
             if a is None or key_ini <= a < key_fin:
                 continue
             k = max((n for n, (pos, _o) in enumerate(titulos) if pos <= a), default=None)
             ordinal = titulos[k][1] if k is not None else None
             clave_grupo = (k, ordinal)
-            if grupos and grupos[-1][0] == clave_grupo:
-                grupos[-1][1].append(i)
+            if por_titulo and por_titulo[-1][0] == clave_grupo:
+                por_titulo[-1][1].append(i)
             else:
-                grupos.append((clave_grupo, [i]))
-        return [(o, qs) for (_k, o), qs in grupos]
+                por_titulo.append((clave_grupo, [i]))
+        return [(o, qs) for (_k, o), qs in por_titulo]
+    grupos: List[Tuple[Optional[int], List[int]]] = []
     tanda: List[int] = []
     tipo_previo = None
     for i, q in enumerate(questions):
@@ -724,11 +736,7 @@ def _grupo_de(sec: _Seccion, k: int, total: int, grupos, questions, usados: set)
         return None
     if sec.tipo:
         de_tipo = [qs for o, qs in libres if all(questions[i].get("type") == sec.tipo for i in qs)]
-        if de_tipo:
-            return de_tipo[0]
-        if sec.tipo == "multichoice":
-            return None
-        return None
+        return de_tipo[0] if de_tipo else None
     if total == len(grupos):                                       # sin rótulos: la k-ésima sección es la k-ésima parte
         return grupos[k][1]
     return None
@@ -751,8 +759,8 @@ def resolver_clave_del_documento(questions: List[Dict[str, Any]], answer_key: Di
             tablas = _tablas_con_posicion(pages, tables)
             for q, valor in _por_partes(questions, lines, tablas, anclas):
                 total += 1 if _aplicar(q, answer_key, valor) else 0
-        except Exception:                                                      # noqa: BLE001 — la lectura por partes
-            pass                                                               # nunca debe tumbar la conversión
+        except Exception:  # noqa: BLE001 — la lectura por partes nunca debe tumbar la conversión
+            logger.warning("No se pudo leer la clave por partes; se sigue con las demás lecturas.", exc_info=True)
         return total + _del_final(questions, answer_key, lines, tables, pages)
     finally:
         for q in questions:

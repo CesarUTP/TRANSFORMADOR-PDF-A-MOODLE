@@ -6,6 +6,8 @@ rutas_ayuda.py — ayudas de IA del editor, de UNA pregunta cada una.
   POST /api/sugerir_respuesta   «Sugerir respuesta» (IA asistida, 2.0)
   POST /api/mejorar_opciones    «Mejorar opciones incorrectas» (3.15)
   POST /api/cambiar_tipo        «Cambiar el tipo con Cato» (3.15)
+  POST /api/otra_pregunta       «Dame otra» (3.30, cato_editor.py)
+  POST /api/agregar_formato     «Agregar formato» (3.30, cato_editor.py)
 
 Y las de TODA la evaluación (3.15, revision_ia.py):
 
@@ -23,6 +25,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 import ayuda_ia
+import cato_editor
+import formato_documento
 import revision_ia
 from estado_servidor import _con_cupo_puntual
 
@@ -38,7 +42,8 @@ class RetroalimentacionBody(BaseModel):
 # Tiene su propio cupo (no espera detrás de una conversión larga).
 @router.post("/api/retroalimentacion")
 def api_retroalimentacion(body: RetroalimentacionBody):
-    return {"retroalimentacion": _con_cupo_puntual(ayuda_ia.generar, body.pregunta, body.respuesta)}
+    texto, rico = formato_documento.texto_y_rico(_con_cupo_puntual(ayuda_ia.generar, body.pregunta, body.respuesta))
+    return {"retroalimentacion": texto, "rico": rico}
 
 
 class EnunciadoBody(BaseModel):
@@ -74,6 +79,26 @@ class CambiarTipoBody(BaseModel):
 @router.post("/api/cambiar_tipo")
 def api_cambiar_tipo(body: CambiarTipoBody):
     return _con_cupo_puntual(revision_ia.cambiar_tipo, body.pregunta, body.respuesta, body.tipo)
+
+
+class OtraPreguntaBody(BaseModel):
+    pregunta: Dict[str, Any]
+    respuesta: Any = None
+    pedido: Dict[str, Any] = {}
+    otras: List[Any] = []
+    base: Dict[str, Any] = {}
+
+
+# Cato propone otra pregunta en lugar de UNA (el editor la muestra antes de cambiar nada).
+@router.post("/api/otra_pregunta")
+def api_otra_pregunta(body: OtraPreguntaBody):
+    return _con_cupo_puntual(cato_editor.otra_pregunta, body.model_dump())
+
+
+# Cato propone el formato de UNA pregunta: tabla, fórmula o código, sin cambiar palabras ni números.
+@router.post("/api/agregar_formato")
+def api_agregar_formato(body: RetroalimentacionBody):
+    return _con_cupo_puntual(cato_editor.agregar_formato, body.pregunta, body.respuesta)
 
 
 class EvaluacionBody(BaseModel):

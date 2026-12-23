@@ -23,6 +23,7 @@ import html
 import io
 import itertools
 import json
+import logging
 import random
 import re
 import threading
@@ -50,6 +51,8 @@ from modelo import (
 from patrones import entre_corchetes, entre_parentesis
 from texto_rico import apartar, coincide, plano as texto_plano, rico_de, tiene_formato, validar
 from xml_builder import compute_grades
+
+logger = logging.getLogger(__name__)
 
 CONTENIDOS = ("examen_y_clave", "solo_examen", "solo_clave", "folleto_hoja_clave")
 # Los documentos que puede traer cada contenido; se puede pedir uno solo (`DatosExamen.documento`).
@@ -581,6 +584,7 @@ _ABRE = {"b": "<b>", "i": "<i>", "u": "<u>", "s": "<strike>", "sup": "<super>", 
 _CIERRA = {"b": "</b>", "i": "</i>", "u": "</u>", "s": "</strike>", "sup": "</super>", "sub": "</sub>", "code": "</font>"}
 
 
+_MARCA_DE_TRAMO = re.compile(r"qz[AC]\d+[AC]zq")
 _FORMULA_PAPEL = re.compile(entre_parentesis("+", grupo=True) + "|" + entre_corchetes("+", grupo=True))
 
 class Texto:
@@ -651,6 +655,7 @@ class Texto:
 
     def rico(self, tramos: list, ancho: Optional[float] = None) -> str:
         """El marcado de un renglón con formato: cada tramo con sus marcas (negrita, subrayado, código…)."""
+        antes = (self.formulas_crudas, self.sin_glifo)
         partes, etiquetas = [], {}
         for k, tramo in enumerate(tramos):
             marcas = tramo.get("m")
@@ -662,9 +667,37 @@ class Texto:
             etiquetas[abre] = "".join(_ABRE[m] for m in marcas)
             etiquetas[cierra] = "".join(_CIERRA[m] for m in reversed(marcas))
         salida = self.marcado("".join(partes), ancho)
+        if _MARCA_DE_TRAMO.findall(salida) != list(etiquetas):
+            # Una fórmula se llevó alguna marca («\\[ a **b** \\]», o una barra pegada a «\\(»): se escribe por trozos.
+            self.formulas_crudas, self.sin_glifo = antes
+            return self._rico_por_trozos(tramos, ancho)
         for marca, etiqueta in etiquetas.items():
             salida = salida.replace(marca, etiqueta)
         return salida
+
+    def _rico_por_trozos(self, tramos: list, ancho: Optional[float]) -> str:
+        """Lo mismo que `rico`, tramo a tramo: cada fórmula es UN trozo con el formato de su primera letra y las etiquetas
+        nunca quedan cruzadas."""
+        texto = "".join(t["x"] for t in tramos)
+        cortes, i = [], 0
+        for t in tramos:
+            cortes.append((i, i + len(t["x"]), tuple(t.get("m") or ())))
+            i += len(t["x"])
+        formulas_ = [m.span() for m in _FORMULA_PAPEL.finditer(texto)]
+        trozos: List[Tuple[int, int, Tuple[str, ...]]] = []
+        for a, b, marcas in cortes:
+            for ini, fin in formulas_:
+                if ini >= b or fin <= a:
+                    continue
+                if a < ini:
+                    trozos.append((a, ini, marcas))
+                if a <= ini:
+                    trozos.append((ini, fin, tuple(m for m in marcas if m not in ("code", "sup", "sub"))))
+                a = min(fin, b)
+            if a < b:
+                trozos.append((a, b, marcas))
+        return "".join("".join(_ABRE[m] for m in marcas) + self.marcado(texto[a:b], ancho) + "".join(_CIERRA[m] for m in reversed(marcas))
+                       for a, b, marcas in trozos)
 
     def codigo(self, texto: str, ancho: float, tam: float) -> str:
         """Un bloque de código: monoespaciada, con su sangría. Una fórmula o un corchete se escriben tal cual; la
@@ -753,7 +786,8 @@ def imagen_desde_b64(b64: Optional[str], mime: Optional[str], ancho_max: float, 
             listo.save(salida, "PNG")
         else:
             listo.save(salida, "JPEG", quality=88)
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 — quien llama avisa de que falta la imagen
+        logger.warning("No se pudo preparar una imagen para el papel: %s", exc)
         return None
     # 96 ppp como medida natural: una captura pequeña no se agranda, una grande se ajusta a la hoja.
     ancho, alto = ancho_px * 0.75, alto_px * 0.75
@@ -984,12 +1018,12 @@ class _Armador:
                           for j in range(n)])
         return Tabla(filas, anchos, bool(bloque["enc"]), bloque.get("bordes", ""))
 
-    def _linea(self, p: Pregunta, campo: str, texto: str, ancho: Optional[float] = None) -> str:
-        """El marcado de una opción o de un elemento de la Columna A, con su formato si lo tiene."""
+    def _linea(self, p: Pregunta, campo: str, clave, texto: str, ancho: Optional[float] = None) -> str:
+        """El marcado de una opción (`clave`: su letra en el editor, no la impresa) o de un elemento de la Columna A (su
+        número), con su formato si lo tiene. Se busca por la clave: dos opciones pueden decir lo mismo con otro formato."""
         de_campo = (p.rico or {}).get(campo)
-        docs = map(validar, de_campo.values()) if isinstance(de_campo, dict) else []
-        doc = next((d for d in docs if d and tiene_formato(d) and coincide(d, texto)), None)
-        if not doc:
+        doc = validar(de_campo.get(str(clave))) if isinstance(de_campo, dict) else None
+        if not doc or not tiene_formato(doc) or not coincide(doc, texto):
             return self.txt.marcado(texto, ancho)
         tam = round(self.est["base"].tam * 0.9, 2)
         partes = []
@@ -1094,16 +1128,16 @@ class _Armador:
         return [self._p("Procedimiento:", "ayuda"), Recuadro(self.alto_procedimiento, self.fondo)]
 
     # ---- orden en que se IMPRIMEN las opciones (y por tanto la clave) ----
-    def _opciones_impresas(self, p: PreguntaMultichoice) -> List[Tuple[str, str, bool]]:
-        """[(letra impresa, texto, es correcta)] en el orden del papel. Con `mezclar` se barajan (siempre igual para la
+    def _opciones_impresas(self, p: PreguntaMultichoice) -> List[Tuple[str, str, bool, str]]:
+        """[(letra impresa, texto, es correcta, letra en el editor)] en el orden del papel. Con `mezclar` se barajan (siempre igual para la
         misma pregunta) para que la clave no forme un patrón; una pregunta cuyas opciones dependen de su posición
         («todas las anteriores», «A y B») conserva el suyo. Al barajar, las letras se reasignan A, B, C…"""
         correctas = set(p.resolver_correctas()[0])
         items = [(L, p.options[L]) for L in sorted(p.options or {})]
         if self.datos.mezclar and len(items) > 1 and not any(_POSICIONAL.search(str(tx)) for _, tx in items):
             random.Random(f"mc-{p.num}").shuffle(items)
-            return [(chr(65 + i) if i < 26 else str(i + 1), tx, L in correctas) for i, (L, tx) in enumerate(items)]
-        return [(L, tx, L in correctas) for L, tx in items]
+            return [(chr(65 + i) if i < 26 else str(i + 1), tx, L in correctas, L) for i, (L, tx) in enumerate(items)]
+        return [(L, tx, L in correctas, L) for L, tx in items]
 
     def _pareo(self, p: PreguntaMatching):
         """(claves de la Columna A, [(letra impresa, texto)] de la Columna B, {clave de A: letra impresa de su pareja}).
@@ -1142,9 +1176,9 @@ class _Armador:
         filas = [(self._p("<b>Columna A</b>", "celda"), self._p("<b>Columna B</b>", "celda"))]
         for i in range(max(len(a_claves), len(b_impresas))):
             if folleto:
-                izq = (f"<b>{marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
+                izq = (f"<b>{marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', a_claves[i], col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
             else:
-                izq = (f"<b>______ {marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
+                izq = (f"<b>______ {marcar(a_claves[i])}.</b> {self._linea(p, 'col_a', a_claves[i], col_a[a_claves[i]], columna)}") if i < len(a_claves) else ""
             der = (f"<b>{marcar(b_impresas[i][0])})</b> {marcar(b_impresas[i][1])}") if i < len(b_impresas) else ""
             filas.append((self._p(izq, "celda"), self._p(der, "celda")))
         return TablaPareo(filas)
@@ -1204,7 +1238,7 @@ class _Armador:
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
             dentro += self._bloques_opciones("cuadrada" if varias else "redonda", [
-                f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', texto)}" for letra, texto, _ok in self._opciones_impresas(p)])
+                f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', de, texto)}" for letra, texto, _ok, de in self._opciones_impresas(p)])
             return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaTruefalse):
@@ -1239,12 +1273,12 @@ class _Armador:
             if ayudas:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
             opciones = self._opciones_impresas(p)
-            en_fila = self._bloques_opciones(None, [f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', texto)}" for letra, texto, _ok in opciones])
+            en_fila = self._bloques_opciones(None, [f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', de, texto)}" for letra, texto, _ok, de in opciones])
             if en_fila and isinstance(en_fila[0], FilaOpciones):
                 dentro += en_fila
             else:
-                dentro += [Parrafo(self.est["opcion_folleto"], self._linea(p, "options", texto), vineta=f"{self.txt.marcado(letra)})")
-                           for letra, texto, _ok in opciones]
+                dentro += [Parrafo(self.est["opcion_folleto"], self._linea(p, "options", de, texto), vineta=f"{self.txt.marcado(letra)})")
+                           for letra, texto, _ok, de in opciones]
             return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
         if isinstance(p, PreguntaMatching):
             return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos) + self._imagenes(p, n, omitir)
@@ -1330,14 +1364,14 @@ class _Armador:
         t = self.txt
         lineas: list = []
         if isinstance(p, PreguntaMultichoice):
-            lineas = [f"<b>{t.marcado(L)})</b> {self._linea(p, 'options', tx)}" for L, tx, ok in self._opciones_impresas(p) if ok]
+            lineas = [f"<b>{t.marcado(L)})</b> {self._linea(p, 'options', de, tx)}" for L, tx, ok, de in self._opciones_impresas(p) if ok]
         elif isinstance(p, PreguntaTruefalse):
             v = p.es_verdadero()
             lineas = ["<b>Verdadero</b>" if v else "<b>Falso</b>"] if v is not None else []
         elif isinstance(p, PreguntaMatching):
             a_claves, b_impresas, de_a = self._pareo(p)
             textos_b = dict(b_impresas)
-            lineas = [f"{t.marcado(k)}. {self._linea(p, 'col_a', (p.col_a or {})[k])} → <b>{t.marcado(de_a[k])})</b> {t.marcado(textos_b[de_a[k]])}"
+            lineas = [f"{t.marcado(k)}. {self._linea(p, 'col_a', k, (p.col_a or {})[k])} → <b>{t.marcado(de_a[k])})</b> {t.marcado(textos_b[de_a[k]])}"
                       for k in a_claves if de_a.get(k)]
         elif isinstance(p, PreguntaCloze):
             for k_hueco, h in enumerate(p.huecos(), 1):
@@ -1518,8 +1552,8 @@ class _Armador:
             v = p.es_verdadero()
             return Burbujas(n, ["V", "F"], True, tuple([("V" if v else "F")] if llena and v is not None else []))
         opciones = self._opciones_impresas(p)
-        correctas = [L for L, _tx, ok in opciones if ok]
-        return Burbujas(n, [L for L, _tx, _ok in opciones], len(correctas) <= 1, tuple(correctas if llena else []))
+        correctas = [L for L, _tx, ok, _de in opciones if ok]
+        return Burbujas(n, [L for L, _tx, _ok, _de in opciones], len(correctas) <= 1, tuple(correctas if llena else []))
 
     def hoja_respuestas(self, llena: bool, corregibles: Optional[Dict[int, List[FilaCorregible]]] = None) -> list:
         """La hoja de respuestas por partes: burbujas para opción múltiple y verdadero/falso, rayas para lo demás.
@@ -1686,11 +1720,11 @@ class _Armador:
             return None if v is None else [FilaCorregible(str(n), ["V", "F"], ["V" if v else "F"], pts, False, self._huella(p, p.stem))]
         if isinstance(p, PreguntaMultichoice):
             opciones = self._opciones_impresas(p)
-            letras = [L for L, _tx, _ok in opciones]
-            correctas = [L for L, _tx, ok in opciones if ok]
+            letras = [L for L, _tx, _ok, _de in opciones]
+            correctas = [L for L, _tx, ok, _de in opciones if ok]
             if not correctas or not 2 <= len(letras) <= omr.MAX_LETRAS:
                 return None
-            huella = self._huella(p, p.stem, [[L, tx] for L, tx, _ok in opciones])
+            huella = self._huella(p, p.stem, [[L, tx] for L, tx, _ok, _de in opciones])
             return [FilaCorregible(str(n), letras, correctas, pts, len(correctas) > 1, huella)]
         if isinstance(p, PreguntaMatching):
             a_claves, impresas, de_a = self._pareo(p)

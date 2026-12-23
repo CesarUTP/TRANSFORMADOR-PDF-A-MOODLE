@@ -124,7 +124,7 @@ for malo in ("", "../etc/passwd", "x" * 32, None, 5):
         ok(True, f"id inválido {malo!r}: no disponible")
 originales.olvidar_todo()
 ok(originales.hay_originales() == 0, "olvidar_todo vacía la memoria")
-import extractor, inspect  # noqa: E402
+import inspect  # noqa: E402
 fuente = inspect.getsource(originales)
 ok("open(" not in fuente.replace("pdfplumber.open", "") and "write" not in fuente.replace("sys.stdout", ""),
    "originales.py no abre ni escribe archivos (solo memoria)")

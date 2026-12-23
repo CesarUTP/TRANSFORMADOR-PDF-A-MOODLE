@@ -30,6 +30,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 import formatter
+from xml_builder import quitar_sustitutos
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +133,8 @@ def _con_cupo_puntual(fn, *args, **kwargs):
         raise HTTPException(status_code=429, detail=(
             "Ya hay dos ayudas de IA en curso. Espera unos segundos e inténtalo de nuevo."))
     try:
-        return fn(*args, **kwargs)
+        # Medio emoji pegado en una pregunta no es un carácter: ni la petición a la IA ni la respuesta podían escribirlo.
+        return fn(*quitar_sustitutos(list(args)), **kwargs)
     finally:
         _CUPOS_IA_PUNTUAL.release()
 

@@ -32,8 +32,9 @@ Cómo se ubica
 Casos en que NO ubica (la pregunta se omite del resultado)
   · PDF escaneado o sin texto; páginas giradas; documentos Word o TXT (solo se
     llama con PDF).
-  · Páginas con varias columnas o tablas anchas: las líneas se mezclan entre
-    columnas y el rectángulo sería falso.
+  · Tablas anchas (o columnas que columnas_pdf no reconoció): las líneas se
+    mezclan y el rectángulo sería falso. En una hoja a columnas reconocida,
+    cada columna se lee como una página aparte.
   · Enunciado ausente, de menos de 8 caracteres o que la IA reescribió (código
     transcrito de una imagen, fórmulas distintas…): no hay ancla.
   · Ancla ambigua: texto repetido en el documento.
@@ -47,13 +48,14 @@ import logging
 import re
 import statistics
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pdfplumber
 from pdfplumber.utils import cluster_objects
 
+from columnas_pdf import zonas_de_lectura
 from extractor import MAX_PAGINAS, juntar_exponentes
 from patrones import entre_parentesis
 
@@ -117,7 +119,7 @@ def _norm_sin_numero(texto: str) -> str:
 
 @dataclass
 class _Linea:
-    pag: int            # índice de página, desde 0
+    pag: int            # índice en la lista de páginas (cada columna de una hoja a columnas cuenta como una)
     top: float
     bottom: float
     x0: float
@@ -136,6 +138,7 @@ class _Pagina:
     alto: float
     usable: bool = True        # False: girada o de varias columnas
     paso: float = 0.0          # distancia típica entre líneas (top a top)
+    numero: int = 1            # la página del documento (desde 1)
 
 
 def _es_columnar(lineas: List[_Linea], pagina: _Pagina) -> bool:
@@ -181,28 +184,32 @@ def _leer(pdf_bytes: bytes) -> Tuple[List[_Linea], List[_Pagina], int]:
         for n, page in enumerate(pdf.pages[:MAX_PAGINAS]):
             try:
                 bx0, btop, bx1, bbottom = page.bbox
-                info = _Pagina(bx0, btop, bx1 - bx0, bbottom - btop)
-                paginas.append(info)
+                info = _Pagina(bx0, btop, bx1 - bx0, bbottom - btop, numero=n + 1)
                 if (getattr(page, "rotation", 0) or 0) % 360 or info.ancho <= 0 or info.alto <= 0:
                     info.usable = False
+                    paginas.append(info)
                     continue
                 juntar_exponentes(page)
-                palabras = page.extract_words()
-                total += len(palabras)
-                propias: List[_Linea] = []
-                for grupo in cluster_objects(palabras, "top", tolerance=3):
-                    ws = sorted(grupo, key=lambda w: w["x0"])
-                    texto = " ".join(w["text"] for w in ws)
-                    propias.append(_Linea(
-                        n, min(w["top"] for w in ws), max(w["bottom"] for w in ws),
-                        min(w["x0"] for w in ws), max(w["x1"] for w in ws),
-                        texto, _norm(texto), len(ws), tuple((w["x0"], w["x1"]) for w in ws)))
-                propias.sort(key=lambda l: (l.top, l.x0))
-                if _es_columnar(propias, info):
-                    info.usable = False
-                tops = [b.top - a.top for a, b in zip(propias, propias[1:]) if b.top - a.top > 1]
-                info.paso = statistics.median(tops) if tops else 0.0
-                lineas.extend(propias)
+                # Cada columna se trata como una página aparte (con las medidas de la hoja, para el recuadro).
+                for zona in zonas_de_lectura(page, opciones=False):
+                    info = replace(info)
+                    paginas.append(info)
+                    palabras = zona.extract_words()
+                    total += len(palabras)
+                    propias: List[_Linea] = []
+                    for grupo in cluster_objects(palabras, "top", tolerance=3):
+                        ws = sorted(grupo, key=lambda w: w["x0"])
+                        texto = " ".join(w["text"] for w in ws)
+                        propias.append(_Linea(
+                            len(paginas) - 1, min(w["top"] for w in ws), max(w["bottom"] for w in ws),
+                            min(w["x0"] for w in ws), max(w["x1"] for w in ws),
+                            texto, _norm(texto), len(ws), tuple((w["x0"], w["x1"]) for w in ws)))
+                    propias.sort(key=lambda l: (l.top, l.x0))
+                    if _es_columnar(propias, info):
+                        info.usable = False
+                    tops = [b.top - a.top for a, b in zip(propias, propias[1:]) if b.top - a.top > 1]
+                    info.paso = statistics.median(tops) if tops else 0.0
+                    lineas.extend(propias)
             finally:
                 try:
                     page.close()
@@ -393,7 +400,7 @@ def ubicar_preguntas(pdf_bytes: bytes, preguntas: Sequence[Dict[str, Any]]) -> D
         return {}
     try:
         lineas, paginas, total_palabras = _leer(pdf_bytes)
-        if not lineas or total_palabras < _MIN_PALABRAS_POR_PAGINA * max(1, len(paginas)):
+        if not lineas or total_palabras < _MIN_PALABRAS_POR_PAGINA * max(1, len({p.numero for p in paginas})):
             return {}  # escaneado, o con un hilo de texto: nada que ubicar
         anclas = _anclas(preguntas, lineas)
         bloques = _bloques(preguntas, lineas, paginas, anclas)
@@ -425,5 +432,5 @@ def ubicar_preguntas(pdf_bytes: bytes, preguntas: Sequence[Dict[str, Any]]) -> D
                 f(x1, pagina.x0, pagina.ancho), f(y1, pagina.top, pagina.alto)]
         if caja[2] <= caja[0] or caja[3] <= caja[1]:
             continue
-        resultado[num] = {"page": bloque[0].pag + 1, "recuadro": caja}
+        resultado[num] = {"page": pagina.numero, "recuadro": caja}
     return resultado

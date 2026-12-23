@@ -3,6 +3,7 @@ Los grupos de una materia (3.20): leer la lista oficial (.xlsx) y la exportació
 cruzarlas, guardar solo cédula, nombre y correo, y borrar. Todo con datos inventados.
 """
 import io
+import json
 import sys
 import tempfile
 import zipfile
@@ -114,6 +115,11 @@ ok(all(listas.clave_cedula(a) == listas.clave_cedula(b) for a, b in iguales), "l
 ok(len({listas.clave_cedula(a) for a, _ in iguales}) == len(iguales), "cédulas distintas dan claves distintas")
 ok(listas.clave_cedula("") == "" and listas.clave_cedula("sin dato") == "SINDATO", "lo que no es una cédula no revienta")
 
+casos = json.loads((Path(__file__).parent / "casos_cedula.json").read_text(encoding="utf-8"))["casos"]
+malos = [(t, listas.clave_cedula(t), k) for t, k in casos if listas.clave_cedula(t) != k]
+ok(not malos, f"con espacios, guiones o ceros da la misma clave que en el teléfono ({len(casos)} casos) {malos or ''}")
+ok(listas.clave_cedula("2024 1234") == "20241234" and listas.clave_cedula("1.012.345.678") == "1012345678", "un número de estudiante sigue siendo un número")
+
 print("— Lista oficial")
 L = listas.leer_lista(listas.leer_tabla(xlsx(LISTA)))
 ok((L["grupo"], L["horario"], L["materia"], L["periodo"]) == ("1XX111", "9001", "GEOGRAFÍA", "II SEMESTRE DE 2026"),
@@ -124,6 +130,17 @@ ok(L["estudiantes"][0]["apellidos"] == "ACOSTA RÍOS" and L["estudiantes"][0]["n
 
 en_texto = "\n".join(";".join(str(v) for v in f) for f in LISTA).encode("cp1252")
 ok(len(listas.leer_lista(listas.leer_tabla(en_texto))["estudiantes"]) == 6, "la lista guardada como texto, con líneas «CODIGO: …» encima")
+
+aparte = listas.leer_lista([["Cédula", "Apellidos", "Nombres", "Correo"], ["8 123 456", "Acosta Ríos", "Ana María", "a@u.example"],
+                            ["PE-12-345", "Díaz", "", ""], ["", "Total", "2", ""]])["estudiantes"]
+ok([(e["cedula"], e["apellidos"], e["nombres"]) for e in aparte] == [("8 123 456", "Acosta Ríos", "Ana María"), ("PE-12-345", "Díaz", "")],
+   "«Cédula, Apellidos, Nombres, Correo»: apellidos y nombres en columnas aparte")
+dobles = listas.leer_lista([["Matrícula", "Primer nombre", "Segundo nombre", "Apellido paterno", "Apellido materno", "Nota"], ["20241", "Ana", "Luz", "Paz", "Ríos", "R"]])
+ok(dobles["estudiantes"] == [{"cedula": "20241", "apellidos": "Paz Ríos", "nombres": "Ana Luz", "retirado": True}], "dos columnas de nombre y dos de apellido")
+unida = listas.leer_lista([["Cédula", "Apellidos y nombres"], ["8-1-1", "Paz, Luz"]])["estudiantes"][0]
+ok((unida["apellidos"], unida["nombres"]) == ("Paz", "Luz"), "«Apellidos y nombres» en una sola columna se sigue separando por la coma")
+for cab in (["Nombre", "Apellido(s)", "Cédula", "Correo"], ["Nombre", "Apellidos", "Número de ID", "Dirección de correo"], ["Nombre", "Apellidos", "Número de ID", "Tarea: parcial"]):
+    ok(falla(lambda f: listas.leer_lista(f), [cab, ["Ana", "Paz", "8-1-1", "9"]], "Moodle"), f"la exportación de Moodle se reconoce por «{cab[1] if '(' in cab[1] else cab[3]}»")
 
 print("— Exportación de Moodle")
 for nombre, datos in (("ods", ods(MOODLE)), ("xlsx", xlsx(MOODLE)),
@@ -202,6 +219,37 @@ with TestClient(main.app, base_url="http://127.0.0.1:8000", headers={"X-Converso
     ok(sube("/api/materias/999/grupos/lista", xlsx(LISTA), confirmar="1").status_code == 404, "materia que no existe")
     c.delete(f"/api/materias/{m}")
     ok(grupos.leer(otro["id"]) is None, "al borrar la materia se van sus grupos")
+
+    print("\n== La base ocupada no detiene la app ==")
+    import asyncio  # noqa: E402
+    import threading as _hilos  # noqa: E402
+    import rutas_grupos  # noqa: E402
+    m = c.post("/api/materias", json={"nombre": "Física"}).json()["id"]
+    del_bucle, usos = [], []
+
+    async def _con_vigia():
+        bucle = _hilos.get_ident()
+        original = rutas_grupos._historial
+
+        def vigia(op, *a):
+            usos.append(op.__name__)
+            if _hilos.get_ident() == bucle:
+                del_bucle.append(op.__name__)
+            return original(op, *a)
+
+        class Subida:
+            def __init__(self, datos): self.datos = datos
+            async def read(self, _n=-1): return self.datos
+
+        rutas_grupos._historial = vigia
+        try:
+            g = await rutas_grupos.api_subir_lista(m, Subida(xlsx(LISTA)), confirmar=True, nombre="")
+            await rutas_grupos.api_exportacion_moodle(g["id"], Subida(ods(MOODLE)), confirmar=True)
+        finally:
+            rutas_grupos._historial = original
+
+    asyncio.run(_con_vigia())
+    ok(len(usos) >= 6 and not del_bucle, f"subir listas y correos usa la base en otro hilo ({len(usos)} usos): lo demás sigue respondiendo")
 
 print()
 print("TODO OK" if not fallos else f"{len(fallos)} FALLOS")

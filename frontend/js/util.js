@@ -116,6 +116,7 @@ export function humanizeSkipReason(reason) {
   }
   // Lo que ya llega en palabras claras desde el importador de XML.
   if (/no se puede editar aquí/.test(reason)) return reason;
+  if (/no quedó entre las preguntas convertidas/.test(reason)) return reason;
   if (/columna|matching|\bpar(es)?\b|elemento/i.test(reason)) {
     return 'Sus parejas no cuadran: revísalas en el documento.';
   }
@@ -227,10 +228,11 @@ export async function abrirEnlaceExterno(url) {
 // Moodle muestra \(…\) con MathJax; el editor muestra una vista previa con
 // KaTeX (incluido en la app). Lo que no es fórmula se escapa como texto; una
 // fórmula con errores se muestra en rojo en vez de romper la tarjeta.
-const _FORMULA = /\\\(([\s\S]+?)\\\)/g;
+// La misma regla que editor/texto-rico-logica.js y backend/patrones.py («\\(» no abre una fórmula).
+const _FORMULA = /(?<!(?<!\\)\\)\\\(((?:(?!(?<!(?<!\\)\\)\\\()[\s\S])+?)\\\)/g;
 
 export function tieneFormulas(texto) {
-  return /\\\([\s\S]+?\\\)/.test(String(texto || ''));
+  return String(texto || '').search(_FORMULA) >= 0;
 }
 
 export function textoConFormulas(texto) {

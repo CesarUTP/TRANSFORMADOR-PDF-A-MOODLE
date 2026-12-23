@@ -26,8 +26,7 @@ import sqlite3
 import threading
 from collections import OrderedDict
 from dataclasses import replace
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool

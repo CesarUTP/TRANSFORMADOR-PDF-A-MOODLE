@@ -12,7 +12,6 @@ dañado, entidades externas, «billion laughs», el tamaño).
 """
 
 import base64
-import io
 import logging
 import os
 import re
@@ -347,6 +346,8 @@ def rechaza(raw, contiene):
 
 ok(rechaza(b"esto no es xml", "dañado o incompleto"), "texto que no es XML: 422 claro")
 ok(rechaza(b"<quiz><question type='essay'>", "dañado o incompleto"), "XML cortado: 422 claro")
+ok(not rechaza(b"<quiz><question type='essay'>", "line 1") and not rechaza(b"<quiz><question type='essay'>", "Premature"),
+   "y sin el texto en inglés del lector de XML")
 ok(rechaza(b"<html><body>hola</body></html>", "no es un archivo de preguntas de Moodle"), "un XML que no es un quiz: 422")
 ok(rechaza(b"<quiz></quiz>", "ninguna pregunta"), "un quiz vacío: 422")
 ok(rechaza(b"<quiz><question type='calculated'><questiontext><text>x</text></questiontext></question></quiz>", "calculada"), "solo tipos que no se editan: 422 con el motivo")
@@ -456,6 +457,35 @@ m_ = ix.importar_xml(("<quiz><question type=\"essay\"><name><text>E</text></name
                       "</question></quiz>").encode("utf-8"), "x.xml")
 ok(m_["questions"][0]["data"]["stem"] == "Observa \\(x y\\)", "la fórmula llega igual hasta el editor")
 ok("enlazada desde internet" in (m_["completeness_notice"] or ""), "una imagen enlazada se avisa (antes desaparecía en silencio)")
+
+# ══════════════════════════════════════════════════════════════════════════
+print("\nVarias líneas y formato en opciones y columna A (3.29)")
+def _mc(*opciones):
+    resp = "".join(f'<answer fraction="{100 if i == 0 else 0}" format="html"><text><![CDATA[{o}]]></text></answer>' for i, o in enumerate(opciones))
+    return ix.importar_xml(('<quiz><question type="multichoice"><name><text>P</text></name><questiontext format="html"><text>¿Cuál?</text></questiontext>'
+                            f'<single>true</single>{resp}</question></quiz>').encode("utf-8"), "x.xml")["questions"][0]["data"]
+d_ = _mc("<pre><code>for x in y:\n    print(x)</code></pre>", "uno<br>dos", "<strong>hola</strong>", "<em>hola</em>", "tres")
+ok(d_["options"]["A"] == "for x in y:\n    print(x)" and d_["rico"]["options"]["A"] == [{"t": "codigo", "x": "for x in y:\n    print(x)"}],
+   "una opción con un programa conserva los saltos, la sangría y el formato (antes, un solo renglón sin formato)")
+ok(d_["options"]["B"] == "uno\ndos", "una opción de dos renglones sin formato conserva el salto")
+ok(d_["rico"]["options"]["C"][0]["c"][0]["m"] == ["b"] and d_["rico"]["options"]["D"][0]["c"][0]["m"] == ["i"] and "E" not in d_["rico"]["options"],
+   "dos opciones con el mismo texto conservan cada una su formato")
+sub_ = lambda a, b: f'<subquestion format="html"><text><![CDATA[{a}]]></text><answer><text>{b}</text></answer></subquestion>'  # noqa: E731
+q_ = ix.importar_xml(('<quiz><question type="matching"><name><text>P</text></name><questiontext format="html"><text>Une</text></questiontext>'
+                      + sub_("<p>uno <strong>dos</strong></p><pre><code>a = 1\n  b = 2</code></pre>", "x") + sub_("tres<br>cuatro", "y")
+                      + "</question></quiz>").encode("utf-8"), "x.xml")["questions"][0]["data"]
+ok(q_["col_a"] == {"1": "uno dos a = 1 b = 2", "2": "tres cuatro"}
+   and [t.get("m") for t in q_["rico"]["col_a"]["1"][0]["c"]] == [None, ["b"], None, ["code"], None, ["code"]],
+   "la columna A es de un renglón: se unen sus líneas y se conserva la letra (antes perdía el formato)")
+x_ = build_xml([{"num": 1, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "a\nb", "2": "c"}, "col_b": {"a": "x", "b": "y"}}}],
+               {1: {"type": "matching", "answer": "1-a, 2-b", "pairs": {"1": "a", "2": "b"}}}, category="P")[0]
+ok("a<br>b" in x_, "una columna A de dos renglones sin formato se ve en dos renglones en Moodle")
+h2 = ix._texto_y_formato("<p><strong>a </strong>b&nbsp; c <em>d </em></p>", "html")
+ok(h2[0] == "a b  c d" and h2[1][0]["c"][-1] == {"x": "d ", "m": ["i"]}, "un espacio duro y el espacio final en cursiva se conservan")
+c_ = build_xml([{"num": 1, "type": "cloze", "data": {"text": "Es [A: {1:MC:=a~b} / x]."}}],
+               {1: {"type": "cloze", "answer": "A. x", "huecos": [{"letra": "A", "options": ["{1:MC:=a~b}", "x"], "correct_idx": [1]}]}}, category="P")[0]
+r_ = ix.importar_xml(c_.encode("utf-8"), "x.xml")
+ok([h["options"] for h in r_["answer_key"][1]["huecos"]] == [["{1:MC:=a~b}", "x"]], "una opción de «Completar» que parece un espacio de Moodle no rompe el suyo")
 
 print()
 print("TODO OK" if not fallas else f"{fallas} FALLA(S)")

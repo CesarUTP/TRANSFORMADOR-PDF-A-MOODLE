@@ -1,5 +1,5 @@
 {
-  "version": "3.28",
+  "version": "3.30",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.28: editor de preguntas con formato (negrita, código, tablas, listas y fórmulas), en una barra por pestañas, y buscar y reemplazar. Sale en Moodle, PDF y Word, y conserva lo que trae tu documento o XML."
+  "notas": "Versión 3.30: nuevo Cato en 4 pasos (temas, «Tu toque» y propuesta pregunta por pregunta), con tablas, fórmulas y código. El conversor lee columnas, casillas y más formatos y avisa si algo no coincide. Más rápida y estable."
 }

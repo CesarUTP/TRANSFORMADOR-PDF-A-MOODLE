@@ -11,6 +11,7 @@ No llama a Gemini ni toca el historial, la clave o la base de datos (no
 importa main).
 """
 
+import json
 import logging
 import re
 import sys
@@ -321,14 +322,11 @@ for opciones, debe in (
     ok(bool(st.avisos) == (not debe), f"…{'sin aviso' if debe else 'con un aviso que lo dice'}")
 _, st = mc_xml({"A": "Uno", "B": "Dos", "C": "Todas las anteriores"})
 ok("la 1" in st.avisos[0] and "NO se mezclan" in st.avisos[0], f"el aviso dice qué preguntas ({st.avisos[0][:80]}…)")
-# La MISMA tabla que frontend/js/pruebas.js («depende del orden»): Python y la pantalla deciden igual. «Ambos» o
-# «anteriores» en una frase no cuentan (caso real: «…casi horizontal en ambos extremos» dejaba sin mezclar la pregunta).
-POSICIONALES_SI = ['A y B', 'B, C', 'A e I', 'C o D', 'A,B', 'la opción C', 'Todas las anteriores', 'Ambas', 'Ambas son correctas', 'Ambos.', 'Ninguna de las anteriores', 'Ninguno de los anteriores', 'Las dos anteriores', 'Solo la anterior', 'Ambas opciones son válidas', 'Todas las opciones', 'Los dos están bien', 'inciso b', 'Las tres son verdaderas', 'Ambos son correctos']
-POSICIONALES_NO = ['def', 'bed', 'bee', 'dye', 'age', 'Python', 'H2O', 'La pendiente de la curva es casi horizontal en ambos extremos.', 'Los dos métodos convergen igual', 'Comparado con las etapas anteriores', 'Es mayor que el anterior valor', 'Ninguna de las fases termina', 'Ambos países firmaron el tratado', 'Los dos son ágiles, porque ambos aceptan estudiar un pedido a mitad del trabajo', 'Ambas son formas de planificar', 'Las dos están en la misma fase']
-for t in POSICIONALES_NO:
-    ok(not OPCION_POSICIONAL.search(t), f"«{t}» no es una opción posicional")
-for t in POSICIONALES_SI:
-    ok(OPCION_POSICIONAL.search(t), f"«{t}» sí lo es")
+# La MISMA tabla que la pantalla (test_frontend.mjs): solo cuentan las opciones que hablan de las demás, no las que traen
+# esas palabras (casos reales: «…casi horizontal en ambos extremos», «una opción a considerar», «los puntos A y B»).
+_tabla = json.loads((Path(__file__).parent / "casos_posicionales.json").read_text(encoding="utf-8"))
+_mal = [t for t in _tabla["si"] if not OPCION_POSICIONAL.search(t)] + [t for t in _tabla["no"] if OPCION_POSICIONAL.search(t)]
+ok(_mal == [], f"{len(_tabla['si'])} opciones que hablan de las demás y {len(_tabla['no'])} normales {_mal}")
 
 print("El total que se guarda es el que suma Moodle")
 _q = [{"num": 1, "type": "truefalse", "data": {"stem": "a"}, "points": 2.5},

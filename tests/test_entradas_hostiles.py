@@ -10,7 +10,6 @@ Uso: PYTHONUTF8=1 backend/venv/bin/python tests/test_entradas_hostiles.py
 
 import ast
 import importlib
-import io
 import pathlib
 import re
 import sys

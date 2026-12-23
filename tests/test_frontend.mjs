@@ -173,6 +173,8 @@ console.log('\nCorrector del celular (lista y notas):');
   igual(G.claveDeLectura({ completa: true, letra: '', provincia: '8', tomo: '0123', asiento: '00456' }), '-8-123-456', 'la cédula leída, sin ceros de relleno');
   igual(G.claveDeTexto('pe 12 345'), 'PE--12-345', 'la cédula escrita a mano (PE)');
   igual(G.claveDeTexto('20-14-6063'), '-20-14-6063', 'la cédula provisional de la universidad');
+  const { casos: cedulas } = JSON.parse(readFileSync(new URL('./casos_cedula.json', import.meta.url), 'utf8'));
+  igual(cedulas.filter(([t, k]) => G.claveDeTexto(t) !== k), [], `la misma clave que en la computadora (${cedulas.length} cédulas)`);
 
   // El asistente lee el código él mismo (cámara, foto o enlace pegado): solo acepta lo que va tras el «#».
   const { partesDeCodigo } = await corregir('codigo.js');
@@ -252,6 +254,129 @@ console.log('\nCorrector del celular (lista y notas):');
   igual([hoja.startsWith('%PDF-1.4'), hoja.includes('/Count 3'), posiciones.every((x, i) => hoja.startsWith(`${i + 1} 0 obj`, x)), /[^\x00-\x7f]/.test(hoja)],
     [true, true, true, false], 'el PDF pagina solo, con su índice correcto y las tildes escapadas');
   igual(A.crearArchivo('moodle', informe, 'Parcial').nombre, 'Notas - Programacion Parcial 1 - Moodle.csv', 'nombre de archivo sin signos raros');
+
+  // Lo guardado en el teléfono: ni se dice «guardada» sin serlo ni se escribe encima de lo que no se pudo leer (3.29)
+  const U = await corregir('guardado.js');
+  const deposito = (inicial = {}, tope = Infinity) => {
+    const metodos = {
+      getItem(k) { return Object.hasOwn(this, k) ? this[k] : null; },
+      setItem(k, v) {
+        const otras = Object.keys(this).filter((x) => x !== k).reduce((s, x) => s + x.length + this[x].length, 0);
+        if (otras + k.length + v.length > tope) throw new DOMException('lleno', 'QuotaExceededError');
+        this[k] = v;
+      },
+      removeItem(k) { delete this[k]; },
+    };
+    return Object.assign(Object.create(metodos), inicial);
+  };
+  const LL = 'catedra.corregir.v1';
+  const lleno = deposito({}, 60);
+  const vacio = U.abrirAlmacen(lleno, LL);
+  igual([U.escribirAlmacen(lleno, LL, vacio), U.escribirAlmacen(null, LL, vacio), U.escribirAlmacen(deposito(), LL, vacio)], [false, false, true],
+    'guardar dice si de verdad quedó guardado (sin espacio, sin permiso)');
+  for (const [que, crudo] of [['a medias', '{"evaluaciones":{"a":{"registros":[{"id":"r1"'], ['que no es un almacén', '[1,2]'], ['justo del tamaño que cabe', `{"x":"${'n'.repeat(500)}`]]) {
+    const d = deposito({ [LL]: crudo, otra: '1' }, crudo.length + LL.length + 6);
+    const a = U.abrirAlmacen(d, LL);
+    igual([Object.keys(a.evaluaciones), d[LL], U.danados(d).map(([, x]) => x)], [[], undefined, [crudo]], `lo guardado ${que}: se aparta entero en vez de perderse`);
+  }
+  const sano = deposito();
+  U.escribirAlmacen(sano, LL, { ...vacio, ultima: 'x', ilegibles: { vieja: { datos: 5 } } });
+  igual([U.abrirAlmacen(sano, LL).ultima, U.abrirAlmacen(sano, LL).ilegibles, U.danados(sano)], ['x', { vieja: { datos: 5 } }, []], 'lo sano se lee igual y no se aparta nada');
+
+  // Un escáner con más páginas de las que se leen de una vez: se dice cuántas quedaron fuera
+  const L = await corregir('lote.js');
+  const deEscaner = (n) => new TextEncoder().encode(`%PDF-1.4\n${Array.from({ length: n }, (_, i) => `${i + 1} 0 obj\n<</Type/XObject/Subtype /Image/Width 1200/Height 1600/Filter /DCTDecode/Length 4>>\nstream\nJPEG\nendstream\nendobj\n`).join('')}`);
+  const conJpeg = (n) => { const b = deEscaner(n); for (let i = 0; i < b.length - 4; i++) if (b[i] === 74 && b[i + 1] === 80 && b[i + 2] === 69 && b[i + 3] === 71) { b[i] = 0xff; b[i + 1] = 0xd8; } return b.buffer; };
+  igual([3, 200, 260].map((n) => { const r = L.jpegsDePdf(conJpeg(n)); return [r.paginas.length, r.hay]; }), [[3, 3], [200, 200], [200, 260]], 'un PDF de 260 páginas: se leen 200 y se sabe que había 260');
+
+  // Sin internet o con una red que no contesta: la página abre con lo guardado
+  const { runInNewContext } = await import('node:vm');
+  const red = { modo: 'bien', pedidos: 0 };
+  const cajon = new Map([['/corregir/', 'página guardada'], ['/corregir/app.js', 'código guardado']]);
+  const oyentes = {};
+  const resp = (cuerpo, ok_ = true) => ({ ok: ok_, type: 'basic', cuerpo, clone() { return this; } });
+  runInNewContext(readFileSync(join(RAIZ, 'docs', 'corregir', 'sw.js'), 'utf8').replace('ESPERA_PAGINA = 3000, ESPERA_ARCHIVO = 8000', 'ESPERA_PAGINA = 40, ESPERA_ARCHIVO = 60'), {
+    self: { addEventListener: (n, f) => { oyentes[n] = f; }, location: { origin: 'https://x.example' } }, URL, AbortController, setTimeout, clearTimeout, Date,
+    caches: { open: async () => ({ match: async (r) => { const g = cajon.get(new URL(r.url).pathname); return g && resp(g); }, put: async () => {} }) },
+    fetch: (r, { signal } = {}) => {
+      red.pedidos++;
+      if (red.modo === 'bien') return Promise.resolve(resp('de la red'));
+      if (red.modo === 'error') return Promise.resolve(resp('fallo del servidor', false));
+      if (red.modo === 'sin') return Promise.reject(new TypeError('sin red'));
+      return new Promise((_, no) => signal?.addEventListener('abort', () => no(new Error('cortado'))));
+    },
+  });
+  const pedir = async (ruta, mode = 'no-cors') => {
+    let r;
+    oyentes.fetch({ request: { method: 'GET', url: `https://x.example${ruta}`, mode }, respondWith: (p) => { r = p; } });
+    return (await r).cuerpo;
+  };
+  igual([await pedir('/corregir/', 'navigate'), await pedir('/corregir/app.js')], ['de la red', 'de la red'], 'con red: siempre lo último');
+  for (const modo of ['sin', 'error']) { red.modo = modo; igual(await pedir('/corregir/', 'navigate'), 'página guardada', `red ${modo === 'sin' ? 'sin conexión' : 'con el servidor caído'}: lo guardado`); }
+  red.modo = 'bien'; await pedir('/corregir/', 'navigate');
+  red.modo = 'muda';
+  igual(await pedir('/corregir/', 'navigate'), 'página guardada', 'una red que no contesta: lo guardado, sin quedarse esperando');
+  red.pedidos = 0;
+  igual([await pedir('/corregir/app.js'), red.pedidos], ['código guardado', 0], 'y sus archivos salen de lo guardado también (no se mezclan versiones)');
+}
+
+// ── 5a. Los altos de los campos: medir todo y después escribir todo ─────
+console.log('\nRapidez del editor (cuántas veces se acomoda la página):');
+{
+  const { autoGrowTextareas } = await import('../frontend/js/editor/altos.js');
+  // Un navegador de mentira: leer una medida después de escribir obliga a acomodar la página entera.
+  let sucia = true, acomodos = 0;
+  const leer = (v) => { if (sucia) { acomodos++; sucia = false; } return v; };
+  const campo = (oculto, clases = []) => {
+    const oyentes = {};
+    let alto = '';
+    return { dataset: {}, oyentes, classList: { contains: (c) => (c === 'cr-oculto' ? oculto : clases.includes(c)) }, addEventListener: (n, f) => { (oyentes[n] = oyentes[n] || []).push(f); },
+      getClientRects: () => leer(oculto ? [] : [1]), get scrollHeight() { return leer(40); }, style: { get height() { return alto; }, set height(v) { alto = v; sucia = true; } } };
+  };
+  const campos = Array.from({ length: 1500 }, (_, i) => campo(i % 3 === 0, i % 2 ? ['single-line'] : []));
+  autoGrowTextareas(campos);
+  if (acomodos <= 2) ok(`1 500 campos: la página se acomoda ${acomodos} veces (antes, una por campo)`); else falla('medir los campos acomoda la página demasiadas veces', String(acomodos));
+  const bien = campos.every((c, i) => c.style.height === (i % 3 === 0 ? '' : '42px')) && campos[1].oyentes.keydown?.length === 1 && !campos[2].oyentes.keydown;
+  autoGrowTextareas(campos);
+  if (bien && campos[1].oyentes.input.length === 1) ok('cada campo queda con su alto, los ocultos no se tocan y los oyentes no se repiten'); else falla('alto u oyentes de los campos');
+  const sueltos = archivos.filter((f) => /\.forEach\(\s*(?:\w+\s*=>\s*)?autoGrowTextarea\b(?!s)/.test(readFileSync(f, 'utf8')));
+  if (!sueltos.length) ok('nadie los mide de uno en uno dentro de un bucle'); else falla('se mide de uno en uno', sueltos.join(', '));
+}
+
+// ── 5a bis. El borrador guardado: retomarlo o decir que no se puede ─────
+console.log('\nBorrador dañado:');
+{
+  const { leerBorrador } = await import('../frontend/js/borrador-logica.js');
+  const igual = (a, b, m) => (JSON.stringify(a) === JSON.stringify(b) ? ok(m) : falla(m, JSON.stringify(a)));
+  const q = (n) => ({ num: n, type: 'multichoice', data: { stem: `P${n}`, options: { A: 'a' } } });
+  const bueno = { savedAt: 1, meta: { filename: 'x.pdf' }, parse: { questions: [q(1), q(2)], answer_key: { 1: { answer: 'a' } } }, firmaImg: '' };
+  igual(leerBorrador(null), null, 'sin borrador: nada que ofrecer');
+  const r = leerBorrador(JSON.stringify(bueno));
+  igual([r.perdidas, r.borrador.parse.questions.length, r.borrador.parse.answer_key[1].answer, r.lugares], [0, 2, 'a', [0, 1]], 'uno sano vuelve entero');
+  igual(leerBorrador(JSON.stringify({ ...bueno, parse: { questions: [], answer_key: {} } })).borrador.parse.questions, [], 'uno sin preguntas todavía (desde cero) es válido');
+  for (const [texto, que] of [['{"savedAt":1,"meta', 'cortado a la mitad'], ['[]', 'una lista'], ['5', 'un número'], ['{}', 'vacío por dentro'],
+    [JSON.stringify({ ...bueno, meta: null }), 'sin datos'], [JSON.stringify({ ...bueno, parse: { questions: 'x' } }), 'sin lista de preguntas'],
+    [JSON.stringify({ ...bueno, parse: { questions: [null, 3, {}] } }), 'con todas las preguntas ilegibles']]) igual(leerBorrador(texto), { danado: true }, `dañado: ${que}`);
+  const p = leerBorrador(JSON.stringify({ ...bueno, parse: { questions: [q(1), null, { type: 'cloze' }, q(4)] } }));
+  igual([p.perdidas, p.borrador.parse.questions.map((x) => x.num), p.lugares], [2, [1, 4], [0, 3]], 'se rescatan las sanas, se cuentan las perdidas y cada una conserva el lugar de sus imágenes');
+}
+
+// ── 5b. «Deshacer» un reemplazo después de mover o borrar preguntas ─────
+console.log('\nBuscar y reemplazar: Deshacer tras redibujar:');
+{
+  const B = await import('../frontend/js/editor/buscar-logica.js');
+  const caja = (...t) => { const campos = t.map((x, i) => ({ sel: i ? '.q-opt' : '.q-stem', texto: x })); return { campos, huella: B.huellaDeCampos(campos) }; };
+  const a = caja('RAM', 'uno', 'dos'), b = caja('ROM', 'uno'), c = caja('RAM', 'uno', 'dos');
+  const previa = (x) => ({ caja: x, huella: x.huella });
+  const ubica = (previas, ahora) => JSON.stringify(B.ubicarCajas(previas, ahora));
+  for (const [t, sale, espera] of [
+    ['cambiaron de orden', ubica([previa(a), previa(b)], [caja('ROM', 'uno'), caja('RAM', 'uno', 'dos')]), '[1,0]'],
+    ['dos campos de la misma pregunta van a la misma', ubica([previa(a), previa(a), previa(b)], [caja('RAM', 'uno', 'dos'), caja('ROM', 'uno')]), '[0,0,1]'],
+    ['dos preguntas iguales no van a la misma', ubica([previa(a), previa(c)], [caja('RAM', 'uno', 'dos'), caja('RAM', 'uno', 'dos')]), '[0,1]'],
+    ['borrada o editada: no se adivina', ubica([previa(a), previa(b)], [caja('RAM', 'uno', 'DOS')]), '[-1,-1]'],
+    ['los espacios de los bordes y los campos vacíos no cuentan', ubica([previa(a)], [caja(' RAM ', '', 'uno', 'dos\n')]), '[0]'],
+    ['el lugar de un campo no cuenta los vacíos', String(B.lugarDe([{ texto: 'a' }, { texto: ' ' }, { texto: 'b' }], 2)), '1'],
+  ]) { if (sale === espera) ok(t); else falla(t, sale); }
 }
 
 // ── 6. El envío del reporte (docs/api): sin correo real ─────────────────
@@ -398,6 +523,48 @@ console.log('\nEnvío del reporte por correo:');
     sacariaDeLaApp(['text/uri-list'], true), sacariaDeLaApp(['text/plain'], false), sacariaDeLaApp(undefined, false)]);
   const t = 'un archivo o un enlace soltado no saca la ventana de Cátedra';
   if (real === JSON.stringify([true, true, false, false, false])) ok(t); else falla(t, `salió ${real}`);
+}
+
+{
+  // Qué opciones hablan de las demás y no se mezclan: igual que en el servidor (test_xml_validador.py).
+  const { DEPENDE_DEL_ORDEN: regla, detectarProblemas } = await import('../frontend/js/editor/calidad.js');
+  const c = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_posicionales.json'), 'utf-8'));
+  const mal = [...c.si.filter(t => !regla.test(t)), ...c.no.filter(t => regla.test(t))];
+  const t = `opciones que hablan de las demás: ${c.si.length} sí y ${c.no.length} no, como en el servidor`;
+  if (mal.length) falla(t, mal.join(' | ')); else ok(t);
+  // Un enunciado que nombra una opción por su letra, y uno que solo se le parece.
+  const cita = stem => detectarProblemas([{ num: 1, type: 'multichoice', data: { stem, options: { A: 'Uno', B: 'Dos' } } }], { 1: { correct_idx: [0] } })[0].some(a => a.includes('por su letra'));
+  const si = ['¿Por qué la opción B es mejor?', 'Compare la respuesta A con las otras.', 'Según el inciso a), ¿qué falta?'].filter(x => !cita(x));
+  const no = ['¿Cuál es la respuesta a la pregunta del cliente?', 'Elija la opción a largo plazo.', '¿Qué respuesta e impacto tuvo?', 'Una respuesta a tiempo evita daños.'].filter(x => cita(x));
+  if (si.length || no.length) falla('enunciados que citan una opción por su letra', [...si, ...no].join(' | ')); else ok('enunciados que citan una opción por su letra');
+}
+
+{
+  // ¿Dos opciones dicen lo mismo?: igual que en el servidor (test_cato_textos.py).
+  const { normalizarOpcion: n } = await import('../frontend/js/editor/calidad.js');
+  const c = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_opciones.json'), 'utf-8'));
+  const mal = [...c.iguales.filter(([a, b]) => n(a) !== n(b)), ...c.distintas.filter(([a, b]) => n(a) === n(b))];
+  const t = `opciones repetidas: ${c.iguales.length} iguales y ${c.distintas.length} distintas, como en el servidor`;
+  if (mal.length) falla(t, JSON.stringify(mal.slice(0, 3))); else ok(t);
+}
+
+{
+  // Cato cuenta igual en la pantalla que en el servidor (mismos casos que test_cato_motor.py).
+  const ia = await import('../frontend/js/ui/catedra-ia-logica.js');
+  const c = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_cato.json'), 'utf-8'));
+  const orden = o => JSON.stringify(Object.entries(o).sort());
+  const cruce = {
+    mezcla: ([n, que, sale]) => orden(ia.repartoMezcla(n, que)) === orden(sale),
+    complementar: ([n, previas, que, sale]) => orden(ia.repartoComplementario(n, previas, que)) === orden(sale),
+    minutos: ([por, forma, sale]) => ia.minutosDe(por, forma) === sale,
+    nivel_vecino: ([tipo, nivel, cambio, sale]) => ia.nivelVecino(tipo, nivel, cambio) === sale,
+    no_cabe: ([minutos, duracion, sale]) => ia.noCabe(minutos, duracion) === sale,
+  };
+  for (const [k, vale] of Object.entries(cruce)) {
+    const malos = c[k].filter(x => !vale(x));
+    const t = `Cato: los ${c[k].length} casos de «${k}» dan lo mismo que en Python`;
+    if (c[k].length && !malos.length) ok(t); else falla(t, JSON.stringify(malos.slice(0, 3)));
+  }
 }
 
 {

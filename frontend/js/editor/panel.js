@@ -234,7 +234,7 @@ export function jumpRelative(delta) {
 // En pantallas angostas la grilla se abre como un panel sobre la barra
 // de abajo. En escritorio siempre está visible y el botón no hace nada.
 export function toggleRailGrid() {
-  if (window.matchMedia('(min-width: 1140px)').matches) return;
+  if (window.matchMedia('(min-width: 1160px)').matches) return;
   const rail = document.getElementById('review-rail');
   const open = rail?.classList.toggle('grid-open');
   rail?.querySelector('.rail-pos')?.setAttribute('aria-expanded', open ? 'true' : 'false');

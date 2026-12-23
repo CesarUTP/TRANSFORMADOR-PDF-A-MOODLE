@@ -72,9 +72,9 @@ export function conMedida(lista, valor, min = 0.02, max = 3600) {
   return buenos.slice(-RECIENTES);
 }
 
-// Cato, medido con Gemini real (las 11 grabaciones de tests/cato_grabaciones, 3-dic-2026): de 8 a 23 s con el
-// resumen incluido, unos 1,2 a 1,9 s por pregunta. El resumen solo, unos 4 a 8 s.
-export const CATO_PREDETERMINADO = { resumen: 8, base: 5, porPregunta: 1.6 };
+// Cato: medido con Gemini real (23-dic-2026, los 12 casos de tests/cato_casos.py), de 14 a 44 s entre los tres pasos. El
+// reparto entre leer los temas, proponer y crear es una estimación: se corrige sola con lo que tarde en cada equipo.
+export const CATO_PREDETERMINADO = { temas: 5, propuesta: 8, base: 5, porPregunta: 1.6 };
 
 /** Segundos previstos para crear `n` preguntas con Cato, según las medidas guardadas. */
 export function previstoCrear(medidas, n) {
@@ -82,15 +82,15 @@ export function previstoCrear(medidas, n) {
   return CATO_PREDETERMINADO.base + porPregunta * Math.max(Number(n) || 0, 1);
 }
 
-/** Segundos previstos para el resumen de Cato. */
-export function previstoResumen(medidas) {
-  return promedio(medidas && medidas.resumen, CATO_PREDETERMINADO.resumen, 1, 600);
+/** Segundos previstos para una espera corta de Cato: `que` es 'temas' o 'propuesta'. */
+export function previstoCorto(medidas, que) {
+  return promedio(medidas && medidas[que], CATO_PREDETERMINADO[que] || 6, 1, 600);
 }
 
-/** Las medidas con una corrida nueva: `que` es 'resumen' (segundos) o 'crear' (segundos y preguntas). */
+/** Las medidas con una corrida nueva: `que` es 'temas' o 'propuesta' (segundos), o 'crear' (segundos y preguntas). */
 export function registrarMedida(medidas, que, segundos, n = 0) {
   const m = medidas && typeof medidas === 'object' && !Array.isArray(medidas) ? { ...medidas } : {};
-  if (que === 'resumen') m.resumen = conMedida(m.resumen, segundos, 1, 600);
+  if (que === 'temas' || que === 'propuesta') m[que] = conMedida(m[que], segundos, 1, 600);
   else if (que === 'crear' && n > 0) m.porPregunta = conMedida(m.porPregunta, (segundos - CATO_PREDETERMINADO.base) / n, 0.2, 60);
   return m;
 }

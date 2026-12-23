@@ -12,8 +12,10 @@ bloquean); main.py las corre en threadpool.
 """
 
 import copy
+import io
 import logging
 import re
+import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -24,6 +26,7 @@ from config import ENRICH_PDF_TEXT, NORMALIZER_MODE, NORMALIZER_MODE_AI
 # las pruebas lo sustituyen en este módulo: se conserva el nombre.
 from credenciales import get_api_key  # noqa: F401
 import confianza
+import cotejo
 import fidelidad
 import formato_documento
 import ia_proveedor
@@ -39,6 +42,7 @@ from extractor import (
     get_colored_pages,
     join_pages_with_markers,
     extract_text_and_images_from_pdf,
+    enderezar_paginas,
     extract_text_from_txt,
     render_all_pages_as_images,
 )
@@ -173,7 +177,7 @@ def _mensaje_error_pdf(exc: Exception) -> Optional[str]:
                 "quítale la protección (por ejemplo, «Imprimir» → «Guardar como PDF») y súbelo de nuevo.")
     if any(type(e).__name__ in ("PDFSyntaxError", "PSEOF", "PSSyntaxError", "PDFException", "PDFNoValidXRef",
                                 "PDFTextExtractionNotAllowed", "PdfminerException", "PDFObjectNotFound",
-                                "PDFXRefFallback") for e in cadena):
+                                "PDFXRefFallback", "PdfiumError") for e in cadena):
         return ("El PDF parece dañado o no se puede leer. Ábrelo en un lector de PDF y vuelve a guardarlo "
                 "(«Imprimir» → «Guardar como PDF»), o prueba con otra copia del archivo.")
     return None
@@ -196,10 +200,12 @@ def _cadena_de_excepciones(exc: BaseException, profundidad: int = 5):
         pendientes.extend((h, nivel + 1) for h in hijos)
 
 
-def _detalle_lectura(exc: Exception, prefijo: str) -> str:
-    """Detalle para el docente: el mensaje conocido, o el prefijo con lo que
-    diga la excepción (o su nombre si viene vacía)."""
-    return _mensaje_error_pdf(exc) or f"{prefijo}: {str(exc).strip() or type(exc).__name__}"
+def _detalle_lectura(exc: Exception) -> str:
+    """Detalle para el docente: el mensaje conocido o, si no se reconoce, uno sin el texto de la librería (viene en
+    inglés: «'NoneType' object is not iterable»). El detalle técnico queda en el registro."""
+    if isinstance(exc, DocumentoDemasiadoGrande):
+        return str(exc)
+    return _mensaje_error_pdf(exc) or "El archivo está dañado y no se puede leer. Ábrelo, guárdalo de nuevo y súbelo otra vez."
 
 
 def _comprobar_clave() -> None:
@@ -213,10 +219,59 @@ def _comprobar_clave() -> None:
         raise HTTPException(status_code=503, detail=str(exc))
 
 
+def _que_es(raw: bytes) -> Optional[tuple]:
+    """(lo que es el archivo por dentro, su terminación o None si no se puede convertir); None si no se reconoce."""
+    inicio = raw[:1024]
+    if b"%PDF-" in inicio:
+        return "un PDF", ".pdf"
+    if inicio.startswith(b"PK\x03\x04"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                nombres = z.namelist()
+        except Exception:  # noqa: BLE001 — cortado: lo dirá la lectura del Word
+            return None
+        for carpeta, que, terminacion in (("word/", "un documento de Word", ".docx"), ("xl/", "una hoja de Excel", None),
+                                          ("ppt/", "una presentación de PowerPoint", None)):
+            if any(n.startswith(carpeta) for n in nombres):
+                return que, terminacion
+        return ("un documento de OpenOffice", None) if "content.xml" in nombres else ("un archivo comprimido", None)
+    if inicio.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+        return "un Word antiguo (.doc) o con contraseña", None
+    if inicio.lstrip()[:5] == b"{\\rtf":
+        return "un documento RTF", None
+    if inicio.startswith((b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"II*\x00", b"MM\x00*")) or inicio[4:12] in (b"ftypheic", b"ftypmif1"):
+        return "una imagen", None
+    if re.match(rb"(?:\xef\xbb\xbf)?\s{0,50}(?:<!doctype html|<html)", inicio, re.IGNORECASE):
+        return "una página web", None
+    return None
+
+
+def _comprobar_que_es_lo_que_dice(raw: bytes, suffix: str) -> None:
+    """Un archivo con la terminación cambiada (un PDF guardado como .txt) mandaba a la IA sus bytes como si fueran texto,
+    o solo se decía que estaba dañado. Se dice qué es y qué hacer."""
+    real = _que_es(raw)
+    if real is None:
+        try:
+            es_texto = suffix != ".txt" and b"\x00" not in raw[:4096] and len(raw[:4096].decode("utf-8", "ignore").split()) > 20
+        except Exception:  # noqa: BLE001
+            es_texto = False
+        if not es_texto or raw[:2] == b"PK" or b"obj" in raw[:4096]:
+            return
+        real = ("texto sin formato", ".txt")
+    que, terminacion = real
+    if terminacion == suffix or (suffix == ".docx" and "antiguo" in que):
+        return                                  # el .doc antiguo ya tiene su mensaje (extractor_docx.leer_docx)
+    arreglo = (f"Cámbiale la terminación a {terminacion} y súbelo de nuevo." if terminacion else
+               "Ponla en un documento de Word o en un PDF y súbelo." if que == "una imagen" else
+               "Ábrelo con su programa, guárdalo como PDF y súbelo de nuevo.")
+    raise HTTPException(status_code=422, detail=f"El archivo termina en {suffix}, pero por dentro es {que}. {arreglo}")
+
+
 def _comprobar_entrada(raw_bytes: bytes, suffix: str, exigir_clave: bool = True) -> None:
     """Antes de leer el documento (lo más caro después de la IA): sin la credencial del proveedor no hay conversión
     posible, y un PDF con demasiadas páginas se rechaza sin procesarlo. `exigir_clave=False` deja la credencial para
     después: un TXT en el formato de Cátedra se convierte sin IA (ver _sin_ia_si_formato_estandar)."""
+    _comprobar_que_es_lo_que_dice(raw_bytes, suffix)
     if exigir_clave:
         _comprobar_clave()
     if suffix == ".pdf":
@@ -265,7 +320,26 @@ def _aviso_paginas(total: int, enviadas: int, hay_texto: bool) -> Optional[str]:
             f"Divide la evaluación en partes de hasta {enviadas} páginas y conviértelas por separado.")
 
 
-def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: str) -> Dict[str, Any]:
+def _aviso_imagenes(docx) -> Optional[str]:
+    """Las imágenes de un Word que no se pudieron abrir (formato antiguo, gráficos de Word): se perdían sin decirlo."""
+    n = docx.imagenes_sin_leer if docx is not None else 0
+    if not n:
+        return None
+    return (("Una imagen de tu Word no se pudo leer" if n == 1 else f"{n} imágenes de tu Word no se pudieron leer")
+            + " (formato antiguo, o un gráfico o diagrama de Word). Revisa las preguntas que las llevan, o guarda el Word "
+              "como PDF y conviértelo.")
+
+
+def _aviso_sin_leer(paginas: List[int]) -> Optional[str]:
+    """Aviso de las páginas que son solo una imagen y no cupieron: sus preguntas no están en el resultado."""
+    if not paginas:
+        return None
+    lista = ", ".join(str(n) for n in paginas[:12]) + ("…" if len(paginas) > 12 else "")
+    cuales = f"La página {lista} es una imagen y no se leyó" if len(paginas) == 1 else f"Las páginas {lista} son imágenes y no se leyeron"
+    return f"{cuales}: sus preguntas no están en el resultado. Divide el documento en partes más pequeñas."
+
+
+def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: str, docx=None) -> Dict[str, Any]:
     """«Revisión con el original»: si el documento es un PDF, el servidor lo conserva
     en memoria (ver originales.py) y la respuesta lleva su `original_id`. Nada del
     examen original va al Historial. Con un Word (3.26) se guarda su vista (párrafos,
@@ -284,7 +358,7 @@ def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: st
             resultado["original_id"] = ident
     elif sufijo == ".docx":
         try:
-            docx = leer_docx(raw_bytes)
+            docx = docx or leer_docx(raw_bytes)
             ubicadas = origen_docx.ubicar_preguntas(docx.bloques_planos, resultado.get("questions") or [])
             ident = originales.guardar_vista(origen_docx.construir_vista(docx))
         except Exception as exc:  # noqa: BLE001 — sin vista del original, la conversión sigue igual
@@ -302,11 +376,15 @@ def _adjuntar_original(resultado: Dict[str, Any], raw_bytes: bytes, filename: st
 
 def parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback = None,
                    ia_cache: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    return _adjuntar_original(_parse_document(raw_bytes, filename, progress, ia_cache), raw_bytes, filename)
+    if Path(filename).suffix.lower() == ".pdf":
+        raw_bytes = enderezar_paginas(raw_bytes)
+    leido: Dict[str, Any] = {}              # el Word ya leído, para no leerlo dos veces
+    resultado = _parse_document(raw_bytes, filename, progress, ia_cache, leido)
+    return _adjuntar_original(resultado, raw_bytes, filename, leido.get("docx"))
 
 
 def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback = None,
-                    ia_cache: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                    ia_cache: Optional[Dict[str, Any]] = None, leido: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Flujo de /api/parse: texto (+ imágenes de páginas con imagen incrustada).
 
     ia_cache: diccionario opcional donde se guarda lo que respondió la IA. Si
@@ -331,16 +409,21 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     # IA se asignan a su pregunta y llegan a Moodle (ver imagenes.py).
     imagenes_preguntas = None
     docx = None
+    sin_leer: List[int] = []      # páginas sin texto que no cupieron como imagen
+    con_senales: List[int] = []   # páginas donde se ve algo que podría señalar una respuesta y no está en el texto
     paginas_texto = None          # el texto de cada página del PDF (para la comprobación de fidelidad)
     try:
         if suffix == ".pdf":
-            full_text, page_images, paginas_texto = extract_text_and_images_from_pdf(raw_bytes, con_paginas=True)
+            full_text, page_images, paginas_texto = extract_text_and_images_from_pdf(
+                raw_bytes, con_paginas=True, sin_leer=sin_leer, con_senales=con_senales)
             try:
                 imagenes_preguntas = extraer_imagenes_pdf(raw_bytes)
             except Exception as exc:  # noqa: BLE001 — sin imágenes, la conversión sigue igual
                 logger.warning("No se pudieron extraer las imágenes de '%s': %s", filename, exc)
         elif suffix == ".docx":
             docx = leer_docx(raw_bytes)
+            if leido is not None:
+                leido["docx"] = docx
             full_text = docx.texto_plano
             imagenes_preguntas = docx.ubicaciones
             # Las mismas imágenes van a la IA (código en captura, gráficos).
@@ -350,8 +433,8 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     except DocxInvalido as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except Exception as exc:
-        logger.error("Error extrayendo texto de '%s': %s", filename, exc)
-        raise HTTPException(status_code=422, detail=_detalle_lectura(exc, "Error al extraer el texto del archivo"))
+        logger.error("Error extrayendo texto de '%s': %s", filename, exc, exc_info=True)
+        raise HTTPException(status_code=422, detail=_detalle_lectura(exc))
 
     if not full_text.strip():
         raise HTTPException(
@@ -436,7 +519,8 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
                 model_text = full_text
             payload = extract_structured(model_text, page_images, progress=on_ai, on_retry=_ai_retry(progress),
                                        permitir_reintento_calidad=reintento_calidad)
-            payload = _completar_omitidas(payload, imagenes_preguntas, page_images, _ai_retry(progress))
+            payload = _completar_omitidas(payload, imagenes_preguntas, page_images, _ai_retry(progress),
+                                          marks[0] if marks else ())
             if ia_cache is not None:
                 ia_cache["payload"] = payload
         comprobar_cancelacion()
@@ -451,6 +535,8 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
             pdf_bytes=raw_bytes if suffix == ".pdf" else None,
             texto_documento=full_text,
             paginas_documento=paginas_texto,
+            aviso_paginas=_aviso_sin_leer(sin_leer) or _aviso_imagenes(docx),
+            con_imagenes=bool(page_images), con_senales=con_senales if suffix == ".pdf" else None,
         )
 
     if ia_cache is not None and "texto" in ia_cache:
@@ -525,6 +611,8 @@ def _sin_ia_si_formato_estandar(filename: str, full_text: str, estimated_questio
 
 def normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: ProgressCallback = None,
                                ia_cache: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if Path(filename).suffix.lower() == ".pdf":
+        raw_bytes = enderezar_paginas(raw_bytes)
     return _adjuntar_original(_normalize_document_with_ai(raw_bytes, filename, progress, ia_cache), raw_bytes, filename)
 
 
@@ -553,8 +641,8 @@ def _normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: Progr
         page_images, total_paginas = render_all_pages_as_images(raw_bytes, con_total=True)
         colored_page_numbers, colored_pages_text = get_colored_pages(raw_bytes)
     except Exception as exc:
-        logger.error("Error extrayendo contenido de '%s' para normalizar: %s", filename, exc)
-        raise HTTPException(status_code=422, detail=_detalle_lectura(exc, "Error al leer el archivo"))
+        logger.error("Error extrayendo contenido de '%s' para normalizar: %s", filename, exc, exc_info=True)
+        raise HTTPException(status_code=422, detail=_detalle_lectura(exc))
 
     if not full_text.strip() and not page_images:
         raise HTTPException(
@@ -744,7 +832,13 @@ def _ubicar_en_pdf(questions: List[Dict[str, Any]], pdf_bytes: Optional[bytes]) 
 MAX_OMITIDAS_A_COMPLETAR = 3
 
 
-def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images, on_retry) -> Dict[str, Any]:
+# Con el documento cotejado pregunta por pregunta (cotejo.py) no hay esa confusión: solo cuentan las preguntas numeradas
+# entre otras que sí llegaron, así que se pueden pedir más de una vez.
+MAX_COTEJADAS_A_COMPLETAR = 15
+
+
+def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images, on_retry,
+                        paginas=()) -> Dict[str, Any]:
     """
     Antes de adaptar la respuesta de la IA: revisa en código (sin gastar
     otra llamada) si hay preguntas NUMERADAS del documento que la IA se
@@ -760,9 +854,11 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
     si esta función no existiera — el aviso de "preguntas no incluidas"
     del editor sigue cubriendo lo que quede sin resolver.
     """
-    if not imagenes_preguntas or not getattr(imagenes_preguntas, "lineas", None):
+    hay_lineas = bool(imagenes_preguntas and getattr(imagenes_preguntas, "lineas", None))
+    if not hay_lineas and not paginas:
         return payload
-    preguntas_raw = payload.get("preguntas") or []
+    payload = sanear_payload(payload)        # antes de mirar dentro: la IA puede devolver un tipo equivocado
+    preguntas_raw = payload["preguntas"]
     if not preguntas_raw:
         return payload
     # "data" con options/col_a/col_b (no solo el enunciado): el detector
@@ -775,12 +871,22 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
         der = {chr(97 + k): v for k, v in enumerate(p.get("items_derecha") or [])}
         return {"stem": p.get("enunciado") or "", "options": opciones, "col_a": izq, "col_b": der}
     livianas = [{"num": i, "data": _liviana(p)} for i, p in enumerate(preguntas_raw, 1)]
+    tope = MAX_OMITIDAS_A_COMPLETAR
     try:
-        candidatas = candidatas_omitidas_numeradas(livianas, imagenes_preguntas, max_candidatas=MAX_OMITIDAS_A_COMPLETAR)
+        faltan = cotejo.omitidas(livianas, cotejo.leer_bloques(paginas)) if paginas else []
+        if faltan:
+            tope = MAX_COTEJADAS_A_COMPLETAR
+            candidatas = [{"texto": f["bloque"].texto(), "despues_de": f["despues_de"]} for f in faltan]
+        else:
+            candidatas = (candidatas_omitidas_numeradas(livianas, imagenes_preguntas, max_candidatas=tope)
+                          if hay_lineas else [])
+            # Una fila de un emparejamiento o un «Completar» que la IA sí devolvió no es una omitida: salían repetidas.
+            estan = cotejo.ya_estan(livianas, [c["texto"] for c in candidatas])
+            candidatas = [c for c, esta in zip(candidatas, estan) if not esta]
     except Exception as exc:  # noqa: BLE001 — nunca debe romper la conversión
         logger.warning("No se pudieron revisar preguntas omitidas: %s", exc)
         return payload
-    if not (1 <= len(candidatas) <= MAX_OMITIDAS_A_COMPLETAR):
+    if not (1 <= len(candidatas) <= tope):
         return payload
 
     logger.info("Posibles preguntas omitidas por la IA: %d. Pidiendo solo esas…", len(candidatas))
@@ -798,14 +904,15 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
         if not isinstance(nueva, dict):
             continue
         orden = nueva.get("orden")
-        if isinstance(orden, bool) or not isinstance(orden, (int, float)) or orden != int(orden):
+        if isinstance(orden, bool) or not (isinstance(orden, int) or isinstance(orden, float) and orden.is_integer()):
             continue
         orden = int(orden)
         if not (1 <= orden <= len(candidatas)) or orden in por_fragmento:
             if orden in por_fragmento:  # dos respuestas para el mismo fragmento: ninguna es fiable
                 por_fragmento[orden] = None  # type: ignore[assignment]
             continue
-        por_fragmento[orden] = nueva
+        limpia = sanear_payload({"preguntas": [nueva]})["preguntas"]
+        por_fragmento[orden] = limpia[0]
     emparejadas = [(c, por_fragmento.get(i)) for i, c in enumerate(candidatas, 1)]
     if not any(n for _, n in emparejadas):
         return payload
@@ -814,17 +921,20 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
     # misma que ya estaba en el documento), con un "orden" propio a mitad
     # de camino hacia la siguiente — no hace falta tocar el de las demás.
     ordenes = [p.get("orden") or 0 for p in preguntas_raw]
+    ultima_en: Dict[int, float] = {}         # varias seguidas en el mismo hueco: cada una, después de la anterior
     for candidata, nueva in emparejadas:
         if not nueva:
             continue
-        despues_de = candidata["despues_de"]
-        if despues_de and 1 <= despues_de <= len(preguntas_raw):
+        despues_de = candidata["despues_de"] or 0
+        if despues_de in ultima_en:
+            anterior_orden = ultima_en[despues_de]
+        elif 1 <= despues_de <= len(preguntas_raw):
             anterior_orden = preguntas_raw[despues_de - 1].get("orden") or despues_de
         else:
             anterior_orden = 0
         posteriores = [o for o in ordenes if o > anterior_orden]
         siguiente_orden = min(posteriores) if posteriores else anterior_orden + 1
-        nueva["orden"] = (anterior_orden + siguiente_orden) / 2
+        nueva["orden"] = ultima_en[despues_de] = (anterior_orden + siguiente_orden) / 2
         nueva["_rescatada"] = True  # confianza.py: la recuperó un reintento, no la IA en la primera pasada
         preguntas_raw.append(nueva)
         ordenes.append(nueva["orden"])
@@ -854,6 +964,8 @@ def _finalize_structured(
     escaneado: bool = False,
     texto_documento: str = "",
     paginas_documento: Optional[List[str]] = None,
+    con_imagenes: bool = False,
+    con_senales: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """Modo JSON: la salida del modelo ya viene estructurada; el adaptador
     la deja en la misma forma que produce parser.py en el modo texto.
@@ -903,6 +1015,7 @@ def _finalize_structured(
         estimated_question_count, colored_pages_text, color_marks_notice, marks,
         imagenes_preguntas, aviso_paginas=aviso_paginas,
         rescatadas=rescatadas, desde_documento=desde_documento, escaneado=escaneado,
+        con_imagenes=con_imagenes, con_senales=con_senales,
     )
 
 
@@ -926,6 +1039,35 @@ def _sin_respuesta_al_editor(questions, valid, skipped, answer_key):
     return valid, [sq for sq in skipped if sq["num"] not in pasan]
 
 
+def _sin_respaldo(questions, answer_key, pages, con_senales, imagenes_preguntas) -> int:
+    """Quita las respuestas que el documento no dice (mark_resolver.quitar_sin_respaldo). En un Word, una imagen al final
+    del todo puede ser la foto de la clave: entonces no se toca nada."""
+    try:
+        if con_senales is None and imagenes_preguntas and imagenes_preguntas.imagenes and imagenes_preguntas.lineas:
+            if imagenes_preguntas.imagenes[-1].inicio > imagenes_preguntas.lineas[-1].pos:
+                return 0
+        return mark_resolver.quitar_sin_respaldo(questions, answer_key, pages, con_senales)
+    except Exception as exc:  # noqa: BLE001 — es una comprobación más
+        logger.warning("No se pudo comprobar de dónde salieron las respuestas: %s", exc)
+        return 0
+
+
+def _cotejar(questions: List[Dict[str, Any]], paginas: List[str], no_incluidas: List[Dict[str, Any]],
+             hay_imagenes: bool) -> None:
+    """Compara lo convertido con el documento (cotejo.py): lo que no cuadra queda en «Revisar» y lo que falta, entre las
+    no incluidas. Informativo: nunca cambia una pregunta ni impide la conversión."""
+    try:
+        n = cotejo.revisar(questions, paginas, hay_imagenes)
+        ya = [str((o.get("recoverable_data") or {}).get("stem") or "") for o in no_incluidas]
+        faltan = [cotejo.a_no_incluida(o) for o in cotejo.omitidas(questions, cotejo.leer_bloques(paginas))]
+        faltan = [f for f in faltan if not any(y and (y in f["preview"] or f["preview"] in y) for y in ya)]
+        no_incluidas.extend(faltan)
+        if n or faltan:
+            logger.info("Cotejo con el documento: %d pregunta(s) para revisar y %d que faltan.", n, len(faltan))
+    except Exception as exc:  # noqa: BLE001 — es una comprobación más
+        logger.warning("No se pudo cotejar lo convertido con el documento: %s", exc)
+
+
 def _finalize_common(
     filename: str,
     questions: List[Dict[str, Any]],
@@ -940,6 +1082,8 @@ def _finalize_common(
     rescatadas=(),
     desde_documento=(),
     escaneado: bool = False,
+    con_imagenes: bool = False,
+    con_senales: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """Cola compartida por ambos modos: marcas resueltas en código, modo
     tolerante, avisos y recorte de la clave a las preguntas válidas."""
@@ -960,6 +1104,10 @@ def _finalize_common(
         n_table += resolve_code_matching(questions, effective_answer_key, tables) if tables else 0
         n_table += resolve_inline_matching(questions, effective_answer_key, pages)
         n_tf = resolve_tf_marks(questions, effective_answer_key, pages)
+        if con_imagenes and not escaneado:
+            n_sin = _sin_respaldo(questions, effective_answer_key, pages, con_senales, imagenes_preguntas)
+            if n_sin:
+                logger.info("Respuestas que la IA puso sin que el documento las marque, quitadas: %d.", n_sin)
         if mark_result["applied"] or n_table or n_tf or n_clave:
             logger.info("Resueltas en código: %d de la clave del documento, %d por marca (%s), %d por tabla, "
                         "%d en verdadero/falso.", n_clave, mark_result["applied"], mark_result["mark"], n_table, n_tf)
@@ -981,6 +1129,8 @@ def _finalize_common(
                                                                   effective_answer_key)
     # Preguntas con imagen que la IA no devolvió: se ofrecen para rescatar.
     skipped_questions.extend(omitidas_por_ia)
+    if marks:
+        _cotejar(questions, marks[0], skipped_questions, bool(imagenes_preguntas and imagenes_preguntas.imagenes))
 
     if colored_pages_text:
         _tag_color_review_hints(valid_questions, colored_pages_text)

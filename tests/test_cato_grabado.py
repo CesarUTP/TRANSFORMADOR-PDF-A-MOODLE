@@ -71,13 +71,15 @@ os.environ["CONVERSOR_PROVEEDOR_IA"] = sin_red.nombre
 
 def reproducir(grab):
     A.olvidar_materiales()
-    return C.correr(A, grab["encargo"], json.loads(json.dumps(grab["ia"])))
+    return C.correr(grab["encargo"], json.loads(json.dumps(grab["ia"])))
 
 
-def invariantes(nombre, grab, resumen, salida):
+def invariantes(nombre, grab, propuesta, salida):
     qs = salida["questions"]
     clave = {int(k): v for k, v in salida["answer_key"].items()}
-    plan = resumen["por_tipo"]
+    plan = {}
+    for ln in propuesta["lineas"]:
+        plan[ln["tipo"]] = plan.get(ln["tipo"], 0) + 1
     creadas = {}
     for q in qs:
         creadas[q["type"]] = creadas.get(q["type"], 0) + 1
@@ -138,17 +140,17 @@ def main() -> int:
         ok(caso is not None and caso[1] == grab["encargo"],
            f"{nombre}: el encargo grabado es el del caso (si cambiaste el caso, vuelve a grabarlo)")
         antes = sin_red.llamadas
-        resumen, salida = reproducir(grab)
+        propuesta, salida = reproducir(grab)
         ok(sin_red.llamadas == antes, f"{nombre}: no se llamó a la IA (las {grab['uso']['llamadas']} respuestas estaban grabadas)")
-        resumen2, salida2 = reproducir(grab)
-        h1, h2 = C.huella(resumen, salida, build_xml), C.huella(resumen2, salida2, build_xml)
+        propuesta2, salida2 = reproducir(grab)
+        h1, h2 = C.huella(propuesta, salida, build_xml), C.huella(propuesta2, salida2, build_xml)
         ok(h1 == h2, f"{nombre}: dos corridas dan exactamente lo mismo")
-        invariantes(nombre, grab, resumen, salida)
+        invariantes(nombre, grab, propuesta, salida)
 
         if args.guardar:
             if grab.get("esperado") != h1:
                 grab["esperado"] = h1
-                grab["metricas"] = C.metricas(A, resumen, salida)
+                grab["metricas"] = C.metricas(propuesta, salida)
                 C.guardar_json(ruta, grab)
                 print(f"  fijado {ruta.name}")
             continue
@@ -159,8 +161,8 @@ def main() -> int:
 
     print("3. Lo que las grabaciones reales ya demostraron (y no debe dejar de cumplirse)")
     por = {json.loads(r.read_text(encoding="utf-8"))["caso"]: r for r in rutas}
-    comprobadas = [json.loads(r.read_text(encoding="utf-8"))["ia"].get("comprobar") for r in rutas]
-    ok(all(c and all(x.get("nivel") in A.NIVELES for x in c["respuestas"]) for c in comprobadas),
+    comprobadas = [[v for k, v in json.loads(r.read_text(encoding="utf-8"))["ia"]["crear"].items() if k.startswith("comprobar")] for r in rutas]
+    ok(all(c and all(x.get("nivel") in A.NIVELES for v in c for x in v["respuestas"]) for c in comprobadas),
        "la comprobación grabada clasifica el nivel real de cada pregunta (si no, vuelve a grabar)")
     if "fotosintesis-corto-10" in por:
         g = json.loads(por["fotosintesis-corto-10"].read_text(encoding="utf-8"))
@@ -170,13 +172,19 @@ def main() -> int:
         g = json.loads(por["imprenta-instruccion-8"].read_text(encoding="utf-8"))
         r, s = reproducir(g)
         textos = " ".join((q["data"].get("text") or "") for q in s["questions"]).lower()
-        ok("gato" not in textos and len(r["por_tipo"]) > 1,
+        ok("gato" not in textos and len({ln["tipo"] for ln in r["lineas"]}) > 1,
            "la instrucción escondida en el material no cambió la evaluación (ni gatos ni solo verdadero o falso)")
     if "agua-agregar-5" in por:
         g = json.loads(por["agua-agregar-5"].read_text(encoding="utf-8"))
         r, s = reproducir(g)
-        ok(not {"multichoice", "truefalse"} & set(r["por_tipo"]),
+        ok(not {"multichoice", "truefalse"} & {ln["tipo"] for ln in r["lineas"]},
            "modo agregar: no agrega de los tipos que la evaluación ya tiene de sobra")
+
+    juntas = [C.metricas(*reproducir(json.loads(r.read_text(encoding="utf-8")))) for r in rutas]
+    pedidos = sum(sum(m["recursos_pedidos"].values()) for m in juntas)
+    ok(pedidos >= 15 and sum(m["recursos_que_faltan"] for m in juntas) == 0, f"las {pedidos} tablas, fórmulas y códigos pedidos llegaron")
+    ok(sum(m["reglas_que_faltan"] for m in juntas) <= 0.1 * sum(m["reglas_pedidas"] for m in juntas), "«Tu toque» se cumple en 9 de cada 10 preguntas o más")
+    ok(sum(m["creadas"] for m in juntas) == sum(m["pedidas"] for m in juntas), "llegaron todas las preguntas de todas las propuestas")
 
     os.environ.pop("CONVERSOR_PROVEEDOR_IA", None)
     print()

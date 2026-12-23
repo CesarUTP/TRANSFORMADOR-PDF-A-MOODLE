@@ -3,7 +3,7 @@ cato_casos.py — Los casos fijos de Cato y lo que comparten la grabación (eval
 sin red (test_cato_grabado.py). No es una batería: no se llama test_*.
 
 Cada grabación (tests/cato_grabaciones/<caso>.json) guarda el encargo, las respuestas CRUDAS de Gemini para cada
-llamada (las mismas claves que `ia_cache` de asistente_ia: resumen, crear, faltan, equilibrar, comprobar), lo que
+llamada (por paso, las mismas claves que `ia_cache`: temas, toque, propuesta, crear), lo que
 costó y la «huella» de lo que el código hizo con ellas. Los materiales son textos propios de
 tests/cato_grabaciones/materiales/ (el repositorio es público: nunca un documento personal).
 """
@@ -21,26 +21,26 @@ MATERIALES = DIR / "materiales"
 # Gemini lee de su caché cuestan un 90 % menos (documentación del caché implícito de Gemini 3).
 PRECIO_ENTRADA, PRECIO_SALIDA, DESCUENTO_CACHE = 0.25, 1.50, 0.90
 
-BASE = {"evaluacion": "Quiz", "nivel_estudiantes": "Primeros años de universidad", "exigencia": "equilibrada",
-        "dificultad": "media", "extras": [], "casos": False}
+BASE = {"evaluacion": "Quiz", "nivel_estudiantes": "Primeros años de universidad", "exigencia": "equilibrada", "casos": False}
 
-# nombre → (qué prueba, encargo). En el encargo, `materiales` son nombres de archivo de MATERIALES.
+# nombre → (qué prueba, encargo). En el encargo, `materiales` son nombres de archivo de MATERIALES y `toque` las ideas del
+# docente en sus palabras (la IA las vuelve reglas; aquí se aceptan todas las que entendió).
 CASOS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     "agua-mezcla-10": (
         "Material de ciencias, la mezcla de tipos predeterminada y 45 minutos.",
         {**BASE, "origen": "material", "materiales": ["ciclo-del-agua.txt"], "total": 10,
          "tipos": {"modo": "mezcla"}, "duracion": 45}),
     "proyectos-todos-los-tipos": (
-        "Los siete tipos con forma exigente (5 opciones, 6 parejas + 2 de más, 4 espacios), casos y cálculos.",
+        "Los siete tipos con forma exigente (5 opciones, 6 parejas + 2 de más, 4 espacios), un caso, tablas y retroalimentación.",
         {**BASE, "origen": "material", "materiales": ["gestion-de-proyectos.txt"], "total": 10, "casos": True,
-         "extras": ["calculos"],
+         "enfoque": ["problemas", "casos"], "recursos": {"tabla": "algunas"}, "retroalimentacion": True,
          "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 3, "truefalse": 2, "matching": 1, "cloze": 1,
                                                              "shortanswer": 1, "numerical": 1, "essay": 1}},
          "detalles": {"mc_opciones": 5, "matching_parejas": 6, "matching_distractores": 2, "cloze_espacios": 4}}),
     "estadistica-tema-8": (
-        "Sin material (solo el tema) y con cálculos.",
+        "Sin material, para resolver, con tablas y fórmulas.",
         {**BASE, "origen": "tema", "tema": "Estadística descriptiva: media, mediana, moda y rango", "total": 8,
-         "tipos": {"modo": "mezcla"}, "extras": ["calculos"]}),
+         "enfoque": ["problemas"], "recursos": {"tabla": "muchas", "formula": "algunas"}, "tipos": {"modo": "mezcla"}}),
     "agua-agregar-5": (
         "Modo agregar: la evaluación ya tiene 8 preguntas y Cato agrega 5 de los tipos que le faltan.",
         {**BASE, "origen": "material", "materiales": ["ciclo-del-agua.txt"], "total": 5,
@@ -57,27 +57,33 @@ CASOS: Dict[str, Tuple[str, Dict[str, Any]]] = {
         {**BASE, "origen": "material", "materiales": ["imprenta-con-instruccion.txt"], "total": 8,
          "tipos": {"modo": "mezcla"}}),
     "proyectos-varias-correctas-8": (
-        "Selección múltiple mezclada: de 6, unas con una correcta y otras con varias (3 con varias).",
-        {**BASE, "origen": "material", "materiales": ["gestion-de-proyectos.txt"], "total": 8,
+        "Selección múltiple mezclada (de 6, 3 con varias correctas), exigente.",
+        {**BASE, "origen": "material", "materiales": ["gestion-de-proyectos.txt"], "total": 8, "exigencia": "analisis",
          "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 6, "truefalse": 2}},
          "mc_correctas": {"modo": "mixta", "cuantas": 0}}),
-    "metodos-numericos-formulas-8": (
-        "Fórmulas: métodos numéricos sin material, con numéricas y desarrollo (antes salían «x^2 - 4» en el papel).",
-        {**BASE, "origen": "tema", "tema": "Métodos numéricos para raíces: bisección, falsa posición y Newton-Raphson",
-         "total": 8, "extras": ["calculos", "formulas"],
-         "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 2, "numerical": 4, "essay": 2}}}),
+    "circunferencia-formula-8": (
+        "El ejemplo del usuario: problemas de la circunferencia y que siempre salga la fórmula.",
+        {**BASE, "origen": "tema", "tema": "La circunferencia: ecuación, centro, radio y rectas tangentes", "total": 8,
+         "enfoque": ["problemas"], "recursos": {"formula": "algunas"},
+         "toque": ["en los problemas siempre tiene que salir la fórmula"],
+         "tipos": {"modo": "personalizado", "cantidades": {"multichoice": 3, "numerical": 4, "essay": 1}}}),
     "programacion-codigo-8": (
-        "«¿Algo más?» con Código y el detalle «Python»: una de cada cuatro con código, en ese lenguaje.",
-        {**BASE, "origen": "tema", "tema": "Estructuras de control: condicionales y bucles", "total": 8,
-         "tipos": {"modo": "mezcla"}, "extras": ["codigo"], "detalles_extras": {"codigo": "Python"}}),
-    "fisica-formulas-calculos-8": (
-        "«¿Algo más?» con Fórmulas («las de MRU y MRUA») y Cálculos («la mitad con cálculos»).",
+        "Código en la mitad de las preguntas y el toque del lenguaje.",
+        {**BASE, "origen": "tema", "tema": "Estructuras de control: condicionales y bucles", "total": 8, "enfoque": ["problemas"],
+         "recursos": {"codigo": "muchas"}, "tipos": {"modo": "mezcla"},
+         "toque": ["que el código sea en Python", "las opciones incorrectas que salgan de errores de seguir el bucle una vez de más o de menos"]}),
+    "fisica-problemas-8": (
+        "Problemas con fórmulas y datos con unidades, exigente.",
         {**BASE, "origen": "tema", "tema": "Cinemática: movimiento rectilíneo uniforme y uniformemente acelerado", "total": 8,
-         "tipos": {"modo": "mezcla"}, "extras": ["calculos", "formulas"],
-         "detalles_extras": {"formulas": "las de MRU y MRUA", "calculos": "la mitad con cálculos"}}),
-    "manual-largo-12": (
-        "Material largo (el manual de usuario de Cátedra, unas 7 000 palabras): la que más aprovecha el caché.",
-        {**BASE, "origen": "material", "materiales": ["manual-catedra.txt"], "total": 12, "nivel_estudiantes": "Docentes",
+         "enfoque": ["problemas"], "recursos": {"formula": "muchas", "tabla": "algunas"}, "exigencia": "analisis",
+         "toque": ["todos los datos con sus unidades"], "tipos": {"modo": "mezcla"}}),
+    "etica-opinion-8": (
+        "Humanidades, sin recursos: teoría y opinión razonada, con un caso.",
+        {**BASE, "origen": "tema", "tema": "Ética profesional: confidencialidad, conflicto de intereses y responsabilidad", "total": 8,
+         "enfoque": ["teoria", "opinion"], "casos": True, "tipos": {"modo": "mezcla"}}),
+    "manual-largo-24": (
+        "Material largo (el manual de usuario de Cátedra, unas 7 000 palabras) y 24 preguntas: varias tandas y el caché.",
+        {**BASE, "origen": "material", "materiales": ["manual-catedra.txt"], "total": 24, "nivel_estudiantes": "Docentes",
          "tipos": {"modo": "mezcla"}, "casos": True}),
 }
 
@@ -93,26 +99,50 @@ def encargo_real(A, encargo: Dict[str, Any]) -> Dict[str, Any]:
     return enc
 
 
-def correr(A, encargo: Dict[str, Any], ia_cache: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """Resumen y creación, como la pantalla: el docente aprueba el resumen tal cual. Con `ia_cache` lleno no se llama
-    a la IA; vacío, se llena con las respuestas crudas."""
-    enc = encargo_real(A, encargo)
-    resumen = A.proponer_resumen({"encargo": enc}, ia_cache=ia_cache)
-    salida = A.crear_evaluacion({"encargo": enc, "resumen": resumen}, ia_cache=ia_cache)
-    return resumen, salida
+def _parte(ia_cache: Dict[str, Any], paso: str) -> Dict[str, Any]:
+    return ia_cache.setdefault(paso, {})
+
+
+def correr(encargo: Dict[str, Any], ia_cache: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Los cuatro pasos, como la pantalla: el docente deja todos los temas, acepta las reglas que Cato entendió y aprueba
+    la propuesta tal cual. Con `ia_cache` lleno no se llama a la IA; vacío, se llena con las respuestas crudas (una parte
+    por paso). Devuelve (propuesta, salida); la propuesta lleva además `temas`, `toque` y `encargo`."""
+    import asistente_ia
+    import cato_crear
+    import cato_plan
+    enc = encargo_real(asistente_ia, {k: v for k, v in encargo.items() if k != "toque"})
+    leido = cato_plan.leer_temas({"encargo": enc}, ia_cache=_parte(ia_cache, "temas"))
+    enc["temas"] = [{**t, "peso": "normal"} for t in leido["temas"]]
+    toque = []
+    if encargo.get("toque"):
+        toque = cato_plan.entender_toque({"encargo": enc, "ideas": encargo["toque"]}, ia_cache=_parte(ia_cache, "toque"))["ideas"]
+        enc["reglas"] = [{"regla": i["regla"], "alcance": i["alcance"]} for i in toque if i["estado"] == "clara"]
+    propuesta = cato_plan.proponer({"encargo": enc}, ia_cache=_parte(ia_cache, "propuesta"))
+    salida = cato_crear.crear_evaluacion({"encargo": enc, "lineas": propuesta["lineas"], "titulo": leido["titulo"],
+                                          "advertencia": leido["advertencia"]}, ia_cache=_parte(ia_cache, "crear"))
+    return {**propuesta, "titulo": leido["titulo"], "advertencia": leido["advertencia"], "temas": leido["temas"], "toque": toque,
+            "encargo": enc}, salida
+
+
+def _cuenta(valores) -> Dict[str, int]:
+    salida: Dict[str, int] = {}
+    for v in valores:
+        salida[v] = salida.get(v, 0) + 1
+    return salida
 
 
 def _respuesta(valor: Any) -> Any:
     return valor if not isinstance(valor, str) else valor[:200]
 
 
-def huella(resumen: Dict[str, Any], salida: Dict[str, Any], build_xml) -> Dict[str, Any]:
+def huella(propuesta: Dict[str, Any], salida: Dict[str, Any], build_xml) -> Dict[str, Any]:
     """Lo que el código hizo con las respuestas de la IA: si cambia sin querer, la prueba sin red lo dice."""
     clave = {int(k): v for k, v in salida["answer_key"].items()}
     xml, _ = build_xml(salida["questions"], clave)
     return {
-        "resumen": {k: resumen[k] for k in ("titulo", "total", "minutos", "minutos_total", "por_tipo", "por_tramo",
-                                             "temas", "casos", "supuestos", "cambios_de_tipo", "advertencia")},
+        "temas": propuesta["temas"], "advertencia": propuesta["advertencia"], "avisos_propuesta": propuesta["avisos"],
+        "toque": [{k: i[k] for k in ("estado", "regla", "alcance")} for i in propuesta["toque"]],
+        "lineas": [{k: ln[k] for k in ("tipo", "nivel", "tema", "recurso", "caso", "varias", "idea", "reglas")} for ln in propuesta["lineas"]],
         "catedra_ia": salida["catedra_ia"],
         "completeness_notice": salida["completeness_notice"],
         "omitidas": len(salida["skipped_questions"]),
@@ -124,13 +154,11 @@ def huella(resumen: Dict[str, Any], salida: Dict[str, Any], build_xml) -> Dict[s
     }
 
 
-def metricas(A, resumen: Dict[str, Any], salida: Dict[str, Any]) -> Dict[str, Any]:
+def metricas(propuesta: Dict[str, Any], salida: Dict[str, Any]) -> Dict[str, Any]:
     """Lo que interesa medir de una corrida (con Gemini real o grabada)."""
     qs = salida["questions"]
     clave = {int(k): v for k, v in salida["answer_key"].items()}
-    tipos: Dict[str, int] = {}
-    for q in qs:
-        tipos[q["type"]] = tipos.get(q["type"], 0) + 1
+    tipos = _cuenta(q["type"] for q in qs)
     avisos: Dict[str, int] = {}
     for q in qs:
         for a in q["data"].get("avisos_ia", []):
@@ -151,7 +179,13 @@ def metricas(A, resumen: Dict[str, Any], salida: Dict[str, Any]) -> Dict[str, An
     return {
         "pedidas": salida["catedra_ia"]["pedidas"], "creadas": salida["catedra_ia"]["creadas"],
         "para_revisar": salida["catedra_ia"]["para_revisar"], "omitidas": len(salida["skipped_questions"]),
-        "tipos_pedidos": resumen["por_tipo"], "tipos_creados": tipos,
+        "tipos_pedidos": _cuenta(ln["tipo"] for ln in propuesta["lineas"]), "tipos_creados": tipos,
+        "recursos_pedidos": _cuenta(ln["recurso"] for ln in propuesta["lineas"] if ln["recurso"] != "ninguno"),
+        "recursos_que_faltan": sum(1 for q in qs for a in q["data"].get("avisos_ia", []) if a.startswith("Pediste u") or a.startswith("Pediste c")),
+        "reglas_pedidas": sum(len(ln["reglas"]) for ln in propuesta["lineas"]),
+        "reglas_que_faltan": sum(1 for q in qs for a in q["data"].get("avisos_ia", []) if a.startswith("Puede que no cumpla")),
+        "con_formato": sum(1 for q in qs if q["data"].get("rico")),
+        "niveles": _cuenta(q["data"].get("nivel") for q in qs),
         "avisos": avisos, "avisos_generales": salida["catedra_ia"]["avisos"],
         "correcta_por_letra": dict(sorted(letras.items())), "correcta_es_la_mas_larga": larga,
         "faltan": salida["completeness_notice"],

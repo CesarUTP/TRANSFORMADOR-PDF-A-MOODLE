@@ -1,5 +1,6 @@
 """El formato de los textos (3.28): texto simple, forma, HTML de Moodle y lectura de un XML ajeno."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -136,6 +137,42 @@ for ajuste in ({"ancho": "fijo", "cols": [0.5] + [40] * 7}, {"ancho": "fijo", "c
     except Exception:
         bien = False
     comprobar(bien, f"una tabla con columnas muy angostas se dibuja ({ajuste.get('cols', 'al contenido')})")
+
+# Una marca de formato que cae dentro de una fórmula, o una barra pegada a «\\(»: antes el PDF fallaba o salían «qzA0Azq».
+B = "\\"
+raros = {"barra pegada": [{"x": "a" + B}, {"x": B + "(x", "m": ["b"]}, {"x": "+1", "m": ["code"]}, {"x": B + ") fin"}],
+         "formato dentro de un bloque": [{"x": B + "[ a + "}, {"x": "b", "m": ["b"]}, {"x": " " + B + "] fin"}],
+         "formato que empieza a media fórmula": [{"x": "Sea " + B + "[ x", "m": ["i"]}, {"x": "^2", "m": ["b", "u"]}, {"x": B + "] y fin", "m": ["s"]}],
+         "dos barras": [{"x": "a" + B * 2, "m": ["sup"]}, {"x": B + "(x^2", "m": ["b"]}, {"x": B + ")", "m": ["sub"]}, {"x": " fin"}],
+         "la marca escrita por el docente": [{"x": "qzA1Azq "}, {"x": "negrita", "m": ["b"]}, {"x": " fin"}]}
+for nombre, tramos in raros.items():
+    doc = tr.validar([{"t": "p", "c": tramos}])
+    una = [{"num": 1, "type": "essay", "data": {"stem": tr.plano(doc), "rico": {"stem": doc}}}]
+    try:
+        pdf = exportar_pdf.generar_pdf(una, {1: {"type": "essay", "answer": ""}}, 1, plan_impreso.DatosExamen())
+        texto = "".join(p.get_textpage().get_text_range() for p in pdfium.PdfDocument(pdf.pdf))
+        exportar_docx.generar_docx(una, {1: {"type": "essay", "answer": ""}}, 1, plan_impreso.DatosExamen())
+        comprobar("fin" in texto and ("qzA" in texto) == ("qzA" in tr.plano(doc)) and "qzC" not in texto, f"en papel, {nombre}: {texto[:160]!r}")
+    except Exception as e:
+        comprobar(False, f"en papel, {nombre}: {type(e).__name__} {str(e)[:120]}")
+
+# Dos opciones (o dos elementos de la columna A) que dicen lo mismo con distinto formato.
+def con(marca):
+    return [{"t": "p", "c": [{"x": "hola", "m": [marca]}]}]
+iguales = [{"num": 1, "type": "multichoice", "data": {"stem": "¿Cuál está en cursiva?", "options": {"A": "hola", "B": "hola", "C": "hola"},
+            "rico": {"options": {"A": con("b"), "B": con("i")}}}},
+           {"num": 2, "type": "matching", "data": {"stem": "Une", "col_a": {"1": "hola", "2": "hola"}, "col_b": {"a": "x", "b": "y"},
+            "rico": {"col_a": {"1": con("u"), "2": con("s")}}}}]
+clave_i = {1: {"type": "multichoice", "answer": "B", "correct_idx": [1]}, 2: {"type": "matching", "answer": "1-a, 2-b", "pairs": {"1": "a", "2": "b"}}}
+for contenido in ("examen_y_clave", "folleto_hoja_clave"):
+    d = plan_impreso.DatosExamen(contenido=contenido, mezclar=True)
+    docx = zipfile.ZipFile(io.BytesIO(exportar_docx.generar_docx(iguales, clave_i, 2, d).docx)).read("word/document.xml").decode("utf-8")
+    parrafos = [r for r in re.findall(r"<w:r>(?:(?!</w:r>).)*hola(?:(?!</w:r>).)*</w:r>", docx, re.S)]
+    cuenta = {m: sum(f"<w:{m}" in r for r in parrafos) for m in ("i/", "u ", "strike/")}
+    # La B es la correcta: sale en cursiva en la pregunta y en la clave; cada elemento de la A, con lo suyo en las dos.
+    # (Con hoja aparte, la clave son las burbujas: no repite los textos.)
+    veces = 2 if contenido == "examen_y_clave" else 1
+    comprobar(set(cuenta.values()) == {veces}, f"{contenido}: cada opción con SU formato {cuenta}")
 
 doc = tr.validar([{"t": "p", "c": [{"x": "Con b[a] y [A] antes: [A: uno / dos]"}]}, {"t": "codigo", "x": "x = m[b]"}])
 completar = [{"num": 1, "type": "cloze", "data": {"text": tr.plano(doc), "rico": {"text": doc}}}]

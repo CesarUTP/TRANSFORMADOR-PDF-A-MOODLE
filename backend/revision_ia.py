@@ -21,6 +21,8 @@ from fastapi import HTTPException
 
 import asistente_ia as cato
 import ayuda_ia
+import comparar_respuestas
+import formato_documento
 from answer_matching import OPCION_POSICIONAL
 from ia_prompts import (COMPROBAR_SCHEMA, CREAR_SCHEMA, MATERIAL_EDITOR, MEJORAR_OPCIONES_SCHEMA, NIVELES_SCHEMA,
                         PROMPT_CAMBIAR_TIPO, PROMPT_COMPROBAR_EVALUACION, PROMPT_MEJORAR_OPCIONES, PROMPT_NIVELES,
@@ -31,6 +33,8 @@ from schema_adapter import adapt
 
 logger = logging.getLogger(__name__)
 
+# Los que se comprueban en el editor (Cato, al crear, comprueba también emparejamiento y completar).
+COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical")
 MAX_PREGUNTAS = 200          # más que cualquier evaluación real; frena un cuerpo desmesurado
 LOTE_CLAVE = 25              # preguntas por llamada al revisar la clave (medido en Cato: 25 caben de sobra)
 LOTE_RETRO = 15
@@ -98,8 +102,8 @@ def _letras_correctas(q: Dict[str, Any], r: Dict[str, Any]) -> List[str]:
     if isinstance(idx, list) and idx:
         letras = [todas[i] for i in idx if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(todas)]
         return [L for L in dict.fromkeys(letras) if L in opciones]
-    partes = [p.strip() for p in _s(r.get("answer")).split("|") if p.strip()]
-    return [L for L, t in opciones.items() if any(cato._norm(p) == cato._norm(t) for p in partes)]
+    suyas = cato.letras_de(_s(r.get("answer")), opciones)
+    return [L for L in opciones if L in suyas]
 
 
 def _imagenes(q: Dict[str, Any]) -> List[ParteIA]:
@@ -175,8 +179,8 @@ def _como_se_ve(q: Dict[str, Any], texto: str) -> str:
     if q["type"] == "multichoice":
         opciones = _opciones(q)
         partes = []
-        for p in [x for x in texto.split("|") if x.strip()]:
-            letra = next((L for L, t in opciones.items() if cato.coincide("multichoice", t, p, opciones)), None)
+        for p in comparar_respuestas.partes(texto, opciones):
+            letra = next(iter(cato.cuales(p, opciones)), None)
             partes.append(f"{letra}. {cato._recorte(opciones[letra], 80)}" if letra else p.strip())
         return " y ".join(partes) or texto
     if q["type"] == "truefalse":
@@ -196,7 +200,7 @@ def juzgar(q: Dict[str, Any], respuesta: str, r: Optional[Dict[str, Any]]) -> Di
     motivo = cato._recorte(_s(r.get("motivo"), 400).rstrip("."), 140)
     nivel = r.get("nivel") if r.get("nivel") in cato.NIVELES else ""
     base = {"num": q["num"], "respuesta_ia": _como_se_ve(q, respuesta_ia) if respuesta_ia else "", "motivo": motivo, "nivel": nivel}
-    defendibles = cato.otras_defendibles(q, respuesta, r) if q["type"] == "multichoice" else []
+    defendibles = cato.otras_defendibles(q, respuesta, r)
     if defendibles:
         frases = [cato.AVISO_DEFENDIBLE.format(opcion=cato._recorte(o, 60)) for o in defendibles[:2]]
         return {**base, "estado": "defendible", "frases": frases}
@@ -219,7 +223,7 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
     a_comprobar: List[Tuple[Dict[str, Any], str, bool]] = []
     otros = 0
     for q in qs:
-        if q["type"] not in cato._COMPROBABLES:
+        if q["type"] not in COMPROBABLES:
             otros += 1
             continue
         if not _tiene_enunciado(q) or (q["type"] == "multichoice" and len(_opciones(q)) < 2):
@@ -264,6 +268,12 @@ def _texto_numerado(q: Dict[str, Any], r: Dict[str, Any]) -> str:
     return ayuda_ia.texto_pregunta(q, r).replace("PREGUNTA (", f"PREGUNTA {q['num']} (", 1)
 
 
+def _con_su_formato(num: int, texto: str) -> Dict[str, Any]:
+    """{num, texto} y, si nombra código entre comillas invertidas, su formato en `rico`."""
+    plano, doc = formato_documento.texto_y_rico(texto)
+    return {"num": num, "texto": plano, **({"rico": doc} if doc else {})}
+
+
 def retroalimentaciones(preguntas: Any, clave: Any) -> Dict[str, Any]:
     """La retroalimentación de cada pregunta recibida (el editor manda las que no la tienen). Devuelve
     {retroalimentaciones: [{num, texto}], sin_escribir: [num]}."""
@@ -287,7 +297,7 @@ def retroalimentaciones(preguntas: Any, clave: Any) -> Dict[str, Any]:
         texto = ayuda_ia._limpiar(_s((vistas.get(q["num"]) or {}).get("texto"), 2000))
         texto = re.sub(r"^\s*(?:pregunta\s*)?\d+\s*[.:)\-–]\s*", "", texto, flags=re.I).strip()
         if texto:
-            salida.append({"num": q["num"], "texto": texto})
+            salida.append(_con_su_formato(q["num"], texto))
         else:
             faltan.append(q["num"])
     return {"retroalimentaciones": salida, "sin_escribir": faltan}
@@ -313,15 +323,16 @@ def texto_para_mejorar(q: Dict[str, Any], correctas: List[str], cambiar: List[st
         largo = f"entre {round(n * 0.85)} y {round(n * 1.2)} caracteres, y al menos una de más de {n}"
     else:
         largo = f"entre {round(n * 0.8)} y {round(n * 1.2)} caracteres"
+    escrita = {L: ayuda_ia._campo(q["data"], "options", True, L, 600) for L in opciones}
     lineas = ["PREGUNTA (selección múltiple)"]
-    lineas += ayuda_ia._lineas_compartido(q["data"])
-    lineas.append("Enunciado: " + _s(q["data"].get("stem")))
+    lineas += ayuda_ia._lineas_compartido(q["data"], True)
+    lineas.append("Enunciado: " + ayuda_ia._campo(q["data"], "stem", True))
     for L in correctas:
-        lineas.append(f"Correcta ({len(opciones[L])} caracteres): {opciones[L]}")
+        lineas.append(f"Correcta ({len(opciones[L])} caracteres): {escrita[L]}")
     for L in quedan:
-        lineas.append(f"Opción que no cambia: {opciones[L]}")
+        lineas.append(f"Opción que no cambia: {escrita[L]}")
     lineas.append(f"Incorrectas que hay que mejorar ({len(cambiar)}, en este orden):")
-    lineas += [f"- {opciones[L]}" for L in cambiar]
+    lineas += [f"- {escrita[L]}" for L in cambiar]
     lineas.append(f"Largo de cada incorrecta nueva: {largo}.")
     return "\n".join(lineas)
 
@@ -346,17 +357,19 @@ def mejorar_opciones(q: Dict[str, Any], respuesta: Any) -> Dict[str, Any]:
     cato._comprobar_clave()
     datos = cato._llamar(PROMPT_MEJORAR_OPCIONES, [parte_texto(texto_para_mejorar(q, correctas, cambiar, quedan))] + _imagenes(q),
                          MEJORAR_OPCIONES_SCHEMA, 0.4)
-    nuevas = [_LETRA_DELANTE.sub("", _s(x, 600)) for x in (datos.get("incorrectas") or []) if isinstance(x, str)]
-    normas = [cato._norm(x) for x in nuevas]
-    fijas = {cato._norm(opciones[L]) for L in correctas + quedan}
-    if (len(nuevas) != len(cambiar) or not all(normas) or len(set(normas)) != len(normas) or fijas & set(normas)
+    leidas = [formato_documento.texto_y_rico(_LETRA_DELANTE.sub("", _s(x, 600))) for x in (datos.get("incorrectas") or []) if isinstance(x, str)]
+    nuevas = [plano for plano, _ in leidas]
+    normas = [cato.huella_opcion(x) for x in nuevas]
+    fijas = {cato.huella_opcion(opciones[L]) for L in correctas + quedan}
+    if (len(nuevas) != len(cambiar) or not all(x.strip() for x in nuevas) or len(set(normas)) != len(normas) or fijas & set(normas)
             or any(OPCION_POSICIONAL.search(x) for x in nuevas)):
         raise HTTPException(status_code=502, detail="La propuesta de Cato no sirvió (faltaban opciones o repetía alguna). Inténtalo de nuevo.")
     textos_correctas = [opciones[L] for L in correctas]
     if _desvio(textos_correctas, nuevas) > max(_desvio(textos_correctas, [opciones[L] for L in cambiar]), 1.3):
         raise HTTPException(status_code=502, detail="La propuesta de Cato dejaba el largo de las opciones más desparejo. Inténtalo de nuevo.")
-    propuesta = {L: t for L, t in zip(cambiar, nuevas, strict=True) if cato._norm(t) != cato._norm(opciones[L])}
-    return {"opciones": propuesta, "motivo": cato._recorte(_s(datos.get("motivo"), 400), 200)}
+    propuesta = {L: t for L, t in zip(cambiar, nuevas, strict=True) if cato.huella_opcion(t) != cato.huella_opcion(opciones[L])}
+    rico = {L: doc for L, (_, doc) in zip(cambiar, leidas, strict=True) if doc and L in propuesta}
+    return {"opciones": propuesta, "rico": rico, "motivo": cato._recorte(_s(datos.get("motivo"), 400), 200)}
 
 
 # ── 4. Cambiar el tipo de UNA pregunta ──────────────────────────────────
@@ -378,6 +391,7 @@ def cambiar_tipo(q: Dict[str, Any], respuesta: Any, tipo: Any) -> Dict[str, Any]
     if cruda is None:
         raise HTTPException(status_code=502, detail=f"Cato no pudo pasarla a {nombre}. Inténtalo de nuevo.")
     cruda.update({"orden": 1, "enunciado_compartido": "", "sigue_enunciado_compartido": False})
+    cato.armar_partes(cruda)
     try:
         cato.envolver_formulas([cruda])
     except Exception as exc:  # noqa: BLE001 — es un retoque
@@ -396,6 +410,11 @@ def cambiar_tipo(q: Dict[str, Any], respuesta: Any, tipo: Any) -> Dict[str, Any]
         if rubrica:
             data["info_calificador"] = rubrica
     data["avisos_ia"] = [AVISO_CAMBIO_TIPO.format(tipo=nombre)] + cato.avisos_de_estructura(payload["preguntas"][0])
+    resultado = cato.operacion_no_cuadra(cruda)
+    if resultado is not None:
+        data["avisos_ia"].append(cato.AVISO_OPERACION.format(resultado=resultado))
+    # Las tablas, el código y las negritas de la original vuelven como formato, no como marcas a la vista (pasaba en la 3.28).
+    formato_documento.aplicar_a_la_ia([nueva], claves)
     return {"pregunta": {"type": nueva["type"], "data": data}, "respuesta": claves.get(nueva["num"]) or {}}
 
 

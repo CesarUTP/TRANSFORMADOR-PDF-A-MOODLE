@@ -12,6 +12,7 @@ rutas_clave.py — la clave de Gemini, «Acerca de» y las actualizaciones.
 """
 
 import logging
+import unicodedata
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -72,10 +73,13 @@ def api_key_status():
 
 @router.post("/api/api-key")
 def api_key_save(body: ApiKeyBody):
-    # Al copiar suelen colarse espacios o saltos de línea.
-    clave = "".join(body.clave.split())
+    # Al copiar suelen colarse espacios, saltos de línea o caracteres que no se ven (de un correo o un PDF).
+    clave = "".join(c for c in body.clave if not c.isspace() and unicodedata.category(c) not in ("Cf", "Cc"))
     if not clave:
         raise HTTPException(status_code=422, detail="Pega tu clave en el cuadro de texto.")
+    # Una clave solo lleva letras, números y signos ASCII: con un guion largo, la petición a Google ni siquiera sale.
+    if not clave.isascii():
+        raise HTTPException(status_code=422, detail="La clave tiene caracteres que no van. Cópiala otra vez desde Google AI Studio.")
     if len(clave) < 20:
         raise HTTPException(status_code=422, detail="Esa clave es demasiado corta. Revisa que la copiaste completa.")
     try:

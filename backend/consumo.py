@@ -36,6 +36,8 @@ ACCIONES = {
     "/api/mejorar_enunciado": "Mejorar redacción",
     "/api/mejorar_opciones": "Mejorar opciones incorrectas",
     "/api/cambiar_tipo": "Reescribir en otro tipo",
+    "/api/otra_pregunta": "Dame otra",
+    "/api/agregar_formato": "Agregar formato",
     "/api/revisar_clave": "Revisar la clave",
     "/api/retroalimentacion": "Retroalimentación de una pregunta",
     "/api/retroalimentaciones": "Retroalimentación de la evaluación",

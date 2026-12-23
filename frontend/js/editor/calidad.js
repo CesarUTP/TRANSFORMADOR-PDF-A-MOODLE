@@ -28,7 +28,17 @@ export function normalizar(t) {
 }
 
 /** Texto de una OPCIÓN para ver si dos dicen lo mismo: solo minúsculas y espacios (con tildes y signos). */
-const normalizarOpcion = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+// ¿Dos opciones dicen lo mismo? Iguales si solo cambian los espacios, el punto final, la mayúscula inicial o la forma de
+// escribir un producto. «True» y «true», o «el martes» y «el Martes», son opciones distintas. La misma regla que
+// comparar_respuestas.huella_opcion (Python); las dos se prueban con tests/casos_opciones.json.
+const _PALABRA = '\\p{L}\\p{N}_';
+export function normalizarOpcion(texto) {
+  const bruto = String(texto ?? '').normalize('NFC').replace(/\u2212/g, '-').replace(/\\[()]|[`$]/g, '');
+  const limpio = bruto.replace(/\\(?:cdot|times|left|right|quad|text|mathrm|displaystyle|[,;!: ])|(?<!\*)\*(?!\*)|[{}·×]/g, ' ').split(/\s+/).filter(Boolean).join(' ')
+    || bruto.split(/\s+/).filter(Boolean).join(' ');
+  const t = limpio.replace(new RegExp(` (?=[^${_PALABRA}\\s])|(?<=[^${_PALABRA}\\s]) `, 'gu'), '').replace(/(?<=[^.;])[.;]$/, '');
+  return ['true', 'false', 'none', 'null'].includes(t.toLowerCase()) ? t : t.slice(0, 1).toLowerCase() + t.slice(1);
+}
 
 const palabras = (t) => new Set(normalizar(t).split(' ').filter(Boolean));
 
@@ -56,22 +66,35 @@ function firma(q) {
   return { base, opciones, contexto: normalizar(d.contexto) };
 }
 
-// La MISMA regla con la que el XML y el papel deciden no mezclar (OPCION_POSICIONAL, backend/answer_matching.py):
-// si cambia allí, cambia aquí. Los límites de palabra cuentan las letras con tilde, como en Python.
-const _I = '(?<![\\p{L}\\p{N}_])', _F = '(?![\\p{L}\\p{N}_])';
-// «Ambos» o «anteriores» solo cuentan si se refieren a las opciones («Ambas son correctas»), no en una frase («en ambos
-// extremos»): antes bastaba la palabra (caso real, 3-dic-2026).
-const _A_OPCIONES = 'opciones|respuestas|alternativas|afirmaciones|anteriores|incisos|literales';
-const _VERDAD = '(?:in)?correct[ao]s|verdader[ao]s|fals[ao]s|v[aá]lid[ao]s|ciert[ao]s|acertad[ao]s|bien|mal';
+// La MISMA regla con la que el XML y el papel deciden no mezclar (OPCION_POSICIONAL, backend/answer_matching.py, donde
+// se explica): solo cuentan las opciones que hablan de las demás («Todas las anteriores», «A y B»), no las que traen
+// esas palabras («los puntos A y B», «una opción a considerar»). Las dos se prueban con tests/casos_posicionales.json.
+const _LAS_OPCIONES = 'opciones|opci[oó]n|respuestas|respuesta|alternativas|alternativa|afirmaciones|afirmaci[oó]n|incisos|inciso|literales|literal';
+const _JUICIO = '(?:in)?correct[ao]s?|verdader[ao]s?|fals[ao]s?|(?:in)?v[aá]lid[ao]s?|ciert[ao]s?|acertad[ao]s?|bien|mal|correct|incorrect|true|false|right|wrong';
+const _FIN = `(?=\\s*(?:$|[.,;:()]|(?:no\\s+)?(?:son|es|est[aá]n|est[aá]|are|is)\\s+(?:${_JUICIO})(?![\\p{L}\\p{N}_])|(?:menos|excepto|salvo|except)(?![\\p{L}\\p{N}_])))`;
+const _CUANTAS = '(?:todas|todos|ninguna|ninguno|cualquiera|algunas?|algunos?|ambas|ambos|solo|s[oó]lo|solamente|[uú]nicamente|(?:m[aá]s\\s+de\\s+)?un[ao]|dos|tres)';
+const _LETRA = '\\(?[A-J]\\)?(?![\\p{L}\\p{N}_])';
+const _ENTRE_LETRAS = '(?:\\s*,\\s*(?:(?:y|e|o|and|or)\\s+)?|\\s+(?:y|e|o|u|ni|como|and|or)\\s+)';
 export const DEPENDE_DEL_ORDEN = new RegExp(
-  `${_I}(?:(?:todas|todos|ninguna|ninguno)\\s+(?:de\\s+)?(?:las|los)\\s+(?:anteriores|opciones|respuestas|alternativas|dem[aá]s|de\\s+arriba)`
-  + `|(?:las|los)\\s+(?:dos\\s+|tres\\s+)?anteriores`
-  + `|(?:la|el)\\s+anterior\\s*\\.?\\s*$`
-  + `|^\\s*(?:ambas|ambos|las\\s+dos|los\\s+dos|las\\s+tres|los\\s+tres)(?=\\s*\\.?\\s*$|\\s+(?:son|est[aá]n)\\s+(?:${_VERDAD})${_F}|\\s+(?:${_A_OPCIONES})${_F})`
-  + `|(?:ambas|ambos|las\\s+dos|los\\s+dos)\\s+(?:${_A_OPCIONES})`
-  + `|(?:opci[oó]n|incisos?|literal(?:es)?)\\s+[A-J])${_F}`
-  + `|${_I}[A-J]\\s*,\\s*[A-J]${_F}|${_I}[A-J]\\s+(?:y|e|o)\\s+[A-J]${_F}`, 'iu');
-const POSICION = /\b(?:la\s+)?(?:opci[oó]n|respuesta|alternativa)\s+[a-e]\b/i;
+  // «Todas las anteriores», «Ninguna de las opciones anteriores», «Las dos anteriores», «La anterior», «Todas las demás»
+  `^\\s*(?:${_CUANTAS}\\s+)?(?:de\\s+)?(?:(?:las|los|la|el)\\s+)?(?:(?:dos|tres|cuatro)\\s+)?(?:(?:${_LAS_OPCIONES})\\s+)?(?:anteriores|anterior|de\\s+arriba|dem[aá]s)${_FIN}`
+  // …también al final de una frase: «No es ninguna de las anteriores», «La combinación de las dos anteriores»
+  + `|(?<![\\p{L}\\p{N}_])(?:todas|todos|ninguna|ninguno|cualquiera|dos|tres)\\s+(?:de\\s+)?(?:(?:las|los)\\s+)?anteriores\\s*\\.?\\s*$`
+  // «Todas las opciones», «Ambas respuestas son correctas», «Ambas», «Las dos», «Las dos primeras»
+  + `|^\\s*(?:todas|todos|ninguna|ninguno|ambas|ambos)\\s+(?:de\\s+)?(?:(?:las|los)\\s+)?(?:(?:dos|tres|cuatro)\\s+)?(?:${_LAS_OPCIONES})${_FIN}`
+  + `|^\\s*(?:ambas|ambos|(?:las|los)\\s+(?:dos|tres)(?:\\s+(?:primeras|primeros|[uú]ltimas|[uú]ltimos))?)${_FIN}`
+  // «A y B», «A, B y C», «Solo la A», «Las opciones A y C son correctas», «Ni A ni B», «Todas menos la C»
+  + `|^\\s*(?:(?:tanto|ni|both|only|either|neither)\\s+)?${_LETRA}(?:${_ENTRE_LETRAS}${_LETRA})+${_FIN}`
+  + `|^\\s*(?:solo|s[oó]lo|solamente|[uú]nicamente|only)\\s+(?:(?:las|los|la|el)\\s+)?(?:(?:${_LAS_OPCIONES})\\s+)?${_LETRA}(?:${_ENTRE_LETRAS}${_LETRA})*${_FIN}`
+  + `|^\\s*(?:todas|todos)\\s+(?:menos|excepto|salvo)\\s+(?:(?:la|el|las|los)\\s+)?${_LETRA}`
+  // «la opción C», «los incisos a y c»: nombradas así, en cualquier parte (pero no «una opción a considerar»)
+  + `|(?<![\\p{L}\\p{N}_])(?:opciones|opci[oó]n|incisos|inciso|literales|literal|alternativas|alternativa|respuestas|respuesta)\\s+${_LETRA}(?:${_ENTRE_LETRAS}${_LETRA})+`
+  + `|(?<![\\p{L}\\p{N}_])(?:opci[oó]n|incisos|inciso|literal|alternativa|respuesta)\\s+${_LETRA}${_FIN}`
+  // En inglés
+  + `|^\\s*(?:all|none|both|any|neither)\\s+of\\s+(?:the\\s+)?(?:above|previous|(?:other\\s+|above\\s+)?(?:options|answers|choices))${_FIN}(?!-)`
+  + `|^\\s*(?:both|neither)${_FIN}`, 'iu');
+// Un enunciado que cita una opción por su letra: «la opción B», «el inciso a)»; no «la respuesta a la pregunta».
+const POSICION = /(?<![\p{L}\p{N}_])(?:[Oo]pci[oó]n|[Rr]espuesta|[Aa]lternativa|[Ii]nciso|[Ll]iteral)\s+(?:[A-J](?![\p{L}\p{N}_+#])|[a-j]\)|[b-df-j](?![\p{L}\p{N}_])|[ae](?=\s*(?:$|[.,;:?])))/u;
 
 function opcionesRepetidas(opciones) {
   const vistas = new Map();
@@ -114,7 +137,7 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
       }
       const posicionales = Object.entries(opciones).filter(([, t]) => DEPENDE_DEL_ORDEN.test(String(t)));
       if (posicionales.length) {
-        avisos[i].push(`La opción ${posicionales[0][0]} depende del orden: las opciones no se mezclarán`);
+        avisos[i].push(`La opción ${posicionales[0][0]} habla de las demás: las opciones de esta pregunta no se mezclarán`);
       } else if (POSICION.test(String(d.stem || ''))) {
         avisos[i].push('El enunciado cita una opción por su letra, y Moodle las mezcla');
       }

@@ -4,13 +4,13 @@
 const ANCHO_MINIMO = 500;          // menos que eso es un logo, no una página escaneada
 export const MAX_PAGINAS = 200;
 
-/** Los JPEG (Uint8Array) de las páginas de un PDF, en el orden en que están guardados. */
+/** {paginas: los JPEG (Uint8Array) de las primeras MAX_PAGINAS, en el orden en que están guardados; hay: cuántas trae}. */
 export function jpegsDePdf(buffer) {
   const bytes = new Uint8Array(buffer);
   const texto = new TextDecoder('latin1').decode(bytes);        // un byte, un carácter: las posiciones coinciden
   const salida = [];
-  let desde = 0;
-  while (salida.length < MAX_PAGINAS) {
+  let desde = 0, hay = 0;
+  for (;;) {
     const i = texto.indexOf('stream', desde);
     if (i < 0) break;
     desde = i + 6;
@@ -28,8 +28,9 @@ export function jpegsDePdf(buffer) {
     const largo = Number(/\/Length\s{1,4}(\d{1,9})(?!\s{0,4}\d)/.exec(dic)?.[1]);
     const fin = largo ? inicio + largo : texto.indexOf('endstream', inicio);
     if (fin <= inicio || fin > bytes.length) continue;
-    salida.push(bytes.subarray(inicio, fin));
+    hay++;
+    if (salida.length < MAX_PAGINAS) salida.push(bytes.subarray(inicio, fin));
     desde = fin;
   }
-  return salida;
+  return { paginas: salida, hay };
 }

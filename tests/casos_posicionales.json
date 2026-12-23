@@ -1,0 +1,32 @@
+{
+  "que": "Opciones que dependen de su posición: Python (answer_matching.OPCION_POSICIONAL) y JS (calidad.js) deciden igual.",
+  "si": [
+    "A y B", "B, C", "A e I", "C o D", "A,B", "a y b", "a) y b)", "(a) y (c)", "A, B y C", "A, B, C", "Solo A y C", "Sólo la A", "Solamente a y b", "Ni A ni B",
+    "Tanto A como B", "La opción C", "la opción C", "Opción B.", "Las opciones A y B", "Las opciones A y B son correctas", "Las respuestas a y c", "Solo los incisos A",
+    "inciso b", "Los literales a y c", "A y B son correctas", "La opción A es falsa", "La alternativa D", "A y B, porque se complementan",
+    "Las opciones A y B se complementan", "Todas menos la C", "Todas excepto B", "Todas las anteriores excepto la B",
+    "Todas las anteriores", "TODAS LAS ANTERIORES", "Todas las anteriores.", "Todos los anteriores", "Ninguna de las anteriores", "Ninguno de los anteriores", "Ninguna anterior",
+    "Ninguna de las respuestas anteriores", "Ninguna de las anteriores es correcta", "Todas las anteriores son correctas", "Las dos anteriores", "Las anteriores",
+    "Solo la anterior", "La anterior", "Dos de las anteriores", "Más de una de las anteriores", "Cualquiera de las anteriores", "Se dan todas las anteriores",
+    "La combinación de las dos anteriores", "No es ninguna de las anteriores.", "Todas las demás", "Todas las de arriba", "Todas las opciones", "Todas las opciones son correctas",
+    "Todas las afirmaciones son verdaderas", "Ninguna de las opciones es correcta", "Ninguna de las opciones anteriores", "Todas las respuestas",
+    "Ambas", "Ambos.", "Ambas son correctas", "Ambos son correctos", "Ambas opciones son válidas", "Ambas respuestas son correctas", "Ambas afirmaciones", "Las dos", "Los dos están bien",
+    "Las tres son verdaderas", "Las dos son falsas", "Las dos primeras",
+    "All of the above", "None of the above", "None of the above.", "Both A and B", "A and B", "A or C", "All of the above are correct", "Both are correct", "Both"
+  ],
+  "no": [
+    "def", "bed", "bee", "dye", "age", "Python", "H2O", "A", "B", "a", "C", "Ninguna", "Todas", "Ninguno",
+    "Los puntos A y B", "El segmento que une A y B", "La distancia entre A y B es de 5 km", "Hepatitis A y B", "Las vitaminas A, D, E y K", "Vitamina C y D", "Los conjuntos A y B son disjuntos",
+    "Si a y b son pares, su suma también lo es", "a y b son números primos", "Canadá o Brasil", "Sumar a y b", "f(a, b)", "Lo lleva de A a B", "Los lenguajes C y D",
+    "Es una opción a considerar", "Es la mejor opción a largo plazo", "La opción e independiente", "Una opción a la que se recurre al final", "Elegir la opción de menor costo",
+    "Su significado literal a primera vista", "El sentido literal e histórico", "La respuesta a la pregunta del cliente", "Una respuesta a corto plazo",
+    "Cada término es el doble que el anterior", "Se compara con la versión anterior", "Cada fase usa lo que produjo la anterior", "Es mayor que el anterior valor", "El anterior gerente",
+    "La anterior administración", "Corrige los errores de las anteriores versiones", "Comparado con las etapas anteriores", "Mejora los procesos anteriores", "Es más rápido que los anteriores",
+    "Todas las opciones del menú", "Todas las opciones de pago que ofrece el banco", "Revisar todas las opciones de compra", "Ninguna de las fases termina", "Todas las demás áreas de la empresa",
+    "Todos los demás interesados", "Todas las respuestas del cuestionario se guardan", "Todas las respuestas inmunes son iguales", "Las respuestas del cliente", "Todas las alternativas de solución",
+    "La pendiente de la curva es casi horizontal en ambos extremos.", "Los dos métodos convergen igual", "Ambos países firmaron el tratado", "Ambas opciones terapéuticas reducen el dolor",
+    "Ambas respuestas inmunitarias se activan", "Los dos son ágiles, porque ambos aceptan estudiar un pedido a mitad del trabajo", "Ambas son formas de planificar", "Las dos están en la misma fase",
+    "Las dos primeras etapas", "Los tres poderes del Estado", "Las tres son capitales de provincia", "Los dos primeros son metales",
+    "Both countries signed the treaty", "All of the above-ground pipes", "None of the phases ends", "Vitamins A and D"
+  ]
+}

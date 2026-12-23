@@ -59,14 +59,14 @@ export const TOURS = {
       // El marco se explica donde está: antes de las tarjetas si encabeza la lista; si no, después.
       { el: ':is(.editor-notices + .grupo-compartido, #editor-questions-container > .grupo-compartido:first-child) .bloque-compartido', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'bottom' },
       { el: '.editor-card .card-head', titulo: 'Cada pregunta es una tarjeta',texto: 'Plegada muestra su número, tipo, enunciado, respuesta y puntos. La primera vez todas salen abiertas; con la flecha la pliegas o la vuelves a abrir.', lado: 'bottom' },
-      { el: '.editor-card .stem-ia', titulo: 'Ayuda de la IA en cada pregunta', texto: '<b>Mejorar redacción</b> corrige ortografía y claridad sin tocar datos; <b>Sugerir respuesta</b> propone la respuesta correcta (o, en desarrollo, la esperada) y <b>Reescribir en otro tipo</b> la escribe como otro tipo de pregunta. Nada cambia hasta que <b>aceptas</b> la propuesta. Usan tu clave de Gemini.', lado: 'bottom' },
+      { el: '.editor-card .stem-ia', titulo: 'Ayuda de la IA en cada pregunta', texto: '<b>Mejorar redacción</b> corrige ortografía y claridad sin tocar datos; <b>Sugerir respuesta</b> propone la respuesta correcta (o, en desarrollo, la esperada) y <b>Más con Cato</b> te da otra pregunta, le pone formato (tabla, fórmula o código) o la reescribe en otro tipo. Nada cambia hasta que <b>aceptas</b> la propuesta. Usan tu clave de Gemini.', lado: 'bottom' },
       { el: '.editor-card .card-orden', titulo: 'Ordenar y duplicar', texto: 'Sube o baja la pregunta, o duplícala para usarla como base de otra.', lado: 'bottom' },
       // Solo cuando «Pág. N» es un botón: al reabrir desde Mis materias no hay original y es una simple etiqueta.
       { el: '.editor-card .proc-boton', titulo: 'Pág. N: compara con el original',texto: 'Si tu evaluación es un PDF, este botón abre el <b>recorte de la página</b> donde está la pregunta; con un Word dice «Ver original» y muestra sus párrafos con los colores del documento. Junto, la respuesta que propone Cátedra.', lado: 'bottom' },
       { el: '.editor-card .card-revisar, .editor-card .card-issues', titulo: 'Por qué mirar esta pregunta', texto: '<b>Revisar</b> (ámbar) dice qué conviene comprobar. <b>Incompleta</b> (rojo) dice qué falta, y mientras falte no se genera el XML.', lado: 'bottom' },
       { el: '.grupo-compartido .bloque-compartido', sin: ':is(.editor-notices + .grupo-compartido, #editor-questions-container > .grupo-compartido:first-child)', titulo: 'Un enunciado compartido', texto: MARCO_COMPARTIDO, lado: 'top' },
       { el: '.elegir-tipo [data-accion="nuevoCompartido"]', titulo: 'Enunciado compartido', texto: 'Para <b>varias preguntas</b> que salen de un mismo caso, texto o figura: se escribe una vez y las preguntas van dentro de su marco.', lado: 'top' },
-      { el: '.elegir-tipo [data-accion="abrirCatedraIA"]', titulo: 'Preguntas con Cato', texto: 'Te pregunto unas cosas, te muestro un resumen y, si te gusta, <b>escribo las preguntas</b> desde tu material: la evaluación entera o las que le falten. Llegan aquí para que las revises.', lado: 'top' },
+      { el: '.elegir-tipo [data-accion="abrirCatedraIA"]', titulo: 'Preguntas con Cato', texto: 'Eliges los temas y cómo la quieres, te muestro qué voy a preguntar y, si te gusta, <b>escribo las preguntas</b> desde tu material: la evaluación entera o las que le falten. Llegan aquí para que las revises.', lado: 'top' },
       { el: '.elegir-tipo [data-accion="toggleAddQuestionMenu"]', titulo: 'Agregar pregunta', texto: 'Al final de la lista. Entre los tipos está también <b>Enunciado compartido</b>, para varias preguntas que salen de un mismo caso, texto o figura.', lado: 'top' },
       { el: '#review-rail .rail-grid-wrap', sin: '.editor-vacio', titulo: 'Mapa de la evaluación',texto: 'Un cuadro por pregunta: <b>rojo</b> = incompleta, <b>ámbar</b> = para revisar. Haz clic para ir a esa pregunta; con las teclas <kbd>J</kbd> y <kbd>K</kbd> avanzas y retrocedes.', lado: 'left' },
       { el: '#btn-generate-xml', titulo: 'Generar XML', texto: 'Cuando todo esté bien. No avanza mientras haya preguntas incompletas o propuestas de la IA sin aceptar ni descartar.', lado: 'top' },
@@ -75,14 +75,15 @@ export const TOURS = {
   },
   catedraIa: {
     pasos: [
-      { el: '#ia-cato', titulo: 'Así trabajamos', texto: 'Armo la evaluación a partir de <b>tu material</b>: te pregunto unas cosas, una a la vez, y antes de crear nada te muestro un resumen. Si tu evaluación ya tiene preguntas, le agrego las que le falten. Haz clic en mí para ver de nuevo este recorrido.', lado: 'right' },
-      { el: '#ia-avance', titulo: 'Cuánto falta', texto: 'La barra dice cuántas te faltan. Con <b>Atrás</b> vuelves a la anterior sin perder lo que elegiste.', lado: 'bottom' },
+      { el: '#ia-cato', titulo: 'Así trabajamos', texto: 'Leo <b>tu material</b>, eliges los temas y cómo la quieres, y te muestro qué voy a preguntar antes de escribir nada. Si tu evaluación ya tiene preguntas, le agrego más sin repetirlas. Haz clic en mí para ver de nuevo este recorrido.', lado: 'right' },
+      { el: '#ia-avance', titulo: 'Cuatro pasos', texto: 'Haz clic en un paso ya hecho para volver a él: lo que elegiste no se pierde.', lado: 'bottom' },
       { el: '#ia-zona', titulo: 'Tu material', texto: 'Arrastra o elige hasta 5 archivos (PDF, Word, PowerPoint o TXT). Se leen en tu equipo y no se guardan. Con tu material, compruebo cada dato.', lado: 'top' },
-      { el: '#ia-siguiente', titulo: 'Siguiente', texto: 'Si falta algo, te lo digo aquí arriba y te llevo al campo. En las opciones con <b>Otro</b>, el campo para escribir aparece al elegirlo.', lado: 'top' },
-      { el: '#ia-resumen-titulo', titulo: 'El resumen', texto: 'Lo que voy a crear: cuántas de cada tipo, qué piden, cuánto toma contestarla y los temas.', lado: 'bottom' },
-      { el: '.ia-res-tipos', titulo: 'Por tipo', texto: 'Con <b>−</b> y <b>+</b> cambias cuántas de cada tipo antes de crear.', lado: 'right' },
-      { el: '.ia-respuestas', titulo: 'Tus respuestas', texto: 'Ábrelo para ver lo que respondiste y <b>cambiar</b> cualquier respuesta; vuelves directo al resumen.', lado: 'top' },
-      { el: '#ia-crear', titulo: 'El último paso', texto: 'Las preguntas llegan al final del editor. Lo que no se pudo comprobar sale como <b>Revisar</b>, con el motivo.', lado: 'top' },
+      { el: '#ia-ultima', titulo: 'Como la última vez', texto: 'Repite lo que elegiste la última vez en esta materia y va directo a la propuesta. Solo cambias el material.', lado: 'top' },
+      { el: '#ia-temas', titulo: 'Los temas', texto: 'Marca <b>No entra</b> en lo que no viste en clase y <b>Más peso</b> en lo que más te importa. Puedes agregar los tuyos.', lado: 'top' },
+      { el: '#ia-recursos', titulo: 'Tablas, fórmulas y código', texto: 'Elige si las preguntas los llevan. Solo ofrezco los que vi en tus temas.', lado: 'top' },
+      { el: '#ia-idea-caja', titulo: 'Tu toque', texto: '¿Cómo te gusta preguntar? Escribe una idea; te digo cómo la entendí y la cumplo en las preguntas que toque.', lado: 'top' },
+      { el: '#ia-propuesta', titulo: 'La propuesta', texto: 'Una línea por pregunta. Pide <b>otra idea</b>, hazla más exigente o más sencilla, o quítala. Todavía no he escrito nada.', lado: 'top' },
+      { el: '#ia-siguiente', titulo: 'Avanzar', texto: 'Este botón dice lo que sigue. Al final, las preguntas llegan al editor y lo que no pude comprobar sale como <b>Revisar</b>, con el motivo.', lado: 'top' },
     ],
   },
   final: {
@@ -217,7 +218,7 @@ export const MENSAJES = {
   biblioteca: { titulo: '¿Cómo funcionan las materias?', texto: 'Te enseño a ordenar y a encontrar tus evaluaciones.' },
   perfil: { titulo: '¿Para qué sirve tu perfil?', texto: 'Te cuento cómo guardar tu nombre y tus encabezados.' },
   pdf: { titulo: '¿Qué opciones tiene la exportación?', texto: 'Te explico cada parte de esta pantalla.' },
-  catedraIa: { titulo: '¿Armamos tu evaluación?', texto: 'Te explico cómo funcionan mis preguntas y el resumen.' },
+  catedraIa: { titulo: '¿Armamos tu evaluación?', texto: 'Te explico los cuatro pasos.' },
 };
 
 /**

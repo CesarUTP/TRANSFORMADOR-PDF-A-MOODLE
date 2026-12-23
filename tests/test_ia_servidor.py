@@ -703,6 +703,7 @@ import io as _io  # noqa: E402
 import pdfplumber as _pdfplumber  # noqa: E402
 from reportlab.pdfgen import canvas as _canvas  # noqa: E402
 from reportlab.lib.pdfencrypt import StandardEncryption as _Cifrado  # noqa: E402
+from pypdfium2 import PdfiumError as _pdfium_error  # noqa: E402
 _buf = _io.BytesIO()
 _c = _canvas.Canvas(_buf, encrypt=_Cifrado("secreta", canPrint=1))
 _c.drawString(72, 700, "1. Pregunta de prueba")
@@ -714,7 +715,10 @@ try:
 except Exception as _exc:  # noqa: BLE001
     _msg = pipeline._mensaje_error_pdf(_exc) or ""
     ok("contraseña" in _msg and "dañado" not in _msg, "PDF cifrado real (excepción envuelta): mensaje de contraseña, no de «dañado»")
-ok(pipeline._detalle_lectura(KeyError(), "Error al leer").endswith("KeyError"), "sin texto en la excepción se muestra su nombre, no un mensaje vacío")
+for _raro in (KeyError(), TypeError("'NoneType' object is not iterable"), _pdfium_error("Failed to load document (PDFium: Data format error).")):
+    _msg = pipeline._detalle_lectura(_raro)
+    ok("dañado" in _msg and ("guárdalo de nuevo" in _msg or "vuelve a guardarlo" in _msg) and not any(x in _msg for x in ("KeyError", "NoneType", "PDFium", "Failed")),
+       f"archivo dañado ({type(_raro).__name__}): qué pasó y qué hacer, sin el texto en inglés de la librería")
 _pw = pipeline.comprobar_paginas
 
 
@@ -839,7 +843,12 @@ _gh = rutas_historial.get_history_list
 rutas_historial.get_history_list = lambda: (_ for _ in ()).throw(sqlite3.OperationalError("database is locked"))
 try:
     r = c.get("/api/history", headers=H)
-    ok(r.status_code == 503 and "evaluaciones guardadas" in r.json()["detail"], "historial ilegible: 503 con mensaje claro, no un 500 mudo")
+    ok(r.status_code == 503 and r.json()["detail"] == "Cátedra está terminando otra tarea. Inténtalo en unos segundos.",
+       "base ocupada: se dice que espere, sin nombres técnicos")
+    rutas_historial.get_history_list = lambda: (_ for _ in ()).throw(sqlite3.OperationalError("disk I/O error"))
+    r = c.get("/api/history", headers=H)
+    ok(r.status_code == 503 and "evaluaciones guardadas" in r.json()["detail"] and "Error" not in r.json()["detail"],
+       "historial ilegible: 503 con mensaje claro, no un 500 mudo")
 finally:
     rutas_historial.get_history_list = _gh
 
@@ -871,6 +880,18 @@ credenciales.validar = lambda k: None
 try:
     r = c.post("/api/api-key", headers=H, json={"clave": "x" * 30})
     ok(r.status_code == 500 and "no se pudo guardar" in r.json()["detail"] and "permiso" in r.json()["detail"], "guardar la clave sin permiso de escritura: mensaje claro")
+    # Copiada de un correo o un PDF, la clave puede traer caracteres que no se ven (daba un error interno).
+    _guardadas = []
+    credenciales.guardar = _guardadas.append
+    for _nombre, _pegada in [("espacios y saltos", " AIza-inventada\n_0123456789 \t"), ("ancho cero", "AIza\u200b-inventada_\ufeff0123456789"),
+                             ("espacio duro", "AIza-inventada\u00a0_0123456789"), ("guion opcional", "AIza-inven\u00adtada_0123456789\u2060")]:
+        _guardadas.clear()
+        r = c.post("/api/api-key", headers=H, json={"clave": _pegada})
+        ok(r.status_code == 200 and _guardadas == ["AIza-inventada_0123456789"], f"clave pegada con {_nombre}: se guarda limpia")
+    for _nombre, _pegada in [("un guion largo", "AIza\u2014inventada_0123456789"), ("una letra griega", "\u0391Iza-inventada_0123456789"), ("una tilde", "AIza-inventáda_0123456789")]:
+        _guardadas.clear()
+        r = c.post("/api/api-key", headers=H, json={"clave": _pegada})
+        ok(r.status_code == 422 and "caracteres que no van" in r.json()["detail"] and not _guardadas, f"clave con {_nombre}: se dice qué hacer (antes, error interno)")
 finally:
     credenciales.guardar = _key
     credenciales.validar = _val

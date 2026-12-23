@@ -19,7 +19,7 @@ import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import List, Optional
+from typing import Optional
 from xml.etree import ElementTree
 
 import latex2mathml.converter

@@ -5,7 +5,8 @@ import { buildReviewRail, refreshQuestionIssues } from './panel.js';
 import { actualizarVisibilidadCompartidos } from './compartido.js';
 import { _closeCollapsiblePanel, togglePanel } from './paneles.js';
 import { FILTRO_REVISAR, coincideConFiltro } from './procedencia.js';
-import { QUESTION_TYPE_DEFS, QUESTION_TYPE_LABEL_MAP, autoGrowTextarea, iconoDeTipo } from './tarjetas.js';
+import { QUESTION_TYPE_DEFS, QUESTION_TYPE_LABEL_MAP, iconoDeTipo } from './tarjetas.js';
+import { autoGrowTextareas } from './altos.js';
 import { crearIconos } from '../util.js';
 
 // Completa y con la marca «Revisar» (las incompletas tienen su propio contador).
@@ -81,12 +82,14 @@ function filterQuestionsByType(type) {
       if (on) label = `${chip.querySelector('.filter-chip-nombre')?.textContent || ''} (${chip.querySelector('.count')?.textContent || 0})`;
     });
   }
+  const aparecen = [];
   document.querySelectorAll('.editor-card').forEach(card => {
     const show = coincideConFiltro(type, { tipo: card.dataset.qtype, revisar: _paraRevisar(card) });
     const wasHidden = card.style.display === 'none';
     card.style.display = show ? '' : 'none';
-    if (show && wasHidden) card.querySelectorAll('textarea').forEach(autoGrowTextarea);
+    if (show && wasHidden) aparecen.push(...card.querySelectorAll('textarea'));
   });
+  autoGrowTextareas(aparecen);
   actualizarVisibilidadCompartidos();
   // Con un filtro puesto las vecinas pueden estar ocultas: las flechas de mover se esconden.
   const contenedor = document.getElementById('editor-questions-container');

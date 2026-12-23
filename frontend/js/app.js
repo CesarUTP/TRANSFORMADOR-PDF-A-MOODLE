@@ -14,7 +14,7 @@ import { aiPromptText, btnConvert, btnCopyPrompt, btnRemoveFile, copyIcon, copyL
 import { clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti } from './editor/cloze.js';
 import { refreshFilterChips, selectFilter, toggleFilterMenu } from './editor/filtros.js';
 import { sugerirRespuesta } from './editor/sugerencias.js';
-import { abrirCambioTipo, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu } from './editor/cato-editor.js';
+import { abrirMasConCato, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu } from './editor/cato-editor.js';
 import { alternarTarjeta, alternarTodas, registrarPlegado } from './editor/plegado.js';
 import { registrarCamposRicos } from './editor/campo-rico.js';
 import { iniciarBarraFormato } from './editor/barra-formato.js';
@@ -70,7 +70,7 @@ suscribir(() => {
 // ACCIONES[nombre] con: data-arg (texto), data-arg-n (número), data-este (el
 // propio elemento) o nada. Solo las funciones de esta lista: un atributo
 // inyectado no puede llamar a otra cosa.
-const ACCIONES = { alternarDatos, reemplazarTodo, toggleBuscar, verSiguienteCoincidencia, borrarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo, abrirCatedraIA, abrirCambioTipo, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, salirDelEditor, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
+const ACCIONES = { alternarDatos, reemplazarTodo, toggleBuscar, verSiguienteCoincidencia, borrarGrupos, marcarGrupo, quitarMoodle, subirLista, subirMoodle, verGrupo, abrirCatedraIA, abrirMasConCato, calcularExigencia, escribirRetroalimentaciones, mejorarOpciones, revisarClave, toggleCatoMenu, agregarOpcion, quitarOpcion, empezarConDocumento, empezarConXml, empezarDesdeCero, volverAlInicio, salirDelEditor, bajarGrupo, bajarPregunta, duplicarTarjeta, subirGrupo, subirPregunta, cambiarRangoCompartido, activarCompartido, agregarEnCompartido, nuevoCompartido, plegarCompartido, quitarCompartido, quitarCompartidoPendiente, terminarCompartido, usarCompartidoEn, iniciarTour, borrarPerfilEnc, duplicarPerfilEnc, editarPerfilEnc, nuevoPerfilEnc, predeterminadoPerfilEnc, borrarElegidos, elegirTodos, abrirAsistente, abrirBiblioteca, abrirMateria, abrirSinMateria, abrirTodos, bibliotecaRaiz, borrarExamenDeLista, descargarExamen, editarMateria, guardarOrganizar, marcarExamen, moverElegidos, nuevaMateria, nuevoExamenEnMateria, organizarExamen, quitarSeleccion, reabrirExamen, abrirExportarPdf, exportarPdfHistorial, sugerirRespuesta, verOriginal, alternarTarjeta, alternarTodas, addMatchingPairRow, addMatchingDistractorRow, notaVariasCorrectas, agregarImagen, imagenElegida, mejorarEnunciado, moverImagenA, moverImagenAnterior, moverImagenSiguiente, addNewQuestion, applyPointsDistribution, changeQuestionType, clozeAddOption, clozeInsertBlank, clozeRemoveBlank, clozeRemoveOption, clozeToggleMulti, confirmDiscardReview, deleteQuestionCard, generarRetroalimentacion, generateXml, jumpToNextFlagged, openHelp, recoverSkippedQuestion, quitarImagen, removeMatchingPairRow, resetAll, selectFilter, setPointsToolMode, toggleAddQuestionMenu, toggleFilterMenu, togglePointsToolMenu, toggleRailGrid };
 
 function _ejecutarAccion(el, nombre) {
   if (!Object.hasOwn(ACCIONES, nombre)) return;
@@ -368,6 +368,12 @@ iniciarGrupos();
 iniciarPerfil();
 // El profe de la esquina: ofrece el recorrido guiado de cada pantalla (ui/asistente.js).
 iniciarAsistente();
+
+// El launcher avisa con «?otra=1»: otra ventana de Cátedra tiene el puerto de siempre, y ahí están el borrador y los ajustes.
+if (new URLSearchParams(location.search).has('otra')) {
+  showToast('Cátedra ya está abierta en otra ventana. Tu borrador y tus ajustes están en aquella.', 'info',
+    { accion: { texto: 'Entendido', alPulsar: () => null } });
+}
 
 document.getElementById('btn-cancel-progress').addEventListener('click', cancelConversion);
 

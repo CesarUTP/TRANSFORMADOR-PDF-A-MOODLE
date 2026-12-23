@@ -11,10 +11,12 @@ Estrategia:
 import sys
 import os
 import base64
+import contextlib
 import json
 import re
 import logging
 import secrets
+import shutil
 import socket
 import threading
 import time
@@ -153,6 +155,11 @@ import seguridad
 HOST = SERVER_HOST
 
 
+# Sin proxy: en redes de colegios o empresas se mandaría 127.0.0.1 al proxy del sistema.
+_SIN_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_ESPERA_PUERTO = 3.0         # segundos que se insiste con el puerto de siempre antes de usar otro
+
+
 def _abrir_socket(preferido: int = 0) -> socket.socket:
     """
     El launcher reserva el puerto ANTES de arrancar el servidor y se lo
@@ -166,13 +173,23 @@ def _abrir_socket(preferido: int = 0) -> socket.socket:
     vistos…) por dirección CON puerto: con uno distinto en cada arranque, la
     app de escritorio lo olvidaba todo al cerrarse. Si está ocupado, uno libre
     cualquiera (esa vez no se ve lo guardado, pero nada se rompe).
+
+    Al cerrar la app, macOS retiene el puerto unos 30 s por las conexiones que
+    acaban de terminar: reabrir enseguida usaba otro y el borrador «se perdía».
+    SO_REUSEADDR lo permite en macOS sin dejar que otro programa lo comparta (en
+    Linux sí se podría compartir, y en Windows significa otra cosa: allí se pide
+    exclusividad y se reintenta un momento, por si la app anterior está cerrando).
     """
-    for puerto in ((preferido, 0) if preferido else (0,)):
+    limite = time.monotonic() + _ESPERA_PUERTO
+    puerto = preferido
+    while True:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if sys.platform == "win32":
             # En Windows otro proceso podría enlazar el mismo puerto con
             # SO_REUSEADDR si no se pide exclusividad.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        elif sys.platform == "darwin":
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((HOST, puerto))
             return sock
@@ -180,7 +197,19 @@ def _abrir_socket(preferido: int = 0) -> socket.socket:
             sock.close()
             if puerto == 0:
                 raise
-    raise OSError("sin puerto")  # no se llega: el puerto 0 siempre se intenta
+            if time.monotonic() >= limite or _responde_catedra(puerto):
+                puerto = 0
+            else:
+                time.sleep(0.2)
+
+
+def _responde_catedra(puerto: int) -> bool:
+    """¿El puerto lo tiene otra ventana de Cátedra abierta? (responde a la ruta de salud con una firma)."""
+    try:
+        with _SIN_PROXY.open(f"http://{HOST}:{puerto}{seguridad.RUTA_SALUD}?n=otra", timeout=1) as r:
+            return bool(re.fullmatch(r"[0-9a-f]{64}", str(json.loads(r.read(2000)).get("firma", ""))))
+    except Exception:  # noqa: BLE001 — cualquier otra cosa: no es Cátedra
+        return False
 
 
 def _puerto_guardado() -> int:
@@ -194,6 +223,8 @@ def _puerto_guardado() -> int:
 _PUERTO_GUARDADO = _puerto_guardado() if getattr(sys, "frozen", False) else 0
 _SOCK = _abrir_socket(_PUERTO_GUARDADO)
 PORT = _SOCK.getsockname()[1]
+# Otra ventana de Cátedra tiene el puerto de siempre: en esta no se ven el borrador ni los ajustes, y se dice.
+_OTRA_ABIERTA = bool(_PUERTO_GUARDADO) and PORT != _PUERTO_GUARDADO and _responde_catedra(_PUERTO_GUARDADO)
 URL  = f"http://{HOST}:{PORT}"
 seguridad.EN_LAUNCHER = True
 
@@ -221,6 +252,30 @@ _VENTANA = None
 # páginas de Google para obtener la clave y ver precios, y la de descargas
 # de la app (aviso de versión nueva).
 _URLS_PERMITIDAS = ("https://aistudio.google.com/", "https://ai.google.dev/", PREFIJO_DESCARGAS)
+
+
+def _escribir_entero(ruta: str, contenido: bytes) -> None:
+    """Escribe el archivo; si falla a la mitad (disco lleno), lo que ya había en `ruta` vuelve a quedar como estaba.
+    La copia de resguardo va en la carpeta temporal y no junto al archivo: macOS solo da permiso para el archivo que se
+    eligió en «Guardar como» y, por otro en Documentos, le preguntaría al docente."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="catedra-", ignore_cleanup_errors=True) as carpeta:
+        anterior = None
+        if os.path.exists(ruta):
+            anterior = os.path.join(carpeta, "anterior")
+            shutil.copyfile(ruta, anterior)     # sin espacio ni para esto: falla aquí, con el archivo intacto
+        try:
+            with open(ruta, "wb") as f:
+                f.write(contenido)
+                f.flush()
+                os.fsync(f.fileno())
+        except OSError:
+            with contextlib.suppress(OSError):
+                if anterior:
+                    shutil.copyfile(anterior, ruta)
+                else:
+                    os.remove(ruta)
+            raise
 
 
 def save_xml_file(filename: str, b64_content: str) -> dict:
@@ -265,9 +320,7 @@ def save_xml_file(filename: str, b64_content: str) -> dict:
             while os.path.exists(save_path):
                 save_path, n = f"{base} ({n}).{ext}", n + 1
 
-        content_bytes = base64.b64decode(b64_content)
-        with open(save_path, "wb") as f:
-            f.write(content_bytes)
+        _escribir_entero(save_path, base64.b64decode(b64_content))
 
         return {"saved": True, "path": save_path}
 
@@ -693,9 +746,6 @@ def _run_server():
         _log("EXCEPCION en _run_server:\n" + traceback.format_exc())
 
 
-_SIN_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
 def _es_nuestro_servidor() -> bool:
     """Quien responde tiene que firmar un número al azar con el token de
     este arranque: otro programa no lo conoce (y el token nunca se envía)."""
@@ -788,7 +838,7 @@ def main():
     # El token va en el fragmento (#): el navegador no lo envía al servidor ni queda en registros; la página lo lee
     # y lo manda en cada petición a /api/ (ver frontend/js/api.js). El tema va en la dirección (?tema=): la app abre
     # en el mismo modo que el arranque.
-    inicio = f"{URL}/?tema={tema}#t={seguridad.TOKEN}"
+    inicio = f"{URL}/?tema={tema}{'&otra=1' if _OTRA_ABIERTA else ''}#t={seguridad.TOKEN}"
     window.events.loaded += lambda: _volver_si_salio(window, inicio)
     if sys.platform == "darwin":
         # before_show corre en el hilo principal, con la ventana ya creada y antes de mostrarla.
