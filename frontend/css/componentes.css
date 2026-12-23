@@ -223,6 +223,7 @@
   color: var(--color-text-muted);
 }
 .btn-danger-text { color: var(--color-error); }
+:where([data-theme="dark"]) .btn-danger-text { color: #fb7185; }   /* sobre un fondo teñido, el rojo de siempre no llega a 4,5:1 */
 /* Confirmación destructiva dentro de un diálogo. */
 .btn-danger { background: var(--color-error-solid); color: #ffffff; }
 /* Color con significado (NN/g, Elastic, Volvo, Visa): el rojo es SOLO para lo que borra trabajo del docente, y nunca
@@ -285,10 +286,10 @@
 .inicio-opciones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-radius: var(--radius-xl); }
 .inicio-opciones li { display: flex; }
 .inicio-opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; padding: 22px 20px 16px; font: inherit; text-align: left; color: var(--color-text); background: var(--color-surface-card); border: 1.5px solid var(--color-border); border-radius: var(--radius-xl); cursor: pointer; transition-property: border-color, background-color, transform; transition-duration: var(--dur-fast); }
-.inicio-opcion:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-color: var(--color-accent); background: var(--color-accent-glow); }
+.inicio-opcion:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-color: var(--color-accent); }
 .inicio-opcion:active { transform: scale(0.99); }
 @media (hover: hover) and (pointer: fine) {
-  .inicio-opcion:hover { border-color: var(--color-accent); background: var(--color-accent-glow); transform: translateY(-2px); }
+  .inicio-opcion:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-card)); transform: translateY(-2px); }
 }
 .inicio-icono { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 4px; color: var(--color-accent); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .inicio-icono svg { width: 24px; height: 24px; }
@@ -610,6 +611,7 @@ select.form-input {
   width: 100%;
   max-width: 720px;
   max-height: 85vh;
+  overflow: hidden;   /* lo que se desplaza dentro no asoma por las esquinas redondeadas */
   display: flex;
   flex-direction: column;
   opacity: 0;
@@ -997,6 +999,7 @@ select.form-input {
 .vm-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .vm-fila-acciones { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
 .vm-fila-acciones .vm-reabrir { color: var(--color-accent); background: var(--color-accent-glow); border-color: transparent; }
+.vm-fila:has(.vm-casilla:checked) .vm-reabrir { background: var(--color-surface-card); }
 .vm-fila mark { background: var(--color-accent-glow); color: inherit; box-shadow: 0 1px 0 var(--color-accent); }
 .vm-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 700; background: var(--color-accent-glow); color: var(--color-text); border: 1px solid var(--color-border-glow); }
 .vm-chip-materia { background: var(--color-surface); border-color: var(--color-border); }
@@ -1027,6 +1030,12 @@ select.form-input {
 .mat-pie { align-items: center; flex-wrap: wrap; }
 .mat-pie .btn { flex: 0 0 auto; }
 .mat-pie-espacio { flex: 1 1 0; }
+@media (max-width: 560px) {
+  /* Tres botones no caben en un renglón: «Vista previa» arriba y las dos decisiones juntas debajo. */
+  .pe-pie .mat-pie-espacio { display: none; }
+  .pe-pie .btn { flex: 1 1 0; }
+  .pe-pie #btn-pe-vista { flex-basis: 100%; }
+}
 .mat-pie .btn[hidden] { display: none; }
 .asi-cuerpo { display: flex; flex-direction: column; gap: 12px; }
 .asi-intro { margin: 0; font-size: var(--text-md); line-height: 1.6; color: var(--color-text-muted); }
@@ -1355,6 +1364,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .pdf-grupo { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pdf-grupo[hidden] { display: none; }
 .pdf-grupo .field-label { padding: 0; margin-bottom: 2px; }
+.pdf-grupo > legend, .pdf-grupo > legend.field-label { margin-bottom: 8px; }   /* la leyenda queda fuera del flex: el gap no la separa */
 .pdf-opcion { display: flex; align-items: flex-start; gap: 10px; font-size: var(--text-md); color: var(--color-text); cursor: pointer; }
 .pdf-opcion input { flex-shrink: 0; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--color-accent); cursor: pointer; }
 .pdf-opcion small { display: block; font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-muted); margin-top: 1px; }
@@ -1415,7 +1425,7 @@ strong.txt-fuerte { color: var(--color-text); }
 .pdf-vista-num:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .pdf-vista-docs { flex-shrink: 0; }
 .pdf-vista-docs[hidden] { display: none; }
-.pdf-vista-estado { margin: 0; padding: 28px 16px; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+.pdf-vista-estado { margin: 0; padding: 28px 16px; text-align: center; font-size: var(--text-sm); color: #475569; }   /* va sobre la hoja, blanca en los dos temas */
 .pdf-vista-estado:empty { display: none; }
 @media (max-width: 900px) {
   .pdf-dos { flex-direction: column; overflow-y: auto; }
@@ -1511,6 +1521,9 @@ strong.txt-fuerte { color: var(--color-text); }
 .fecha-campo { position: relative; }
 .fecha-campo.con-calendario > input[type="date"] { padding-right: 52px; }
 .fecha-campo.con-calendario > input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+/* WebKit escribe la fecha de HOY en un campo vacío y parece ya puesta: mientras no se escriba, se dice que está vacío. */
+.fecha-campo.sin-fecha:not(:focus-within) > input[type="date"]::-webkit-datetime-edit { opacity: 0; }
+.fecha-campo.sin-fecha:not(:focus-within)::before { content: "día/mes/año"; position: absolute; top: 50%; left: 18px; transform: translateY(-50%); font-size: var(--text-md); color: var(--color-text-subtle); pointer-events: none; }
 .fecha-boton { position: absolute; top: 50%; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: -18px; padding: 0; color: var(--color-text-muted); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .fecha-boton:hover { color: var(--color-text); background: var(--color-accent-glow); }
 .fecha-boton:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
@@ -1851,10 +1864,9 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-q { margin: 0; font-family: var(--font-heading); font-size: var(--text-headline); font-weight: 800; line-height: 1.2; letter-spacing: -0.4px; text-wrap: balance; outline: none; }
 .ia-q-ayuda { margin: 0; max-width: 72ch; font-size: var(--text-md); line-height: 1.55; color: var(--color-text-muted); }
 .ia-ayuda { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; }
-/* Una parte de un paso: su nombre (legend) y su control. Más aire entre partes que dentro de cada una. */
+/* Una parte de un paso: su nombre y su control. Más aire entre partes que dentro de cada una. */
 .ia-parte { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
-.ia-parte > legend { float: left; width: 100%; padding: 0; font-size: var(--text-lg); font-weight: 700; color: var(--color-text); }
-.ia-parte > legend + * { clear: left; }
+.ia-parte-titulo { font-size: var(--text-lg); font-weight: 700; color: var(--color-text); }
 .ia-parte-sin-titulo { gap: 0; margin-top: -10px; }
 .ia-pregunta .opcional { font-weight: 600; font-size: var(--text-md); color: var(--color-text-muted); }
 /* Opciones cortas en una línea: radios (evaluación, nivel) y casillas (a qué se aplica una idea). */
@@ -1876,8 +1888,9 @@ strong.txt-fuerte { color: var(--color-text); }
 /* Los temas: una lista con su peso a la derecha. El que no entra se atenúa, no desaparece. */
 .ia-temas-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); }
 .ia-tema { border-bottom: 1px solid var(--color-border); }
-.ia-tema fieldset { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 24px; row-gap: 2px; margin: 0; padding: 14px 0; border: 0; min-width: 0; }
-.ia-tema-nombre { float: left; padding: 0; grid-column: 1; font-size: var(--text-md); font-weight: 700; color: var(--color-text); }
+.ia-tema-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; row-gap: 2px; padding: 14px 0; min-width: 0; }
+.ia-tema-nombre { grid-column: 1; align-self: end; overflow-wrap: anywhere; font-size: var(--text-md); font-weight: 700; color: var(--color-text); }
+.ia-tema-nombre:nth-last-child(2) { grid-row: 1 / span 2; align-self: center; }      /* sin descripción: centrado con su peso */
 .ia-tema .ia-ayuda { grid-column: 1; max-width: 68ch; }
 .ia-tema-peso { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: flex; align-items: center; gap: 8px; }
 .ia-tema.es-no .ia-tema-nombre { color: var(--color-text-muted); font-weight: 600; text-decoration: line-through; text-decoration-color: var(--color-text-subtle); }
@@ -1890,8 +1903,8 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-total { display: flex; align-items: center; gap: 14px; }
 .ia-total label { font-size: var(--text-md); font-weight: 700; }
 .ia-recursos { display: flex; flex-direction: column; gap: 10px; }
-.ia-recurso { display: grid; grid-template-columns: 7rem auto; align-items: center; justify-content: start; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.ia-recurso > legend { float: left; padding: 0; font-size: var(--text-md); color: var(--color-text); }
+.ia-recurso { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ia-recurso-nombre { flex: 0 0 6rem; font-size: var(--text-md); color: var(--color-text); }
 /* «Tu toque»: cada idea, lo que Cato entendió y a qué se aplica. */
 .ia-ideas { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .ia-ideas:empty { display: none; }
@@ -1929,6 +1942,8 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-linea-caso { margin: 0 0 12px; padding: 12px 14px; font-size: var(--text-md); line-height: 1.55; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .ia-linea.es-ocupada .ia-linea-idea { color: var(--color-text-subtle); }
 .ia-linea-acciones { display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 32px; align-items: center; margin-top: 6px; }
+.ia-tarea-icono { display: inline-flex; }
+@media (max-width: 560px) { .ia-linea-acciones:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, max-content); justify-items: start; } }
 .ia-linea-accion { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 2px; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); background: none; border: 0; border-radius: var(--radius-xs); cursor: pointer; transition: color var(--dur-fast) ease; }
 .ia-linea-accion svg { width: 14px; height: 14px; }
 .ia-linea-accion:hover:not(:disabled) { color: var(--color-accent); }
@@ -1943,6 +1958,8 @@ strong.txt-fuerte { color: var(--color-text); }
 
 /* Las opciones: una lista de filas que se tocan enteras (48 px o más), la etiqueta al lado del control. */
 .ia-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+/* Cuatro opciones: cuatro o dos por fila, nunca tres y una suelta. */
+@media (min-width: 640px) and (max-width: 1179.98px) { .ia-opciones:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } }
 .ia-fila { display: flex; align-items: flex-start; gap: 14px; min-height: 52px; padding: 14px 16px; color: var(--color-text); background: var(--color-surface); border: 1.5px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer;
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out); }
 .ia-fila:active { transform: scale(0.98); }          /* respuesta al pulsar, como las tarjetas del inicio */
@@ -1984,19 +2001,18 @@ strong.txt-fuerte { color: var(--color-text); }
 .ia-forma-tipo { min-width: 0; margin: 0; padding: 14px 0 16px; border: 0; display: flex; flex-direction: column; gap: 10px; }
 .ia-forma-tipo + .ia-forma-tipo { border-top: 1px solid var(--color-border); }
 .ia-forma-tipo:last-child { padding-bottom: 4px; }
-.ia-forma-tipo > legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 2px;
+.ia-forma-titulo { display: flex; align-items: center; gap: 10px; margin-bottom: 2px;
   font-size: var(--text-md); font-weight: 700; color: var(--color-text); }
-.ia-forma-tipo > legend + * { clear: left; }
 .ia-forma-fila { display: grid; grid-template-columns: minmax(0, 14rem) auto; align-items: center; justify-content: start;
   column-gap: 16px; row-gap: 4px; padding-left: 20px; }
 .ia-forma-fila label { font-size: var(--text-md); color: var(--color-text); }
 .ia-forma-nota { grid-column: 1 / -1; margin: 0; max-width: 62ch; font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-muted); }
 .ia-forma-correctas { min-width: 0; margin: 4px 0 0; padding: 0 0 0 20px; border: 0; display: flex; flex-direction: column; gap: 8px; }
-.ia-forma-correctas > legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; font-size: var(--text-md); color: var(--color-text); }
-.ia-forma-correctas > legend + * { clear: left; }
-.ia-segmentos { align-self: flex-start; max-width: 100%; }
-.ia-segmentos label { flex: 0 1 auto; }
-.ia-segmentos span { padding: 8px 14px; white-space: nowrap; }
+.ia-forma-correctas-titulo { margin-bottom: 2px; font-size: var(--text-md); color: var(--color-text); }
+/* Cada segmento mide lo que su texto: con `min-width: 0` WebKit (el motor de la app en macOS) los encogía y se montaban. */
+.ia-segmentos { flex: 0 0 auto; align-self: flex-start; max-width: 100%; }
+.ia-segmentos label { flex: 0 0 auto; min-width: max-content; }
+.ia-segmentos span { flex: 1 0 auto; padding: 8px 14px; white-space: nowrap; }
 .ia-forma-cuantas { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--text-md); color: var(--color-text); }
 .ia-forma-cuantas[hidden] { display: none; }
 /* La cuenta en vivo bajo el paso de cantidad y tipos: preguntas, ítems y minutos. */
@@ -2056,19 +2072,21 @@ strong.txt-fuerte { color: var(--color-text); }
   .ia-paso { position: relative; font-size: var(--text-sm); }
   .ia-pasos { grid-template-columns: auto; grid-auto-flow: column; grid-auto-columns: auto; }
   .ia-ultima { flex-direction: column; align-items: stretch; }
-  .ia-segmentos { flex-wrap: nowrap; }
-  .ia-segmentos label { flex: 1 1 0; min-width: 0; }
   .ia-segmentos label span { padding-inline: 6px; text-align: center; }
-  .ia-tema fieldset { grid-template-columns: minmax(0, 1fr); }
+  .ia-tema-fila { grid-template-columns: minmax(0, 1fr); }
   .ia-tema-peso { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
-  .ia-recurso { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ia-tema-nombre:nth-last-child(2) { grid-row: auto; }
+  .ia-recurso { flex-direction: column; align-items: stretch; gap: 6px; }
+  .ia-recurso-nombre { flex: none; }
   .ia-agregar-fila { flex-direction: column; }
   .ia-linea-detalle dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .ia-tipo-fila { flex-wrap: wrap; }
-  /* En pantalla estrecha, la etiqueta arriba y su contador debajo; los cuatro segmentos en dos filas. */
+  /* En pantalla estrecha, la etiqueta arriba y su contador debajo; tres segmentos en una fila y cuatro en dos. */
   .ia-forma-fila { grid-template-columns: 1fr; padding-left: 0; }
   .ia-forma-correctas { padding-left: 0; }
-  .ia-segmentos { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; }
+  .ia-segmentos { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .ia-segmentos:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .ia-segmentos label { min-width: 0; }
   .ia-segmentos span { white-space: normal; }
 }
 
@@ -2172,3 +2190,6 @@ strong.txt-fuerte { color: var(--color-text); }
 .corregir-pasador[hidden] { display: none; }
 /* Con listas o varios códigos el QR se achica un poco: tiene que verse entero para poder escanearlo. */
 #btn-pdf-corregir { justify-content: center; }
+
+/* Las flechitas de un campo numérico no van pegadas a la cifra. */
+input[type="number"]::-webkit-inner-spin-button { margin-left: 8px; }

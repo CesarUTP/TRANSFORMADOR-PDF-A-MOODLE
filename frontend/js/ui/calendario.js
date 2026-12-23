@@ -28,6 +28,11 @@ function boton(clase, etiqueta, contenido) {
 
 let contador = 0;
 
+/** Dice con una clase si el campo está vacío. Hay que llamarla al cambiar `value` desde el código (no lanza eventos). */
+export function marcarFecha(input) {
+  input.closest('.fecha-campo')?.classList.toggle('sin-fecha', !input.value);
+}
+
 /** Le pone el calendario propio a `input` (un <input type="date">). Devuelve { abrir, cerrar } o null si no hay soporte. */
 export function iniciarCalendario(input) {
   if (!input || !calendarioDisponible() || input.dataset.calendario) return null;
@@ -197,5 +202,7 @@ export function iniciarCalendario(input) {
   window.addEventListener('resize', () => { if (panel.matches(':popover-open')) ponerPosicion(); });
 
   envoltorio.classList.add('con-calendario');
+  input.addEventListener('input', () => marcarFecha(input));
+  marcarFecha(input);
   return { abrir, cerrar };
 }

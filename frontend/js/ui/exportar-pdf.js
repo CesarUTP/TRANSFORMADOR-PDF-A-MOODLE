@@ -8,7 +8,7 @@
  * para el próximo examen (localStorage, solo en este equipo); los perfiles de encabezado, con nombre,
  * viven en el servidor local (/api/perfiles_pdf).
  */
-import { iniciarCalendario } from './calendario.js';
+import { iniciarCalendario, marcarFecha } from './calendario.js';
 import { apiFetch } from '../api.js';
 import { saveFileToUser } from '../resultado.js';
 import { estado } from '../estado.js';
@@ -84,6 +84,7 @@ function guardar(datos) {
 function llenarExamen(v) {
   ['materia', 'actividad', 'grupo'].forEach(k => { $(`pdf-${k}`).value = v[k]; });
   $('pdf-fecha').value = '';
+  marcarFecha($('pdf-fecha'));
   form.elements.formato.value = v.formato;
   form.elements.antes_tiempo.value = '';         // el tiempo es de cada evaluación: no se recuerda
 }
@@ -218,7 +219,7 @@ function actualizarPie() {
   btnExportar.disabled = generando || (conVersiones && !listas);
   let texto = '';
   if (conVersiones && !generando) {
-    if (!versiones.cantidad()) texto = 'Sortea las versiones (a la izquierda) para poder exportarlas.';
+    if (!versiones.cantidad()) texto = 'Sortea las versiones para poder exportarlas.';
     else if (!listas) texto = 'Cambiaste el plan de versiones: vuelve a sortear para exportar.';
     else texto = resumenDeDescarga({ formato, cantidad: versiones.resumen().n });
   } else if (!generando) {

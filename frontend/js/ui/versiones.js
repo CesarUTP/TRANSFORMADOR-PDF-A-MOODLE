@@ -9,6 +9,7 @@
 import { confirmar } from './confirmar.js';
 import { cuerpoPdf } from './exportar-pdf-logica.js';
 import { crearIconos, esc_html } from '../util.js';
+import { enUnaLinea } from '../editor/plegado-logica.js';
 import {
   CLAVE_VERSIONES, MAX_VERSIONES, composicion, conGuardado, cuadra, huellaDeExamen, leerAlmacen, leerVersionesGuardadas, paraGuardarVersiones, cuotasProporcionales, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion,
   preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, semillaNueva, sortear, totalDeVersion, versionesParaEnviar,
@@ -164,7 +165,7 @@ export function crearVersiones({ alCambiar, enteros = () => false, ordenPartes =
       const q = porNum.get(n);
       const li = document.createElement('li');
       li.className = 'ver-pregunta';
-      const enunciado = String((q.data && q.data.stem) || '').replace(/\s+/g, ' ').trim();
+      const enunciado = enUnaLinea(q.data && q.data.stem);
       li.innerHTML = `<span class="ver-pregunta-num">${k + 1}.</span>`
         + `<span class="ver-pregunta-texto" title="${esc_html(enunciado)}">${esc_html(enunciado.slice(0, 70) || '(sin enunciado)')}<small>#${n}</small></span>`
         + `<input type="number" class="form-input" min="0" step="${enteros() ? 1 : 'any'}" data-num="${n}" value="${puntos[n]}" aria-label="Puntos de la pregunta ${k + 1}">`;

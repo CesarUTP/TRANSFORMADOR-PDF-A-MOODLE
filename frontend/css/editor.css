@@ -795,7 +795,7 @@ body.editor-active .review-rail { display: flex; }
   .stem-cabecera .btn-ghost:hover, .q-images.vacia .btn-ghost:hover { border-color: var(--color-border); background: var(--color-surface-hover); color: var(--color-text); }
 }
 /* A la pregunta le falta la respuesta: «Sugerir respuesta» se ve con el color de avanzar (sigue siendo opcional). */
-.editor-card.sin-respuesta .stem-cabecera .q-sugerir-btn { color: var(--color-primary); }
+.editor-card.sin-respuesta .stem-cabecera .q-sugerir-btn { color: var(--color-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .editor-card.recien-abierta > :not(.card-head) { animation-name: fadeOnly; }
@@ -919,6 +919,7 @@ textarea.cr-oculto { display: none !important; }
   outline: 2px solid transparent;
   outline-offset: -1px;
   cursor: text;
+  overflow-x: auto;   /* una tabla de muchas columnas se desliza dentro del campo; no ensancha la página */
 }
 .cr-texto:focus { border-color: var(--color-accent); outline-color: var(--color-accent); }
 .cr-campo.q-correcta .cr-texto { border-color: var(--color-success); }
@@ -939,7 +940,7 @@ textarea.cr-oculto { display: none !important; }
 .cr-campo .ProseMirror-hideselection *::selection { background: transparent; }
 .cr-campo .ProseMirror-hideselection { caret-color: transparent; }
 .cr-campo img.ProseMirror-separator { display: inline !important; border: 0 !important; margin: 0 !important; }
-.cr-campo .selectedCell::after { content: ""; position: absolute; inset: 0; z-index: 2; background: var(--color-accent-glow); pointer-events: none; }
+.cr-campo .selectedCell::after { content: ""; position: absolute; inset: 0; z-index: 2; background: var(--color-seleccion); pointer-events: none; }
 
 /* Los bloques dentro del texto. */
 .cr-texto p { margin: 0; }

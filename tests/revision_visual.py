@@ -1,0 +1,306 @@
+"""
+revision_visual.py — mira TODAS las pantallas de Cátedra en WebKit, el motor de la app en macOS (3.31).
+
+En Chrome no se ven los fallos de WebKit: con la 3.30 salieron unos botones encimados y una celda que desaparecía al
+sombrear la tabla. Esto abre la interfaz en un WKWebView de verdad, recorre las pantallas a 5 anchos, en claro y en
+oscuro, y avisa de textos o controles encimados, textos cortados o fuera de su caja, páginas más anchas que la ventana,
+poco contraste y errores de JavaScript (lo mide revision_visual.js). Con --capturas deja además las imágenes: el
+detector no sustituye a mirarlas.
+
+Es una herramienta manual (solo macOS; usa el pyobjc que ya trae pywebview) y no llama a Gemini:
+  1. inicia la demostración (`demo-manual`, puerto 8794; datos inventados)
+  2. backend/venv/bin/python tests/revision_visual.py [--capturas CARPETA] [grupo…]
+Sale con 1 si encuentra algo.
+"""
+import collections
+import json
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+URL = 'http://127.0.0.1:8794/#t=prueba-local'
+ANCHOS = [(500, 700), (640, 720), (800, 650), (1000, 720), (1320, 820)]
+CON_FOTO = (500, 1000)
+
+if sys.platform == 'darwin':
+    import objc
+    from AppKit import *        # noqa: F403
+    from Foundation import *    # noqa: F403
+    from WebKit import *        # noqa: F403
+
+    BOTON = [0]
+
+    class NSEvent(objc.Category(NSEvent)):       # WebKit pregunta al sistema qué botón está pulsado  # noqa: F405
+        @classmethod
+        def pressedMouseButtons(cls): return BOTON[0]
+
+    class _Ventana(NSWindow):  # noqa: F405
+        def isKeyWindow(self): return True
+        def isMainWindow(self): return True
+        def canBecomeKeyWindow(self): return True
+
+
+# ruff: noqa: E701, E702, F405
+class WK:
+    """Una ventana con WKWebView detrás del escritorio, con ratón y teclado de verdad."""
+    def __init__(s, ancho=1200, alto=800):
+        global _app
+        _app = NSApplication.sharedApplication(); _app.setActivationPolicy_(1)
+        cfg = WKWebViewConfiguration.alloc().init()
+        cfg.setWebsiteDataStore_(WKWebsiteDataStore.nonPersistentDataStore())
+        js = "window.__err=[];addEventListener('error',e=>__err.push(String(e.message)+' '+e.filename+':'+e.lineno));addEventListener('unhandledrejection',e=>__err.push('promesa '+(e.reason&&e.reason.stack||e.reason)));" \
+             "{const o=console.error;console.error=(...a)=>{__err.push('console '+a.join(' '));o(...a)}}"
+        cfg.userContentController().addUserScript_(WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(js, 0, True))
+        r = NSMakeRect(0, 0, ancho, alto)
+        s.win = _Ventana.alloc().initWithContentRect_styleMask_backing_defer_(r, 0, 2, False)
+        s.win.setReleasedWhenClosed_(False); s.win.setLevel_(-2147483000);  # detrás del fondo del escritorio
+        s.v = WKWebView.alloc().initWithFrame_configuration_(NSMakeRect(0, 0, ancho, alto), cfg)
+        try: s.v._setWindowOcclusionDetectionEnabled_(False)
+        except Exception: pass
+        s.win.setContentView_(s.v); s.win.orderFrontRegardless(); s.win.makeFirstResponder_(s.v)
+        s.alto, s.ancho = alto, ancho; s.n = 0
+    def gira(s, seg):
+        fin = time.time() + seg
+        while time.time() < fin:
+            e = _app.nextEventMatchingMask_untilDate_inMode_dequeue_(0xFFFFFFFFFFFFFFFF, NSDate.dateWithTimeIntervalSinceNow_(0.01), NSDefaultRunLoopMode, True)
+            if e: _app.sendEvent_(e)
+    def _hasta(s, caja, seg=20):
+        fin = time.time() + seg
+        while not caja and time.time() < fin: s.gira(0.005)
+        if not caja: raise TimeoutError('sin respuesta')
+        return caja[0]
+    def abre(s, url, seg=1.5):
+        s.v.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(url))); s.gira(0.4)
+        fin = time.time() + 20
+        while s.v.isLoading() and time.time() < fin: s.gira(0.05)
+        s.gira(seg)
+    def js(s, codigo, seg=30):
+        """Cuerpo de una función async; devuelve lo que haga return."""
+        caja = []
+        s.v.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler_(
+            "const __r = await (async()=>{" + codigo + "})(); return JSON.stringify(__r === undefined ? null : __r)", {}, None, WKContentWorld.pageWorld(), lambda r, e: caja.append((r, e)))
+        r, e = s._hasta(caja, seg)
+        if e: raise RuntimeError(str(e.userInfo().get('WKJavaScriptExceptionMessage') or e))
+        return json.loads(r)
+    def foto(s, ruta):
+        caja = []
+        c = WKSnapshotConfiguration.alloc().init(); c.setAfterScreenUpdates_(True)
+        s.v.takeSnapshotWithConfiguration_completionHandler_(c, lambda im, e: caja.append((im, e)))
+        im, e = s._hasta(caja)
+        rep = NSBitmapImageRep.imageRepWithData_(im.TIFFRepresentation())
+        rep.representationUsingType_properties_(4, {}).writeToFile_atomically_(ruta, True)
+    def _raton(s, tipo, x, y, clics=1, mod=0):
+        s.n += 1; BOTON[0] = 1 if tipo in (1, 6) else 0
+        e = NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            tipo, NSMakePoint(x, s.alto - y), mod, NSProcessInfo.processInfo().systemUptime(), s.win.windowNumber(), None, s.n, clics, 1.0 if tipo in (1, 6) else 0.0)
+        {1: s.v.mouseDown_, 2: s.v.mouseUp_, 5: s.v._simulateMouseMove_, 6: s.v.mouseDragged_}[tipo](e); s.gira(0.03)
+    def clic(s, x, y, veces=1, mod=0):
+        s._raton(5, x, y)
+        for k in range(1, veces + 1): s._raton(1, x, y, k, mod); s._raton(2, x, y, k, mod)
+        s.gira(0.12)
+    def arrastra(s, x1, y1, x2, y2, pasos=12, suelta=True):
+        s._raton(5, x1, y1); s._raton(1, x1, y1)
+        for k in range(1, pasos + 1): s._raton(6, x1 + (x2 - x1) * k / pasos, y1 + (y2 - y1) * k / pasos)
+        if suelta: s._raton(2, x2, y2)
+        s.gira(0.15)
+    def centro(s, sel):
+        return s.js("const e=document.querySelector(%s); if(!e) throw new Error('no existe '+%s); e.scrollIntoView({block:'center'}); await new Promise(r=>setTimeout(r,250)); const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2,r.x,r.y,r.width,r.height]" % (json.dumps(sel), json.dumps(sel)))
+    def toca(s, sel):
+        c = s.centro(sel); s.clic(c[0], c[1]); return c
+    def tecla(s, car, codigo=0, mod=0):
+        for t in (10, 11):
+            e = NSEvent.keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode_(
+                t, NSMakePoint(0, 0), mod, NSProcessInfo.processInfo().systemUptime(), s.win.windowNumber(), None, car, car, False, codigo)
+            if t == 10:
+                if mod & (1 << 20) and s.v.performKeyEquivalent_(e): pass
+                else: s.v.keyDown_(e)
+            else: s.v.keyUp_(e)
+            s.gira(0.02)
+        s.gira(0.04)
+    def escribe(s, t):
+        for c in t: s.tecla(c)
+    def errores(s): return s.js("return window.__err")
+
+
+# ── El documento de prueba: tablas, fórmulas, código, listas y los siete tipos ──
+def _tabla(filas,enc=True,cls="table table-bordered table-sm w-auto"):
+    r=''
+    for i,f in enumerate(filas):
+        t='th scope="col"' if enc and i==0 else 'td'
+        r+='<tr>'+''.join(f'<{t}>{c}</{t[:2]}>' for c in f)+'</tr>'
+    return f'<table class="{cls}" border="1"><tbody>{r}</tbody></table>'
+def _q(tipo,nombre,texto,resto): return f'<question type="{tipo}"><name><text>{nombre}</text></name><questiontext format="html"><text><![CDATA[{texto}]]></text></questiontext><defaultgrade>10</defaultgrade>{resto}</question>'
+def _op(fr,t): return f'<answer fraction="{fr}" format="html"><text><![CDATA[{t}]]></text></answer>'
+T1=_tabla([['Tipo de Usuario','Frecuencia','Prioridad'],['Primario','Frecuente','Eficiencia'],['Secundario','Ocasional','']],cls="table table-bordered table-sm")
+T2=_tabla([['Mes','Piezas','\\(\\frac{x^2}{\\sqrt{y+1}}\\)'],['Enero','<strong>45</strong>','<code>print(x)</code>'],['Febrero con un nombre muy largo que ocupa','49','<em>nota</em> con <u>subrayado</u>']])
+T8=_tabla([['Columna número '+str(i) for i in range(1,9)]]+[[f'dato {f}.{c}' for c in range(1,9)] for f in range(6)])
+_PREGUNTAS=[
+ _q('multichoice','P1','<p>Un gerente de supermercado utiliza el sistema administrativo de ventas una vez al mes para descargar un reporte, mientras que el personal de caja lo usa diariamente.</p>'+T1+'<p>Considerando el uso mensual del gerente, ¿qué prioridad de diseño debe tener la interfaz para este usuario?</p>','<single>true</single>'+_op(100,'Facilidad de aprendizaje')+_op(0,'<strong>Eficiencia</strong> en \\(\\sqrt{x}\\)')+_op(0,'<pre><code>x = 1\nprint(x)</code></pre>')+_op(0,'Densidad visual')),
+ _q('multichoice','P2','<p>Observa la tabla con \\(\\int_0^1 \\frac{a+b}{c}\\,dx\\) y contesta:</p>'+T2,'<single>true</single>'+_op(100,'45')+_op(0,'49')),
+ _q('truefalse','P3','<p>El programa imprime 3:</p><pre><code>def f(x):\n    return x + 1\nprint(f(2))</code></pre><ul><li>uno</li><li><strong>dos</strong></li></ul>',_op(100,'true')+_op(0,'false')),
+ _q('essay','P4','<p>Explica la tabla ancha.</p>'+T8,''),
+ _q('matching','P5','<p>Relaciona</p>','<subquestion format="html"><text><![CDATA[<p><strong>Francia</strong></p>]]></text><answer><text>París</text></answer></subquestion><subquestion format="html"><text><![CDATA[<p>Italia</p>]]></text><answer><text>Roma</text></answer></subquestion><subquestion format="html"><text><![CDATA[<p>\\(E=mc^2\\)</p>]]></text><answer><text>Energía</text></answer></subquestion>'),
+ _q('shortanswer','P6','<p>¿Qué órgano <em>bombea</em> la sangre?</p>',_op(100,'corazón')),
+ _q('numerical','P7','<p>Calcula \\(v = \\frac{d}{t}\\) con d = 10 m y t = 4 s.</p>','<answer fraction="100"><text>2.5</text><tolerance>0</tolerance></answer>'),
+ '<question type="cloze"><name><text>P8</text></name><questiontext format="html"><text><![CDATA[<p>El agua <strong>hierve</strong> a {1:MULTICHOICE:=100~50~20} grados y se congela a {1:MULTICHOICE:=0~10~5}.</p>]]></text></questiontext></question>',
+]
+XML='<?xml version="1.0" encoding="UTF-8"?><quiz>'+''.join(_PREGUNTAS)+'</quiz>'
+
+
+# ── Moverse por la aplicación ──
+def vis(sel): return "(e=>e&&e.getClientRects().length)(document.querySelector(%s))" % json.dumps(sel)
+
+
+class Pantallas:
+    def __init__(s, tema, carpeta):
+        s.tema, s.carpeta, s.hallazgos, s.errores = tema, carpeta, collections.OrderedDict(), []
+        s.detector = open(os.path.join(AQUI, 'revision_visual.js'), encoding='utf-8').read()
+        s.w = None; s.nueva()
+
+    def nueva(s):
+        if s.w: s.errores += s.w.errores()
+        w = s.w = WK(1000, 720)
+        w.abre(URL); w.js("localStorage.clear();localStorage.setItem('conversor.tema','%s')" % ('dark' if s.tema == 'oscuro' else 'light'))
+        w.abre('about:blank', 0.2); w.abre(URL)
+        s.w.js("document.documentElement.dataset.theme='%s'" % ('dark' if s.tema == 'oscuro' else 'light'))
+
+    def js(s, codigo): return s.w.js(codigo)
+    def pausa(s, seg): s.w.gira(seg)
+    def toca(s, sel): s.w.toca(sel)
+    def escape(s): s.w.tecla('\x1b', 53); s.w.gira(.5)
+    def pulsa(s, texto, donde='document'):
+        s.js("const b=[...%s.querySelectorAll('button')].filter(b=>b.getClientRects().length&&%s.test(b.textContent));if(!b.length)throw new Error('no hay botón '+%s);b[0].click()" % (donde, texto, json.dumps(texto)))
+        s.pausa(.8)
+    def espera(s, cond, seg=30):
+        if not s.w.js("const f=performance.now()+%d;while(performance.now()<f){if(%s)return true;await new Promise(r=>setTimeout(r,60))}return false" % (seg * 1000, cond), seg + 10):
+            raise TimeoutError(cond)
+        s.pausa(.35)
+    def pon(s, sel, texto):
+        s.js("const e=document.querySelector(%s);e.value=%s;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))" % (json.dumps(sel), json.dumps(texto)))
+    def archivo(s, sel, nombre, tipo, texto):
+        s.js("const d=new DataTransfer();d.items.add(new File([%s],%s,{type:%s}));const i=document.querySelector(%s);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))" % tuple(json.dumps(x) for x in (texto, nombre, tipo, sel)))
+    def talla(s, ancho, alto):
+        r = NSMakeRect(0, 0, ancho, alto); s.w.win.setFrame_display_(r, True); s.w.v.setFrame_(r); s.w.ancho, s.w.alto = ancho, alto; s.pausa(.35)
+
+    def mira(s, nombre):
+        s.js("document.querySelectorAll('.asistente-burbuja').forEach(e=>e.style.display='none');document.querySelectorAll('.driver-popover,.driver-overlay').forEach(e=>e.remove())")
+        for ancho, alto in ANCHOS:
+            s.talla(ancho, alto)
+            for h in s.js(s.detector): s.hallazgos.setdefault(tuple(h), []).append(f'{nombre} a {ancho} px')
+            if s.carpeta and ancho in CON_FOTO: s.w.foto(os.path.join(s.carpeta, f'{nombre}-{ancho}-{s.tema}.png'))
+        s.talla(1000, 720)
+
+    def abre_xml(s):
+        s.toca('#inicio-xml'); s.espera(vis('#panel-upload')); s.archivo('#file-input', 'prueba.xml', 'text/xml', XML); s.pausa(.6)
+    def al_editor(s):
+        s.abre_xml(); s.toca('#btn-convert'); s.espera(vis('#panel-editor .editor-card'), 40); s.pausa(1.2)
+    def a_exportar(s):
+        s.al_editor(); s.toca('#btn-generate-xml'); s.espera(vis('#panel-success')); s.pausa(1)
+    def a_cato(s):
+        s.toca('#inicio-cero'); s.espera(vis('#nuevo-nombre')); s.pon('#nuevo-nombre', 'Quiz 1 de Ciencias')
+        s.toca("[data-accion='abrirCatedraIA']"); s.espera(vis('#ia-siguiente'))
+        s.archivo('#ia-archivo', 'ciclo-del-agua.txt', 'text/plain', open(os.path.join(AQUI, 'cato_grabaciones/materiales/ciclo-del-agua.txt'), encoding='utf-8').read())
+        s.espera(vis('.ia-archivo.es-listo')); s.toca("label:has(input[name='evaluacion'][value='Quiz'])")
+    def sigue(s): s.toca('#ia-siguiente')
+
+
+# ── Los recorridos: uno por grupo, cada uno en su proceso ──
+def cato(p):
+    p.mira('inicio'); p.a_cato(); p.mira('cato-1'); p.sigue(); p.espera(vis('#ia-temas .ia-tema-nombre'))
+    p.pon('#ia-tema-nuevo', 'Un tema que agrego yo con un nombre bastante largo'); p.toca('#ia-tema-agregar'); p.mira('cato-2')
+    p.sigue(); p.espera(vis('#ia-cantidad')); p.pon('#ia-idea', 'que en los problemas se vea la fórmula'); p.toca('#ia-idea-agregar'); p.pausa(1.5)
+    p.js("[...document.querySelectorAll(\"input[name='tipos']\")].pop().click();document.querySelectorAll('#vista-ia details').forEach(d=>d.open=true)")
+    p.js("document.querySelector('#ia-recursos').scrollIntoView()"); p.mira('cato-3')
+
+def cato_crea(p):
+    p.a_cato(); p.sigue(); p.espera(vis('#ia-temas .ia-tema-nombre')); p.sigue(); p.espera(vis('#ia-cantidad')); p.sigue(); p.espera(vis('.ia-linea-idea'), 40)
+    p.mira('cato-4'); p.pulsa('/^\\s*Crear la eval/', "document.querySelector('#vista-ia')"); p.espera(vis('#panel-editor .editor-card'), 40); p.pausa(1.5)
+    p.pulsa('/Más con Cato/'); p.mira('mas-con-cato'); p.js("document.querySelector('.tipo-nuevo[data-accion=abrirCatedraIA]').click()"); p.pausa(1); p.mira('cato-agrega')
+
+def editor(p):
+    p.al_editor(); p.js("document.querySelectorAll('.editor-card details').forEach(d=>d.open=true)"); p.toca('.cr-campo table td'); p.mira('editor-tabla')
+    for i, t in enumerate(('letra', 'parrafo', 'insertar', 'evaluacion')):
+        p.js("document.querySelectorAll('.cinta [role=tab]')[%d].click()" % i); p.pausa(.3); p.mira('cinta-' + t)
+
+def editor_paneles(p):
+    p.al_editor()
+    for a in ('toggleFilterMenu', 'togglePointsToolMenu', 'toggleCatoMenu', 'toggleBuscar'):
+        boton = "document.querySelector(\"[data-accion='%s']\").click()" % a
+        p.js(boton); p.pausa(.5); p.mira('panel-' + a); p.js(boton); p.pausa(.3)
+    p.js("document.querySelector(\"[data-accion='alternarTodas']\").click()"); p.pausa(.6); p.mira('editor-plegado')
+
+def desde_cero(p):
+    p.toca('#inicio-cero'); p.espera(vis('#panel-editor')); p.pausa(.8); p.mira('cero')
+    for k in range(7):
+        p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&!/Cato|compartido/i.test(b.textContent))[%d].click()" % k); p.pausa(.5)
+    p.mira('cero-siete-tipos'); p.js("document.querySelector('#btn-generate-xml').click()"); p.pausa(.8); p.mira('cero-incompleta')
+
+def exportar(p):
+    p.a_exportar(); p.mira('final'); p.toca('#btn-exportar-pdf'); p.espera("document.querySelector('#vista-pdf.open')"); p.pausa(2)
+    for t in ('examen', 'encabezado', 'pagina', 'preguntas'):
+        p.js("document.querySelector('#pdf-tab-%s').click();document.querySelectorAll('#vista-pdf details').forEach(d=>d.open=true)" % t); p.pausa(.6); p.mira('exportar-' + t)
+    p.js("document.querySelector('#btn-pdf-exportar').click()"); p.pausa(2.5); p.mira('imprimir')
+
+def celular(p):
+    p.a_exportar(); p.toca('#btn-exportar-pdf'); p.espera("document.querySelector('#vista-pdf.open')"); p.pausa(1.5)
+    p.js("document.querySelector('#pdf-ver-activar').click();document.querySelector('#pdf-ver-n').scrollIntoView()"); p.pausa(1); p.mira('versiones'); p.js("document.querySelector('#pdf-ver-activar').click()")
+    p.js("document.querySelector('#pdf-tab-respuestas').click();[...document.querySelectorAll(\"input[name='como_contestan']\")].pop().click()"); p.pausa(1.5); p.mira('exportar-respuestas')
+    p.pulsa('/Conectar el tel/'); p.pausa(2); p.mira('calificar-con-el-celular')
+
+def guia(p):
+    p.js("document.querySelector('.header-nav [aria-label^=\"Abrir guía\"]').click()"); p.pausa(.6)
+    for t in p.js("return [...document.querySelectorAll('#modal-help .modal-tab')].map(t=>t.id)"):
+        p.js("document.getElementById('%s').click();document.querySelectorAll('#modal-help details').forEach(d=>d.open=true)" % t); p.pausa(.3); p.mira('guia-' + t)
+
+def acerca(p):
+    p.js("document.querySelector('.header-nav [aria-label^=\"Acerca\"]').click()"); p.pausa(.6)
+    for t in ('ofrece', 'clave', 'privacidad', 'legal'):
+        p.js("document.querySelector('#acerca-t-%s').click();document.querySelectorAll('#modal-acerca details').forEach(d=>d.open=true)" % t); p.pausa(.6); p.mira('acerca-' + t)
+    p.js("document.querySelector('#acerca-t-clave').click()"); p.pulsa('/Cambiar o quitar/'); p.mira('clave')
+
+def materias(p):
+    p.js("document.querySelector('#btn-materias').click()"); p.espera(vis('.vm-tarjetas')); p.mira('materias')
+    p.pulsa('/Nueva materia/'); p.mira('materia-nueva'); p.escape(); p.pulsa('/Todas las eval/')
+    p.js("[...document.querySelectorAll('#vm-cuerpo input[type=checkbox]')].slice(1,3).forEach(c=>c.click())"); p.mira('todas-las-evaluaciones')
+    p.nueva(); p.js("document.querySelector('.header-nav [aria-label^=\"Mi perfil\"]').click()"); p.pausa(1); p.mira('perfil')
+    p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
+
+
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, editor, editor_paneles, desde_cero, exportar, celular, guia, acerca, materias)}
+
+
+def _uno(grupo, tema, carpeta):
+    p = Pantallas(tema, carpeta)
+    GRUPOS[grupo](p)
+    for k, donde in p.hallazgos.items(): print('  ' + ' · '.join(x for x in k if x) + '  ←  ' + ', '.join(donde[:4]) + (f' y {len(donde) - 4} más' if len(donde) > 4 else ''))
+    errores = p.errores + p.w.errores()
+    for e in errores: print('  JavaScript: ' + e)
+    return 1 if p.hallazgos or errores else 0
+
+
+def main(args):
+    if sys.platform != 'darwin': print('Solo en macOS (WebKit).'); return 0
+    carpeta = None
+    if '--capturas' in args:
+        i = args.index('--capturas'); carpeta = os.path.abspath(args[i + 1]); del args[i:i + 2]; os.makedirs(carpeta, exist_ok=True)
+    if args[:1] == ['--uno']: return _uno(args[1], args[2], carpeta)
+    raros = [a for a in args if a not in GRUPOS]
+    if raros: print(f'No existe: {", ".join(raros)}. Grupos: {", ".join(GRUPOS)}'); return 2
+    tareas = [(g, t) for g in (args or GRUPOS) for t in ('claro', 'oscuro')]
+
+    def corre(t):
+        return t, subprocess.run([sys.executable, os.path.abspath(__file__), '--uno', *t, *(['--capturas', carpeta] if carpeta else [])], capture_output=True, text=True, timeout=300)
+    mal = 0
+    with ThreadPoolExecutor(6) as ex:
+        for (g, t), r in ex.map(corre, tareas):
+            mal += r.returncode != 0
+            print(f'{"FALLA" if r.returncode else "ok   "} {g} ({t})'); print(r.stdout + (r.stderr[-600:] if r.returncode and not r.stdout else ''), end='')
+    print('\nTODO OK' if not mal else f'\n{mal} CON FALLOS')
+    return 1 if mal else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

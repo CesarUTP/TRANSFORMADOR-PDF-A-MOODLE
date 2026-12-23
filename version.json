@@ -1,5 +1,5 @@
 {
-  "version": "3.30",
+  "version": "3.31",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.30: nuevo Cato en 4 pasos (temas, «Tu toque» y propuesta pregunta por pregunta), con tablas, fórmulas y código. El conversor lee columnas, casillas y más formatos y avisa si algo no coincide. Más rápida y estable."
+  "notas": "Versión 3.31: arreglos de pantalla. Los botones de «Lo que se ve en las preguntas» ya no se enciman, el texto de una tabla se sigue viendo al sombrearla, y se corrigieron otros detalles en Cato, el editor, Exportar y el modo oscuro."
 }

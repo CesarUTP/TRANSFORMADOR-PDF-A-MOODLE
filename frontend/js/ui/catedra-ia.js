@@ -85,8 +85,8 @@ function grupoDeForma(t) {
       ${contador(`ia-forma-${k}`, `forma-${k}`, f.etiqueta, f.inicial, f.min, f.max, f.nota ? `ia-forma-${k}-nota` : '')}
       ${f.nota ? `<p id="ia-forma-${k}-nota" class="ia-forma-nota">${esc_html(f.nota)}</p>` : ''}
     </div>`).join('');
-  const correctas = t !== 'multichoice' ? '' : `<fieldset class="ia-forma-correctas">
-      <legend>Respuestas correctas</legend>
+  const correctas = t !== 'multichoice' ? '' : `<div class="ia-forma-correctas" role="radiogroup" aria-labelledby="ia-mc-titulo">
+      <span id="ia-mc-titulo" class="ia-forma-correctas-titulo">Respuestas correctas</span>
       <div class="vpdf-segmentos ia-segmentos">
         ${L.MC_CORRECTAS.map(([v, texto]) => `<label><input type="radio" name="mc_correctas" value="${v}" aria-describedby="ia-mc-nota"><span>${esc_html(texto)}</span></label>`).join('')}
       </div>
@@ -95,11 +95,11 @@ function grupoDeForma(t) {
         <span id="ia-mc-varias-texto"></span>
       </div>
       <p id="ia-mc-nota" class="ia-forma-nota"></p>
-    </fieldset>`;
-  return `<fieldset class="ia-forma-tipo" data-forma-tipo="${t}">
-      <legend><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${esc_html(L.NOMBRE_TIPO[t])}</legend>
+    </div>`;
+  return `<div class="ia-forma-tipo" role="group" aria-labelledby="ia-forma-titulo-${t}" data-forma-tipo="${t}">
+      <span id="ia-forma-titulo-${t}" class="ia-forma-titulo"><span class="ia-punto" style="--c:${COLOR_TIPO[t].colorVar}"></span>${esc_html(L.NOMBRE_TIPO[t])}</span>
       ${ajustes}${correctas}
-    </fieldset>`;
+    </div>`;
 }
 
 function paso(id, contenido, ayuda = '') {
@@ -111,9 +111,15 @@ function paso(id, contenido, ayuda = '') {
     </section>`;
 }
 
-/** Una parte de un paso: su nombre y su control. */
+/**
+ * Una parte de un paso: su nombre y su control. Es un `div` con `role="group"` y NO un <fieldset>: el motor de la app en
+ * macOS (WebKit) deja el <legend> fuera de la rejilla o la columna flexible, y su nombre quedaba pegado o descolocado.
+ */
+let _partes = 0;
 function parte(titulo, contenido, { ayuda = '', id = '', clase = '' } = {}) {
-  return `<fieldset class="ia-parte ${clase}"${id ? ` id="${id}"` : ''}><legend>${titulo}</legend>${ayuda ? `<p class="ia-ayuda">${ayuda}</p>` : ''}${contenido}</fieldset>`;
+  const nombre = `ia-parte-n${++_partes}`;
+  return `<div class="ia-parte ${clase}"${id ? ` id="${id}"` : ''} role="group" aria-labelledby="${nombre}"><span id="${nombre}" class="ia-parte-titulo">${titulo}</span>${
+    ayuda ? `<p class="ia-ayuda">${ayuda}</p>` : ''}${contenido}</div>`;
 }
 
 const pasoMaterial = () => paso('material', `
@@ -179,8 +185,8 @@ const pasoComo = () => paso('como', `
       </div>`)}
     ${parte('Exigencia', `${segmentos('exigencia', L.OPCIONES.exigencia, '', ' aria-describedby="ia-exigencia-nota"')}<p id="ia-exigencia-nota" class="ia-ayuda"></p>`)}
     ${parte('Enfoque', filas('enfoque', L.OPCIONES.enfoque, 'checkbox'), { ayuda: 'Marca los que quieras. Sin marcar ninguno, van de todo un poco.' })}
-    ${parte('Lo que se ve en las preguntas', `<div id="ia-recursos" class="ia-recursos">${L.RECURSOS.map(([k, nombre]) => `<fieldset class="ia-recurso" data-recurso="${k}">
-        <legend>${nombre}</legend>${segmentos(`recurso-${k}`, L.OPCIONES.cantidadRecurso, 'ninguna')}</fieldset>`).join('')}</div>
+    ${parte('Lo que se ve en las preguntas', `<div id="ia-recursos" class="ia-recursos">${L.RECURSOS.map(([k, nombre]) => `<div class="ia-recurso" role="radiogroup" aria-labelledby="ia-recurso-${k}" data-recurso="${k}">
+        <span id="ia-recurso-${k}" class="ia-recurso-nombre">${nombre}</span>${segmentos(`recurso-${k}`, L.OPCIONES.cantidadRecurso, 'ninguna')}</div>`).join('')}</div>
       <p id="ia-recursos-nota" class="ia-ayuda">${L.NOTA_RECURSOS}</p>
       <p id="ia-recursos-faltan" class="ia-ayuda" hidden><span></span> <button type="button" id="ia-recursos-igual" class="ia-enlace">Ofrecerlos igual</button></p>`)}
     ${parte('Tu toque <span class="opcional">(opcional)</span>', `
@@ -535,12 +541,12 @@ function pintarTemas() {
   const lista = $('ia-temas');
   lista.innerHTML = S.r.temas.map((t, i) => {
     const detalle = [t.idea, t.trae === null ? 'Lo agregaste tú.' : L.loQueTrae(t) && `${L.loQueTrae(t)}.`].filter(Boolean).join(' ');
-    return `<li class="ia-tema es-${t.peso}"><fieldset>
-      <legend class="ia-tema-nombre">${esc_html(t.nombre)}</legend>
+    return `<li class="ia-tema es-${t.peso}"><div class="ia-tema-fila" role="radiogroup" aria-labelledby="ia-tema-n${i}">
+      <span id="ia-tema-n${i}" class="ia-tema-nombre">${esc_html(t.nombre)}</span>
       ${detalle ? `<p class="ia-ayuda">${esc_html(detalle)}</p>` : ''}
       <div class="ia-tema-peso">${segmentos(`peso-${i}`, L.OPCIONES.peso, t.peso, ` data-tema="${i}"`)}
         ${t.trae === null ? `<button type="button" class="btn btn-icon btn-danger-text" data-tema-quitar="${i}" aria-label="Quitar el tema ${esc_html(t.nombre)}"><i data-lucide="x" class="ico-16" aria-hidden="true"></i></button>` : ''}</div>
-    </fieldset></li>`;
+    </div></li>`;
   }).join('');
   const aviso = $('ia-temas-aviso');
   aviso.hidden = !S.advertencia;

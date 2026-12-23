@@ -631,5 +631,27 @@ console.log('\nEnvío del reporte por correo:');
   if (al.rico?.stem && al.perdido.join() === 'el formato de las opciones') ok(t3); else falla(t3, JSON.stringify(al));
 }
 
+{
+  // Fallos que solo se ven en WebKit (la app de macOS) y que una revisión en Chrome no encuentra (3.31).
+  const estilos = join(RAIZ, 'frontend', 'css');
+  const css = readdirSync(estilos).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(estilos, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
+  const t1 = 'webkit: lo sombreado no cambia el color de la letra (en una tabla quedaba blanca sobre blanco)';
+  const sel = reglas.filter(([s, c]) => /::selection/.test(s) && /(^|;)\s*color\s*:/.test(c));
+  if (!sel.length) ok(t1); else falla(t1, sel.map(([s]) => s).join(' | '));
+
+  // En una columna la leyenda solo pierde el espacio (se le pone margen); en una fila o rejilla queda descolocada.
+  const t2 = 'webkit: ningún <fieldset> con <legend> es rejilla ni fila flex (la leyenda queda fuera)';
+  const fuentes = [join(RAIZ, 'frontend', 'index.html'), ...archivosJs(JS)];
+  const clases = new Set();
+  for (const f of fuentes) for (const m of readFileSync(f, 'utf8').matchAll(/<fieldset[^>]*\bclass="([^"$]+)"/g)) m[1].trim().split(/\s+/).forEach((c) => clases.add(c));
+  const rotas = reglas.filter(([s, c]) => /display\s*:\s*(inline-)?(grid|flex)/.test(c) && !/flex-direction\s*:\s*column/.test(c)
+    && s.split(',').some((uno) => { const fin = uno.trim().split(/[\s>+~]+/).pop(); return /^fieldset/.test(fin) || [...clases].some((k) => new RegExp(`\\.${k}(?![\\w-])`).test(fin)); }));
+  if (clases.size && !rotas.length) ok(t2); else falla(t2, rotas.map(([s]) => s).join(' | ') || 'no se encontró ningún fieldset');
+
+  const t3 = 'webkit: las comillas « » no salen de Hanken Grotesk (en negrita se montan sobre la letra)';
+  if (/unicode-range:\s*U\+AB,\s*U\+BB/.test(css)) ok(t3); else falla(t3, 'falta la regla en fuentes.css');
+}
+
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

@@ -562,7 +562,7 @@ export function abrirAsistente() {
     : 'No encontré pistas en los nombres de estas evaluaciones. Puedes elegirlas en «Sin materia» y moverlas a mano.';
   const sp = $('asi-sin-pista');
   sp.hidden = !propuesta.sinPista.length;
-  sp.textContent = propuesta.sinPista.length ? `${plural(propuesta.sinPista.length, 'evaluación no tiene', 'evaluaciones no tienen')} pista en su nombre: se quedan en «Sin materia».` : '';
+  sp.textContent = propuesta.sinPista.length ? `${plural(propuesta.sinPista.length, 'evaluación no tiene', 'evaluaciones no tienen')} pista en su nombre: ${propuesta.sinPista.length === 1 ? 'se queda' : 'se quedan'} en «Sin materia».` : '';
   $('asi-error').hidden = true;
   $('btn-asi-aplicar').disabled = !propuesta.grupos.length;
   abrirModal($('modal-asistente'), { foco: $('btn-asi-aplicar') });

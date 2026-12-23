@@ -13,9 +13,29 @@ export function abiertasPorDefecto(estados) {
   return (Array.isArray(estados) ? estados : []).map(() => true);
 }
 
-/** Texto corto de una sola línea (espacios y saltos colapsados), con «…» si se corta. */
+/**
+ * El enunciado en un renglón, para listas y resúmenes: una tabla se dice «[tabla]» y una fórmula se lee si es sencilla
+ * («x^2») o se dice «[fórmula]»; ni barras ni LaTeX sueltos. Solo para mostrar: el campo no cambia.
+ */
+export function enUnaLinea(texto) {
+  const lineas = String(texto ?? '').split('\n');
+  const esFila = l => /^\|.*\|$/.test(l.trim());
+  const salida = [];
+  for (let i = 0; i < lineas.length; i++) {
+    if (!esFila(lineas[i]) || !esFila(lineas[i + 1] ?? '')) { salida.push(lineas[i]); continue; }
+    while (esFila(lineas[i + 1] ?? '')) i++;
+    salida.push('[tabla]');
+  }
+  const formula = (_, dentro) => (/[\\{}]/.test(dentro) || dentro.trim().length > 40 ? '[fórmula]' : dentro.trim());
+  return salida.join(' ')
+    .replace(/\\\(((?:(?!\\[()])[\s\S]){0,2000})\\\)/g, formula)
+    .replace(/\\\[((?:(?!\\[[\]])[\s\S]){0,2000})\\\]/g, formula)
+    .replace(/\s+/g, ' ').trim();
+}
+
+/** Texto corto de una sola línea, con «…» si se corta. */
 export function recortar(texto, max = LARGO_ENUNCIADO) {
-  const t = String(texto ?? '').replace(/\s+/g, ' ').trim();
+  const t = enUnaLinea(texto);
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 

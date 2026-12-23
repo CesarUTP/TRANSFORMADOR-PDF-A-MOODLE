@@ -13,7 +13,7 @@ import { questionIssues } from './validacion.js';
 import { construirClozeDesdeSegmentos, huecoDeEstructura, indicesUtilizables, parseClozeSegments } from './editor/cloze-segmentos.js';
 import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './editor/respuesta-indices.js';
 import * as proc from './editor/procedencia.js';
-import { abiertasPorDefecto, recortar } from './editor/plegado-logica.js';
+import { abiertasPorDefecto, enUnaLinea, recortar } from './editor/plegado-logica.js';
 import { DEPENDE_DEL_ORDEN, detectarProblemas, normalizar, similitud } from './editor/calidad.js';
 import { duplicarPregunta, moverGrupo, moverPregunta, movimientosDe, reordenar } from './editor/orden-logica.js';
 import { cambiarRango, contextoDe, empezarCompartido, heredarContexto, imagenesPropias, imagenesQueTendria, limitesDeTramo, marcarImagenesComunes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './editor/compartido-logica.js';
@@ -897,6 +897,14 @@ prueba('completar: estado viejo (sin huecos) o que ya no concuerda se reconstruy
 
 // ── Tarjetas plegables (editor/plegado-logica.js) ───────────────────────────
 prueba('plegado: la primera vez se abren TODAS las preguntas (con o sin avisos)', () => {
+  // En un renglón no salen barras ni LaTeX (3.31)
+  igual(enUnaLinea('Observa:\n| Mes | Piezas |\n| Enero | 45 |\n¿Cuál?'), 'Observa: [tabla] ¿Cuál?');
+  igual(enUnaLinea('Sea \\(x^2 + 1\\) y \\(\\frac{a}{b}\\).'), 'Sea x^2 + 1 y [fórmula].');
+  igual(enUnaLinea('\\[\\int_0^1 x\\,dx\\] vale'), '[fórmula] vale');
+  igual(enUnaLinea('El valor |x| y a | b | c'), 'El valor |x| y a | b | c', 'una barra suelta no es una tabla');
+  igual(enUnaLinea('| sola |'), '| sola |');
+  igual(enUnaLinea('\\( sin cerrar'), '\\( sin cerrar');
+  igual(enUnaLinea(null), '');
   igual(abiertasPorDefecto([{}, {}, {}]), [true, true, true]);
   igual(abiertasPorDefecto([{}, { revisar: true }, {}, { incompleta: true }]), [true, true, true, true]);
   igual(abiertasPorDefecto(Array.from({ length: 40 }, () => ({}))).every(Boolean), true, 'también en una evaluación larga');

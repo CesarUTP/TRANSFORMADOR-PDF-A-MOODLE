@@ -22,6 +22,7 @@
 
 import { notificar } from '../estado.js';
 import { sacariaDeLaApp } from './arrastre-logica.js';
+import { recortar } from './plegado-logica.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, scrollBehavior } from '../util.js';
 
@@ -256,8 +257,7 @@ export function moverImagenSiguiente(btn) { _moverRelativo(btn, 1); }
 function _llenarDestinos(select) {
   const propia = select.closest('.editor-card');
   const opciones = _tarjetas().map((card, k) => {
-    const texto = (card.querySelector('.q-stem')?.value || card.querySelector('.cloze-preview')?.textContent || '').trim().replace(/\s+/g, ' ');
-    const corto = texto.length > 42 ? `${texto.slice(0, 40)}…` : texto;
+    const corto = recortar(card.querySelector('.q-stem')?.value || card.querySelector('.cloze-preview')?.textContent, 42);
     return `<option value="${k}"${card === propia ? ' disabled' : ''}>Pregunta ${esc_html(card.dataset.qnum || k + 1)}${corto ? ` — ${esc_html(corto)}` : ''}</option>`;
   });
   select.innerHTML = `<option value="">Mover a…</option>${opciones.join('')}`;

@@ -134,6 +134,9 @@ class CampoRico {
       if (cual >= 0) this.abrirFormula(cual);
     });
     vista.addEventListener('focus', () => this.montar());
+    // Con ratón, el editor se monta al pasar por encima, ANTES del clic: si se montaba con el clic, ese primer gesto se
+    // perdía y arrastrar para sombrear (o un doble clic en una palabra) no hacía nada hasta el segundo intento.
+    vista.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) this.preparar(); });
     this.caja.replaceChildren(vista);
   }
 
@@ -146,8 +149,9 @@ class CampoRico {
     if (donde !== null) _abrirFormula?.(this, donde);
   }
 
-  montar(donde) {
-    if (this.view) { this.view.focus(); return; }
+  /** Crea el editor del campo sin tomar el foco. */
+  preparar() {
+    if (this.view) return;
     const estadoInicial = crearEstado(this.modo, this.doc());
     this.caja.replaceChildren();
     this.view = new PM.EditorView(this.caja, {
@@ -189,10 +193,14 @@ class CampoRico {
       },
     });
     _montados.add(this);
+    this.view.dispatch(this.view.state.tr.setSelection(PM.Selection.atEnd(this.view.state.doc)));
+  }
+
+  montar(donde) {
+    if (this.view) { this.view.focus(); return; }
+    this.preparar();
     const pos = donde && this.view.posAtCoords(donde);
-    const sel = pos ? PM.TextSelection.near(this.view.state.doc.resolve(pos.pos))
-      : PM.Selection.atEnd(this.view.state.doc);
-    this.view.dispatch(this.view.state.tr.setSelection(sel));
+    if (pos) this.view.dispatch(this.view.state.tr.setSelection(PM.TextSelection.near(this.view.state.doc.resolve(pos.pos))));
     this.view.focus();
   }
 

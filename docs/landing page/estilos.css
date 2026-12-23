@@ -18,6 +18,14 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* En negrita, el «»» de Hanken Grotesk trae margen negativo y se monta sobre la letra anterior: las comillas salen de Outfit. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('fonts/outfit-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+AB, U+BB;
+}
 
 :root {
   --marino: #1e3a5f;

@@ -6,6 +6,7 @@
  * El reparto vive en ../puntos-pdf.js (lógica pura). Nada de esto cambia el editor ni el Moodle XML.
  */
 import { esc_html } from '../util.js';
+import { enUnaLinea } from '../editor/plegado-logica.js';
 import { examenConPuntos, notasDePuntos, puntosParaPdf } from '../puntos-pdf.js';
 
 const $ = id => document.getElementById(id);
@@ -44,7 +45,7 @@ export function crearPuntosPdf({ alCambiar }) {
     $('pdf-pts-lista').replaceChildren(...examen.questions.map(q => {
       const li = document.createElement('li');
       li.className = 'ver-pregunta';
-      const enunciado = String((q.data && q.data.stem) || '').replace(/\s+/g, ' ').trim();
+      const enunciado = enUnaLinea(q.data && q.data.stem);
       const moodle = Number(q.points);
       const difiere = Number.isFinite(moodle) && Math.abs(moodle - r.porNum[q.num]) > 0.005;
       li.innerHTML = `<span class="ver-pregunta-num">${esc_html(q.num)}.</span>`

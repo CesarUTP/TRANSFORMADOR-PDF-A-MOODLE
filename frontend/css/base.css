@@ -47,6 +47,7 @@
 
   --color-accent:         #38bdf8;
   --color-accent-glow:   rgba(56, 189, 248, 0.14);
+  --color-seleccion:     rgba(56, 189, 248, 0.34);
   /* Texto encima de un relleno de --color-accent o de un color de tipo
      (chip de filtro activo, pregunta actual del panel). En oscuro esos
      rellenos son claros (#38bdf8, #fbbf24…) y el blanco quedaba en
@@ -169,6 +170,7 @@
 
   --color-accent:         #0273ae;
   --color-accent-glow:   rgba(2, 132, 199, 0.06);       /* más suave: el texto azul encima debe leerse (4,5:1) */
+  --color-seleccion:     rgba(2, 132, 199, 0.24);
   --color-on-accent:     #ffffff;
 
   --color-success:        #047d58;
@@ -235,7 +237,9 @@ body {
 
 /* Superficies que el navegador dibuja por su cuenta: también llevan la
    paleta del sistema. */
-::selection { background: var(--color-primary); color: #fff; }
+/* Lo sombreado conserva SU color de letra sobre un azul translúcido. Con letra blanca, lo que no recibía el fondo azul
+   (celdas de una tabla, las rayas de una fórmula) quedaba blanco sobre blanco y desaparecía mientras se sombreaba. */
+::selection { background: var(--color-seleccion); }
 input, textarea, select { caret-color: var(--color-accent); }
 button { font-family: inherit; }
 
