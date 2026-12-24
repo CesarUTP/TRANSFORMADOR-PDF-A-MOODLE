@@ -11,6 +11,7 @@ import { detectarProblemas } from './calidad.js';
 import { actualizarResumenesDeGrupos, mostrarSuGrupo } from './compartido.js';
 import { refreshFilterChips } from './filtros.js';
 import { motivosDeRevision, paginaHtml, revisionHtml } from './procedencia.js';
+import { hayQueEsperar, loQueNoSeMueve, sinMover } from './quieto.js';
 
 // ── Panel de revisión (mapa del examen) ────────────────────────────────
 // Un cuadrito por pregunta VISIBLE (respeta el filtro activo): la actual
@@ -113,10 +114,22 @@ export function refreshQuestionIssues() {
 // (con un pequeño retraso para no recalcular en cada tecla).
 let _issuesTimer = null;
 
-export function scheduleIssuesRefresh() {
+// Dónde está el puntero, cuándo se movió y si tiene el botón principal presionado (quieto.js).
+let _puntero = null;
+const _ALTO_AVISO = 80;   // lo que puede ocupar el renglón de «Incompleta», con dos o tres líneas
+['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(tipo => window.addEventListener(tipo, e => {
+  _puntero = { x: e.clientX, y: e.clientY, cuando: performance.now(),
+    presionado: tipo !== 'pointercancel' && (e.buttons & 1) === 1 };
+}, { capture: true, passive: true }));
+
+export function scheduleIssuesRefresh(veces = 0) {
   clearTimeout(_issuesTimer);
   _issuesTimer = setTimeout(() => {
-    if (document.body.classList.contains('editor-active')) buildReviewRail();
+    if (!document.body.classList.contains('editor-active')) return;
+    const margen = { sinMargen: window.scrollY < _ALTO_AVISO, ahora: performance.now() };
+    if (hayQueEsperar(_puntero, veces, margen)) { scheduleIssuesRefresh(veces + 1); return; }
+    const ref = loQueNoSeMueve(_puntero && document.elementFromPoint(_puntero.x, _puntero.y), document.activeElement);
+    sinMover(ref, buildReviewRail, top => window.scrollBy({ top, behavior: 'auto' }));
   }, 250);
 }
 

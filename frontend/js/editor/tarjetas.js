@@ -24,7 +24,7 @@ import { MAX_OPCIONES, MIN_OPCIONES, conOpcionNueva, preguntaEnBlanco, sinOpcion
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers } from '../util.js';
 import { frasesVigentes, huellaRevision } from './revision-logica.js';
-import { copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml } from './procedencia.js';
+import { avisosVigentes, copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml, textosDe } from './procedencia.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 
 // estado.currentParseResult es la única fuente de datos que usa renderEditor()
@@ -1301,6 +1301,9 @@ function _observarAncho(container) {
 // tal cual (vienen dentro de `data`, que se copia entero).
 // `firmas` (interno): si se pasa un arreglo, recibe el resumen de cada tarjeta.
 const _firmaInicial = new WeakMap();
+// Ídem con sus textos (los de la primera lectura de la tarjeta, recién dibujada), para saber si el docente ya corrigió
+// las palabras que «Revisar» señala (avisosVigentes).
+const _textosIniciales = new WeakMap();
 
 export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
   const qs = [];
@@ -1448,6 +1451,12 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     // frases de «Revisar» ya no dicen la verdad y se quitan.
     if (newQ.data.revision_ia && !frasesVigentes(newQ.data.revision_ia, huellaRevision(newQ, ak[qNum])).length) {
       delete newQ.data.revision_ia;
+    }
+
+    if (newQ.data.avisos_ia) {
+      const textos = textosDe(newQ.data);
+      if (!_textosIniciales.has(card)) _textosIniciales.set(card, textos);
+      newQ.data.avisos_ia = avisosVigentes(newQ.data.avisos_ia, _textosIniciales.get(card), textos);
     }
 
     qs.push(newQ);

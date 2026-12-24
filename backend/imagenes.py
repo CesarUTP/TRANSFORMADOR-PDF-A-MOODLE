@@ -62,6 +62,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from PIL import Image
 
+from clave_documento import renglones_con_la_clave
 from columnas_pdf import zonas_de_lectura
 from extractor import (MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_de_membrete, imagen_diminuta,
                        juntar_exponentes)
@@ -88,6 +89,7 @@ _B64 = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
 # Una línea que abre una pregunta numerada: "12.", "12)", "Pregunta 12".
 _NUMERADA = re.compile(r"^\s*(?:pregunta\s*)?(\d{1,3})\s*[.):-]", re.IGNORECASE)
 _LETRA_LISTA = re.compile(r"^\s*[a-zA-Z]\s*[.):-]")  # "a.", "b)": columna de un emparejamiento
+_MARCAS_DE_COLOR = re.compile(r"⟦/?[^⟦⟧]{0,40}⟧")
 # Un número suelto ("14."): la numeración de Word puso una imagen en su
 # propio punto de la lista.
 _SOLO_NUMERO = re.compile(r"^\s*\d{1,3}\s*(?:[.)]\s*)?$")
@@ -656,12 +658,16 @@ def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicacion
         vals += list((d.get("col_a") or {}).values()) + list((d.get("col_b") or {}).values())
         return {_normalizar(v) for v in vals} - {""}
 
+    # «1-b, 2-c, 3-lluvia» bajo «Clave de respuestas» empieza con un número, pero no es una pregunta: se le pedía a la IA
+    # como si se la hubiera saltado.
+    de_la_clave = renglones_con_la_clave([_MARCAS_DE_COLOR.sub("", l.texto) for l in ub.lineas],
+                                         {k for k in inicios if k is not None})
     candidatas: List[Dict[str, Any]] = []
     n = len(ub.lineas)
     i = 0
     while i < n:
         linea = ub.lineas[i]
-        if linea.pos in reclamadas or not _NUMERADA.match(linea.texto):
+        if linea.pos in reclamadas or i in de_la_clave or not _NUMERADA.match(linea.texto):
             i += 1
             continue
         anterior = [(pos, q) for pos, _, q in ubicadas if pos < linea.pos]
@@ -679,7 +685,7 @@ def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicacion
         # bloque real rara vez pasa de unas pocas líneas.
         fin = i + 1
         tope = min(n, i + 8)
-        while (fin < tope and ub.lineas[fin].pos not in reclamadas
+        while (fin < tope and ub.lineas[fin].pos not in reclamadas and fin not in de_la_clave
                and not _NUMERADA.match(ub.lineas[fin].texto)
                and not _LETRA_LISTA.match(ub.lineas[fin].texto)
                and _normalizar(ub.lineas[fin].texto) not in opciones_anterior):

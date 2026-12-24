@@ -72,6 +72,49 @@ export function motivosDeRevision(data, tipo) {
   return [...todos, ...revision.filter(m => !todos.includes(m))];
 }
 
+// ── ¿El docente ya corrigió las palabras señaladas? ─────────────────────
+// La frase es la de backend/fidelidad.py (AVISO): lleva entre «» las palabras que no están así en el documento.
+const _PALABRAS_AJENAS = /^(Tiene palabras que no están así en tu documento) \(([^()]*)\)/;
+
+/** Lo que el estudiante lee de una pregunta (los mismos textos que compara fidelidad.py). */
+export function textosDe(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  return [d.stem, d.text, d.contexto, ...[d.options, d.col_a, d.col_b].flatMap(o => (o && typeof o === 'object' ? Object.values(o) : []))]
+    .filter(t => typeof t === 'string' && t);
+}
+
+/** {palabra: [«anterior siguiente», …]} de unos textos, sin tildes, mayúsculas ni signos (como fidelidad._norm). */
+function _entorno(textos) {
+  const sitios = new Map();
+  textos.forEach(t => {
+    const ps = t.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    ps.forEach((w, k) => sitios.set(w, [...(sitios.get(w) || []), `${ps[k - 1] || ''} ${ps[k + 1] || ''}`]));
+  });
+  return sitios;
+}
+
+/**
+ * Las frases que siguen diciendo la verdad. Una palabra señalada deja de estarlo cuando el docente cambia ese punto
+ * del texto (la palabra o las de sus lados); si corrige unas y otras no, la frase nombra solo las que faltan.
+ * Cambiar otra parte de la pregunta no la quita, y las demás frases no se tocan.
+ */
+export function avisosVigentes(avisos, antes, ahora) {
+  const frases = (Array.isArray(avisos) ? avisos : []).filter(a => typeof a === 'string' && a);
+  if (!antes || !antes.length || !frases.some(a => _PALABRAS_AJENAS.test(a)) || antes.join('\n') === ahora.join('\n')) return frases;
+  const viejo = _entorno(antes), nuevo = _entorno(ahora);
+  const sigue = w => {
+    if (!viejo.has(w)) return false;
+    const quedan = [...(nuevo.get(w) || [])];
+    return viejo.get(w).every(s => { const k = quedan.indexOf(s); if (k >= 0) quedan.splice(k, 1); return k >= 0; });
+  };
+  return frases.map(a => {
+    const m = _PALABRAS_AJENAS.exec(a);
+    if (!m) return a;
+    const faltan = [...m[2].matchAll(/«([^«»]*)»/g)].map(x => x[1]).filter(sigue);
+    return faltan.length ? `${m[1]} (${faltan.map(w => `«${w}»`).join(', ')})${a.slice(m[0].length)}` : '';
+  }).filter(Boolean);
+}
+
 /** ¿La pregunta lleva la marca «Revisar» por cómo se leyó? (los avisos de calidad los suma panel.js). */
 export function requiereRevision(data, tipo) {
   return motivosDeRevision(data, tipo).length > 0;

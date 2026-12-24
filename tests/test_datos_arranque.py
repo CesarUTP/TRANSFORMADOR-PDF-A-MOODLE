@@ -517,6 +517,30 @@ ok(credenciales.get_api_key() == FALSA and credenciales.estado()["origen"] == "a
 credenciales.borrar()
 ok(credenciales.estado()["configurada"] is False and not credenciales.ARCHIVO.exists(), "borrar deja la app sin clave")
 
+# Lo que se le dice al docente al guardar una clave (sin llamar a Google). Una recién creada tarda en reconocerse.
+import rutas_clave  # noqa: E402
+
+
+def _al_guardar(error):
+    def validar(_clave):
+        raise error
+    antes, credenciales.validar = credenciales.validar, validar
+    try:
+        rutas_clave.api_key_save(rutas_clave.ApiKeyBody(clave=FALSA + "-de-prueba-0123456789"))
+    except rutas_clave.HTTPException as exc:
+        return exc.status_code, exc.detail
+    finally:
+        credenciales.validar = antes
+    return 200, ""
+
+
+estado_, dice = _al_guardar(credenciales.ClaveInvalida(400))
+ok(estado_ == 422 and "copiaste completa" in dice and "acabas de crear" in dice and "minutos" in dice,
+   f"clave que Google no acepta: copiarla completa o, si es nueva, esperar un poco ({dice!r})")
+estado_, dice = _al_guardar(credenciales.SinConexion("Timeout"))
+ok(estado_ == 503 and "conexión" in dice and "acabas de crear" not in dice, "sin conexión: el mensaje sigue siendo el de la conexión")
+ok(credenciales.estado()["configurada"] is False, "ninguna de las dos se guarda")
+
 # entorno
 os.environ["GEMINI_API_KEY"] = "ENTORNO-FALSA-0000"
 _reset()

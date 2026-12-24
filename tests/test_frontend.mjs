@@ -289,6 +289,15 @@ console.log('\nCorrector del celular (lista y notas):');
   const conJpeg = (n) => { const b = deEscaner(n); for (let i = 0; i < b.length - 4; i++) if (b[i] === 74 && b[i + 1] === 80 && b[i + 2] === 69 && b[i + 3] === 71) { b[i] = 0xff; b[i + 1] = 0xd8; } return b.buffer; };
   igual([3, 200, 260].map((n) => { const r = L.jpegsDePdf(conJpeg(n)); return [r.paginas.length, r.hay]; }), [[3, 3], [200, 200], [200, 260]], 'un PDF de 260 páginas: se leen 200 y se sabe que había 260');
 
+  // «Cómo se sube a Moodle»: la casilla se crea antes (con la que crea el importador, Moodle puede rechazar las notas)
+  const pagina = readFileSync(join(RAIZ, 'docs', 'corregir', 'index.html'), 'utf8');
+  const pasos = [...((/Cómo se sube a Moodle<\/summary>([\s\S]*?)<\/details>/.exec(pagina) || [])[1] || '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  const crear = pasos.findIndex((x) => x.includes('Configuración Calificaciones') && x.includes('Añadir ítem de calificación') && x.includes('100'));
+  const importar = pasos.findIndex((x) => x.includes('Importar'));
+  igual([crear, importar > crear, /casilla que creaste/.test(pasos.at(-1) || ''), pasos.some((x) => /va a «Nuevo ítem/.test(x))], [0, true, true, false], 'para Moodle: primero la casilla, después importar y asignarla');
+  const guardada = Number((/const VERSION = 'corregir-(\d+)'/.exec(readFileSync(join(RAIZ, 'docs', 'corregir', 'sw.js'), 'utf8')) || [])[1]);
+  igual(guardada >= 12, true, 'los teléfonos que ya la tienen guardada reciben esos pasos');
+
   // Sin internet o con una red que no contesta: la página abre con lo guardado
   const { runInNewContext } = await import('node:vm');
   const red = { modo: 'bien', pedidos: 0 };

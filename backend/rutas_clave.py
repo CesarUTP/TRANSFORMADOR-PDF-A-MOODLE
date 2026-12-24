@@ -85,7 +85,10 @@ def api_key_save(body: ApiKeyBody):
     try:
         credenciales.validar(clave)
     except credenciales.ClaveInvalida:
-        raise HTTPException(status_code=422, detail="Google no aceptó esa clave. Revisa que la copiaste completa, sin espacios de más.")
+        # Google tarda un poco en reconocer una clave recién creada, y mientras tanto contesta lo mismo que con una mala.
+        raise HTTPException(status_code=422, detail=(
+            "Google no aceptó esa clave. Revisa que la copiaste completa, sin espacios de más. "
+            "Si la acabas de crear, espera un par de minutos e inténtalo otra vez."))
     except credenciales.SinConexion as exc:
         logger.warning("No se pudo comprobar la clave de Gemini: %s", exc)
         raise HTTPException(status_code=503, detail="No se pudo comprobar la clave con Google. Revisa tu conexión a internet e inténtalo otra vez.")

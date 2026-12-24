@@ -414,9 +414,12 @@ def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
     general. Las imágenes van como las exporta el propio Moodle: <img
     src="@@PLUGINFILE@@/nombre"> en el texto y el archivo en base64 dentro
     de <questiontext> (<file ... encoding="base64">). Sus nombres y
-    contenido ya vienen validados (validator.py → imagenes.errores_imagenes)."""
+    contenido ya vienen validados (validator.py → imagenes.errores_imagenes).
+    La clase «img-fluid» es la que pone el editor de Moodle en las suyas: una
+    imagen ancha se ajusta al recuadro de la pregunta (una pequeña no crece)."""
     def etiqueta(im) -> str:
-        return f'<p><img src="@@PLUGINFILE@@/{_campo(im.name, "name")}" alt="{esc("Imagen de " + name)}"></p>'
+        return (f'<p><img src="@@PLUGINFILE@@/{_campo(im.name, "name")}" alt="{esc("Imagen de " + name)}" '
+                f'class="img-fluid"></p>')
 
     contexto = texto_compartido(p)
     del_enunciado = imagenes_compartidas(p)

@@ -498,9 +498,146 @@ def numericas():
             ok(not any(respuestas(clave, fmt)), f"trampa de números [{fmt}]: «{clave}» no pone nada")
 
 
+# ── Todo en un renglón: letras, números, palabras y las parejas de un emparejamiento (3.31, arreglo del 24-dic-2026) ──
+R_PAREO_A = ["Condensación", "Infiltración", "Escorrentía"]
+R_PAREO_B = ["El agua corre por la superficie", "El vapor se vuelve gotas", "El agua entra al suelo"]
+R_PREGUNTAS = [
+    ("mc", MC[0], "b"), ("mc", MC[1], "c"), ("mc", MC[2], "a"), ("numerical", "¿Cuál es la humedad relativa, en porcentaje, de ese aire?", "60"),
+    ("truefalse", VF[0][0], "V"), ("truefalse", VF[1][0], "F"), ("matching", "Relacione cada término con su descripción.", "1-b 2-c 3-a"),
+    ("shortanswer", "¿Cómo se llama la caída de agua desde las nubes?", "precipitación"), ("mc", MC[3], "d"), ("mc", MC[4], "b")]
+R_ESPERADO = {1: "Júpiter", 2: "Dióxido de carbono", 3: "Seis", 4: "60", 5: "verdadero", 6: "falso", 7: "1-b; 2-c; 3-a", 8: "precipitación",
+              9: "Corazón", 10: "Ohmio"}
+
+
+def _examen_de_un_renglon(quitar=()):
+    """(bloques del documento, lo que devuelve la IA sin ninguna respuesta). `quitar`: las que la IA se saltó."""
+    bloques, preguntas = [("p", "Parcial 1: el ciclo del agua")], []
+    for n, (tipo, dato, _r) in enumerate(R_PREGUNTAS, 1):
+        enunciado, ops = (dato[0], dato[1]) if tipo == "mc" else (dato, [])
+        bloques.append(("p", f"{n}. {enunciado}"))
+        bloques += [("p", f"{LET[j]}) {o}") for j, o in enumerate(ops)]
+        if tipo == "matching":
+            bloques.append(("t", [["Término", "Descripción"]] + [[f"{i + 1}. {a}", f"{LET[i]}) {b}"] for i, (a, b) in enumerate(zip(R_PAREO_A, R_PAREO_B))]))
+        if n in quitar:
+            continue
+        q = pregunta_mc(n, enunciado, ops) if tipo == "mc" else {**VACIA, "orden": n, "tipo": tipo, "enunciado": enunciado}
+        if tipo == "matching":
+            q.update(items_izquierda=R_PAREO_A, items_derecha=R_PAREO_B)
+        preguntas.append(q)
+    return bloques, {"es_examen": True, "preguntas": preguntas}
+
+
+def _entradas(sep, entre, con_pareo="1-b 2-c 3-a", sin=()):
+    return entre.join(f"{n}{sep}{con_pareo if t == 'matching' else r}" for n, (t, _d, r) in enumerate(R_PREGUNTAS, 1) if n not in sin)
+
+
+def _convertir_un_renglon(clave, fmt, quitar=()):
+    """(resultado, fragmentos que se le pidieron a la IA como «preguntas omitidas»)"""
+    bloques, pl = _examen_de_un_renglon(quitar)
+    pedidas = []
+    antes = pipeline.extract_missing
+    pipeline.extract_missing = lambda textos, *a, **k: pedidas.extend(textos) or []
+    try:
+        b = bloques + [("p", x) for x in clave]
+        return convertir(a_docx(b) if fmt == "docx" else a_txt(b), f"r.{fmt}", pl), pedidas
+    finally:
+        pipeline.extract_missing = antes
+
+
+def en_un_renglon():
+    t = "CLAVE DE RESPUESTAS"
+    r1, r2 = _entradas("-", ", ").split(", 7-")
+    formas = {
+        "comas y guiones": ([t, _entradas("-", ", ")], ()),
+        "las parejas entre paréntesis": ([t, _entradas("-", ", ", "(1-b, 2-c, 3-a)")], ()),
+        "puntos y espacios": ([t, _entradas(". ", "   ")], ()),
+        "paréntesis": ([t, _entradas(") ", "  ")], ()),
+        "punto y coma": ([t, _entradas(". ", "; ")], ()),
+        "sin espacios": ([t, _entradas("-", ",", "1b 2c 3a")], ()),
+        "sin la del emparejamiento": ([t, _entradas("-", ", ", sin=(7,))], (7,)),
+        "en dos renglones": ([t, r1, "7-" + r2], ()),
+        "cortada a mitad de las parejas": ([t] + _entradas("-", ", ", "1-b, 2-c, 3-a").replace("2-c, 3-a, 8", "2-c,\n3-a, 8").split("\n"), ()),
+        "cortada a mitad de una respuesta": ([t] + _entradas("-", ", ").replace("8-precipitación", "8-\nprecipitación").split("\n"), ()),
+        "decimales con coma": ([t, _entradas("-", ", ").replace("4-60", "4-60,5")], (4,)),
+        "corta, en el renglón del título": (["Clave: " + _entradas("-", ", ", sin=(6, 7, 8, 9, 10))], (6, 7, 8, 9, 10)),
+        "en el renglón del título": (["Clave: " + _entradas("-", ", ")], ()),
+        "con mayúsculas y punto final": ([t, _entradas("-", ", ").replace("precipitación", "Precipitación") + "."], ()),
+    }
+    for nombre, (clave, faltan) in formas.items():
+        for fmt in ("docx", "txt"):
+            res, pedidas = _convertir_un_renglon(clave, fmt)
+            got = leer(res)
+            mal = {n: got.get(n) for n, e in R_ESPERADO.items() if n not in faltan and not (
+                got.get(n, ("", False))[1] and (got[n][0].lower() == e.lower() or _pareo_igual(got[n][0], e)))}
+            ok(not mal, f"clave en un renglón, {nombre} [{fmt}]" + (f": sin leer o mal {mal}" if mal else ""))
+            ok(not any(got.get(n, ("",))[0] for n in faltan if n != 4), f"clave en un renglón, {nombre} [{fmt}]: lo que la clave no dice queda sin respuesta")
+            ok(4 not in faltan or got[4][0] in ("60,5", "60.5"), f"clave en un renglón, {nombre} [{fmt}]: el decimal entero ({got[4][0]})")
+            ok(not pedidas, f"clave en un renglón, {nombre} [{fmt}]: no se toma por una pregunta omitida" + (f" ({pedidas})" if pedidas else ""))
+
+
+def respuestas_que_no_se_mezclan():
+    """Los números de las parejas no son los de las preguntas, y una respuesta corta nunca se queda con toda la clave (3.31)."""
+    def corta(n, e):
+        return {**VACIA, "orden": n, "tipo": "shortanswer", "enunciado": e}
+    pareo = {**VACIA, "orden": 3, "tipo": "matching", "enunciado": "Relacione cada término con su descripción.",
+             "items_izquierda": R_PAREO_A, "items_derecha": R_PAREO_B}
+    pl = {"es_examen": True, "preguntas": [corta(1, "¿Cómo se llama la caída de agua desde las nubes?"), pregunta_mc(2, *MC[0][:2]), pareo,
+                                           pregunta_mc(4, *MC[3][:2]), corta(5, "¿Cómo se llama el paso del agua líquida a vapor?")]}
+    bloques = [("p", "Quiz 1")] + [("p", f"{q['orden']}. {q['enunciado']}") for q in pl["preguntas"]]
+    casos = (("completa", "1-lluvia, 2-b, 3: 1-b 2-c 3-a, 4-d, 5-evaporación", {1: "lluvia", 2: "Júpiter", 3: "1-b; 2-c; 3-a", 4: "Corazón", 5: "evaporación"}),
+             ("sin la 2 (hay un «2-c» en las parejas)", "1-lluvia, 3: 1-b 2-c 3-a, 4-d, 5-evaporación", {1: "lluvia", 3: "1-b; 2-c; 3-a", 4: "Corazón", 5: "evaporación"}),
+             ("sin la 4 y con una pareja de más", "1-lluvia, 2-b, 3: 1-b 2-c 3-a 4-d, 4-b, 5-evaporación", {}),
+             ("una letra que no existe", "1-lluvia, 2-h, 3: 1-b 2-c 3-a, 4-d, 5-evaporación", {}))
+    for nombre, clave, esperado_ in casos:
+        for fmt in ("docx", "txt"):
+            b = bloques + [("p", "Clave de respuestas"), ("p", clave)]
+            got = {n: v for n, (v, _k) in leer(convertir(a_docx(b) if fmt == "docx" else a_txt(b), f"m.{fmt}", pl)).items() if v}
+            ok(set(got) == set(esperado_) and all(got[n] == e or _pareo_igual(got[n], e) for n, e in esperado_.items()),
+               f"{nombre} [{fmt}]: {got}")
+
+
+def clave_no_es_omitida():
+    """La clave no se pide a la IA como si fuera una pregunta que se saltó; una pregunta que sí se saltó, sí (3.31)."""
+    t = "CLAVE DE RESPUESTAS"
+    por_renglon = [t] + [f"{n}. {'precipitación o lluvia' if tipo == 'shortanswer' else r}" for n, (tipo, _d, r) in enumerate(R_PREGUNTAS, 1)]
+    for fmt in ("docx", "txt"):
+        for nombre, clave in (("un renglón por respuesta", por_renglon), ("solo las primeras", [t, "1-b, 2-c, 3-a"]),
+                              ("sin título", [_entradas("-", ", ")]), ("de otro examen", [t, "1-e, 2-f, 3-Neptuno, 4-g, 5-h, 6-Saturno"])):
+            _res, pedidas = _convertir_un_renglon(clave, fmt)
+            ok(not pedidas, f"la clave no es una pregunta omitida, {nombre} [{fmt}]" + (f" ({pedidas})" if pedidas else ""))
+        for quitar in ((8,), (4,), (9,)):
+            _res, pedidas = _convertir_un_renglon([t, _entradas("-", ", ")], fmt, quitar)
+            tipo, dato, _r = R_PREGUNTAS[quitar[0] - 1]
+            enunciado = dato[0] if tipo == "mc" else dato
+            ok(len(pedidas) == 1 and enunciado in pedidas[0] and "CLAVE" not in pedidas[0],
+               f"con clave, la pregunta {quitar[0]} que la IA sí se saltó se le pide [{fmt}] ({pedidas})")
+
+
+def trampas_de_un_renglon():
+    """Renglones parecidos a una clave que no lo son, o que no cuadran con este examen: ninguna respuesta."""
+    t = "CLAVE DE RESPUESTAS"
+    for nombre, clave in (
+            ("una letra que no existe", [t, "1-b, 2-c, 3-g, 4-60, 5-V, 6-F, 8-precipitación, 9-d, 10-b"]),
+            ("una palabra donde va una letra", [t, "1-b, 2-c, 3-precipitación, 4-60, 5-V, 6-F, 8-a, 9-d, 10-b"]),
+            ("más preguntas de las que hay", [t, "1-b, 2-c, 3-a, 4-60, 5-V, 6-F, 8-precipitación, 9-d, 10-b, 11-Neptuno"]),
+            ("instrucciones numeradas", ["Respuestas", "1. Conteste con tinta, 2. No borre, 3. Sea breve, 4. Entregue a tiempo"]),
+            ("instrucciones tras el título", ["Respuestas: 1. Conteste con tinta, 2. No borre, 3. Sea breve, 4. Entregue a tiempo"])):
+        for fmt in ("docx", "txt"):
+            res, _pedidas = _convertir_un_renglon(clave, fmt)
+            puestas = {n: v for n, (v, _k) in leer(res).items() if v}
+            ok(not puestas, f"trampa en un renglón «{nombre}» [{fmt}]: ninguna respuesta {puestas or ''}")
+
+
 if __name__ == "__main__":
     print("Números en el renglón del título")
     numericas()
+    print("\nLa clave en un solo renglón, con palabras y parejas")
+    en_un_renglon()
+    respuestas_que_no_se_mezclan()
+    print("\nLa clave no es una pregunta omitida")
+    clave_no_es_omitida()
+    print("\nTrampas en un renglón")
+    trampas_de_un_renglon()
     print()
     print("Documentos CON clave: se lee, y es la correcta")
     for nombre, bloques, cortas, formatos in casos_positivos():

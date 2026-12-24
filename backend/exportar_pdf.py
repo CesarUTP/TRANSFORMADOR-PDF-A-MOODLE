@@ -652,7 +652,15 @@ class _Dibujante:
                 return [t]
             return [Indenter(left=b.izquierda)] + self.piezas(b.hijos) + [Indenter(left=-b.izquierda)]
         if isinstance(b, Grupo):
-            return self.piezas(b.hijos) if self._en_celda else [KeepTogether(self.piezas(b.hijos))]
+            if self._en_celda:
+                return self.piezas(b.hijos)
+            tabla = b.hijos[-1] if b.hijos else None
+            if isinstance(tabla, Columnas) and len(tabla.hijos) > tabla.n:
+                # El título de una parte solo se ata a su primera fila de preguntas (como en el Word): atado a la parte entera,
+                # una parte que no cabía en lo que quedaba de la hoja saltaba completa y la dejaba casi vacía.
+                primera, resto = replace(tabla, hijos=tabla.hijos[:tabla.n]), replace(tabla, hijos=tabla.hijos[tabla.n:])
+                return [KeepTogether(self.piezas(b.hijos[:-1] + [primera]))] + self.pieza(resto)
+            return [KeepTogether(self.piezas(b.hijos))]
         if isinstance(b, SaltoPagina):
             return [PageBreak()]
         if isinstance(b, TablaPuntos):

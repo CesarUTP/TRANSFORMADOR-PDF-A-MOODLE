@@ -22,6 +22,10 @@ examen y el número impreso de cada pregunta. También sin rótulos si la numera
 (verticales, horizontales —una fila de números y otra de respuestas— o con una columna «Parte») valen igual, las notas entre
 paréntesis («2-F (el uracilo…)») se ignoran, y la tabla de un pareo del propio examen ya no se toma por la clave. Cada
 sección se valida por separado (todas sus entradas tienen que caber en su parte): la que no cuadra se deja sin tocar.
+
+3.31 (24-dic-2026): toda la clave en UN renglón aunque mezcle letras, números, palabras y las parejas de un emparejamiento
+(«1-b, 2-60, 3-V, 5: 1-b 2-c 3-a, 6-precipitación, 7-d»), también si se salta alguna pregunta, si el renglón se cortó en
+dos o si va pegada al título (`_corrida`). Solo vale si cada respuesta le sirve a SU pregunta.
 """
 
 import logging
@@ -128,7 +132,7 @@ def _interpretar(q: Dict[str, Any], valor: str, resto_de_linea: str = "") -> Any
     if q["type"] == "truefalse":
         return _TF.get(_valor(valor).lower().rstrip("."))
     if q["type"] == "shortanswer":
-        v = _valor(valor)
+        v = _valor(valor).strip(" ,;|/")
         # Una letra sola no es la respuesta de una pregunta abierta: la numeración no cuadra.
         return v if (len(v) > 1 or v.isdigit()) and not _ABIERTA.search(v) else None   # «6» sí; «b» no
     if q["type"] == "numerical":
@@ -211,13 +215,25 @@ def _renglones_de_la_clave(lines, por_num=None) -> List[Tuple[int, str]]:
     mejor: List[Tuple[int, str]] = []
     for i, ln in enumerate(lines):
         primera = _titulo(ln.plain)
+        if not primera:
+            corrida = _corrida_tras_el_titulo(lines, i, por_num or {})
+            primera = primera if corrida is None else corrida
         if primera is None:
             continue
         entradas: List[Tuple[int, str]] = []
         valida = True
-        for texto in ([primera] if primera else []) + [x.plain for x in lines[i + 1:]]:
+        textos = ([primera] if primera else []) + [x.plain for x in lines[i + 1:]]
+        k = -1
+        while k + 1 < len(textos):
+            k += 1
+            texto = textos[k]
             if _titulo(texto) is not None and entradas:
                 break                              # otra clave más abajo: se mide aparte
+            seguidas, usados = _corrida_de_renglones(textos, k, por_num or {})
+            if seguidas:
+                entradas += seguidas
+                k += usados - 1
+                continue
             m = _ENTRADA_PAREO.match(texto)
             if m and (por_num or {}).get(int(m.group("n")), {}).get("type") == "matching" and _PAR.search(m.group("v")):
                 entradas.append((int(m.group("n")), m.group("v")))     # «5. 1-c, 2-a, 3-b»: las parejas de la 5
@@ -234,10 +250,210 @@ def _renglones_de_la_clave(lines, por_num=None) -> List[Tuple[int, str]]:
                 if "?" in m.group("v") or "¿" in m.group("v"):
                     valida = False
                     break
+                if _sigue_otra(int(m.group("n")), m.group("v")) and _tipo_en(por_num, m) == "shortanswer":
+                    valida = False                 # «1. lluvia, 2. b, 3. …» que no cuadró: no es la respuesta de la 1
+                    break
                 entradas.append((int(m.group("n")), m.group("v")))
         if valida and len(entradas) > len(mejor):
             mejor = entradas
     return mejor
+
+
+def _tipo_en(por_num, m) -> Optional[str]:
+    return (por_num or {}).get(int(m.group("n")), {}).get("type")
+
+
+def _sigue_otra(n: int, valor: str) -> bool:
+    """¿Dentro del valor de la pregunta `n` empieza la siguiente («lluvia, 2-b»)?"""
+    return any(int(m.group(1)) == n + 1 and m.start() > 0 for m in _MARCA_CORRIDA.finditer(valor[:_MAX_CORRIDA]))
+
+
+# ── Toda la clave en un renglón (3.31) ───────────────────────────────────────────────────────────────────────────
+# El número de una entrada y su signo. Detrás puede venir otro dígito («4-60», «7-1-b 2-c»): qué número es de verdad el
+# de una pregunta lo decide `_corrida`, que sabe cuántas hay y de qué tipo son.
+_MARCA_CORRIDA = re.compile(r"(?<![\w.])(\d{1,3})\s{0,3}(?:[-–—.):=]|→|->|=>)\s{0,3}")
+_PAR_SEGUIDO = re.compile(r"[\s,;|/()\[\]]{0,6}(\d{1,2})\s{0,3}(?:[-–:=.)]|→|->|=>|⇒)?\s{0,3}([A-Za-z])(?![\w])")
+_MAX_CORRIDA = 4_000            # caracteres de un renglón que se mira como clave corrida
+_MAX_CORTES = 4                 # en cuántos renglones pudo quedar partida
+
+
+def _leer_parejas(t: str, desde: int, cuantas: int) -> Tuple[int, int]:
+    """(dónde terminan, cuántas) de las parejas «1-b 2-c 3-a» que empiezan en `desde`, en orden y como mucho `cuantas`."""
+    pos, halladas = desde, 0
+    while halladas < cuantas:
+        m = _PAR_SEGUIDO.match(t, pos)
+        if not m or int(m.group(1)) != halladas + 1:
+            break
+        pos, halladas = m.end(), halladas + 1
+    while pos < len(t) and t[pos] in ")] ":
+        pos += 1
+    return pos, halladas
+
+
+def _corrida(texto: str, por_num: Dict[int, Dict[str, Any]]) -> List[Tuple[int, str]]:
+    """[(número, valor)] si TODO el renglón es clave de este examen: los números van de menor a mayor, son de preguntas que
+    existen y cada valor le sirve a la suya. Si algo no cuadra, [] (lo leen, o no, las reglas de siempre)."""
+    if not por_num or len(texto) > _MAX_CORRIDA or "¿" in texto or "?" in texto:
+        return []
+    # Una nota entre paréntesis («2-F (es falsa porque…)») se borra sin mover lo demás; «(1-b, 2-c)» son parejas.
+    t = _NOTA.sub(lambda m: m.group() if _leer_parejas(m.group(), 1, 2)[1] == 2 else " " * len(m.group()), texto)
+    marcas = list(_MARCA_CORRIDA.finditer(t))
+    if len(marcas) < 2 or re.sub(r"[\s,;|:.\-–—]+", "", t[:marcas[0].start()]):
+        return []
+    # Las parejas de cada emparejamiento, para no confundir sus números con los de las preguntas: {marca: dónde acaban}.
+    parejas: Dict[int, int] = {}
+    # Un número pegado al signo de otro («8-4.1», «7-1-b») o con decimales («son 4.1») tampoco es el de una pregunta.
+    dentro = {m.start() for i, m in enumerate(marcas)
+              if i and m.start() == marcas[i - 1].end() or m.group().endswith(".") and t[m.end():m.end() + 1].isdigit()}
+    for m in marcas:
+        q = por_num.get(int(m.group(1))) or {}
+        if q.get("type") != "matching" or m.start() in dentro:
+            continue
+        cuantas = len(q["data"].get("col_a") or {})
+        fin, halladas = _leer_parejas(t, m.end(), cuantas)
+        dentro |= {x.start() for x in marcas if m.end() <= x.start() < fin}
+        if halladas == cuantas:
+            parejas[m.start()] = fin
+    lugares: Dict[int, List[int]] = {}
+    for m in marcas:
+        if m.start() not in dentro:
+            lugares.setdefault(int(m.group(1)), []).append(m.start())
+    tomadas: List[Tuple[int, int, int]] = []         # (número, dónde empieza su marca, dónde empieza su valor)
+    libre = 0                                        # antes de aquí, un número es parte del valor
+    otra_pareja: Optional[int] = None                # el número que tendría una pareja más de la pregunta anterior
+    for m in marcas:
+        n = int(m.group(1))
+        if m.start() < libre or m.start() in dentro:
+            continue
+        if tomadas:
+            siguiente = tomadas[-1][0] + 1
+            if n < siguiente or n > siguiente and any(x > m.start() for x in lugares.get(siguiente, ())):
+                continue                             # un número dentro de la respuesta: la siguiente viene más adelante
+            if n != siguiente and t[m.start() - 1] == "," and t[m.start() - 2].isdigit():
+                continue                             # los decimales de «12,5»
+            if n == otra_pareja and _PAR_SEGUIDO.match(t, m.start()):
+                # «3: 1-b 2-c 3-a 4-d, 4-V»: ¿la «4» es una pareja que la IA perdió o la pregunta 4? No se adivina.
+                hasta = min((x for x in lugares.get(n + 1, ()) if x > m.start()), default=len(t))
+                if n != siguiente or sum(1 for x in lugares.get(n, ()) if m.start() <= x < hasta) > 1:
+                    return []
+        q = por_num.get(n)
+        if q is None:
+            return []
+        tomadas.append((n, m.start(), m.end()))
+        libre, otra_pareja = m.end() + 1, None
+        if q.get("type") == "matching":
+            cuantas = len(q["data"].get("col_a") or {})
+            if m.start() in parejas:
+                libre, otra_pareja = parejas[m.start()], cuantas + 1
+            elif n <= cuantas:
+                return []                            # no se sabe dónde acaban sus parejas y empieza la siguiente
+    if len(tomadas) < 2:
+        return []
+    salida = []
+    for k, (n, _ini, desde) in enumerate(tomadas):
+        q = por_num[n]
+        valor = t[desde:tomadas[k + 1][1] if k + 1 < len(tomadas) else len(t)].strip(" \t\n,;|/")
+        if valor.endswith(".") and valor.count(".") == 1:
+            valor = valor[:-1].rstrip()
+        if q.get("type") != "matching":
+            valor = _valor_corto(q, valor)
+        if not valor:
+            return []
+        if _interpretar(q, valor, valor) is None:
+            if q.get("type") != "matching":
+                return []
+            continue                                 # «5-BCA»: no se entienden sus parejas, pero las demás sí valen
+        salida.append((n, valor))
+    return salida
+
+
+def _corrida_de_renglones(textos: List[str], k: int, por_num: Dict[int, Dict[str, Any]]) -> Tuple[List[Tuple[int, str]], int]:
+    """(entradas, cuántos renglones ocupan) de la clave corrida que empieza en `textos[k]`, aunque el PDF o el TXT la
+    hayan cortado en varios renglones («…, 7: 1-b 2-c» / «3-a, 8-lluvia»)."""
+    if len(textos[k]) > _MAX_CORRIDA or len(_MARCA_CORRIDA.findall(textos[k])) < 2:
+        return [], 0
+    junto = textos[k]
+    mejor: List[Tuple[int, str]] = []
+    usados = 0
+    for n in range(1, _MAX_CORTES + 1):
+        entradas = _corrida(junto, por_num)
+        if len(entradas) > len(mejor) or entradas and _a_medias(mejor, por_num) and not _a_medias(entradas, por_num):
+            mejor, usados = entradas, n
+        siguiente = textos[k + n] if k + n < len(textos) else ""
+        # Ya está entera si lo que sigue es otro renglón de la clave («7-V, 8-F») y a la última no le falta nada.
+        if not siguiente or len(junto) > _MAX_CORRIDA \
+                or mejor and not _a_medias(mejor, por_num) and siguiente.lstrip()[:1].isdigit():
+            break
+        junto += " " + siguiente
+    return mejor, usados
+
+
+def _a_medias(entradas: List[Tuple[int, str]], por_num: Dict[int, Dict[str, Any]]) -> bool:
+    """¿La última es un emparejamiento al que le faltan parejas? El renglón se cortó ahí."""
+    if not entradas:
+        return False
+    q = por_num[entradas[-1][0]]
+    return q.get("type") == "matching" and not isinstance(_interpretar(q, "", entradas[-1][1]), dict)
+
+
+def _corrida_tras_el_titulo(lines, i: int, por_num: Dict[int, Dict[str, Any]]) -> Optional[str]:
+    """«Clave: 1-b, 2-60, 3-lluvia…»: lo que sigue al título, si es una clave corrida de este examen (3 entradas o más)."""
+    texto = lines[i].plain
+    if len(texto) > _MAX_CORRIDA:
+        return None
+    m = _TITULO_CLAVE.match(texto)
+    resto = m.group("resto").strip(" :.-—–") if m else ""
+    if not resto[:1].isdigit():
+        return None
+    entradas, _usados = _corrida_de_renglones([resto] + [x.plain for x in lines[i + 1:i + _MAX_CORTES]], 0, por_num)
+    return resto if len(entradas) >= 3 else None
+
+
+def renglones_con_la_clave(textos: List[str], preguntas: set) -> set:
+    """Los índices de los renglones que son la clave de respuestas del documento (o su título), para no tomarlos por
+    preguntas que la IA se saltó (imagenes.candidatas_omitidas_numeradas). `preguntas`: los renglones donde empieza una
+    pregunta que sí llegó. Un apartado de preguntas («Respuestas cortas») también parece un título: solo es la clave si
+    sus números son los de preguntas que ya están o si sus renglones son respuestas sueltas («1. b», «2. F»)."""
+    numeros = {int(m.group(1)) for i in preguntas if (m := _NUM_AL_INICIO.match(textos[i]))}
+    clave: set = set()
+    for i, t in enumerate(textos):
+        if i not in preguntas and _parece_corrida(t):
+            clave.add(i)
+    for i, t in enumerate(textos):
+        if i in preguntas or _titulo(t) is None:
+            continue
+        renglones: List[Tuple[int, int, str]] = []
+        for j in range(i + 1, len(textos)):
+            if j in preguntas or _titulo(textos[j]) is not None:
+                break
+            m = _ENTRADA_RENGLON.match(textos[j])
+            if m:
+                renglones.append((j, int(m.group("n")), m.group("v")))
+        if not renglones or any("?" in v or "¿" in v for _j, _n, v in renglones):
+            continue
+        cortas = sum(1 for _j, _n, v in renglones if _es_valor_suelto(v))
+        conocidos = sum(1 for _j, n, _v in renglones if n in numeros)
+        if 2 * cortas >= len(renglones) or len(renglones) >= 2 and 2 * conocidos >= len(renglones):
+            clave.add(i)
+            clave |= {j for j, _n, _v in renglones}
+    return clave
+
+
+def _es_valor_suelto(v: str) -> bool:
+    """«b», «(c)», «V», «Falso», «60», o el resto de una clave corrida («b, 2-c, 3-a»)."""
+    x = _valor(v).rstrip(".")
+    return bool(re.fullmatch(r"[A-Ha-h]", x) or x.lower() in _TF or _NUMERO.fullmatch(x)) or _parece_corrida("0-" + v)
+
+
+def _parece_corrida(texto: str) -> bool:
+    """«1-b, 2-c, 3-lluvia»: tres entradas o más, las primeras seguidas y todas cortas. No es una pregunta."""
+    if len(texto) > _MAX_CORRIDA or "?" in texto or "¿" in texto:
+        return False
+    marcas = list(_MARCA_CORRIDA.finditer(texto))
+    if len(marcas) < 3 or texto[:marcas[0].start()].strip() or int(marcas[1].group(1)) != int(marcas[0].group(1)) + 1:
+        return False
+    cortes = [m.start() for m in marcas[1:]] + [len(texto)]
+    return all(fin - m.end() <= 40 for m, fin in zip(marcas, cortes))
 
 
 def _contenido_del_examen(por_num) -> set:

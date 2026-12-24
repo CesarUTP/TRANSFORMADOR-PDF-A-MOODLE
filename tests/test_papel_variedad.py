@@ -204,6 +204,30 @@ ok(t_txt.count("¿Cuánto es") == 8 and any(len(t.columns) == 3 for t in t_d.tab
 ok(t_d.element.xml.count('w:cantSplit') >= 4, "Word: una pregunta no se parte entre dos páginas")
 ok(pdf(columnas=2, estilo="moderno", opciones_en_linea=True, antes_de_empezar=True)[:4] == b"%PDF", "columnas junto a otras opciones")
 
+# Con partes, el título se ata a su primera pregunta y no a la parte entera (3.31): las hojas se llenan.
+def _renglones(datos: bytes):
+    """Por página: {número de pregunta o de parte («II.»): su altura} y hasta dónde llega el texto (0 a 1), sin contar el pie."""
+    with pdfplumber.open(io.BytesIO(datos)) as d:
+        for pg in d.pages:
+            w = [x for x in pg.extract_words() if x["bottom"] < pg.height * .93]
+            yield ({x["text"]: x["top"] for x in w if re.fullmatch(r"\d{1,2}\.|[IVX]{1,4}\.?", x["text"])},
+                   max((x["bottom"] for x in w), default=0) / pg.height)
+
+
+for cuantas in (12, 24, 40):
+    largas, clave_l = [], {}
+    for i in range(1, cuantas + 1):
+        vf = i > cuantas - 9
+        largas.append({"num": i, "type": "truefalse" if vf else "multichoice", "data": {"stem": f"La afirmación número {i} sobre el agua de la ciudad es correcta"}
+                       if vf else {"stem": f"¿Cuál es la opción correcta de la pregunta número {i}?", "options": {"A": "La primera", "B": "La segunda", "C": "La tercera", "D": "La cuarta"}}})
+        clave_l[i] = {"type": largas[-1]["type"], "answer": "Verdadero" if vf else "A"}
+    r_l = exportar_pdf.generar_pdf(largas, clave_l, float(cuantas), DatosExamen(**{**BASE, "columnas": 2, "partes": True, "contenido": "solo_examen"}))
+    hojas = list(_renglones(r_l.pdf))
+    ok("1." in hojas[0][0], f"dos columnas con partes ({cuantas} preguntas): la primera hoja ya trae preguntas")
+    ok(all(hasta > .7 for _m, hasta in hojas[:-1]), f"…y ninguna hoja queda a medias ({[round(h, 2) for _m, h in hojas]})")
+    ok(all(any(re.fullmatch(r"\d+\.", k) and alto > m[t] for k, alto in m.items()) for m, _h in hojas for t in m if re.fullmatch(r"[IVX]+\.?", t)),
+       "…y el título de cada parte va en la misma hoja que su primera pregunta")
+
 # ── 4. Opciones en una línea ────────────────────────────────────────────────
 print("4. Opciones en una línea")
 pf = plan(opciones_en_linea=True)

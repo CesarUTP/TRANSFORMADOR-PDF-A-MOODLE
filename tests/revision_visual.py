@@ -238,6 +238,47 @@ def desde_cero(p):
         p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&!/Cato|compartido/i.test(b.textContent))[%d].click()" % k); p.pausa(.5)
     p.mira('cero-siete-tipos'); p.js("document.querySelector('#btn-generate-xml').click()"); p.pausa(.8); p.mira('cero-incompleta')
 
+def clics(p):
+    """Un clic no se pierde porque el renglón de «Incompleta» aparezca o se vaya y mueva el contenido (3.31)."""
+    TARJETA = "const c=[...document.querySelectorAll('.editor-card')].pop(),b=c.querySelector('[data-accion=addMatchingPairRow]');"
+    def cuantas(): return p.js(TARJETA + "return [c.querySelectorAll('.matching-pair-row').length,!!c.querySelector(':scope > .card-issues')]")
+    def pone(tipo): p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&%s.test(b.textContent))[0].click()" % tipo); p.pausa(.6)
+    p.js("document.head.insertAdjacentHTML('beforeend','<style>.driver-popover,.driver-overlay,#asistente{display:none!important}</style>')")
+    p.talla(1000, 1500); p.toca('#inicio-cero'); p.espera(vis('#panel-editor')); pone('/emparej/i')
+    for donde in ('arriba del todo', 'con la página desplazada'):
+        if donde != 'arriba del todo': p.talla(1000, 720); pone('/m[uú]ltiple/i'); pone('/emparej/i')
+        for modo in ('con el botón presionado', 'con el puntero ya apuntando'):
+            # Todo escrito menos la última pareja: el aviso está puesto y se va al escribirla.
+            x, y, x2, y2 = p.js(TARJETA + "const pon=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};c.querySelectorAll('.q-stem,.pair-left,.pair-right').forEach((e,k)=>pon(e,'dato '+k));"
+                                "const u=[...c.querySelectorAll('.pair-right')].pop();pon(u,'');if(%s)b.scrollIntoView({block:'center'});else scrollTo(0,0);await new Promise(r=>setTimeout(r,900));"
+                                "const m=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};return [...m(u),...m(b)]" % ('false' if donde == 'arriba del todo' else 'true'))
+            antes = cuantas(); p.w.clic(x, y); p.w.escribe('z')
+            if modo == 'con el botón presionado': p.w._raton(5, x2, y2); p.w._raton(1, x2, y2); p.pausa(.4); p.w._raton(2, x2, y2)
+            else: p.w._raton(5, x2, y2); p.pausa(.3); p.w._raton(1, x2, y2); p.w._raton(2, x2, y2)
+            p.pausa(1.2); despues = cuantas()
+            if not antes[1]: raise RuntimeError('la prueba no partió de una pregunta incompleta')
+            if despues[0] != antes[0] + 1: p.hallazgos.setdefault(('Se perdió el clic en «Agregar pareja»', modo), []).append(donde)
+
+def aviso_corregido(p):
+    """«Tiene palabras que no están así en tu documento» se va al corregir esa palabra, y solo entonces (3.31)."""
+    p.al_editor()
+    p.js("const js=f=>import(new URL('js/'+f,document.baseURI)),{estado}=await js('estado.js'),t=await js('editor/tarjetas.js');const {questions,answer_key}=t.collectEditorData();"
+         "questions[5].data.avisos_ia=['Tiene palabras que no están así en tu documento («sangre»): compárala con el original'];"
+         "t.renderEditor({...estado.currentParseResult,questions,answer_key})")
+    TARJETA = "const c=document.querySelectorAll('.editor-card')[5];"
+    def hay(): p.pausa(.9); return p.js(TARJETA + "return [/no están así/.test(c.textContent),Math.round(c.querySelector('.q-sa-answer').getBoundingClientRect().top)]")
+    def pon_cursor(antes_de):
+        x, y = p.js(TARJETA + "const w=document.createTreeWalker(c.querySelector('.ProseMirror'),4);let n;while((n=w.nextNode())){const k=n.data.indexOf(%s);if(k>=0){const r=document.createRange();r.setStart(n,k);r.setEnd(n,k+1);const b=r.getBoundingClientRect();return [b.x+1,b.y+b.height/2]}}" % json.dumps(antes_de)); p.w.clic(x, y)
+    p.js(TARJETA + "c.scrollIntoView({block:'center'})"); p.pausa(.5)
+    if not hay()[0]: raise RuntimeError('la prueba no partió de una pregunta con el aviso')
+    p.mira('aviso-antes'); p.js(TARJETA + "c.scrollIntoView({block:'center'})")
+    pon_cursor('órgano'); p.w.escribe('gran '); igual_que_antes = hay()
+    if not igual_que_antes[0]: p.hallazgos.setdefault(('El aviso se fue sin corregir la palabra',), []).append('editor')
+    pon_cursor('sangre'); p.w.escribe('x'); despues = hay()
+    if despues[0]: p.hallazgos.setdefault(('El aviso sigue después de corregir la palabra',), []).append('editor')
+    if abs(despues[1] - igual_que_antes[1]) > 1: p.hallazgos.setdefault(('Al irse el aviso, la pregunta se movió', str(despues[1] - igual_que_antes[1])), []).append('editor')
+    p.mira('aviso-corregido')
+
 def exportar(p):
     p.a_exportar(); p.mira('final'); p.toca('#btn-exportar-pdf'); p.espera("document.querySelector('#vista-pdf.open')"); p.pausa(2)
     for t in ('examen', 'encabezado', 'pagina', 'preguntas'):
@@ -269,7 +310,7 @@ def materias(p):
     p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
 
 
-GRUPOS = {f.__name__: f for f in (cato, cato_crea, editor, editor_paneles, desde_cero, exportar, celular, guia, acerca, materias)}
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, editor, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
 
 
 def _uno(grupo, tema, carpeta):

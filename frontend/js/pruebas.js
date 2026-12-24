@@ -37,6 +37,7 @@ import { CLAVE_VERSIONES, MAX_GUARDADOS, MAX_VERSIONES, composicion, conGuardado
 import * as ia from './ui/catedra-ia-logica.js';
 import * as av from './avance-logica.js';
 import * as rev from './editor/revision-logica.js';
+import { hayQueEsperar, loQueNoSeMueve, sinMover } from './editor/quieto.js';
 import * as tr from './editor/texto-rico-logica.js';
 import { crearPaginador } from './ui/paginador.js';
 import { avisosDelXml, crearIconos, detalleDeError, esc_html, findClozeBrackets, humanizeSkipReason, splitAnswers, splitOptions } from './util.js';
@@ -2338,6 +2339,27 @@ prueba('Ayuda de Cato: la revisión de la clave vale mientras la pregunta no cam
   igual(proc.motivosDeRevision({ avisos_ia: ['x'], revision_ia: { frases: ['x', 'y'] } }, 'multichoice'), ['x', 'y'], 'sin repetir frases');
 });
 
+prueba('conversión: «Tiene palabras que no están así…» se va cuando el docente corrige ese punto', () => {
+  const frase = (...p) => `Tiene palabras que no están así en tu documento (${p.map(w => `«${w}»`).join(', ')}): compárala con el original`;
+  const vale = (avisos, antes, ahora) => proc.avisosVigentes(avisos, proc.textosDe(antes), proc.textosDe(ahora));
+  const antes = { stem: '¿Qué imprime este código in Python?\nElige una.', options: { A: 'El número', B: 'Nada in particular' } };
+  const con = (stem, options = antes.options) => ({ ...antes, stem, options });
+  igual(vale([frase('in')], antes, antes), [frase('in')], 'sin cambios sigue');
+  igual(vale([frase('in')], antes, con('¿Qué imprime este código en Python?\nElige una.')), [], 'la palabra se cambió');
+  igual(vale([frase('in')], antes, con('¿Qué imprime este código in   Python?\nElige una sola opción.')), [frase('in')], 'cambiar otra parte del texto no lo quita');
+  igual(vale([frase('in')], antes, con('¿Qué imprime este programa in un equipo?')), [], 'cambió lo que la rodea');
+  igual(vale([frase('in')], antes, con(antes.stem, { A: 'El número', B: 'Nada en particular' })), [], 'también en una opción');
+  igual(vale([frase('imprime', 'python')], antes, con('¿Qué imprime este código in Pascal?\nElige una.')), [frase('imprime')], 'solo quedan las que siguen igual');
+  igual(vale(['Le falta una opción de tu documento: «in»', frase('in')], antes, con('Otro')), ['Le falta una opción de tu documento: «in»'], 'las demás frases no se tocan');
+  igual(vale([frase('ambito')], { text: 'El Ámbito [A: local / global]' }, { text: 'El ámbito [A: local / global]' }), [frase('ambito')], 'tildes y mayúsculas no cuentan: así compara el servidor');
+  igual(vale([frase('roma')], { col_a: { 1: 'Italia' }, col_b: { a: 'Roma' } }, { col_a: { 1: 'Italia' }, col_b: { a: 'París' } }), [], 'emparejamiento');
+  igual(vale([frase('caso')], { stem: 'x', contexto: 'Lee el caso clínico' }, { stem: 'x', contexto: 'Lee el texto clínico' }), [], 'enunciado compartido');
+  igual(vale([frase('nada_asi')], antes, antes), [frase('nada_asi')], 'si no se encuentra, se queda mientras el texto no cambie');
+  igual(vale([frase('nada_asi')], antes, con('Otro')), []);
+  igual(vale(undefined, antes, antes), []);
+  igual(vale([3, null, frase('in')], undefined, antes), [frase('in')], 'sin el texto de antes no se puede saber: se queda');
+});
+
 prueba('Ayuda de Cato: el resumen de la revisión de la clave', () => {
   const r = rev.resumenDeRevision([{ estado: 'coincide' }, { estado: 'otra' }, { estado: 'defendible' }, { estado: 'sin_clave' }, { estado: 'raro' }]);
   igual([r.comprobadas, r.revisar, r.sin_clave], [3, 2, 1]);
@@ -2580,4 +2602,34 @@ prueba('Cato: la casilla de imágenes sale de lo que trae el material y viaja so
   igual(ia.encargoDe({ ...r, leerImagenes: true }).leer_imagenes, true);
   igual(ia.encargoDe({ ...r, leerImagenes: true, origen: 'tema' }).leer_imagenes, undefined, 'sin material no aplica');
   igual(ia.encargoDe({ ...r, leerImagenes: 'sí' }).leer_imagenes, undefined, 'solo un verdadero de verdad');
+});
+
+// ── Un aviso que sale o se va no mueve lo que se está tocando (3.31) ───────
+prueba('editor: lo que está bajo el puntero no se mueve cuando aparece o se va un aviso', () => {
+  const el = (dentroDe, top = 0) => ({ isConnected: true, top, getBoundingClientRect() { return { top: this.top }; },
+    closest: sel => (sel.split(', ').some(x => dentroDe.includes(x)) ? {} : null), matches: sel => dentroDe[0] === sel });
+  const boton = el(['button', '.editor-card'], 500), campo = el(['textarea', '.editor-card'], 300);
+  igual(loQueNoSeMueve(boton, campo) === boton, true, 'manda lo que hay bajo el puntero');
+  igual(loQueNoSeMueve(null, campo) === campo, true, 'sin puntero, el campo en uso');
+  igual(loQueNoSeMueve(el(['.review-rail']), campo) === campo, true, 'el puntero fuera de las preguntas no cuenta');
+  igual(loQueNoSeMueve(el(['span', '.card-issues', '.editor-card']), campo) === campo, true, 'el propio aviso no sirve: es lo que cambia');
+  igual(loQueNoSeMueve(el(['.editor-card']), null), null, 'la tarjeta entera tampoco: su borde de arriba no se mueve');
+  igual(loQueNoSeMueve(null, null), null);
+  const pasos = [];
+  igual(sinMover(boton, () => { boton.top -= 28; }, d => pasos.push(d)), -28, 'se va el aviso: la página se desplaza lo mismo');
+  igual(sinMover(boton, () => { boton.top += 28; }, d => pasos.push(d)), 28, 'aparece: igual, al revés');
+  igual(sinMover(boton, () => {}, d => pasos.push(d)), 0, 'si nada se movió, no se toca');
+  igual(sinMover(boton, () => { boton.isConnected = false; boton.top = 0; }, d => pasos.push(d)), 0, 'un elemento que ya no está no guía a nadie');
+  let hecho = false;
+  igual(sinMover(null, () => { hecho = true; }, d => pasos.push(d)), 0);
+  igual([hecho, pasos], [true, [-28, 28]], 'sin guía, el cambio se hace igual');
+});
+
+prueba('editor: la revisión espera a que se suelte el botón del ratón, pero no para siempre', () => {
+  igual(hayQueEsperar(null, 0), false);
+  igual(hayQueEsperar({ presionado: true, cuando: 0 }, 0), true);
+  igual(hayQueEsperar({ presionado: true, cuando: 0 }, 8), false, 'hay un tope');
+  igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { ahora: 1100 }), false, 'con margen para desplazar no hace falta esperar');
+  igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { sinMargen: true, ahora: 1100 }), true, 'arriba del todo, espera a que el puntero se detenga');
+  igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { sinMargen: true, ahora: 1500 }), false);
 });

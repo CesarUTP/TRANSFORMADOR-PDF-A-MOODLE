@@ -31,6 +31,7 @@ import ia_gemini  # noqa: E402
 import ia_reintentos  # noqa: E402
 import pipeline  # noqa: E402
 import ayuda_ia  # noqa: E402
+from importar_xml import importar_xml  # noqa: E402
 import schema_adapter  # noqa: E402
 from validator import estimate_notice_count, validate_questions  # noqa: E402
 from xml_builder import build_xml  # noqa: E402
@@ -201,6 +202,15 @@ f = p4.find("questiontext/file")
 ok(f is not None and f.get("encoding") == "base64" and f.get("path") == "/", "<file encoding=\"base64\"> dentro de <questiontext>")
 ok(f is not None and f'@@PLUGINFILE@@/{f.get("name")}' in p4.find("questiontext/text").text, "el texto cita la imagen con @@PLUGINFILE@@")
 ok(f is not None and Image.open(io.BytesIO(base64.b64decode(f.text))).size == (120, 80), "la imagen incrustada se decodifica intacta")
+# Moodle dibuja una imagen a su tamaño real; con esta clase (la que pone su propio editor) se ajusta al recuadro.
+_figura = json.loads(json.dumps(preguntas[3]))
+_figura["data"]["images"] = [{**_figura["data"]["images"][0], "compartida": True}, {**_figura["data"]["images"][0], "name": "otra.png"}]
+_con_dos, _ = build_xml([_figura], {4: ak[4]}, category="prueba")
+_etiquetas = re.findall(r"<img [^>]*>", _con_dos)
+ok(len(_etiquetas) == 2 and all('class="img-fluid"' in t for t in _etiquetas), "una imagen ancha no se sale de la pregunta: propia y del enunciado compartido")
+_vuelta = importar_xml(_con_dos.encode("utf-8"))["questions"][0]["data"]["images"]
+ok([(bool(i.get("compartida")), i["b64"]) for i in _vuelta] == [(bool(i.get("compartida")), i["b64"]) for i in _figura["data"]["images"]],
+   "al volver a abrir ese XML, las dos imágenes siguen intactas")
 gfs = [q.find("generalfeedback") for q in raiz.findall("question") if q.get("type") == "multichoice"]
 ok(gfs[0] is not None and "Porque 2" in gfs[0].find("text").text and all(g is None for g in gfs[1:]),
    "<generalfeedback> solo en la pregunta que la tiene (es opcional)")
