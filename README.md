@@ -216,7 +216,7 @@ Una evaluación grande hace de **banco** para el papel (en Moodle el sorteo lo h
 Los instaladores están en [**la última versión**](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest):
 
 - **macOS:** `Catedra.dmg`. Ábrelo y arrastra **Cátedra** a Aplicaciones. Está compilado para **Macs con chip Apple** (M1 o posterior); no funciona en un Mac con procesador Intel.
-- **Windows:** `Catedra_Setup.exe`, con acceso directo y desinstalador. Se sube a la versión cuando está compilado.
+- **Windows:** `Catedra_Setup.exe`, con acceso directo y desinstalador.
 
 Cada versión publica la huella SHA-256 de sus instaladores (en las notas y en `SHA256SUMS.txt`). Para comprobar la descarga: `shasum -a 256 Catedra.dmg` en macOS o `certutil -hashfile Catedra_Setup.exe SHA256` en Windows. Si no coincide, no la instales.
 
@@ -400,9 +400,9 @@ Cómo se revisa un cambio: [`REVIEW.md`](REVIEW.md).
 
 1. Subir el número en los tres sitios a la vez: `APP_VERSION` en `backend/config.py`, `MyAppVersion` en `packaging/windows/installer.iss` y `version.json`.
 2. Push y pull request hacia `main`; con **«Todo en verde»**, `main` avanza por fast-forward.
-3. En el Mac: `python3 scripts/publicar.py --notas notas.md` comprueba todo (cambios sin commit, versión, CI de ese commit, `main`) y compila; la app del `.dmg` se comprueba sola. Con `--publicar` crea el tag y el release con `Catedra.dmg` y `SHA256SUMS.txt`.
+3. En el Mac: `python3 scripts/publicar.py --notas notas.md` comprueba todo (cambios sin commit, versión, CI de ese commit, `main`) y compila; la app del `.dmg` se comprueba sola. Trae además el instalador de Windows que GitHub creó, instaló y probó con ese commit. Con `--publicar` crea el tag y el release con `Catedra.dmg`, `Catedra_Setup.exe` y `SHA256SUMS.txt`.
 4. El workflow «Publicación» comprueba el tag, `main`, el CI, los instaladores y sus huellas.
-5. El instalador de Windows se compila en Windows ([`packaging/windows/LEEME.txt`](packaging/windows/LEEME.txt)) y se sube al mismo release.
+5. El instalador de Windows de cualquier subida se puede descargar del run de «Pruebas» de ese commit (*Artifacts → Catedra_Setup.exe*, 30 días). También se puede compilar en una PC ([`packaging/windows/LEEME.txt`](packaging/windows/LEEME.txt)).
 
 </details>
 

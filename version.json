@@ -1,5 +1,5 @@
 {
-  "version": "3.31",
+  "version": "3.32",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.31: arreglos de pantalla. Los botones de «Lo que se ve en las preguntas» ya no se enciman, el texto de una tabla se sigue viendo al sombrearla, y se corrigieron otros detalles en Cato, el editor, Exportar y el modo oscuro."
+  "notas": "Versión 3.32: Cátedra se adapta a tu pantalla. En monitores grandes la letra, los botones y las hojas crecen en proporción, y en los muy anchos se aprovecha el espacio. En Windows, el logo y el ícono se ven nítidos. Las vistas previas salen con más detalle."
 }

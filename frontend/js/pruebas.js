@@ -31,6 +31,7 @@ import { pestanaTrasTecla } from './ui/pestanas.js';
 import { CLAVE_VISTOS, TOURS, contextoDeAyuda, debeOfrecer, leerVistos, marcarVisto, nombreDeTour, pasosVisibles } from './ui/tour-logica.js';
 import { NOMBRE_SIN_TITULO, conOpcionNueva, metaDesdeCero, nombreDeExamen, preguntaEnBlanco, sinOpcion } from './editor/nuevo-logica.js';
 import { ejemploExamen, iniciales, materiasQueUsan, nombreCopia, nombreOcupado, ordenarPerfiles, resumenEncabezado, resumenFormato } from './perfil-logica.js';
+import { ANCHO_MAX, ANCHO_MIN, anchoReal, muestrasDeLienzo } from './ui/densidad.js';
 import { ZOOMS, bloquesDe, paginaDe, recuadroValido, urlDocumento, urlOriginal, vecino, zoomVecino } from './ui/original-logica.js';
 import { duracionValida, estimarDuracion, onProgressQueue, onProgressStage, stopProgress } from './progreso.js';
 import { CLAVE_VERSIONES, MAX_GUARDADOS, MAX_VERSIONES, composicion, conGuardado, huellaDeExamen, leerAlmacen, leerVersionesGuardadas, paraGuardarVersiones, crearAzar, cuadra, cuotasProporcionales, etiquetaDe, examenDeVersion, numsEnOrden, planInicial, preguntasPorVersion, preguntasRepetidas, puntosDeVersion, repartirVersion, resumenPorTipo, revisarPlan, sortear, totalDeVersion, versionesParaEnviar } from './versiones-logica.js';
@@ -927,6 +928,7 @@ prueba('original: la dirección de la imagen lleva página, vista, recuadro y zo
   igual(urlOriginal('abc', 3, { vista: 'recorte', recuadro: rec, zoom: 1 }), '/api/original/abc/pagina/3?vista=recorte&recuadro=0.1%2C0.2%2C0.6%2C0.3');
   igual(urlOriginal('abc', 3, { vista: 'pagina', recuadro: rec, zoom: 2 }), '/api/original/abc/pagina/3?vista=pagina&recuadro=0.1%2C0.2%2C0.6%2C0.3&zoom=2');
   // sin recuadro válido solo hay página completa, aunque se pida el recorte
+  igual(urlOriginal('abc', 3, { vista: 'pagina', ancho: 1800 }), '/api/original/abc/pagina/3?vista=pagina&ancho=1800');
   igual(urlOriginal('abc', 1, { vista: 'recorte', recuadro: null }), '/api/original/abc/pagina/1?vista=pagina');
   igual(urlOriginal('abc', 1, { vista: 'recorte', recuadro: [0.5, 0.5, 0.5, 0.5] }), '/api/original/abc/pagina/1?vista=pagina');
 });
@@ -938,6 +940,13 @@ prueba('original: recuadro y página válidos', () => {
   igual([null, [], [0, 0, 1], [0, 0, 2, 1], [0.6, 0, 0.1, 1], ['a', 0, 1, 1]].map(recuadroValido), [false, false, false, false, false, false]);
   igual([paginaDe({ page: 4 }), paginaDe({ page: 0 }), paginaDe({ page: 2.5 }), paginaDe({}), paginaDe(null)], [4, null, null, null, null]);
 });
+prueba('densidad: las páginas se piden con los píxeles que ocupan en cada pantalla', () => {
+  igual([anchoReal(880, 1), anchoReal(880, 1.33), anchoReal(880, 2)], [900, 1200, 1800], 'monitor corriente, agrandado y Retina');
+  igual([anchoReal(300, 1), anchoReal(880, 5), anchoReal(0, 0), anchoReal(NaN, NaN), anchoReal(undefined, undefined)],
+    [ANCHO_MIN, ANCHO_MAX, ANCHO_MIN, ANCHO_MIN, ANCHO_MIN], 'con topes, y sin medidas el mínimo');
+  igual([1, 1.25, 1.33, 2, 2.66, 8, undefined].map(muestrasDeLienzo), [2, 2.5, 2.66, 2, 2.66, 4, 2], 'el robot, al doble si la pantalla no es densa');
+});
+
 prueba('original: zoom entre los niveles, sin salirse', () => {
   igual(ZOOMS, [1, 1.5, 2, 3]);
   igual([zoomVecino(1, 1), zoomVecino(1, -1), zoomVecino(3, 1), zoomVecino(2, -1), zoomVecino(7, 1)], [1.5, 1, 3, 1.5, 1.5]);

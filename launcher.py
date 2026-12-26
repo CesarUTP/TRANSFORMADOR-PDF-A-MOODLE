@@ -384,6 +384,163 @@ def _color_nativo(hexa: str):
     return AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(r, g, b, 1.0)
 
 
+# ── Tamaño de la interfaz según la pantalla (26-dic-2026) ───────────────────
+# La interfaz está pensada para una ventana de 1920 × 1000 (un monitor de 1920 × 1080 con la app maximizada). En uno
+# más grande se quedaba igual: letra pequeña y todo en el centro. Se agranda con el zoom PROPIO del motor (WebView2 en
+# Windows, WKWebView en macOS), que es el del navegador: todo crece en proporción y nítido (letra, íconos, fórmulas y
+# lienzos) y la página ve una ventana de unos 1920 px, el tamaño en que ya está revisada. Por debajo no se encoge
+# nada: la interfaz se acomoda sola con sus puntos de corte.
+ESCALA_BASE = (1920, 1000)
+ESCALA_MAX = 2.0
+
+
+def escala_para(ancho: float, alto: float) -> float:
+    """Cuánto crece la interfaz en una ventana de `ancho` × `alto` (px de CSS sin zoom): de 1 a 2, en centésimas."""
+    try:
+        escala = min(ancho / ESCALA_BASE[0], alto / ESCALA_BASE[1])
+    except TypeError:
+        return 1.0
+    if not escala > 1:                       # también si es NaN
+        return 1.0
+    return min(ESCALA_MAX, int(escala * 100 + 1e-6) / 100)
+
+
+class _Escala:
+    """Mantiene el zoom de la ventana al día con su tamaño (al maximizar, estirarla o pasarla a otro monitor).
+
+    Solo se toca cuando cambia lo que corresponde al tamaño: así, el zoom que ponga el docente (Ctrl y + en Windows)
+    no se pierde mientras no cambie la ventana. Si algo falla, la app sigue como estaba, sin zoom."""
+    ESPERA = 0.12                            # segundos quietos antes de cambiar: al estirar la ventana no parpadea
+
+    def __init__(self, window):
+        self.window = window
+        self.puesta = 1.0
+        self._lista = False                  # hasta cargar la app, la apertura se ajusta sola con su propio CSS
+        self._reloj = None
+        self._cerrojo = threading.Lock()
+
+    def al_cambiar(self, *_medidas) -> None:
+        """La ventana cambió de tamaño o de sitio."""
+        if not self._lista:
+            return
+        with self._cerrojo:
+            if self._reloj is not None:
+                self._reloj.cancel()
+            self._reloj = threading.Timer(self.ESPERA, self.aplicar)
+            self._reloj.daemon = True
+            self._reloj.start()
+
+    def aplicar(self, fija: float = 0.0) -> None:
+        """Pone el zoom que toca (o el `fija`, para la autoprueba)."""
+        self._lista = True
+        try:
+            if sys.platform == "win32":
+                self._en_windows(fija)
+            elif sys.platform == "darwin":
+                self._en_mac(fija)
+        except Exception as exc:             # ventana cerrada, un motor sin zoom…
+            self._no_se_pudo(exc)
+
+    @staticmethod
+    def _no_se_pudo(exc: Exception) -> None:
+        _log(f"No se pudo ajustar la escala de la interfaz: {type(exc).__name__}: {exc}")
+
+    def _poner(self, ancho: float, alto: float, fija: float, zoom) -> None:
+        """Llama a `zoom(escala)` si la que toca no es la que ya está. Minimizada no mide nada: se deja como estaba."""
+        if ancho < 100 or alto < 100:
+            return
+        escala = fija or escala_para(ancho, alto)
+        if abs(escala - self.puesta) >= 0.005:
+            zoom(escala)
+            self.puesta = escala             # después: si el motor falla, se vuelve a intentar al siguiente cambio
+
+    def _en_windows(self, fija: float) -> None:
+        from System import Func, Type        # pythonnet, ya cargado por pywebview
+        formulario = self.window.native
+
+        def poner():                         # en el hilo de la ventana
+            densidad = formulario._scale or 1.0
+            medida = formulario.ClientSize
+            self._poner(medida.Width / densidad, medida.Height / densidad, fija,
+                        lambda escala: setattr(formulario.webview, "ZoomFactor", escala))
+        formulario.Invoke(Func[Type](poner))
+
+    def _en_mac(self, fija: float) -> None:
+        from PyObjCTools import AppHelper
+        from webview.platforms.cocoa import BrowserView
+
+        def poner():                         # en el hilo principal: aquí ya no llega el `try` de `aplicar`
+            try:
+                vista = BrowserView.instances.get(self.window.uid)
+                if vista is not None and vista.webview is not None:
+                    medida = vista.webview.frame().size
+                    self._poner(medida.width, medida.height, fija, vista.webview.setPageZoom_)
+            except Exception as exc:
+                self._no_se_pudo(exc)
+        AppHelper.callAfter(poner)
+
+
+def _nitidez_por_monitor() -> bool:
+    """Windows: que la ventana se dibuje a la densidad de CADA monitor.
+
+    pywebview solo declara la del monitor principal. Con dos de distinta escala (el portátil al 125 % y un monitor al
+    100 %), Windows estiraba la imagen ya dibujada en el segundo, y toda la app, con su logo, salía borrosa. Hay que
+    pedirlo antes de crear ninguna ventana; si ya está decidido o Windows es muy antiguo, queda como antes."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    try:
+        pedir = ctypes.windll.user32.SetProcessDpiAwarenessContext          # Windows 10 1703 o posterior
+        pedir.argtypes, pedir.restype = [ctypes.c_void_p], ctypes.c_int
+        if pedir(ctypes.c_void_p(-4)):       # por monitor, versión 2
+            return True
+    except (AttributeError, OSError):
+        pass
+    try:
+        return ctypes.windll.shcore.SetProcessDpiAwareness(2) == 0          # Windows 8.1: por monitor
+    except (AttributeError, OSError):
+        return False
+
+
+def _icono_de_ventana() -> str:
+    """Windows: el .ico con todos sus tamaños. Sin él, pywebview toma del .exe solo el de 32 px y Windows lo reduce a
+    16 para la barra de título: se veía borroso."""
+    for ruta in (os.path.join(BUNDLE_DIR, "Icon.ico"), os.path.join(BUNDLE_DIR, "packaging", "windows", "assets", "Icon.ico")):
+        if os.path.isfile(ruta):
+            return ruta
+    return ""
+
+
+TAMANO_MINIMO = (500, 480)     # 480: un portátil de 1366 × 768 al 125 % deja unos 566 px de alto
+
+
+def _tamano_restaurado(util=None) -> tuple:
+    """Tamaño de la ventana al quitarle «maximizar»: buena parte de la pantalla (antes, siempre 800 × 750: diminuta en
+    un monitor grande y más alta que la pantalla de un portátil pequeño). `util`: el área libre, en px de CSS."""
+    try:
+        ancho, alto = util or _area_util()
+    except Exception:  # noqa: BLE001 — sin esa medida, el tamaño de siempre
+        return 800, 750
+    return (int(max(TAMANO_MINIMO[0], min(ancho * 0.75, 1500))), int(max(TAMANO_MINIMO[1], min(alto * 0.84, 1000))))
+
+
+def _area_util() -> tuple:
+    """El área de la pantalla principal sin la barra de tareas (o el menú y el Dock), en px de CSS."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        zona = wintypes.RECT()
+        if not ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(zona), 0):   # SPI_GETWORKAREA
+            raise OSError("SPI_GETWORKAREA")
+        densidad = ctypes.windll.user32.GetDpiForSystem() / 96
+        return (zona.right - zona.left) / densidad, (zona.bottom - zona.top) / densidad
+    if sys.platform == "darwin":
+        import AppKit
+        medida = AppKit.NSScreen.mainScreen().visibleFrame().size
+        return medida.width, medida.height
+    raise OSError("sin medida de la pantalla")
+
+
 def open_url(url: str) -> bool:
     if not direccion_permitida(url, _URLS_PERMITIDAS):
         return False
@@ -456,7 +613,11 @@ _SPLASH_STYLE = """
       color-scheme: light;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { height: 100%; }
+    /* La apertura crece con la ventana (26-dic-2026): con medidas fijas, en un monitor de 2560 × 1440 y densidad normal
+       el símbolo eran 112 píxeles y se veía de baja calidad; en la pantalla Retina de un Mac son 224. Hasta 1920 × 1000,
+       1rem = 16 px, y de ahí en adelante crece igual que la app (escala_para). El símbolo lleva su propia medida. */
+    html { height: 100%; font-size: clamp(16px, min(100vw / 120, 100vh / 62.5), 32px); }
+    body { height: 100%; }
     body {
       background: var(--fondo);
       color: var(--tinta);
@@ -472,13 +633,14 @@ _SPLASH_STYLE = """
     /* ── Pantalla de error (misma marca, sin animación de apertura) ── */
     main.aviso {
       align-self: center; justify-self: center;
-      width: min(520px, calc(100% - 64px));
-      padding-left: 28px; border-left: 2px solid var(--filete);
+      width: min(32.5rem, calc(100% - 64px));
+      padding-left: 1.75rem; border-left: 2px solid var(--filete);
       animation: subir 420ms var(--ease-out) both;
     }
-    .mark { width: 56px; height: 56px; border-radius: 14px; background: var(--marino); display: grid; place-items: center; margin-bottom: 28px; }
-    main.aviso h1 { font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
-    .lead { margin-top: 14px; font-size: 16px; line-height: 1.55; color: var(--texto-suave); max-width: 44ch; }
+    .mark { width: 3.5rem; height: 3.5rem; border-radius: 0.875rem; background: var(--marino); display: grid; place-items: center; margin-bottom: 1.75rem; }
+    .mark svg { width: 1.625rem; height: 1.625rem; }
+    main.aviso h1 { font-family: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif; font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
+    .lead { margin-top: 0.875rem; font-size: 1rem; line-height: 1.55; color: var(--texto-suave); max-width: 44ch; }
     .ruta { color: var(--tinta); font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
 
     /* ── La apertura ── */
@@ -502,8 +664,9 @@ _SPLASH_STYLE = """
     }
 
     .bloque { position: relative; display: flex; flex-direction: column; align-items: center; }
-    .firma { display: flex; align-items: center; }
-    .simbolo { width: 112px; height: 112px; flex: none; overflow: visible; }
+    /* 112 px en un portátil, 144 en 1920 × 1080, 192 en 2560 × 1440 y 288 en 3840 × 2160. */
+    .firma { --simbolo: clamp(112px, min(7.5vw, 14.4vh), 288px); display: flex; align-items: center; }
+    .simbolo { width: var(--simbolo); height: var(--simbolo); flex: none; overflow: visible; }
     .simbolo .s-cuadro { transform-origin: 50% 50%; animation: cuadro 0.6s var(--rebote) 0.4s both; }
     .simbolo .s-c { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazo 0.75s var(--ease-out) 0.55s both; }
     /* El retraso de cada viñeta y renglón va en su atributo style (lo pone _simbolo_animado, en orden). */
@@ -513,10 +676,14 @@ _SPLASH_STYLE = """
     /* Con la punta redondeada, un trazo «vacío» deja ver un punto: se enciende al empezar a dibujarse. */
     @keyframes trazo { from { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
     @keyframes punto { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+    /* Ya armado (lo pone el script): sin animación, el motor de Windows vuelve a dibujar el símbolo de una sola pieza.
+       Mientras una pieza la conserva va en su propia capa, y en una pantalla de densidad normal sus bordes salían
+       más dentados. */
+    .simbolo.armado * { animation: none; stroke-dasharray: none; }
 
     /* El nombre se abre junto al símbolo: el ancho crece (el símbolo se hace a un lado) y las letras suben. */
     .nombre {
-      font-size: 76px; overflow: hidden; max-width: 0; padding-left: 0;
+      font-size: calc(var(--simbolo) * 0.68); overflow: hidden; max-width: 0; padding-left: 0;
       animation: abrir 0.75s var(--ease-in-out) 1.3s both;
     }
     @keyframes abrir { to { max-width: 4.6em; padding-left: 0.32em; } }
@@ -528,33 +695,32 @@ _SPLASH_STYLE = """
     @keyframes letra { to { transform: none; } }
 
     .frase {
-      margin-top: 22px; font-size: 17px; line-height: 1.5; color: var(--texto-suave); text-align: center;
+      margin-top: 1.375rem; font-size: 1.0625rem; line-height: 1.5; color: var(--texto-suave); text-align: center;
       animation: subir 0.6s var(--ease-out) 1.95s both;
     }
-    .status { width: min(360px, 72vw); margin-top: 40px; animation: subir 0.6s var(--ease-out) 2.1s both; }
-    .track { height: 3px; background: var(--pista); border-radius: 9999px; overflow: hidden; }
+    .status { width: min(22.5rem, 72vw); margin-top: 2.5rem; animation: subir 0.6s var(--ease-out) 2.1s both; }
+    .track { height: 0.1875rem; background: var(--pista); border-radius: 9999px; overflow: hidden; }
     .fill {
       height: 100%; background: var(--ambar); border-radius: 9999px;
       transform: scaleX(0.04); transform-origin: left;
       /* Avanza con cada etapa real; entre etapas, un tramo lento hace que no parezca congelada. */
       transition: transform 1.4s var(--ease-out);
     }
-    .status-row { margin-top: 12px; text-align: center; font-size: 13px; color: var(--rotulo); font-variant-numeric: tabular-nums; }
+    .status-row { margin-top: 0.75rem; text-align: center; font-size: 0.8125rem; color: var(--rotulo); font-variant-numeric: tabular-nums; }
     @keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     footer {
       display: flex; justify-content: space-between; align-items: center; gap: 16px;
-      padding: 18px 32px 22px;
+      padding: 1.125rem 2rem 1.375rem;
       border-top: 1px solid var(--filete);
-      font-size: 12.5px;
+      font-size: 0.78125rem;
       color: var(--rotulo);
       animation: aparecer 0.8s ease 2.2s both;
     }
     footer strong { color: var(--tinta); font-weight: 600; }
     @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
     @media (max-width: 640px) {
-      .simbolo { width: 76px; height: 76px; }
-      .nombre { font-size: 50px; }
+      .firma { --simbolo: 76px; }
       footer { flex-direction: column; gap: 4px; text-align: center; }
     }
     /* Reducir movimiento: la apertura ya terminada, sin nada que se mueva (solo la barra, sin transición larga). */
@@ -657,6 +823,7 @@ _SPLASH_CUERPO = f"""
       document.getElementById('fill').style.transform = 'scaleX(' + Math.max(0.04, Math.min(f, 1)) + ')';
       if (texto) document.getElementById('status').textContent = texto;
     }};
+    setTimeout(function () {{ var s = document.querySelector('.simbolo'); if (s) s.classList.add('armado'); }}, 1700);
   </script>
 </body>
 </html>"""
@@ -791,6 +958,10 @@ def _autoprueba() -> int:
     except BaseException:  # noqa: BLE001 — que el informe diga siempre qué pasó
         informe = {"ok": False, "version": APP_VERSION, "pruebas": [
             {"nombre": "Autoprueba", "ok": False, "detalle": traceback.format_exc()[-3000:]}]}
+    return _escribir_informe(informe)
+
+
+def _escribir_informe(informe: dict) -> int:
     if not informe.get("ok"):
         try:
             with open(LOG_PATH, encoding="utf-8", errors="replace") as f:
@@ -802,10 +973,73 @@ def _autoprueba() -> int:
     return 0 if informe.get("ok") else 1
 
 
+def _autoprueba_ventana() -> int:
+    """Windows: abre la ventana DE VERDAD y mide lo que depende del sistema (densidad por monitor, ícono, y que la
+    interfaz crezca y siga crecida al pasar de la apertura a la app). La pide scripts/probar_app_compilada.py."""
+    global _SERVIDOR_HILO
+    pruebas = []
+
+    def anota(nombre: str, bien, detalle="") -> None:
+        pruebas.append({"nombre": nombre, "ok": bool(bien), "detalle": "" if bien else str(detalle)})
+
+    anota("Pide a Windows dibujar a la densidad de cada monitor", _nitidez_por_monitor(), "Windows no lo aceptó")
+    try:
+        import webview
+        ancho, alto = _tamano_restaurado()
+        ventana = webview.create_window(title="Cátedra", html=splash_html("claro"), width=ancho, height=alto,
+                                        min_size=TAMANO_MINIMO, background_color=_SPLASH_FONDO_CLARO)
+        escala = _Escala(ventana)
+        ventana.events.resized += escala.al_cambiar
+
+        def espera(condicion, segundos: float = 30) -> bool:
+            limite = time.time() + segundos
+            while time.time() < limite:
+                try:
+                    if condicion():
+                        return True
+                except Exception:  # noqa: BLE001 — la página se está cargando
+                    pass
+                time.sleep(0.25)
+            return False
+
+        def ancho_css() -> float:
+            return float(ventana.evaluate_js("window.innerWidth"))
+
+        def recorrido() -> None:
+            global _SERVIDOR_HILO
+            try:
+                anota("Dibuja la apertura", espera(lambda: ventana.evaluate_js("!!document.querySelector('.simbolo')"), 60), "no cargó")
+                icono = ventana.native.Icon
+                anota("La ventana lleva su ícono", icono is not None and icono.Width >= 16, icono)
+                base = ancho_css()
+                escala.aplicar(1.5)
+                anota("La interfaz crece con la pantalla", espera(lambda: abs(ancho_css() * 1.5 - base) < 4, 10),
+                      f"{base} px antes y {ancho_css()} px después de pedir 1,5")
+                _SERVIDOR_HILO = threading.Thread(target=_run_server, daemon=True)
+                _SERVIDOR_HILO.start()
+                anota("Arranca el servidor", _wait_for_server(), _SERVIDOR_CAUSA)
+                ventana.load_url(f"{URL}/?tema=claro#t={seguridad.TOKEN}")
+                anota("Carga la app en la ventana", espera(lambda: ventana.evaluate_js("!!document.querySelector('.inicio-opcion')"), 60), "no cargó")
+                anota("y conserva el tamaño al cargarla", espera(lambda: abs(ancho_css() * 1.5 - base) < 4, 10),
+                      f"{base} px antes y {ancho_css()} px en la app")
+            except BaseException:  # noqa: BLE001 — que el informe diga siempre qué pasó
+                anota("Recorrido de la ventana", False, traceback.format_exc()[-3000:])
+            finally:
+                ventana.destroy()
+
+        webview.start(func=recorrido, private_mode=False, storage_path=os.path.join(_app_data_dir(), "ventana"),
+                      icon=_icono_de_ventana() or None)
+    except BaseException:  # noqa: BLE001
+        anota("Abre la ventana", False, traceback.format_exc()[-3000:])
+    return _escribir_informe({"ok": len(pruebas) > 5 and all(p["ok"] for p in pruebas), "version": APP_VERSION, "pruebas": pruebas})
+
+
 # ── Entry point ─────────────────────────────────────────────────────────────
 def main():
-    if _INFORME_AUTOPRUEBA:
-        os._exit(_autoprueba())        # sin esperar a los hilos del servidor
+    if _INFORME_AUTOPRUEBA:            # sin esperar a los hilos del servidor
+        con_ventana = sys.platform == "win32" and os.environ.get("CATEDRA_AUTOPRUEBA_VENTANA") == "1"
+        os._exit(_autoprueba_ventana() if con_ventana else _autoprueba())
+    _nitidez_por_monitor()             # antes de crear ninguna ventana
     import webview
 
     global _VENTANA
@@ -815,13 +1049,14 @@ def main():
     # se perdería lo guardado con el de siempre.
     if getattr(sys, "frozen", False) and not _PUERTO_GUARDADO and 49152 <= PORT <= 65535:
         _guardar_preferencia("puerto", PORT)
+    ancho, alto = _tamano_restaurado()
     window = webview.create_window(
         title="Cátedra",
         html=splash_html(tema),
-        width=800,
-        height=750,
+        width=ancho,
+        height=alto,
         resizable=True,
-        min_size=(500, 600),
+        min_size=TAMANO_MINIMO,
         # Abre ocupando toda la pantalla (maximizada) desde la splash; la app
         # principal se carga en esta misma ventana, así que también. Se usa
         # maximizada y no el modo "pantalla completa" del sistema para que
@@ -840,6 +1075,9 @@ def main():
     # en el mismo modo que el arranque.
     inicio = f"{URL}/?tema={tema}{'&otra=1' if _OTRA_ABIERTA else ''}#t={seguridad.TOKEN}"
     window.events.loaded += lambda: _volver_si_salio(window, inicio)
+    escala = _Escala(window)
+    window.events.resized += escala.al_cambiar
+    window.events.moved += escala.al_cambiar          # a otro monitor: puede cambiar la densidad sin cambiar el tamaño
     if sys.platform == "darwin":
         # before_show corre en el hilo principal, con la ventana ya creada y antes de mostrarla.
         window.events.before_show += lambda: _apariencia_de_ventana(window, tema)
@@ -873,6 +1111,7 @@ def main():
             if remaining > 0 and server_ready:
                 time.sleep(remaining)
 
+            escala.aplicar()           # antes de cargar la app: abre ya con su tamaño
             if server_ready:
                 window.load_url(inicio)
             else:
@@ -885,7 +1124,8 @@ def main():
     # evaluación sin terminar, los ajustes de Exportar, los recorridos vistos, el tema…). Los datos de la ventana van
     # en la carpeta de datos de la app (Windows; macOS usa el almacén propio de la app en ~/Library/WebKit).
     webview.start(func=_start_backend, private_mode=False,
-                  storage_path=os.path.join(_app_data_dir(), "ventana"))
+                  storage_path=os.path.join(_app_data_dir(), "ventana"),
+                  icon=(_icono_de_ventana() or None) if sys.platform == "win32" else None)
     sys.exit(0)
 
 

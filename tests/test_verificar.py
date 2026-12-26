@@ -7,12 +7,14 @@ Sin red ni GitHub: se prueba la lógica de scripts/verificar.py, scripts/verific
 """
 
 import contextlib
+import hashlib
 import io
 import os
 import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -69,6 +71,7 @@ ok("2 comprobación(es) fallan" in resumen and "FALLA algo" in resumen, "el resu
 ci = (ROOT / ".github" / "workflows" / "pruebas.yml").read_text(encoding="utf-8")
 ok("python scripts/verificar.py" in ci and "python scripts/probar_app_compilada.py" in ci and f"name: {verificar_release.CONTROL_CI}" in ci,
    "el CI corre la verificación, prueba la app compilada y publica «Todo en verde»")
+ok("installer.iss" in ci and "Catedra_Setup.exe" in ci and "/VERYSILENT" in ci, "el CI crea el instalador de Windows, lo instala y lo guarda")
 
 print("4. El release")
 with tempfile.TemporaryDirectory() as carpeta:
@@ -135,6 +138,32 @@ ok(publicar.tag_utilizable("", "abc", False) and publicar.tag_utilizable("abc", 
 ok(not publicar.tag_utilizable("abc", "abc", True) and not publicar.tag_utilizable("otro", "abc", False),
    "un tag publicado o de otro commit, no")
 juicio = verificar_release.juicio_del_ci
+
+# El instalador de Windows que se publica es el que GitHub creó con ese commit, entero y sin cambios.
+def _traer(artefacto: str, bajado: bytes, runs: str = "11\n22\n") -> str:
+    """Lo que hace publicar.traer_windows con un GitHub inventado: '' si lo acepta, o por qué se detiene."""
+    pedidas = []
+    def correr(*orden, **_):
+        pedidas.append(orden[2])
+        return runs if "/runs?" in orden[2] else (artefacto if "/runs/22/" in orden[2] else "")
+    def bajar(orden, stdout=None, **_):
+        stdout.write(bajado)
+        return publicar.subprocess.CompletedProcess(orden, 0)
+    with tempfile.TemporaryDirectory() as carpeta, mock.patch.object(publicar, "_correr", correr), \
+            mock.patch.object(publicar.subprocess, "run", bajar), mock.patch.object(publicar, "EXE", Path(carpeta) / "Catedra_Setup.exe"), \
+            contextlib.redirect_stdout(io.StringIO()):
+        try:
+            publicar.traer_windows("abc1234")
+        except publicar.Detenido as exc:
+            return f"{exc} {publicar.EXE.exists()}"
+        return "" if publicar.EXE.read_bytes() == bajado and "head_sha=abc1234&event=push" in pedidas[0] else "otro"
+
+
+_huella = hashlib.sha256(b"instalador").hexdigest()
+ok(_traer(f"7 sha256:{_huella}\n", b"instalador") == "", "publica el instalador que creó GitHub con ese commit")
+ok("no se descargó bien" in _traer(f"7 sha256:{_huella}\n", b"otra cosa") and "False" in _traer(f"7 sha256:{_huella}\n", b"otra cosa"),
+   "si la huella no es la suya se detiene y lo borra")
+ok("no tiene" in _traer("", b"") and "no tiene" in _traer("", b"", runs=""), "sin instalador de ese commit se detiene")
 ok(juicio(["success", "success"], "abc1234") == "", "todos los runs en verde: pasa")
 for estados in ([], ["success", "in_progress"], ["success", "failure"], ["success", "cancelled"], ["queued"]):
     ok(juicio(estados, "abc1234") != "", f"no se publica con {estados or 'ningún run'}")

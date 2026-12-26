@@ -9,9 +9,10 @@ Orden (si algo falla se detiene ahí, sin tag ni release):
   1. la rama, los cambios sin commit y que no exista ya ese tag;
   2. versiones, archivos prohibidos y dependencias (scripts/verificar.py --rapido);
   3. «Todo en verde» de ESTE commit en GitHub, y que `main` esté en él;
-  4. compila el .dmg y pide a la app DEL .dmg que se compruebe sola (scripts/probar_app_compilada.py);
+  4. compila el .dmg y pide a la app DEL .dmg que se compruebe sola (scripts/probar_app_compilada.py); trae el
+     instalador de Windows que GitHub creó, instaló y probó con ese mismo commit (.github/workflows/pruebas.yml);
   5. huellas SHA-256 y notas del release;
-  6. con --publicar: tag, push del tag y release con el .dmg y SHA256SUMS.txt juntos.
+  6. con --publicar: tag, push del tag y release con los dos instaladores y SHA256SUMS.txt juntos.
 Al publicarse, .github/workflows/publicacion.yml vuelve a comprobar la descarga.
 """
 
@@ -33,6 +34,7 @@ from verificar_release import estado_del_ci
 ROOT = Path(__file__).resolve().parent.parent
 MAC = ROOT / "packaging" / "macos"
 DMG = MAC / "dist" / "Catedra.dmg"
+EXE = ROOT / "packaging" / "windows" / "Output" / "Catedra_Setup.exe"
 RAMA = "colaboracion"
 # Cambian solos o son locales: no cuentan como «cambios sin commit» (CLAUDE.md: nunca commitear skills-lock.json).
 IGNORAR = {"skills-lock.json"}
@@ -144,6 +146,30 @@ def compilar_y_probar() -> None:
     avisos_cambiados(ROOT / AVISOS, MAC / "preparado" / AVISOS)
 
 
+def traer_windows(sha: str) -> None:
+    """Descarga el Catedra_Setup.exe que GitHub creó con ESTE commit. Solo de un push a este repositorio: el run de un
+    pull request compila otra cosa (la mezcla con main) y puede venir de cualquiera."""
+    paso("4c. El instalador de Windows (el que creó y probó GitHub)")
+    api = "repos/{owner}/{repo}/actions"
+    runs = _correr("gh", "api", f"{api}/runs?head_sha={sha}&event=push&status=success&per_page=50",
+                   "--jq", '.workflow_runs[] | select(.path == ".github/workflows/pruebas.yml") | .id').split()
+    for run in runs:
+        guardado = _correr("gh", "api", f"{api}/runs/{run}/artifacts", "--jq",
+                           f'.artifacts[] | select(.name == "{EXE.name}" and (.expired | not)) | "\\(.id) \\(.digest)"').split()
+        if len(guardado) == 2:
+            break
+    else:
+        raise Detenido(f"GitHub no tiene {EXE.name} del commit {sha[:7]} (se guarda 30 días): vuelve a correr «Pruebas».")
+    EXE.parent.mkdir(parents=True, exist_ok=True)
+    with EXE.open("wb") as f:
+        bajado = subprocess.run(["gh", "api", f"{api}/artifacts/{guardado[0]}/zip"], cwd=ROOT, stdout=f, stderr=subprocess.PIPE)
+    huella = huellas_instaladores.sha256(EXE)
+    if bajado.returncode or guardado[1] != f"sha256:{huella}":
+        EXE.unlink()
+        raise Detenido(f"{EXE.name} no se descargó bien de GitHub: su huella no es la del run {run}.")
+    print(f"   {EXE.name}, {EXE.stat().st_size / 1024 / 1024:.1f} MB, del run {run}")
+
+
 def avisos_cambiados(versionado: Path, generado: Path) -> None:
     """Los avisos de terceros que entraron en la app tienen que ser los del repositorio (salvo la fecha)."""
     lineas = [r.read_text(encoding="utf-8").splitlines() for r in (versionado, generado)]
@@ -157,7 +183,7 @@ def notas_con_huellas(notas: Path) -> Path:
     paso("5. Huellas y notas")
     salida = io.StringIO()
     with contextlib.redirect_stdout(salida):
-        codigo = huellas_instaladores.main([str(DMG)])
+        codigo = huellas_instaladores.main([str(DMG), str(EXE)])
     if codigo:
         raise Detenido(salida.getvalue())
     bloque = salida.getvalue().split("\n→ ")[0].strip()
@@ -182,6 +208,7 @@ def main(argv: list) -> int:
         tag = f"v{version}"
         sha = comprobar_antes(tag)
         compilar_y_probar()
+        traer_windows(sha)
         completas = notas_con_huellas(notas)
         if not publicar:
             print(f"\nTodo en verde. Para publicar {tag}: python scripts/publicar.py --notas {notas} --publicar")
@@ -190,7 +217,7 @@ def main(argv: list) -> int:
         if not _correr("git", "tag", "-l", tag).strip():       # puede venir de un intento anterior
             _correr("git", "tag", "-a", tag, sha, "-m", f"Cátedra {tag}")
         _correr("git", "push", "origin", f"refs/tags/{tag}")
-        _correr("gh", "release", "create", tag, str(DMG), str(ROOT / "dist-huellas" / "SHA256SUMS.txt"),
+        _correr("gh", "release", "create", tag, str(DMG), str(EXE), str(ROOT / "dist-huellas" / "SHA256SUMS.txt"),
                 "--title", f"Cátedra {tag}", "--notes-file", str(completas), "--verify-tag", "--latest", mostrar=True)
         print(f"\nPublicado {tag}. Mira que el workflow «Publicación» salga en verde.")
         return 0

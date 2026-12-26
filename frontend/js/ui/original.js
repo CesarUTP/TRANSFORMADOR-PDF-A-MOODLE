@@ -19,6 +19,7 @@ import { origenHtml, requiereRevision, revisionHtml } from '../editor/procedenci
 import { estado } from '../estado.js';
 import { crearIconos } from '../util.js';
 import { abrirModal, cerrarModal } from './modales.js';
+import { anchoReal } from './densidad.js';
 import { bloquesDe, CONTEXTO_WORD, paginaDe, recuadroValido, urlDocumento, urlOriginal, vecino, zoomVecino } from './original-logica.js';
 
 const $ = id => document.getElementById(id);
@@ -246,7 +247,7 @@ async function _pedirImagen() {
   _estadoImagen('Cargando el original…');
   try {
     const res = await apiFetch(urlOriginal(estado.originalId, d.pagina,
-      { vista: ctx.vista, recuadro: d.recuadro, zoom: ctx.zoom }));
+      { vista: ctx.vista, recuadro: d.recuadro, zoom: ctx.zoom, ancho: anchoReal($('orig-visor').clientWidth * ctx.zoom, window.devicePixelRatio) }));
     if (!ctx || mia !== ctx.peticion) return; // el docente ya pasó a otra
     if (!res.ok) {
       const datos = await res.json().catch(() => ({}));

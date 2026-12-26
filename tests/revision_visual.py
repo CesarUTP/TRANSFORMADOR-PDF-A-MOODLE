@@ -2,9 +2,10 @@
 revision_visual.py — mira TODAS las pantallas de Cátedra en WebKit, el motor de la app en macOS (3.31).
 
 En Chrome no se ven los fallos de WebKit: con la 3.30 salieron unos botones encimados y una celda que desaparecía al
-sombrear la tabla. Esto abre la interfaz en un WKWebView de verdad, recorre las pantallas a 5 anchos, en claro y en
-oscuro, y avisa de textos o controles encimados, textos cortados o fuera de su caja, páginas más anchas que la ventana,
-poco contraste y errores de JavaScript (lo mide revision_visual.js). Con --capturas deja además las imágenes: el
+sombrear la tabla. Esto abre la interfaz en un WKWebView de verdad, recorre las pantallas en 8 ventanas (de la mínima a
+un monitor ultrapanorámico, con la escala que pone la app: launcher.escala_para), en claro y en oscuro, y avisa de
+textos o controles encimados, textos cortados o fuera de su caja, páginas más anchas que la ventana, poco contraste y
+errores de JavaScript (lo mide revision_visual.js). Con --capturas deja además las imágenes: el
 detector no sustituye a mirarlas.
 
 Es una herramienta manual (solo macOS; usa el pyobjc que ya trae pywebview) y no llama a Gemini:
@@ -22,8 +23,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 URL = 'http://127.0.0.1:8794/#t=prueba-local'
-ANCHOS = [(500, 700), (640, 720), (800, 650), (1000, 720), (1320, 820)]
-CON_FOTO = (500, 1000)
+sys.path[:0] = [os.path.dirname(AQUI), os.path.join(os.path.dirname(AQUI), 'backend')]
+from launcher import escala_para  # noqa: E402
+
+# La mínima · angostas · un portátil al 125 % · corrientes · 2560 × 1440 · 21:9 (el monitor, no la página: lleva su escala)
+VENTANAS = [(500, 480), (640, 720), (800, 650), (1093, 540), (1000, 720), (1320, 820), (2560, 1369), (3440, 1369)]
+CON_FOTO = (500, 1000, 1093, 2560, 3440)
 
 if sys.platform == 'darwin':
     import objc
@@ -183,11 +188,11 @@ class Pantallas:
     def archivo(s, sel, nombre, tipo, texto):
         s.js("const d=new DataTransfer();d.items.add(new File([%s],%s,{type:%s}));const i=document.querySelector(%s);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))" % tuple(json.dumps(x) for x in (texto, nombre, tipo, sel)))
     def talla(s, ancho, alto):
-        r = NSMakeRect(0, 0, ancho, alto); s.w.win.setFrame_display_(r, True); s.w.v.setFrame_(r); s.w.ancho, s.w.alto = ancho, alto; s.pausa(.35)
+        r = NSMakeRect(0, 0, ancho, alto); s.w.win.setFrame_display_(r, True); s.w.v.setFrame_(r); s.w.v.setPageZoom_(escala_para(ancho, alto)); s.w.ancho, s.w.alto = ancho, alto; s.pausa(.35)
 
     def mira(s, nombre):
         s.js("document.querySelectorAll('.asistente-burbuja').forEach(e=>e.style.display='none');document.querySelectorAll('.driver-popover,.driver-overlay').forEach(e=>e.remove())")
-        for ancho, alto in ANCHOS:
+        for ancho, alto in VENTANAS:
             s.talla(ancho, alto)
             for h in s.js(s.detector): s.hallazgos.setdefault(tuple(h), []).append(f'{nombre} a {ancho} px')
             if s.carpeta and ancho in CON_FOTO: s.w.foto(os.path.join(s.carpeta, f'{nombre}-{ancho}-{s.tema}.png'))

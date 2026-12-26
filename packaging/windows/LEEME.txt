@@ -1,11 +1,19 @@
 CÁTEDRA — Generar el instalador de Windows
 ============================================================
 
+LO NORMAL: no compilar a mano
+------------------------------------------------
+GitHub crea este instalador en cada subida, lo instala y prueba la app
+instalada; scripts/publicar.py lo pone en el release junto al de Mac.
+Para descargarlo a mano: pestaña Actions del repositorio → Pruebas →
+el run de ese commit → Artifacts → Catedra_Setup.exe (se guarda 30 días;
+hay que haber iniciado sesión en GitHub). Lo de abajo queda como respaldo.
+
 Compila desde el código del repositorio (backend/, frontend/ y
 launcher.py): antes de compilar se reúne en la carpeta "preparado"
 solo lo que va dentro de la app. Hace falta el repositorio completo.
 
-IMPORTANTE — por qué esto no viene ya compilado
+Compilarlo en una PC — por qué hace falta Windows
 ------------------------------------------------
 Un .exe de Windows solo puede compilarse EN Windows: PyInstaller no
 genera ejecutables de otro sistema operativo distinto al que lo corre.

@@ -12,6 +12,7 @@
  * sin que el usuario lo pida. El nombre del archivo y de crearProfe() se conservan de cuando era un profe de carne y hueso.
  * Si el equipo no tiene WebGL, crearProfe() devuelve null y el asistente muestra un ícono en su lugar.
  */
+import { muestrasDeLienzo } from './densidad.js';
 import {
   BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group,
   HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry,
@@ -139,7 +140,7 @@ export function crearProfe(lienzo, { animado = true } = {}) {
   renderer.setClearColor(0x000000, 0);
   const ajustar = () => {
     const l = Math.max(1, Math.round(lienzo.clientWidth || 100));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(muestrasDeLienzo(window.devicePixelRatio));
     renderer.setSize(l, l, false);
   };
   ajustar();

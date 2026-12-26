@@ -116,14 +116,14 @@ body.editor-active .review-rail { display: flex; }
 @media (min-width: 1160px) {
   body.editor-active .main-wrapper,
   body.editor-active .header-inner {
-    margin-left: max(60px, calc(50% - 430px - 108px));   /* 60 px: el sitio de Cato (componentes.css, .asistente) */
+    margin-left: max(60px, calc(50% - var(--ancho-columna) / 2 - 108px));   /* 60 px: el sitio de Cato (componentes.css, .asistente) */
   }
   /* La columna del editor es la de lectura; con el panel a la derecha, el conjunto mide lo mismo que las demás
      pantallas (--ancho-app), y la cabecera llega hasta el borde del panel. */
   body.editor-active .main-wrapper { max-width: var(--ancho-columna); }
   .review-rail {
     top: calc(var(--header-h, 80px) + 24px);
-    left: max(calc(60px + 860px + 20px), calc(50% + 430px - 108px + 20px));
+    left: max(calc(60px + var(--ancho-columna) + 20px), calc(50% + var(--ancho-columna) / 2 - 108px + 20px));
     width: 196px;
     max-height: calc(100vh - var(--header-h, 80px) - 48px);
     border-radius: var(--radius-xl);

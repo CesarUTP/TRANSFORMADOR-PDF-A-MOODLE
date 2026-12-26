@@ -9,6 +9,7 @@
  * viven en el servidor local (/api/perfiles_pdf).
  */
 import { iniciarCalendario, marcarFecha } from './calendario.js';
+import { anchoReal } from './densidad.js';
 import { apiFetch } from '../api.js';
 import { saveFileToUser } from '../resultado.js';
 import { estado } from '../estado.js';
@@ -53,7 +54,7 @@ let estilos = [];
 /** Los logos elegidos (base64 sin «data:»); '' = sin logo. */
 const logos = { logo_izquierdo: '', logo_derecho: '' };
 /** La vista previa. Cada documento (preguntas, respuestas, clave) recuerda su página y cuántas tiene. */
-const vista = { abierta: false, documento: 'examen', paginaDe: {}, totalDe: {}, url: null, temporizador: null, controlador: null };
+const vista = { abierta: false, documento: 'examen', paginaDe: {}, totalDe: {}, url: null, ancho: 0, temporizador: null, controlador: null };
 let paginador = null;
 /** Las versiones del examen (2.5): su sección, sus pestañas y sus puntos viven en versiones.js. */
 const versiones = crearVersiones({
@@ -530,6 +531,19 @@ function soltarImagenDeVista() {
   $('pdf-vista-img').hidden = true;
 }
 
+/** El ancho con que se verá la hoja (componentes.css, .vpdf-previa), en píxeles de esta pantalla: así sale nítida. */
+function anchoDeVista() {
+  const previa = $('pdf-previa');
+  const entera = !previa.classList.contains('ampliada') && window.innerWidth > 900;
+  const css = entera ? Math.max(420, window.innerHeight - 268) * 0.8 : 900;     // entera, manda el alto de la ventana
+  return anchoReal(Math.min(css, previa.clientWidth || css), window.devicePixelRatio);
+}
+
+/** Si la hoja pasó a verse más grande (Ampliar, otra ventana u otro monitor), se pide otra vez con más detalle. */
+function afinarVista() {
+  if (vista.abierta && vista.url && anchoDeVista() > vista.ancho) refrescarVista();     // si había otra en camino, la corta
+}
+
 const MENSAJE_VISTA = {
   sin_sortear: 'Sortea las versiones y aquí verás cada una.',
   desfasada: 'Cambiaste el plan: vuelve a sortear para ver las versiones nuevas.',
@@ -544,6 +558,7 @@ async function refrescarVista() {
   const documento = vista.documento;
   const pagina = vista.paginaDe[documento] || 1;
   const datos = { ...leer(), documento };
+  const ancho = anchoDeVista();
   const problema = problemaDe(datos);
   if (problema) { estadoEl.textContent = problema; return; }
   const modo = versiones.estadoVista();
@@ -558,7 +573,7 @@ async function refrescarVista() {
   marco.classList.add('cargando');
   if (img.hidden) estadoEl.textContent = 'Preparando la vista previa…';
   try {
-    const res = await apiFetch(`/api/vista_previa_pdf?pagina=${pagina}`, {
+    const res = await apiFetch(`/api/vista_previa_pdf?pagina=${pagina}&ancho=${ancho}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(modo === 'version' ? versiones.cuerpoVista(datos) : cuerpoNormal(datos)),
@@ -577,6 +592,7 @@ async function refrescarVista() {
     vista.paginaDe[documento] = Math.min(pagina, total);
     if (vista.url) URL.revokeObjectURL(vista.url);
     vista.url = url;
+    vista.ancho = ancho;
     img.src = url;
     img.hidden = false;
     estadoEl.textContent = '';
@@ -723,7 +739,8 @@ async function mensajeDeError(res) {
 async function vistaDeImpresion(extra, pagina, signal) {
   const datos = { ...leer(), ...extra };
   const cuerpo = versiones.estadoVista() === 'version' ? versiones.cuerpoVista(datos) : cuerpoNormal(datos);
-  const res = await apiFetch(`/api/vista_previa_pdf?pagina=${pagina}`, {
+  const ancho = anchoReal($('imp-vista-marco').clientWidth, window.devicePixelRatio);
+  const res = await apiFetch(`/api/vista_previa_pdf?pagina=${pagina}&ancho=${ancho}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal,
   });
   if (!res.ok) return { mensaje: await mensajeDeError(res) };
@@ -780,6 +797,7 @@ function ampliar(si) {
   const boton = $('btn-pdf-vista-zoom');
   boton.setAttribute('aria-pressed', String(si));
   boton.textContent = si ? 'Ver la página entera' : 'Ampliar';
+  if (si) afinarVista();
 }
 
 /** Una fila por material de «Antes de empezar»: «Sin decir» · «Sí» · «No», como los demás segmentos. */
@@ -849,6 +867,8 @@ export function iniciarExportarPdf() {
     actualizarBarraDeVista();
     refrescarVista();
   });
+  let espera = 0;
+  window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(afinarVista, 400); });
   $('btn-pdf-vista-zoom').addEventListener('click', () => ampliar($('btn-pdf-vista-zoom').getAttribute('aria-pressed') !== 'true'));
   $('btn-pdf-cerrar').addEventListener('click', cerrar);
   $('btn-pdf-corregir').addEventListener('click', abrirCorregirConElCelular);

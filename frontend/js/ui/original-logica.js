@@ -45,12 +45,13 @@ export function paginaDe(data) {
  * Dirección de la imagen. `vista` «recorte» solo se pide si hay recuadro: sin él
  * (dos columnas, escaneados, páginas giradas) siempre es la página completa.
  */
-export function urlOriginal(id, pagina, { vista = 'recorte', recuadro = null, zoom = 1 } = {}) {
+export function urlOriginal(id, pagina, { vista = 'recorte', recuadro = null, zoom = 1, ancho = 0 } = {}) {
   const con = recuadroValido(recuadro);
   const p = new URLSearchParams();
   p.set('vista', vista === 'pagina' || !con ? 'pagina' : 'recorte');
   if (con) p.set('recuadro', recuadro.map(v => Number(v.toFixed(4))).join(','));
   if (zoom && zoom !== 1) p.set('zoom', String(zoom));
+  if (ancho) p.set('ancho', String(ancho));             // los píxeles que ocupará en esta pantalla
   return `/api/original/${encodeURIComponent(id)}/pagina/${pagina}?${p.toString()}`;
 }
 

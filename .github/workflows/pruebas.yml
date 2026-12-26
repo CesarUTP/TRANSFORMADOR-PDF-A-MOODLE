@@ -83,6 +83,38 @@ jobs:
           build_venv/Scripts/python.exe build.py
       - name: La app compilada arranca y funciona
         run: python scripts/probar_app_compilada.py
+      # El instalador de Windows (26-dic-2026): sale de aquí, ya no hace falta compilarlo en una PC. Se instala de verdad,
+      # en su carpeta de siempre, y se prueba la app instalada. Queda para descargar en la página del run
+      # (Actions → Pruebas → el run → Artifacts → Catedra_Setup.exe), 30 días. No se publica solo.
+      - name: Crear el instalador (Windows, Inno Setup)
+        if: runner.os == 'Windows'
+        working-directory: packaging/windows
+        shell: pwsh
+        run: |
+          $iscc = Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "Esta máquina de GitHub no trae Inno Setup." }
+          & $iscc.FullName /Qp installer.iss
+          if ($LASTEXITCODE) { throw "Inno Setup falló (código $LASTEXITCODE)." }
+          $huella = (Get-FileHash Output\Catedra_Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "**Catedra_Setup.exe** · SHA-256 ``$huella``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - name: Instalar Cátedra y probar la app instalada (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process packaging\windows\Output\Catedra_Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($p.ExitCode) { throw "El instalador terminó con código $($p.ExitCode)." }
+          $app = Get-Item "$env:ProgramFiles\C*tedra\Catedra.exe"
+          Write-Host "Instalada en $($app.FullName)"
+          python scripts/probar_app_compilada.py $app.FullName
+          exit $LASTEXITCODE
+      - name: Guardar el instalador (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: packaging/windows/Output/Catedra_Setup.exe
+          archive: false          # el .exe tal cual, sin meterlo en un .zip
+          if-no-files-found: error
+          retention-days: 30
 
   # Un único resultado con nombre fijo: es el que mira scripts/publicar.py y el que puede exigir la protección de main.
   resultado:

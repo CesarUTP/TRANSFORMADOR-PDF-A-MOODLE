@@ -10,6 +10,7 @@ import { cargarMaterias, llamar, materias } from './materias.js';
 import { crearIconos, esc_html } from './util.js';
 import { confirmar } from './ui/confirmar.js';
 import { ROTULOS_NOMBRES, RENGLONES_MAX, RENGLONES_MIN, cuerpoPdf, datosDePerfil, enteroEn, logoValido, nombrePerfil, tamanoValido } from './ui/exportar-pdf-logica.js';
+import { anchoReal } from './ui/densidad.js';
 import { MENSAJE_LOGO_INVALIDO, logoArchivoValido, reducirLogo } from './ui/logo-imagen.js';
 import { abrirModal, cerrarModal } from './ui/modales.js';
 import { showToast } from './ui/toast.js';
@@ -357,7 +358,7 @@ async function refrescarVista() {
     docente: yoDatos.nombre || 'Nombre del docente', rotulo_docente: yoDatos.rotulo_docente || 'facilitador',
   };
   try {
-    const res = await apiFetch('/api/vista_previa_pdf?pagina=1', {
+    const res = await apiFetch(`/api/vista_previa_pdf?pagina=1&ancho=${anchoReal(marco.clientWidth, window.devicePixelRatio)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpoPdf(ejemploExamen(), datos)), signal: ctl.signal,
     });

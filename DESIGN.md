@@ -228,7 +228,9 @@ Selección múltiple `#0270a9` · Verdadero o falso `#047854` · Emparejamiento 
 
 ## Layout
 
-Un mismo ancho para todo: `--ancho-app` (1100px con 24px de relleno por lado = 1052px útiles) en la cabecera, el inicio, la carga, la pantalla final, Mis materias, Mi perfil y Cato. El editor usa `--ancho-columna` (860px) para la columna de preguntas y, a partir de 1160px, el mapa del examen (196px) a su derecha: el conjunto mide lo mismo que las demás pantallas y la cabecera termina en el borde del mapa. Por debajo de 1160px, el mapa pasa a una barra fija abajo. Excepciones a propósito: Exportar (1280px, por la vista previa del papel) y las ventanas (la Guía, 1040px).
+Un mismo ancho para todo: `--ancho-app` (1100px con 24px de relleno por lado = 1052px útiles) en la cabecera, el inicio, la carga, la pantalla final, Mis materias, Mi perfil y Cato. El editor usa `--ancho-columna` (860px) para la columna de preguntas y, a partir de 1160px, el mapa del examen (196px) a su derecha: el conjunto mide lo mismo que las demás pantallas y la cabecera termina en el borde del mapa. Por debajo de 1160px, el mapa pasa a una barra fija abajo. Excepciones a propósito: Exportar (`--ancho-pdf`, 1280px, por la vista previa del papel) y las ventanas (la Guía, 1040px).
+
+**Monitores grandes.** Estas medidas son para una ventana de 1920 × 1000. En una mayor, la app agranda TODO en proporción con el zoom del motor (`escala_para` en `launcher.py`, de 1 a 2): nunca se agranda a mano en el CSS. En monitores muy anchos (21:9 y 32:9, desde 2200px ya escalados) las pantallas se ensanchan: `--ancho-app` 1340px, `--ancho-columna` 1100px y `--ancho-pdf` 1600px; las barras no pasan de `--ancho-barra` (1920px).
 
 Ritmo vertical con `gap` (12-24px entre bloques); en pantalla estrecha (≤ 720px) una sola columna y relleno de 16px. Las opciones de Cato se reparten en columnas (`repeat(auto-fit, minmax(240px, 1fr))`), como las tarjetas de tipos del editor.
 

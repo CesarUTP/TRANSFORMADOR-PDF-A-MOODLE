@@ -32,10 +32,11 @@ async def api_original_pagina(
     vista: str = Query("recorte", pattern="^(recorte|pagina)$"),
     recuadro: Optional[str] = Query(None, max_length=80),
     zoom: float = Query(1.0, ge=1.0, le=3.0),
+    ancho: Optional[int] = Query(None, ge=400, le=originales.ANCHO_MAX_PX),
 ):
     try:
         png = await run_in_threadpool(
-            originales.renderizar, original_id, pagina, originales.parsear_recuadro(recuadro), vista, zoom)
+            originales.renderizar, original_id, pagina, originales.parsear_recuadro(recuadro), vista, zoom, ancho)
     except originales.OriginalNoDisponible:
         raise HTTPException(status_code=404, detail=MENSAJE_NO_DISPONIBLE)
     except IndexError:

@@ -158,6 +158,11 @@ sin_recuadro = Image.open(io.BytesIO(originales.renderizar(ident, 2, None, "reco
 ok(sin_recuadro.size == completa.size and azul(sin_recuadro) == 0, "sin recuadro (dos columnas, escaneado…): página completa y sin resalte")
 grande = Image.open(io.BytesIO(originales.renderizar(ident, 1, recuadro, "recorte", zoom=3.0)))
 ok(grande.width <= originales.ANCHO_MAX_PX, "el zoom nunca pasa del ancho máximo")
+tam = lambda *a: Image.open(io.BytesIO(originales.renderizar(ident, 1, recuadro, *a))).width
+ok(1300 <= tam("recorte", 1.0, 1300) <= 1320 and 1780 <= tam("pagina", 1.0, 1800) <= 1820, "con `ancho` sale con los píxeles que pide la pantalla")
+ok(tam("recorte", 2.0, 400) == tam("recorte", 2.0) and tam("pagina", 1.0, 400) == completa.width, "y nunca con menos detalle que sin él")
+finito = (0.40, 0.10, 0.45, 0.20)
+ok(Image.open(io.BytesIO(originales.renderizar(ident, 1, finito, "recorte", 1.0, 2400))).width <= originales.DPI_MAX * 8.5 * 0.14, "un recorte angosto no obliga a dibujar la página a un tamaño enorme")
 for malo in (0, 3, -1):
     try:
         originales.renderizar(ident, malo)
@@ -182,6 +187,8 @@ r = c.get(f"/api/original/{ident}/pagina/9", headers=H)
 ok(r.status_code == 404 and "no existe" in r.json()["detail"], "página inexistente: 404")
 ok(c.get(f"/api/original/{ident}/pagina/1?vista=otra", headers=H).status_code == 422, "vista inválida: 422")
 ok(c.get(f"/api/original/{ident}/pagina/1?zoom=9", headers=H).status_code == 422, "zoom fuera de rango: 422")
+ok(Image.open(io.BytesIO(c.get(f"/api/original/{ident}/pagina/1?ancho=1700", headers=H).content)).width >= 1700, "la ruta acepta el ancho de la pantalla")
+ok([c.get(f"/api/original/{ident}/pagina/1?ancho={a}", headers=H).status_code for a in (0, 9999, "x")] == [422] * 3, "ancho fuera de rango: 422")
 ok(c.get(f"/api/original/{ident}/pagina/1?recuadro=" + "9" * 200, headers=H).status_code == 422, "recuadro demasiado largo: 422")
 ok(c.get(f"/api/original/{ident}/pagina/1?recuadro=basura", headers=H).status_code == 200, "recuadro ilegible: se ignora y sale la página (no rompe)")
 ok(c.get(f"/api/original/{ident}/pagina/1").status_code == 401, "sin token: 401")

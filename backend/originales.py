@@ -22,6 +22,7 @@ backend/*.py de primer nivel.
 
 import io
 import logging
+import math
 import re
 import threading
 import uuid
@@ -37,7 +38,8 @@ logger = logging.getLogger(__name__)
 
 MAX_DOCUMENTOS = 2
 MAX_BYTES_TOTAL = 120 * 1024 * 1024
-ANCHO_MAX_PX = 1800
+ANCHO_MAX_PX = 2400
+DPI_MAX = 300          # con más, un recorte angosto obligaría a dibujar la página entera a un tamaño enorme
 ID_VALIDO = re.compile(r"^[0-9a-f]{32}$")
 
 # Márgenes alrededor del recuadro de la pregunta, como fracción de la página.
@@ -150,13 +152,14 @@ def _resaltar(imagen: Image.Image, caja_px: Tuple[int, int, int, int], atenuar: 
 
 
 def renderizar(ident: str, pagina: int, recuadro: Optional[Tuple[float, float, float, float]] = None,
-               vista: str = "recorte", zoom: float = 1.0) -> bytes:
+               vista: str = "recorte", zoom: float = 1.0, ancho: Optional[int] = None) -> bytes:
     """PNG de la página `pagina` (desde 1) del original.
 
     vista="recorte" con recuadro: solo la zona de la pregunta (con un margen), resaltada.
     vista="pagina" (o recorte sin recuadro): la página completa, con el recuadro
     resaltado si se conoce. Sin recuadro (dos columnas, escaneados, páginas
-    giradas) siempre es la página completa."""
+    giradas) siempre es la página completa. `ancho`: los píxeles que ocupará en la
+    pantalla del docente; si hacen falta, se dibuja con más detalle (nunca con menos)."""
     raw = obtener(ident)
     zoom = min(3.0, max(1.0, float(zoom or 1.0)))
     recortar = vista != "pagina" and recuadro is not None
@@ -165,7 +168,11 @@ def renderizar(ident: str, pagina: int, recuadro: Optional[Tuple[float, float, f
             raise IndexError("página fuera del documento")
         page = pdf.pages[pagina - 1]
         try:
-            imagen = extractor._render(page, dpi=int((120 if recortar else 85) * zoom))
+            dpi = int((120 if recortar else 85) * zoom)
+            if ancho and page.width > 0:
+                parte = min(1.0, recuadro[2] - recuadro[0] + 2 * _MARGEN_X) if recortar else 1.0
+                dpi = max(dpi, min(DPI_MAX, math.ceil(ancho / (parte * float(page.width) / 72))))
+            imagen = extractor._render(page, dpi=dpi)
         finally:
             extractor._liberar(page)
     ancho, alto = imagen.size

@@ -8,7 +8,7 @@ rutas_pdf.py — el examen revisado como PDF imprimible (2.1).
   POST /api/exportar_examen  lo mismo, pero con `datos.formato` = «pdf», «word» o «ambos» (un ZIP con los dos): el PDF
                            o el Word (.docx) salen del MISMO plan (plan_impreso.py), así que dicen lo mismo (2.8)
 
-  POST /api/vista_previa_pdf?pagina=N   lo mismo, pero devuelve la página N como imagen PNG (cabecera X-PDF-Paginas)
+  POST /api/vista_previa_pdf?pagina=N&ancho=PX   lo mismo, pero devuelve la página N como imagen PNG (cabecera X-PDF-Paginas)
   GET    /api/perfiles_pdf              los perfiles de encabezado guardados
   PUT    /api/perfiles_pdf/{nombre}     crea o reemplaza un perfil (institución, logos, formato…)
   POST   /api/perfiles_pdf/{nombre}/renombrar   cambia el nombre (y lo que apuntaba a él)
@@ -26,7 +26,7 @@ import sqlite3
 import threading
 from collections import OrderedDict
 from dataclasses import replace
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
@@ -530,14 +530,15 @@ def _pdf_de_previa(req: ExportarPdfRequest, clave: Dict[int, Any]):
     return r
 
 
-def _vista_previa_sync(req: ExportarPdfRequest, clave: Dict[int, Any], pagina: int):
+def _vista_previa_sync(req: ExportarPdfRequest, clave: Dict[int, Any], pagina: int, ancho: Optional[int] = None):
     r = _pdf_de_previa(req, clave)
     with _CERROJO_RENDER:
         doc = pdfium.PdfDocument(r.pdf)
         try:
             n = len(doc)
             pag = doc[min(max(pagina, 1), n) - 1]
-            imagen = pag.render(scale=1.4).to_pil().convert("RGB")
+            # `ancho`: los píxeles que la hoja ocupa en la pantalla del docente (densidad.js); a 2400, 0,03 s más
+            imagen = pag.render(scale=ancho / pag.get_width() if ancho else 1.4).to_pil().convert("RGB")
         finally:
             doc.close()
     salida = io.BytesIO()
@@ -546,14 +547,15 @@ def _vista_previa_sync(req: ExportarPdfRequest, clave: Dict[int, Any], pagina: i
 
 
 @router.post("/api/vista_previa_pdf")
-async def api_vista_previa_pdf(req: ExportarPdfRequest, pagina: int = Query(1, ge=1, le=2000)):
+async def api_vista_previa_pdf(req: ExportarPdfRequest, pagina: int = Query(1, ge=1, le=2000),
+                               ancho: Optional[int] = Query(None, ge=400, le=2400)):
     try:
         clave = {int(k): v for k, v in req.answer_key.items()}
     except ValueError:
         raise HTTPException(status_code=422, detail="Las claves de answer_key deben ser enteros.")
     req.filename = _nombre_nfc(req.filename)
     try:
-        png, paginas, partes = await run_in_threadpool(_vista_previa_sync, req, clave, pagina)
+        png, paginas, partes = await run_in_threadpool(_vista_previa_sync, req, clave, pagina, ancho)
         # X-PDF-Partes: lo que cada parte dice por sí sola (JSON en ASCII, para ir en una cabecera)
         return Response(content=png, media_type="image/png",
                         headers={"X-PDF-Paginas": str(paginas), "X-PDF-Partes": json.dumps(partes), "Cache-Control": "no-store"})

@@ -124,7 +124,9 @@
   /* Anchos: TODAS las pantallas ocupan lo mismo que el editor con su panel (antes 780, 860, 1040 y 1280 px según
      la pantalla). Con el relleno de 24 px por lado, 1052 px útiles; la columna del editor es la de lectura. */
   --ancho-app: 1100px;
-  --ancho-columna: 860px;
+  --ancho-columna: 860px;     /* --ancho-app menos el panel del editor y sus márgenes (240 px) */
+  --ancho-pdf: 1280px;        /* Exportar: los datos y, al lado, la hoja */
+  --ancho-barra: 1920px;      /* las barras de arriba y del pie no se separan más que esto */
 
   /* Movimiento (lente Emil Kowalski): ease-out fuerte para lo que entra
      o responde, ease-in-out para lo que se mueve en pantalla. Nada de UI
@@ -139,6 +141,12 @@
   --font-body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
   --font-heading: 'Outfit', 'Hanken Grotesk', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Monitores muy anchos (21:9, 32:9). La app ya agranda todo en proporción al monitor (launcher.py, escala_para), pero ahí
+   manda el alto y a los lados sobra sitio: las pantallas se ensanchan un poco. En 16:9 solo se llega a este ancho con más de 4K. */
+@media (min-width: 2200px) {
+  :root { --ancho-app: 1340px; --ancho-columna: 1100px; --ancho-pdf: 1600px; }
 }
 
 [data-theme="light"] {

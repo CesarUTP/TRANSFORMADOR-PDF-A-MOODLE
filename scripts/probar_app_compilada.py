@@ -7,6 +7,9 @@ probar_app_compilada.py — arranca la aplicación YA COMPILADA para que se comp
 Lanza el binario con CATEDRA_AUTOPRUEBA (sin ventana, en una carpeta temporal: ver backend/autoprueba.py), muestra
 cada comprobación y sale con 1 si alguna falla, si la app no escribe el informe o si no termina. En GitHub Actions
 deja una anotación por fallo. Lo corren el CI (Windows y macOS) y la publicación antes de crear el tag.
+
+En Windows la lanza además con CATEDRA_AUTOPRUEBA_VENTANA: abre la ventana de verdad y mide la densidad, el ícono y
+que la interfaz crezca (26-dic-2026). En macOS no: compartiría los datos de WebKit con la app instalada.
 """
 
 import json
@@ -34,9 +37,14 @@ def main(argv: list) -> int:
         print(f"No hay una aplicación compilada en {binario}.")
         _anotar("no se compiló", str(binario))
         return 1
+    modos = [{}] + ([{"CATEDRA_AUTOPRUEBA_VENTANA": "1"}] if sys.platform == "win32" else [])
+    return max([_probar(binario, modo) for modo in modos])
+
+
+def _probar(binario: Path, modo: dict) -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
         informe = Path(carpeta) / "informe.json"
-        entorno = {**os.environ, "CATEDRA_AUTOPRUEBA": str(informe)}
+        entorno = {**os.environ, "CATEDRA_AUTOPRUEBA": str(informe), **modo}
         try:
             codigo = subprocess.run([str(binario)], env=entorno, timeout=PLAZO_S).returncode
         except subprocess.TimeoutExpired:
@@ -56,7 +64,7 @@ def main(argv: list) -> int:
     if datos.get("registro"):
         print("\n--- registro de la app ---\n" + datos["registro"])
     bien = bool(datos.get("ok")) and codigo == 0 and bool(datos.get("pruebas"))
-    print(f"\nCátedra {datos.get('version')} compilada: " + ("TODO EN VERDE" if bien else f"FALLA (código {codigo})"))
+    print(f"\nCátedra {datos.get('version')} compilada{', con ventana' if modo else ''}: " + ("TODO EN VERDE" if bien else f"FALLA (código {codigo})"))
     return 0 if bien else 1
 
 
