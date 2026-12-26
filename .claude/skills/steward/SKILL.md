@@ -15,6 +15,6 @@ disable-model-invocation: true
 - No debilites ni borres una prueba para pasar el CI. Si «App compilada» falla, suele faltar algo en `build.py`
   (`--collect-all` o `--hidden-import`), en `packaging/macos` Y en `packaging/windows`.
 - No uses Gemini, no toques datos ni claves, no agregues documentos de `samples/`.
-- No hagas merge, tags, releases ni cambios de versión: publicar es decisión del autor (`scripts/publicar.py`).
+- No hagas merge, tags, releases ni cambios de versión: publicar es decisión del autor (el botón «Publicar una versión», `scripts/publicar.py`).
 - Los comentarios sobre diseño del producto (qué se muestra, qué se inventa, formatos nuevos) se dejan al autor.
 - Mensajes de commit en español.

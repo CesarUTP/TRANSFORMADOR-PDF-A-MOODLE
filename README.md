@@ -332,11 +332,11 @@ Cátedra/
 │
 ├── tests/                 ← Baterías test_*.py, test_frontend.mjs, grabaciones de Cato y evaluaciones con Gemini
 ├── scripts/               ← verificar.py, publicar.py, generadores de manuales, servidor de demostración…
-├── packaging/             ← comun/preparar.py (qué entra en la app), macos/ y windows/
+├── packaging/             ← comun/preparar.py (qué entra en la app), macos/, windows/ y notas/ (las de cada versión)
 ├── docs/                  ← Lo que se publica en catedra-edu.vercel.app: página, manual de usuario e identidad
 ├── assets/                ← Ícono y logo (SVG)
 ├── samples/               ← Documentos de prueba (golden/ es lo esperado por tests/eval.py)
-├── .github/workflows/     ← pruebas.yml, publicacion.yml, auditoria.yml
+├── .github/workflows/     ← Lo que GitHub hace solo: pruebas, pantallas, publicar, librerías, auditoría
 ├── version.json           ← La versión que anuncia «Buscar actualizaciones»
 └── requirements-build.in / .lock ← Dependencias fijadas con huellas SHA-256
 ```
@@ -398,11 +398,30 @@ Cómo se revisa un cambio: [`REVIEW.md`](REVIEW.md).
 
 <br>
 
-1. Subir el número en los tres sitios a la vez: `APP_VERSION` en `backend/config.py`, `MyAppVersion` en `packaging/windows/installer.iss` y `version.json`.
-2. Push y pull request hacia `main`; con **«Todo en verde»**, `main` avanza por fast-forward.
-3. En el Mac: `python3 scripts/publicar.py --notas notas.md` comprueba todo (cambios sin commit, versión, CI de ese commit, `main`) y compila; la app del `.dmg` se comprueba sola. Trae además el instalador de Windows que GitHub creó, instaló y probó con ese commit. Con `--publicar` crea el tag y el release con `Catedra.dmg`, `Catedra_Setup.exe` y `SHA256SUMS.txt`.
-4. El workflow «Publicación» comprueba el tag, `main`, el CI, los instaladores y sus huellas.
-5. El instalador de Windows de cualquier subida se puede descargar del run de «Pruebas» de ese commit (*Artifacts → Catedra_Setup.exe*, 30 días). También se puede compilar en una PC ([`packaging/windows/LEEME.txt`](packaging/windows/LEEME.txt)).
+Se publica con un botón, desde el navegador. Aquí no se compila nada: salen los mismos dos instaladores que GitHub creó y probó con ese commit.
+
+1. Subir el número en los tres sitios a la vez (`APP_VERSION` en `backend/config.py`, `MyAppVersion` en `packaging/windows/installer.iss` y `version.json`) y escribir las notas en `packaging/notas/X.Y.md`.
+2. Commit y push a `colaboracion`; esperar **«Todo en verde»**. En esa corrida, «Pruebas» crea `Catedra.dmg` y `Catedra_Setup.exe`, instala el de Windows, abre la app que sale de cada uno y los guarda 30 días (*Artifacts*).
+3. **Actions → [Publicar una versión](../../actions/workflows/publicar.yml) → Run workflow**, rama `colaboracion`, y escribir el número. Comprueba todo ([`scripts/publicar.py`](scripts/publicar.py)), avanza `main`, crea el tag y el release con los dos instaladores y sus huellas, y vuelve a comprobar lo publicado. Con **«Solo ensayar»** hace las comprobaciones y se detiene antes.
+
+También se puede desde la terminal, con `python scripts/publicar.py` y luego `--publicar`. Los instaladores se pueden compilar a mano: [macOS](packaging/macos/LEEME.txt) y [Windows](packaging/windows/LEEME.txt).
+
+</details>
+
+<details>
+<summary><b>Lo que hace GitHub solo</b></summary>
+
+<br>
+
+| Cuándo | Qué hace | Archivo |
+|---|---|---|
+| Cada subida y pull request | Todas las pruebas en Windows, macOS y Linux; crea y prueba los dos instaladores: «Todo en verde» | `pruebas.yml` |
+| Al cambiar la interfaz | Recorre las pantallas en WebKit y Edge, en 8 tamaños de ventana, claro y oscuro, y guarda las capturas (*Artifacts → pantallas-…*, abrir `indice.html`) | `pantallas.yml` |
+| Con el botón | Publica una versión | `publicar.yml` |
+| Al publicar o editar un release | Comprueba el tag, `main`, los instaladores y sus huellas | `publicacion.yml` |
+| Cada lunes | Busca vulnerabilidades conocidas en las librerías | `auditoria.yml` |
+| El día 1 de cada mes | Busca versiones nuevas de las librerías, corre todas las pruebas con ellas y abre un aviso con el resultado y el enlace para aceptarlas; las acciones de GitHub llegan como pull request | `librerias.yml`, `dependabot.yml` |
+| Al subir código | Bloquea la subida si trae una clave que reconoce, y no deja avanzar `main` sin «Todo en verde» | Ajustes del repositorio |
 
 </details>
 

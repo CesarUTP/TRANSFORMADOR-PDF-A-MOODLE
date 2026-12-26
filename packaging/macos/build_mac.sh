@@ -34,18 +34,7 @@ echo "[3/4] Compilando la app (PyInstaller)..."
 "build_venv/bin/python3" build.py
 
 echo "[4/4] Generando el instalador .dmg..."
-rm -f dist/Catedra.app/Contents/MacOS/launcher_error.log
-rm -rf dist/dmg_staging
-mkdir -p dist/dmg_staging
-cp -R dist/Catedra.app dist/dmg_staging/
-ln -s /Applications dist/dmg_staging/Aplicaciones
-
-hdiutil create -volname "Cátedra" \
-    -srcfolder dist/dmg_staging \
-    -ov -format UDZO \
-    dist/Catedra.dmg
-
-rm -rf dist/dmg_staging
+bash crear_dmg.sh
 
 echo ""
 echo "============================================================"

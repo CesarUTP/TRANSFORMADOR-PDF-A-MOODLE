@@ -1,0 +1,60 @@
+# El botón para publicar: Actions → Publicar una versión → Run workflow, en la rama `colaboracion`.
+# Publica los dos instaladores que «Pruebas» creó y probó con el último commit de esa rama; no compila nada. Todo lo que
+# comprueba, y en qué orden, está en scripts/publicar.py. Antes hay que haber subido el número de versión y sus notas
+# (packaging/notas/X.Y.md). Con «Solo ensayar» hace las mismas comprobaciones y se detiene antes de publicar.
+name: Publicar una versión
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión que vas a publicar, la misma que dice el código (por ejemplo 3.33)"
+        required: true
+      ensayo:
+        description: "Solo ensayar: comprueba todo y no publica"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: publicar          # nunca dos a la vez
+
+jobs:
+  publicar:
+    name: ${{ inputs.ensayo && 'Ensayar' || 'Publicar' }} ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write          # avanzar main, crear el tag y el release
+      actions: read            # bajar los instaladores de «Pruebas»
+      checks: read             # leer «Todo en verde»
+      pages: write             # rehacer la copia de la página en GitHub Pages
+    env:
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+      # Lo que escribe quien publica llega por variables de entorno, nunca pegado dentro de un comando.
+      VERSION_PEDIDA: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Comprobar todo${{ inputs.ensayo && ' (ensayo)' || ' y publicar' }}
+        env:
+          MODO: ${{ inputs.ensayo && ' ' || '--publicar' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/publicar.py $MODO
+      # Lo que publica una acción no pone en marcha otras: la comprobación de «Publicación» y la copia de la página en
+      # GitHub Pages se piden aquí. La página oficial (Vercel) se actualiza sola al avanzar main.
+      - name: Comprobar lo publicado
+        if: ${{ !inputs.ensayo }}
+        run: python scripts/verificar_release.py "v${VERSION_PEDIDA#v}"
+      - name: Rehacer la copia de la página
+        if: ${{ !inputs.ensayo }}
+        continue-on-error: true
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

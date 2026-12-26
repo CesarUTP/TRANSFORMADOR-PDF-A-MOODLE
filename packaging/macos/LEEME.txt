@@ -1,6 +1,14 @@
 CÁTEDRA — Generar la app de macOS
 ============================================================
 
+LO NORMAL: no compilar a mano
+------------------------------------------------
+GitHub crea Catedra.dmg en cada subida y prueba la app que lleva dentro;
+el botón «Publicar una versión» lo pone en el release (ver README).
+Para descargarlo a mano: pestaña Actions del repositorio → Pruebas →
+el run de ese commit → Artifacts → Catedra.dmg (se guarda 30 días).
+Lo de abajo queda como respaldo y para probar un cambio en tu Mac.
+
 Compila desde el código del repositorio (backend/, frontend/ y
 launcher.py): antes de compilar se reúne en la carpeta "preparado"
 solo lo que va dentro de la app. Hace falta el repositorio completo.

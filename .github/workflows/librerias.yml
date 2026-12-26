@@ -1,0 +1,106 @@
+# Actualizar las librerías: el día 1 de cada mes (o a mano) busca versiones nuevas, rehace el lock, corre todas las pruebas
+# con ellas y compara los PDF píxel a píxel. Si hay algo que actualizar, deja la rama `librerias` lista y abre un aviso
+# (Issue) con la tabla de cambios, el resultado y el enlace para crear el PR. Nada entra sin que alguien lo acepte.
+# Las vulnerabilidades conocidas las busca auditoria.yml cada lunes: si encuentra una, se corre este a mano.
+name: Actualizar librerías
+
+on:
+  schedule:
+    - cron: "43 6 1 * *"       # el día 1, 06:43 UTC
+  workflow_dispatch:
+    inputs:
+      dejar:
+        description: "Las que se quedan como están, si una nueva rompe algo (por ejemplo: reportlab)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency: librerias
+
+jobs:
+  # Instala y ejecuta código nuevo de otros: por eso solo puede leer.
+  probar:
+    name: Buscar versiones nuevas y probarlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      cambios: ${{ steps.actualizar.outputs.cambios }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: colaboracion
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Buscar versiones nuevas y rehacer el lock
+        id: actualizar
+        env:
+          DEJAR: ${{ inputs.dejar }}
+        run: |
+          python -m venv "$RUNNER_TEMP/uv" && "$RUNNER_TEMP/uv/bin/pip" install --quiet uv==0.14.0 packaging==26.4
+          mkdir -p "$RUNNER_TEMP/salida"
+          cp requirements-build.lock "$RUNNER_TEMP/antes.lock"
+          PATH="$RUNNER_TEMP/uv/bin:$PATH" "$RUNNER_TEMP/uv/bin/python" scripts/actualizar_librerias.py --resumen "$RUNNER_TEMP/salida/aviso.md" --dejar "$DEJAR"
+          git diff --quiet && echo "cambios=no" >> "$GITHUB_OUTPUT" || echo "cambios=si" >> "$GITHUB_OUTPUT"
+      - name: Los PDF con las librerías de ahora
+        if: steps.actualizar.outputs.cambios == 'si'
+        run: |
+          python -m pip install --quiet --require-hashes -r "$RUNNER_TEMP/antes.lock"
+          python tests/pdf_regresion.py --guardar "$RUNNER_TEMP/pdf"
+      - name: Todas las pruebas con las nuevas
+        if: steps.actualizar.outputs.cambios == 'si'
+        run: |
+          set +e -o pipefail
+          python -m pip install --quiet --require-hashes -r requirements-build.lock && python -m pip install --quiet -r tests/requirements-dev.txt
+          echo "- Instalar el lock nuevo: $([ $? = 0 ] && echo bien || echo '**falla**')" >> "$RUNNER_TEMP/salida/aviso.md"
+          python scripts/verificar.py | tee "$RUNNER_TEMP/pruebas.txt"; bien=$?
+          { if [ $bien = 0 ]; then echo "- Pruebas: todo en verde"
+            else echo "- Pruebas: **hay fallos**, no lo aceptes así:"; grep '^  - ' "$RUNNER_TEMP/pruebas.txt"; fi; } >> "$RUNNER_TEMP/salida/aviso.md"
+          python tests/pdf_regresion.py --comparar "$RUNNER_TEMP/pdf"
+          echo "- PDF: $([ $? = 0 ] && echo 'idénticos, píxel a píxel' || echo '**algunos cambian**: hay que mirarlos')" >> "$RUNNER_TEMP/salida/aviso.md"
+          cp --parents backend/requirements.txt requirements-build.in requirements-build.lock "$RUNNER_TEMP/salida/"
+          cat "$RUNNER_TEMP/salida/aviso.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.actualizar.outputs.cambios == 'si'
+        with:
+          name: librerias
+          path: ${{ runner.temp }}/salida
+          retention-days: 14
+
+  # Puede escribir, pero no instala ni ejecuta nada de lo nuevo: solo guarda los tres archivos y avisa.
+  proponer:
+    name: Dejar el cambio listo y avisar
+    needs: probar
+    if: needs.probar.outputs.cambios == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITULO: "Librerías por actualizar"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: colaboracion
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: librerias
+          path: ${{ runner.temp }}/salida
+      - name: Rama `librerias` y aviso
+        run: |
+          for f in backend/requirements.txt requirements-build.in requirements-build.lock; do cp "$RUNNER_TEMP/salida/$f" "$f"; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c librerias
+          git commit -qam "Actualiza las librerías"
+          git push --force origin librerias
+          { cat "$RUNNER_TEMP/salida/aviso.md"; echo; echo "Detalle: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo
+            echo "**Para aceptarlo:** [crea el PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/colaboracion...librerias?expand=1), espera «Todo en verde» (prueba también Windows, macOS y los instaladores) y pulsa *Merge*. Si algo falla, no lo aceptes: cierra este aviso y no cambia nada. Para aceptar las demás, vuelve a correr «Actualizar librerías» a mano y escribe en la casilla la que da problemas."; } > aviso.md
+          previo=$(gh issue list --state open --search "in:title \"$TITULO\"" --json number,title --jq "[.[] | select(.title == \"$TITULO\")][0].number // empty")
+          if [ -n "$previo" ]; then gh issue edit "$previo" --body-file aviso.md; else gh issue create --title "$TITULO" --body-file aviso.md; fi

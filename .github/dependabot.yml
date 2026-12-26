@@ -1,0 +1,14 @@
+# Las acciones de GitHub que usan los workflows, fijadas a un commit: una vez al mes, un solo PR con las nuevas.
+# Las librerías de Python NO van aquí: Dependabot no sabe rehacer requirements-build.lock (lo hace librerias.yml).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: colaboracion
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7          # una versión recién salida espera una semana, por si la retiran
+    groups:
+      acciones:
+        patterns: ["*"]

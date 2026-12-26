@@ -1,0 +1,60 @@
+# Revisión visual: recorre todas las pantallas en los motores de la app (WebKit en macOS, Edge en Windows), en 8 ventanas,
+# en claro y en oscuro, y guarda las capturas (tests/revision_visual.py). Corre cuando cambia algo de la interfaz.
+# Va aparte de «Todo en verde»: si encuentra algo, sale en rojo y GitHub avisa, pero no frena una publicación. El detector
+# no ve todo: conviene abrir indice.html, en Artifacts de la página del run, y mirar las capturas.
+name: Pantallas
+
+on:
+  push:
+    branches: [colaboracion]
+    paths:
+      - "frontend/**"
+      - launcher.py
+      - "tests/revision_visual.*"
+      - scripts/servidor_demo_manual.py
+      - .github/workflows/pantallas.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pantallas-${{ github.ref }}
+  cancel-in-progress: true      # solo importa el último cambio
+
+jobs:
+  pantallas:
+    name: Pantallas en ${{ matrix.motor }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, motor: WebKit }
+          - { os: windows-latest, motor: Edge }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - name: Dependencias
+        run: |
+          python -m pip install --require-hashes -r requirements-build.lock
+          python -m pip install -r tests/requirements-dev.txt
+      - name: Playwright (maneja el Edge que ya trae Windows)
+        if: runner.os == 'Windows'
+        run: python -m pip install playwright==1.66.1
+      - name: Recorrer las pantallas
+        run: python tests/revision_visual.py --a-la-vez 3 --capturas capturas
+      - name: Guardar las capturas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pantallas-${{ matrix.motor }}
+          path: capturas
+          retention-days: 14

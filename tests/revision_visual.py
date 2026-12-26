@@ -1,5 +1,5 @@
 """
-revision_visual.py — mira TODAS las pantallas de Cátedra en WebKit, el motor de la app en macOS (3.31).
+revision_visual.py — mira TODAS las pantallas de Cátedra en los motores de la app: WebKit (macOS) y Chromium (Windows).
 
 En Chrome no se ven los fallos de WebKit: con la 3.30 salieron unos botones encimados y una celda que desaparecía al
 sombrear la tabla. Esto abre la interfaz en un WKWebView de verdad, recorre las pantallas en 8 ventanas (de la mínima a
@@ -8,21 +8,34 @@ textos o controles encimados, textos cortados o fuera de su caja, páginas más 
 errores de JavaScript (lo mide revision_visual.js). Con --capturas deja además las imágenes: el
 detector no sustituye a mirarlas.
 
-Es una herramienta manual (solo macOS; usa el pyobjc que ya trae pywebview) y no llama a Gemini:
-  1. inicia la demostración (`demo-manual`, puerto 8794; datos inventados)
-  2. backend/venv/bin/python tests/revision_visual.py [--capturas CARPETA] [grupo…]
+No llama a Gemini. GitHub la corre en los dos motores al subir un cambio de la interfaz (.github/workflows/pantallas.yml)
+y guarda las capturas. A mano:
+
+    backend/venv/bin/python tests/revision_visual.py [--capturas CARPETA] [grupo…]
+
+  · En macOS usa WebKit, con el pyobjc que ya trae pywebview. En los demás sistemas, o con --chromium, usa Edge o Chrome
+    (el motor de la ventana de Windows) con Playwright, que no es del proyecto: `pip install playwright`.
+  · Si la demostración (`demo-manual`, puerto 8794; datos inventados) no está en marcha, la enciende y la apaga.
+  · Con --capturas deja además un indice.html para verlas juntas. --a-la-vez N cambia cuántos recorridos corren a la vez.
 Sale con 1 si encuentra algo.
 """
+import base64
 import collections
+import contextlib
+import html
+import itertools
 import json
 import os
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-URL = 'http://127.0.0.1:8794/#t=prueba-local'
+PUERTO = 8794
+URL = f'http://127.0.0.1:{PUERTO}/#t=prueba-local'
 sys.path[:0] = [os.path.dirname(AQUI), os.path.join(os.path.dirname(AQUI), 'backend')]
 from launcher import escala_para  # noqa: E402
 
@@ -128,6 +141,45 @@ class WK:
     def escribe(s, t):
         for c in t: s.tecla(c)
     def errores(s): return s.js("return window.__err")
+    def medida(s, ancho, alto, escala):
+        r = NSMakeRect(0, 0, ancho, alto); s.win.setFrame_display_(r, True); s.v.setFrame_(r); s.v.setPageZoom_(escala); s.ancho, s.alto = ancho, alto
+
+
+class CR:
+    """Lo mismo en Chromium, el motor de la ventana de Windows (WebView2), a densidad 1 como un monitor corriente."""
+    def __init__(s, ancho=1200, alto=800):
+        from playwright.sync_api import sync_playwright
+        s.pw = sync_playwright().start()
+        s.nav = s.pw.chromium.launch(channel='msedge' if sys.platform == 'win32' else 'chrome')
+        s.pag = s.nav.new_page(); s.cdp = s.pag.context.new_cdp_session(s.pag); s.err = []
+        s.pag.on('pageerror', lambda e: s.err.append(str(e)))
+        s.pag.on('console', lambda m: s.err.append('console ' + m.text) if m.type == 'error' else None)
+        s.medida(ancho, alto, 1)
+    def cierra(s): s.nav.close(); s.pw.stop()
+    def gira(s, seg): s.pag.wait_for_timeout(seg * 1000)
+    def abre(s, url, seg=1.5): s.pag.goto(url); s.gira(seg)
+    def js(s, codigo, seg=30):
+        return json.loads(s.pag.evaluate("async () => { const __r = await (async()=>{" + codigo + "})(); return JSON.stringify(__r === undefined ? null : __r) }"))
+    def foto(s, ruta):
+        with open(ruta, 'wb') as f: f.write(base64.b64decode(s.cdp.send('Page.captureScreenshot', {'format': 'png'})['data']))
+    def _raton(s, tipo, x, y, clics=1, mod=0):
+        r = s.pag.mouse
+        if tipo in (5, 6): r.move(x, y)
+        elif tipo == 1: r.down(click_count=clics)
+        else: r.up(click_count=clics)
+        s.gira(0.03)
+    def tecla(s, car, codigo=0, mod=0):
+        if car == '\x1b': s.pag.keyboard.press('Escape')
+        else: s.pag.keyboard.type(car)
+        s.gira(0.04)
+    clic, centro, toca, escribe = WK.clic, WK.centro, WK.toca, WK.escribe
+    def errores(s): return list(s.err)
+    def medida(s, ancho, alto, escala):
+        s.ancho, s.alto = ancho, alto
+        s.cdp.send('Emulation.setDeviceMetricsOverride', {'width': round(ancho / escala), 'height': round(alto / escala), 'deviceScaleFactor': escala, 'mobile': False})
+
+
+MOTOR = CR if sys.platform != 'darwin' or os.environ.get('REVISION_CHROMIUM') else WK
 
 
 # ── El documento de prueba: tablas, fórmulas, código, listas y los siete tipos ──
@@ -166,11 +218,16 @@ class Pantallas:
         s.w = None; s.nueva()
 
     def nueva(s):
-        if s.w: s.errores += s.w.errores()
-        w = s.w = WK(1000, 720)
+        if s.w: s.cierra()
+        w = s.w = MOTOR(1000, 720)
         w.abre(URL); w.js("localStorage.clear();localStorage.setItem('conversor.tema','%s')" % ('dark' if s.tema == 'oscuro' else 'light'))
         w.abre('about:blank', 0.2); w.abre(URL)
         s.w.js("document.documentElement.dataset.theme='%s'" % ('dark' if s.tema == 'oscuro' else 'light'))
+
+    def cierra(s):
+        s.errores += s.w.errores()
+        if MOTOR is CR: s.w.cierra()
+        s.w = None
 
     def js(s, codigo): return s.w.js(codigo)
     def pausa(s, seg): s.w.gira(seg)
@@ -188,7 +245,7 @@ class Pantallas:
     def archivo(s, sel, nombre, tipo, texto):
         s.js("const d=new DataTransfer();d.items.add(new File([%s],%s,{type:%s}));const i=document.querySelector(%s);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))" % tuple(json.dumps(x) for x in (texto, nombre, tipo, sel)))
     def talla(s, ancho, alto):
-        r = NSMakeRect(0, 0, ancho, alto); s.w.win.setFrame_display_(r, True); s.w.v.setFrame_(r); s.w.v.setPageZoom_(escala_para(ancho, alto)); s.w.ancho, s.w.alto = ancho, alto; s.pausa(.35)
+        s.w.medida(ancho, alto, escala_para(ancho, alto)); s.pausa(.35)
 
     def mira(s, nombre):
         s.js("document.querySelectorAll('.asistente-burbuja').forEach(e=>e.style.display='none');document.querySelectorAll('.driver-popover,.driver-overlay').forEach(e=>e.remove())")
@@ -253,15 +310,22 @@ def clics(p):
     for donde in ('arriba del todo', 'con la página desplazada'):
         if donde != 'arriba del todo': p.talla(1000, 720); pone('/m[uú]ltiple/i'); pone('/emparej/i')
         for modo in ('con el botón presionado', 'con el puntero ya apuntando'):
-            # Todo escrito menos la última pareja: el aviso está puesto y se va al escribirla.
-            x, y, x2, y2 = p.js(TARJETA + "const pon=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};c.querySelectorAll('.q-stem,.pair-left,.pair-right').forEach((e,k)=>pon(e,'dato '+k));"
-                                "const u=[...c.querySelectorAll('.pair-right')].pop();pon(u,'');if(%s)b.scrollIntoView({block:'center'});else scrollTo(0,0);await new Promise(r=>setTimeout(r,900));"
-                                "const m=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};return [...m(u),...m(b)]" % ('false' if donde == 'arriba del todo' else 'true'))
-            antes = cuantas(); p.w.clic(x, y); p.w.escribe('z')
-            if modo == 'con el botón presionado': p.w._raton(5, x2, y2); p.w._raton(1, x2, y2); p.pausa(.4); p.w._raton(2, x2, y2)
-            else: p.w._raton(5, x2, y2); p.pausa(.3); p.w._raton(1, x2, y2); p.w._raton(2, x2, y2)
-            p.pausa(1.2); despues = cuantas()
-            if not antes[1]: raise RuntimeError('la prueba no partió de una pregunta incompleta')
+            for _ in range(5):
+                # Todo escrito menos la última pareja: el aviso está puesto y se va al escribirla.
+                x, y, x2, y2 = p.js(TARJETA + "const pon=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};c.querySelectorAll('.q-stem,.pair-left,.pair-right').forEach((e,k)=>pon(e,'dato '+k));"
+                                    "const u=[...c.querySelectorAll('.pair-right')].pop();pon(u,'');if(%s)b.scrollIntoView({block:'center'});else scrollTo(0,0);await new Promise(r=>setTimeout(r,900));"
+                                    "const m=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},[bx,by]=m(b);window.__ritmo={};"
+                                    "window.__mira??=(['pointermove','pointerdown','pointerup'].forEach(t=>addEventListener(t,e=>{const [dx,dy]=window.__destino,r=window.__ritmo;if(!(t in r)&&Math.hypot(e.clientX-dx,e.clientY-dy)<3){r[t]=performance.now();r.sobre??=!!e.target.closest('[data-accion=addMatchingPairRow]')}},true)),1);"
+                                    "window.__destino=[bx,by];return [...m(u),bx,by]" % ('false' if donde == 'arriba del todo' else 'true'))
+                antes = cuantas(); p.w.clic(x, y); p.w.escribe('z')
+                if modo == 'con el botón presionado': p.w._raton(5, x2, y2); p.w._raton(1, x2, y2); p.pausa(.4); p.w._raton(2, x2, y2)
+                else: p.w._raton(5, x2, y2); p.pausa(.3); p.w._raton(1, x2, y2); p.w._raton(2, x2, y2)
+                p.pausa(1.2); despues = cuantas()
+                if not antes[1]: raise RuntimeError('la prueba no partió de una pregunta incompleta')
+                # Solo cuenta si fue al ritmo de una mano: en un equipo muy cargado, el aviso puede irse antes de que el puntero
+                # llegue, o pasar tanto entre apuntar y presionar que Cátedra ya lo da por quieto (quieto.js). Se repite.
+                if p.js("const r=window.__ritmo;return !!r.sobre&&r.pointerdown-r.pointermove<390&&r.pointerup-r.pointerdown<1500"): break
+            else: raise RuntimeError('ningún clic llegó al ritmo de una mano: el equipo va muy cargado')
             if despues[0] != antes[0] + 1: p.hallazgos.setdefault(('Se perdió el clic en «Agregar pareja»', modo), []).append(donde)
 
 def aviso_corregido(p):
@@ -322,14 +386,47 @@ def _uno(grupo, tema, carpeta):
     p = Pantallas(tema, carpeta)
     GRUPOS[grupo](p)
     for k, donde in p.hallazgos.items(): print('  ' + ' · '.join(x for x in k if x) + '  ←  ' + ', '.join(donde[:4]) + (f' y {len(donde) - 4} más' if len(donde) > 4 else ''))
-    errores = p.errores + p.w.errores()
-    for e in errores: print('  JavaScript: ' + e)
-    return 1 if p.hallazgos or errores else 0
+    p.cierra()
+    for e in p.errores: print('  JavaScript: ' + e)
+    return 1 if p.hallazgos or p.errores else 0
+
+
+def _responde():
+    try: urllib.request.urlopen(f'http://127.0.0.1:{PUERTO}/', timeout=5).close(); return True
+    except urllib.error.HTTPError: return True          # contesta, aunque sea para pedir el token
+    except OSError: return False
+
+
+@contextlib.contextmanager
+def _demo():
+    """La demostración encendida: la que ya estaba en marcha, o una propia que se apaga al terminar."""
+    if _responde(): yield; return
+    demo = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(AQUI), 'scripts', 'servidor_demo_manual.py')])
+    try:
+        fin = time.time() + 90
+        while not _responde():
+            if demo.poll() is not None or time.time() > fin: raise SystemExit('La demostración no arrancó.')
+            time.sleep(.5)
+        yield
+    finally: demo.terminate(); demo.wait(20)
+
+
+def _indice(carpeta):
+    """Todas las capturas en una página: cada pantalla en un renglón, de la ventana más angosta a la más ancha."""
+    renglones = collections.OrderedDict()
+    for n in sorted(f for f in os.listdir(carpeta) if f.endswith('.png')):
+        nombre, ancho, tema = n[:-4].rsplit('-', 2); renglones.setdefault((nombre, tema), []).append((int(ancho), n))
+    cuerpo = ''.join(f'<h2>{html.escape(nombre)} · {tema}</h2><div>' + ''.join(f'<a href="{html.escape(n)}"><img loading="lazy" src="{html.escape(n)}" alt="">{a} px</a>' for a, n in sorted(fotos)) + '</div>'
+                     for (nombre, tema), fotos in renglones.items())
+    with open(os.path.join(carpeta, 'indice.html'), 'w', encoding='utf-8') as f:
+        f.write('<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Pantallas de Cátedra</title><style>body{font:14px system-ui;margin:24px;background:#e8ebf0}div{display:flex;gap:12px;overflow-x:auto;align-items:flex-start}'
+                'a{flex:none;text-decoration:none;color:#333}img{display:block;height:300px;border:1px solid #aaa}</style><h1>Pantallas de Cátedra</h1>' + cuerpo + '</html>')
 
 
 def main(args):
-    if sys.platform != 'darwin': print('Solo en macOS (WebKit).'); return 0
-    carpeta = None
+    carpeta, a_la_vez = None, 6
+    if '--chromium' in args: args.remove('--chromium'); os.environ['REVISION_CHROMIUM'] = '1'
+    if '--a-la-vez' in args: i = args.index('--a-la-vez'); a_la_vez = int(args[i + 1]); del args[i:i + 2]
     if '--capturas' in args:
         i = args.index('--capturas'); carpeta = os.path.abspath(args[i + 1]); del args[i:i + 2]; os.makedirs(carpeta, exist_ok=True)
     if args[:1] == ['--uno']: return _uno(args[1], args[2], carpeta)
@@ -338,12 +435,17 @@ def main(args):
     tareas = [(g, t) for g in (args or GRUPOS) for t in ('claro', 'oscuro')]
 
     def corre(t):
-        return t, subprocess.run([sys.executable, os.path.abspath(__file__), '--uno', *t, *(['--capturas', carpeta] if carpeta else [])], capture_output=True, text=True, timeout=300)
+        return t, subprocess.run([sys.executable, os.path.abspath(__file__), '--uno', *t, *(['--capturas', carpeta] if carpeta else [])], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
     mal = 0
-    with ThreadPoolExecutor(6) as ex:
-        for (g, t), r in ex.map(corre, tareas):
+    # `clics` mide tiempos: va al final y solo, sin otros recorridos que carguen el equipo.
+    juntas, solas = [t for t in tareas if t[0] != 'clics'], [t for t in tareas if t[0] == 'clics']
+    with _demo(), ThreadPoolExecutor(a_la_vez) as ex:
+        for (g, t), r in itertools.chain(ex.map(corre, juntas), map(corre, solas)):
             mal += r.returncode != 0
-            print(f'{"FALLA" if r.returncode else "ok   "} {g} ({t})'); print(r.stdout + (r.stderr[-600:] if r.returncode and not r.stdout else ''), end='')
+            detalle = r.stdout + (r.stderr[-600:] if r.returncode and not r.stdout else '')
+            print(f'{"FALLA" if r.returncode else "ok   "} {g} ({t})'); print(detalle, end='', flush=True)
+            if r.returncode and os.environ.get('GITHUB_ACTIONS') == 'true': print(f'::error title=Pantallas: {g} ({t})::' + detalle.strip()[:1500].replace('%', '%25').replace('\n', '%0A'))
+    if carpeta: _indice(carpeta)
     print('\nTODO OK' if not mal else f'\n{mal} CON FALLOS')
     return 1 if mal else 0
 

@@ -2,16 +2,17 @@
 probar_app_compilada.py — arranca la aplicación YA COMPILADA para que se compruebe sola (3.3).
 
     python scripts/probar_app_compilada.py                      # la de packaging/macos/dist o packaging/windows/dist
-    python scripts/probar_app_compilada.py /Volumes/Cátedra/Catedra.app/Contents/MacOS/Catedra
+    python scripts/probar_app_compilada.py packaging/macos/dist/Catedra.dmg    # la app DE DENTRO del instalador
 
 Lanza el binario con CATEDRA_AUTOPRUEBA (sin ventana, en una carpeta temporal: ver backend/autoprueba.py), muestra
 cada comprobación y sale con 1 si alguna falla, si la app no escribe el informe o si no termina. En GitHub Actions
-deja una anotación por fallo. Lo corren el CI (Windows y macOS) y la publicación antes de crear el tag.
+deja una anotación por fallo. Lo corre el CI con la app recién compilada y con la que sale de cada instalador.
 
 En Windows la lanza además con CATEDRA_AUTOPRUEBA_VENTANA: abre la ventana de verdad y mide la densidad, el ícono y
 que la interfaz crezca (26-dic-2026). En macOS no: compartiría los datos de WebKit con la app instalada.
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -31,7 +32,23 @@ def _anotar(titulo: str, detalle: str) -> None:
         print(f"::error title=App compilada: {titulo}::{limpio[:1500]}")
 
 
+@contextlib.contextmanager
+def _montado(dmg: Path):
+    """La app de un .dmg, montado solo para leer; antes se comprueba que su firma siga entera."""
+    with tempfile.TemporaryDirectory() as punto:
+        subprocess.run(["hdiutil", "attach", str(dmg), "-nobrowse", "-readonly", "-mountpoint", punto], check=True, stdout=subprocess.DEVNULL)
+        try:
+            app = Path(punto) / "Catedra.app"
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+            yield app / "Contents" / "MacOS" / "Catedra"
+        finally:
+            subprocess.run(["hdiutil", "detach", punto, "-force"], stdout=subprocess.DEVNULL)
+
+
 def main(argv: list) -> int:
+    if argv and argv[0].endswith(".dmg"):
+        with _montado(Path(argv[0])) as binario:
+            return main([str(binario)])
     binario = Path(argv[0]) if argv else PREDETERMINADOS.get(sys.platform)
     if binario is None or not binario.is_file():
         print(f"No hay una aplicación compilada en {binario}.")

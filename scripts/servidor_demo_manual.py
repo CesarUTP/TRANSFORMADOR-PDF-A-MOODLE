@@ -18,6 +18,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(RAIZ / "backend"), str(RAIZ / "scripts"), str(RAIZ / "tests")]
 TMP = Path(tempfile.mkdtemp(prefix="catedra demo manual "))
+# Donde capturas_manual_usuario.py busca los identificadores de la demo (Windows no tiene /tmp).
+PARA_CAPTURAS = Path("/tmp" if os.name != "nt" else tempfile.gettempdir())
 os.environ["HOME"] = str(TMP / "home")
 os.environ["LOCALAPPDATA"] = str(TMP / "home" / "AppData")
 os.environ["CONVERSOR_TOKEN"] = "prueba-local"
@@ -143,7 +145,7 @@ guardar("parcial1_geografia.pdf", "Parcial-1-Geografia", 100, geo["id"], "Parcia
 _qs_p1, _clave_p1 = con_procedencia(*examen(20, "Parcial 1"))
 import originales  # noqa: E402
 _id_original = originales.guardar(pdf_original(_qs_p1, _clave_p1))
-Path(os.environ.get("ID_ORIGINAL_DEMO", "/tmp/catedra_demo_original_id.txt")).write_text(_id_original or "", encoding="utf-8")
+Path(os.environ.get("ID_ORIGINAL_DEMO", PARA_CAPTURAS / "catedra_demo_original_id.txt")).write_text(_id_original or "", encoding="utf-8")
 
 
 def word_original():
@@ -206,7 +208,7 @@ def word_original():
     return {"id": ident or "", "questions": qs, "answer_key": clave}
 
 
-Path(os.environ.get("ID_WORD_DEMO", "/tmp/catedra_demo_word.json")).write_text(json.dumps(word_original(), ensure_ascii=False), encoding="utf-8")
+Path(os.environ.get("ID_WORD_DEMO", PARA_CAPTURAS / "catedra_demo_word.json")).write_text(json.dumps(word_original(), ensure_ascii=False), encoding="utf-8")
 guardar("quiz2_integrales.pdf", "Quiz-2-Calculo", 20, calc["id"], "Quiz 2", 10, "Quiz 2")
 guardar("final_calculo.docx", "Final-Calculo", 100, calc["id"], "Examen final", 30, "Final")
 guardar("examen_viejo.pdf", "mis-preguntas", 50, None, None, 8, "Examen")

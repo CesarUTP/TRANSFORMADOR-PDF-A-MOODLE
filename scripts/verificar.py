@@ -5,7 +5,8 @@ verificar.py — TODO lo que tiene que estar bien antes de subir Cátedra, en un
     PYTHONUTF8=1 backend/venv/bin/python scripts/verificar.py --rapido    # sin las baterías (segundos)
     … scripts/verificar.py --tag v3.3                                     # además: la versión es la de ese tag
 
-Lo usan el CI (.github/workflows/pruebas.yml), la publicación (scripts/publicar.py) y cualquiera antes de un push.
+Lo usan el CI (.github/workflows/pruebas.yml y librerias.yml), la publicación (scripts/publicar.py) y cualquiera antes
+de un push.
 Corre cada comprobación aunque otra falle, muestra la salida de las que fallan, termina con un resumen y sale
 con 1 si alguna falló. En GitHub Actions deja además una anotación por fallo y una tabla en el resumen del run.
 

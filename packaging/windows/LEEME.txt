@@ -4,7 +4,8 @@ CÁTEDRA — Generar el instalador de Windows
 LO NORMAL: no compilar a mano
 ------------------------------------------------
 GitHub crea este instalador en cada subida, lo instala y prueba la app
-instalada; scripts/publicar.py lo pone en el release junto al de Mac.
+instalada; el botón «Publicar una versión» lo pone en el release junto
+al de Mac (ver README, «Publicar una versión»).
 Para descargarlo a mano: pestaña Actions del repositorio → Pruebas →
 el run de ese commit → Artifacts → Catedra_Setup.exe (se guarda 30 días;
 hay que haber iniciado sesión en GitHub). Lo de abajo queda como respaldo.

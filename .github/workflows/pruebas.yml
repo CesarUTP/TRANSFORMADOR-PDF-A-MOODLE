@@ -83,9 +83,24 @@ jobs:
           build_venv/Scripts/python.exe build.py
       - name: La app compilada arranca y funciona
         run: python scripts/probar_app_compilada.py
-      # El instalador de Windows (26-dic-2026): sale de aquí, ya no hace falta compilarlo en una PC. Se instala de verdad,
-      # en su carpeta de siempre, y se prueba la app instalada. Queda para descargar en la página del run
-      # (Actions → Pruebas → el run → Artifacts → Catedra_Setup.exe), 30 días. No se publica solo.
+      # Los instaladores (26-dic-2026) salen de aquí: ya no hace falta compilarlos en un Mac ni en una PC. Se prueba la app
+      # que sale de cada uno y se guardan 30 días en la página del run (Artifacts). «Publicar una versión» (publicar.yml)
+      # toma estos mismos archivos; desde aquí no se publica nada.
+      - name: Crear el instalador (macOS) y probar la app que lleva dentro
+        if: runner.os == 'macOS'
+        run: |
+          bash packaging/macos/crear_dmg.sh
+          python scripts/probar_app_compilada.py packaging/macos/dist/Catedra.dmg
+          python scripts/comprobar_avisos.py
+          echo "**Catedra.dmg** · SHA-256 \`$(shasum -a 256 packaging/macos/dist/Catedra.dmg | cut -d' ' -f1)\`" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Guardar el instalador (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: packaging/macos/dist/Catedra.dmg
+          archive: false          # el archivo tal cual, sin meterlo en un .zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Crear el instalador (Windows, Inno Setup)
         if: runner.os == 'Windows'
         working-directory: packaging/windows
@@ -112,7 +127,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           path: packaging/windows/Output/Catedra_Setup.exe
-          archive: false          # el .exe tal cual, sin meterlo en un .zip
+          archive: false
           if-no-files-found: error
           retention-days: 30
 
