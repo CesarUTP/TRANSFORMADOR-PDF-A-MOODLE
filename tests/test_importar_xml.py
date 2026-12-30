@@ -194,7 +194,7 @@ MOODLE = """<?xml version="1.0" encoding="UTF-8"?>
 </quiz>"""
 m = ix.importar_xml(MOODLE.encode("utf-8"), "banco.xml")
 por_tipo = [(q["num"], q["type"]) for q in m["questions"]]
-ok(por_tipo == [(1, "multichoice"), (2, "truefalse"), (3, "matching"), (4, "shortanswer"), (5, "numerical"), (6, "essay"), (7, "cloze")],
+ok(por_tipo == [(1, "multichoice"), (2, "truefalse"), (3, "matching"), (4, "shortanswer"), (5, "numerical"), (6, "essay"), (7, "cloze"), (8, "cloze")],
    f"se importan los 7 tipos que se editan, en orden ({por_tipo})")
 ok(m["categoria"] == "Células", f"la subcategoría ({m['categoria']})")
 q1 = m["questions"][0]
@@ -212,11 +212,16 @@ ok(m["questions"][6]["data"]["text"].startswith("La [A: "), "completar: el hueco
 ok(len(m["skipped_questions"]) >= 3, f"no incluidas: {[ (s['type'], s['reasons'][0][:50]) for s in m['skipped_questions']]}")
 tipos_omitidos = {s["type"] for s in m["skipped_questions"]}
 ok({"calculated", "description"} <= tipos_omitidos, "las calculadas y las descripciones van a «no incluidas» con su motivo")
-ok(any("respuesta corta o numérica" in r for s in m["skipped_questions"] for r in s["reasons"]), "un «Completar» con un hueco de texto (SHORTANSWER) también, explicado")
+escrito = next(q for q in m["questions"] if "ADN" in str(q["data"].get("text")))
+hueco_escrito = m["answer_key"][escrito["num"]]["huecos"][-1]
+ok(hueco_escrito["options"] == ["ADN"] and hueco_escrito["correct_idx"] == [0],
+   "un «Completar» con un hueco de texto (SHORTANSWER) entra como espacio de escribir")
+m3 = ix.importar_xml(MOODLE.replace("{1:SHORTANSWER:=ADN}", "{1:SHORTANSWER:=ADN~=ácido desoxirribonucleico}").encode("utf-8"), "banco3.xml")
+ok(any("varias respuestas escritas" in r for s in m3["skipped_questions"] for r in s["reasons"]), "con dos respuestas distintas no se pierde una en silencio: no se incluye y se explica")
 sin_clave = [s for s in m["skipped_questions"] if "Sin" in s["preview"] or "marcada" in s["preview"]]
 ok(sin_clave and sin_clave[0].get("recoverable_data"), "una opción múltiple sin respuesta marcada: omitida pero RESCATABLE en el editor")
 ok(all(isinstance(s["despues_de"], int) for s in m["skipped_questions"]), "cada no incluida dice después de qué pregunta iba")
-ok(sorted((s["type"], s["despues_de"]) for s in m["skipped_questions"]) == sorted([("cloze", 6), ("calculated", 7), ("description", 7), ("multichoice", 7)]),
+ok(sorted((s["type"], s["despues_de"]) for s in m["skipped_questions"]) == sorted([("calculated", 8), ("description", 8), ("multichoice", 8)]),
    f"…contando solo las INCLUIDAS ({sorted((s['type'], s['despues_de']) for s in m['skipped_questions'])})")
 
 # El segundo cloze (MC/MCV) sí es editable

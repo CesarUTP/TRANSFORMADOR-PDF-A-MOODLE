@@ -109,13 +109,14 @@ También puedes soltar un archivo sobre la primera pantalla, y si dejaste una ev
 
 ### 📄 Convertir un documento
 
-- **Siete tipos de pregunta de Moodle:** selección múltiple (también con varias correctas), verdadero o falso, emparejamiento, completar (sus huecos son **espacios**, cada uno con sus opciones), respuesta corta, numérica y desarrollo.
+- **Siete tipos de pregunta de Moodle:** selección múltiple (también con varias correctas), verdadero o falso, emparejamiento, completar (sus huecos son **espacios**: el estudiante elige de una lista o escribe la respuesta), respuesta corta, numérica y desarrollo.
 - **Las marcas se leen, no se adivinan:** color, resaltado, subrayado, negrita, ✓, X, asterisco, «(correcta)», la V/F escrita, las letras o códigos («ABC») del emparejamiento y cuadros con X se resuelven **en código** ([`backend/mark_resolver.py`](backend/mark_resolver.py)), igual que la clave escrita en el documento —tabla o apartado al final, «Respuesta: b» debajo— ([`backend/clave_documento.py`](backend/clave_documento.py)); la IA solo dice qué es enunciado y qué es opción. Un docente que subraya en una pregunta y resalta en otra queda cubierto. Una evaluación sin resolver llega al editor con sus preguntas incompletas, sin respuestas inventadas, y los logos del encabezado no se tratan como imágenes.
 - **Word (.docx):** se leen sus marcas, tablas, numeración automática y ecuaciones (pasan a LaTeX) ([`backend/extractor_docx.py`](backend/extractor_docx.py)).
+- **Lo que entrega el chat de una IA:** Word, PDF o texto con su Markdown a la vista («##», «**», tablas con «|»), numeración que vuelve a empezar en cada parte, «Completar» con rayas o letras y la clave al final en tablas, listas o rangos ([`backend/markdown_pegado.py`](backend/markdown_pegado.py), [`backend/completar_documento.py`](backend/completar_documento.py)).
 - **Páginas a dos o tres columnas**, giradas o con letras que el PDF no sabe decir, casillas (☑, ☒), óvalos alrededor de la letra, notas al pie y TXT en codificaciones antiguas ([`backend/columnas_pdf.py`](backend/columnas_pdf.py), [`backend/extractor.py`](backend/extractor.py)).
 - **Lo que devuelve la IA se compara con el documento** ([`backend/cotejo.py`](backend/cotejo.py)): opciones que faltan, palabras o números cambiados y preguntas que no volvieron. Y si contestó algo que el documento no marca, esa respuesta se quita.
 - **PDF escaneados:** «Leer el PDF con IA» lee las páginas como imagen (hasta 15). Como el código no puede comprobar ninguna marca, cada respuesta sale en «Revisar» para compararla con el original.
-- **Imágenes en su pregunta:** la imagen de cada pregunta se asigna en código y va dentro del Moodle XML; las preguntas encadenadas sobre la misma imagen la reciben las dos ([`backend/imagenes.py`](backend/imagenes.py)).
+- **Imágenes en su pregunta:** la imagen de cada pregunta se asigna en código y va dentro del Moodle XML; las preguntas encadenadas sobre la misma imagen la reciben las dos ([`backend/imagenes.py`](backend/imagenes.py)). En el editor se elige su tamaño, su posición y si va antes o después del enunciado; ninguna pasa de 600 × 450 px si no se pide, que es lo que cabe en una pregunta de Moodle ([`backend/medidas_imagen.py`](backend/medidas_imagen.py)).
 - **Enunciado compartido** («Lea el caso y responda las preguntas 1 a 5»): se reconoce al convertir y también se crea o corrige en el editor. En Moodle va dentro de cada pregunta del grupo; en el papel, una sola vez.
 - **Fidelidad al documento:** cada enunciado y opción se compara con el texto del documento. Si la IA cambió palabras («in Python» donde dice «en Python»), la pregunta sale en «Revisar» con esas palabras ([`backend/fidelidad.py`](backend/fidelidad.py)).
 - **Solo evaluaciones:** un libro, un manual o una presentación no se convierten. Los documentos largos con muy pocas preguntas (o con ISBN) se detienen antes de usar la IA y se le pregunta al docente ([`backend/material.py`](backend/material.py)).
@@ -465,7 +466,7 @@ Nº  Tipo         Respuesta correcta
 | Completar (`cloze`) | Un espacio: `A. correcta` · varios: `A. resp_A; B. resp_B` · varias correctas en un espacio: `A. op1 \| op3` |
 | Respuesta corta, numérica y desarrollo (`shortanswer`, `numerical`, `ensayo`) | La respuesta; el desarrollo no lleva |
 
-Los espacios de «Completar» usan corchetes con letras correlativas: `[A: op1 / op2] … [B: op1 / op2]`; la correcta se reconoce por su texto, no por su posición.
+Los espacios de «Completar» usan corchetes con letras correlativas: `[A: op1 / op2] … [B: op1 / op2]`; la correcta se reconoce por su texto, no por su posición. Con una sola, `[A: respuesta]`, el estudiante la escribe.
 
 > [!CAUTION]
 > Si una pregunta no trae su respuesta, queda como `SIN_RESPUESTA` y **no se genera el Moodle XML** hasta que la completes: así no llega a Moodle una clave inventada.

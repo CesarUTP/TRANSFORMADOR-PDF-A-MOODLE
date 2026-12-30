@@ -20,13 +20,14 @@ from config import (
     FEEDBACK_INCORRECT,
     DEFAULT_MATCHING_STEM,
 )
+from medidas_imagen import atributos
 from models import QuestionStats
 from texto_rico import a_html, apartar, rico_de
 from answer_matching import OPCION_POSICIONAL, RespuestaNoResuelta, find_cloze_brackets, miles_ambiguo, sin_separador_de_miles
 from modelo import (
     Clave, Hueco, HuecoClave, Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
     PreguntaNumerical, PreguntaShortanswer, PreguntaTruefalse, huecos_de_cloze,
-    imagenes_compartidas, preguntas_desde_dicts, texto_compartido,
+    imagenes_compartidas, preguntas_desde_dicts, texto_compartido, va_antes,
 )
 
 logger = logging.getLogger(__name__)
@@ -222,6 +223,15 @@ def convert_cloze_to_moodle(cloze_text: str, q_num: int, answer_key: Dict[int, d
                            clave.huecos)
 
 
+def formas_de_escribirla(respuesta: str) -> List[str]:
+    """Lo que se acepta en un espacio que se escribe: la respuesta y, si lleva, su forma sin tildes; un decimal, con coma y con
+    punto."""
+    formas = [respuesta, strip_accents(respuesta)]
+    if re.fullmatch(r"[-−]?\d+[.,]\d+", respuesta.strip()):
+        formas.append(respuesta.replace(",", "\0").replace(".", ",").replace("\0", "."))
+    return list(dict.fromkeys(formas))
+
+
 def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
                     peso_total: Optional[int], como_html: bool,
                     estructura: Optional[List[HuecoClave]] = None, rico: Optional[list] = None) -> str:
@@ -295,6 +305,14 @@ def _cloze_a_moodle(cloze_text: str, q_num: int, raw_key_ans: str,
             raise RespuestaNoResuelta(
                 f"Pregunta {q_num} (completar): el espacio [{letter}] no tiene una respuesta correcta en la clave."
             )
+
+        if len(options) == 1:
+            # Un espacio con una sola opción no se elige: el estudiante escribe la respuesta. Moodle distingue tildes en
+            # lo escrito, así que va también sin ellas (como en «Respuesta corta»); un «*» sería «cualquier texto».
+            pesada = str(pesos[min(len(usados), len(pesos) - 1)])
+            usados.append(letter)
+            escritas = [escape_cloze_syntax(v).replace("*", "&#92;*") for v in formas_de_escribirla(options[0])]
+            return f"{{{pesada}:SHORTANSWER:{'~'.join('=' + v for v in escritas)}}}"
 
         def render_option(i: int, opt: str) -> str:
             # NO se le quitan las tildes: eso cambia lo que lee el
@@ -416,11 +434,19 @@ def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
     de <questiontext> (<file ... encoding="base64">). Sus nombres y
     contenido ya vienen validados (validator.py → imagenes.errores_imagenes).
     La clase «img-fluid» es la que pone el editor de Moodle en las suyas: una
-    imagen ancha se ajusta al recuadro de la pregunta (una pequeña no crece)."""
+    imagen ancha se ajusta al recuadro de la pregunta (una pequeña no crece). El
+    alto no lo ajusta Moodle: de eso se encarga medidas_imagen.atributos."""
     def etiqueta(im) -> str:
-        return (f'<p><img src="@@PLUGINFILE@@/{_campo(im.name, "name")}" alt="{esc("Imagen de " + name)}" '
-                f'class="img-fluid"></p>')
+        ancho, sitio = atributos(im.b64, im.tam, im.alin)
+        return (f'<p{sitio}><img src="@@PLUGINFILE@@/{_campo(im.name, "name")}" alt="{esc("Imagen de " + name)}" '
+                f'class="img-fluid"{ancho}></p>')
 
+    def junto(ims, texto: str) -> str:
+        return ("".join(etiqueta(im) for im in ims if va_antes(im)) + texto
+                + "".join(etiqueta(im) for im in ims if not va_antes(im)))
+
+    imagenes = p.images or []
+    html_text = junto([im for im in imagenes if not im.compartida], html_text)
     contexto = texto_compartido(p)
     del_enunciado = imagenes_compartidas(p)
     if contexto or del_enunciado:
@@ -432,12 +458,10 @@ def _questiontext(html_text: str, p: Pregunta, name: str) -> List[str]:
             if isinstance(p, PreguntaCloze):
                 texto = texto.replace("{", "&#123;")     # una «{1:MC:…}» en el texto no es un espacio de completar
             bloque = texto
-        bloque += "".join(etiqueta(im) for im in del_enunciado)
+        bloque = junto(del_enunciado, bloque)
         html_text = f'<div class="{CLASE_CONTEXTO}">{bloque}</div>{html_text}'
-    imagenes = p.images or []
-    html_imgs = "".join(etiqueta(im) for im in imagenes if not im.compartida)
     lines = ['    <questiontext format="html">',
-             f'      <text>{cdata(html_text + html_imgs)}</text>']
+             f'      <text>{cdata(html_text)}</text>']
     lines += [f'      <file name="{im.name}" path="/" encoding="base64">{_campo(im.b64, "b64")}</file>'
               for im in imagenes]
     lines.append('    </questiontext>')

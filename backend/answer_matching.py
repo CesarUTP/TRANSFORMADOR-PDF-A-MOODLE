@@ -391,6 +391,44 @@ def normalizar_numero(texto: str) -> Optional[str]:
     return t if _NUMERO.fullmatch(t) else None
 
 
+_PALABRAS_NUMERO = {p: i for i, p in enumerate(
+    "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho "
+    "diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split())}
+_PALABRAS_NUMERO.update({"un": 1, "una": 1, "veintiun": 21, "veintiuna": 21})
+_DECENAS = {p: 30 + 10 * i for i, p in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split())}
+_CENTENAS = {"cien": 100, "ciento": 100, "quinientos": 500, "setecientos": 700, "novecientos": 900,
+             **{p + "cientos": n * 100 for p, n in (("dos", 2), ("tres", 3), ("cuatro", 4), ("seis", 6), ("ocho", 8))}}
+
+
+def numero_en_palabras(texto: str) -> Optional[str]:
+    """«treinta y dos» → «32», «mil doscientos» → «1200» (hasta 999 999); None si no es exactamente un número escrito."""
+    plano = "".join(c for c in unicodedata.normalize("NFD", str(texto or "")[:200].lower()) if not unicodedata.combining(c))
+    palabras = plano.strip(" .").split()
+    if not 1 <= len(palabras) <= 12:
+        return None
+    total, grupo, tope = 0, 0, 1000                    # `tope`: lo siguiente tiene que ser menor («dos treinta» no es un número)
+    for i, p in enumerate(palabras):
+        if p == "y":
+            if tope != 10 or i + 1 == len(palabras) or not 0 < _PALABRAS_NUMERO.get(palabras[i + 1], 0) < 10:
+                return None
+            continue
+        if p == "mil" and not total:
+            total, grupo, tope = (grupo or 1) * 1000, 0, 1000
+            continue
+        if p in _CENTENAS and tope == 1000:
+            valor, tope = _CENTENAS[p], 100 if p != "cien" else 0
+        elif p in _DECENAS and tope >= 100:
+            valor, tope = _DECENAS[p], 10
+        elif p in _PALABRAS_NUMERO and (tope >= 100 or tope == 10 and palabras[i - 1] == "y"):
+            valor, tope = _PALABRAS_NUMERO[p], 0
+            if not valor and len(palabras) > 1:
+                return None
+        else:
+            return None
+        grupo += valor
+    return str(total + grupo)
+
+
 # Separador de miles. «1,000» o «1.000» pueden ser mil (en inglés y en español) o uno con tres decimales, y la
 # app los toma como DECIMAL (coma o punto): Moodle recibe 1.000 = 1, no 1000, y el docente no se entera.
 # Un número con UN solo separador y exactamente tres dígitos después, que no empieza en 0, es ambiguo.

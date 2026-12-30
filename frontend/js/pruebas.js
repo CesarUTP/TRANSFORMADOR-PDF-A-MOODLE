@@ -25,7 +25,8 @@ import { aSvg, capacidad, codificar, versionPara } from './ui/qr-logica.js';
 import { resumenDeEnlace } from './ui/corregir-logica.js';
 import { alturas, costoDeUso, dinero, etiquetaDePunto, fechaDeUso, lecturaDePunto } from './ui/consumo-logica.js';
 import { DIAS, MESES, hoyIso, isoDe, moverConTecla, nombreLargo, partesDe, semanasDe, sumarDias, sumarMeses, tituloDe } from './ui/calendario-logica.js';
-import { ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, comoContestan, documentosDe, pasosDePlegado, resumenDePie, segunContestan, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
+import { claveDeImagen, elegidosEnPapel, paraRecordar, ESTILO_CAMPOS, ESTILOS_PREDEFINIDOS, MATERIALES, PIE_CAMPOS, MAX_EXTRA, LIMITE_EXTRA, lineasExtraValidas, pieCamposValidos, aplicarEstilo, datosDeEstilo, estiloPredefinido, materialesValidos, LIMITE_CAMPO, PERFIL_CAMPOS, aplicarPerfil, datosDePerfil, enteroEn, nombrePerfil, tamanoValido, avisosDelPdf, cuerpoPdf, datosParaEnviar, fechaLegible, limpiarCampo, limpiarTexto, logoValido, medidasReducidas, nombreDeDescarga, paraGuardar, resumenDeDescarga, textoDelBoton, valoresIniciales, moverParte, ordenDePartesValido, textosDePartesValidos, tiposEnOrden, admiteFolleto, huellaDeImagen, imagenesDelExamen, tamanosDeImagenValidos, tamanosParaEnviar, comoContestan, documentosDe, pasosDePlegado, resumenDePie, segunContestan, resumenDePapel, textoDeDescarga, posicionesParaEnviar, rotuloDeImagen } from './ui/exportar-pdf-logica.js';
+import { ajustesDe, imagenesPegadas, medidasEnMoodle, notaDeMedidas } from './editor/imagen-logica.js';
 import { COLORES, activas, archivadas, avisoDeLimite, examenesDe, existeNombre, fechaCorta, filtrarExamenes, formatoBytes, nombreSugerido, normalizar as normalizarMateria, ordenarMaterias, planDelAsistente, sugerirMaterias, textoUso, variableDeColor } from './materias-logica.js';
 import { pestanaTrasTecla } from './ui/pestanas.js';
 import { CLAVE_VISTOS, TOURS, contextoDeAyuda, debeOfrecer, leerVistos, marcarVisto, nombreDeTour, pasosVisibles } from './ui/tour-logica.js';
@@ -417,15 +418,33 @@ prueba('completar: sin espacios y con un espacio vacío', () => {
   igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'Sin espacios' } }, { answer: '' }),
     ['Faltan los espacios para completar']);
   igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: ]' } }, { answer: '' }),
-    ['Un espacio no tiene opciones']);
+    ['Falta la respuesta del espacio 1']);
   igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: Lima / Quito]' } }, { answer: 'A. Lima' }), []);
 });
 
-prueba('completar: un espacio con una sola opción no se acepta (mínimo 2)', () => {
-  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: Lima]' } }, { answer: 'A. Lima' }),
-    ['Un espacio tiene una sola opción (mínimo 2)']);
-  igual(questionIssues({ num: 1, type: 'cloze', data: { text: '[A: uno / dos] y [B: tres]' } }, { answer: 'A. uno; B. tres' }),
-    ['Un espacio tiene una sola opción (mínimo 2)']);
+prueba('completar: un espacio con una sola opción, la correcta, lo escribe el estudiante', () => {
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: Lima]' } }, { answer: 'A. Lima' }), []);
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: '[A: uno / dos] y [B: tres]' } }, { answer: 'A. uno; B. tres' }), []);
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: '[A: ] y [B: ]' } }, { answer: '' }), ['Falta la respuesta de los espacios 1, 2']);
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: Lima]' } }, { answer: '' }), ['Falta marcar la respuesta correcta del espacio 1']);
+});
+
+prueba('completar: una lista a medio hacer no pasa por un espacio de escribir', () => {
+  const h = [{ letra: 'A', options: ['Lima'], correct_idx: [0], elegir: true }];
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: Lima]' } }, { answer: 'A. Lima', huecos: h }),
+    ['Un espacio para elegir tiene una sola opción (mínimo 2)']);
+});
+
+prueba('completar: ida y vuelta de los dos modos de un espacio', () => {
+  const partes = [{ type: 'text', value: 'La capital es ' }, { type: 'blank', options: ['Lima'], correctIndices: [0], escribir: true },
+    { type: 'text', value: ' y ' }, { type: 'blank', options: ['Quito', ''], correctIndices: [0], multi: false },
+    { type: 'text', value: ' y ' }, { type: 'blank', options: [''], correctIndices: [], escribir: true }];
+  const r = construirClozeDesdeSegmentos(partes);
+  igual(r.huecos.map(x => x.elegir === true), [false, true, false]);
+  const vuelta = parseClozeSegments(r.text, r.answer, r.huecos).filter(x => x.type === 'blank');
+  igual(vuelta.map(x => x.escribir === true), [true, false, true]);
+  igual(vuelta[0].options, ['Lima']);
+  igual(vuelta[0].correctIndices, [0]);
 });
 
 // «Completar»: sin marca en el documento no se inventa respuesta.
@@ -469,9 +488,9 @@ prueba('completar: la clave de un solo espacio sin letra vale (como en el backen
   igual(questionIssues(q, { answer: 'vegetal' }), []);
 });
 
-prueba('completar: un espacio sin opciones no repite el aviso de falta de marca', () => {
-  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: ]' } }, { answer: '' }),
-    ['Un espacio no tiene opciones']);
+prueba('completar: un espacio para elegir sin opciones no repite el aviso de falta de marca', () => {
+  igual(questionIssues({ num: 1, type: 'cloze', data: { text: 'La capital es [A: ]' } },
+    { answer: '', huecos: [{ letra: 'A', options: [], correct_idx: [], elegir: true }] }), ['Un espacio no tiene opciones']);
 });
 
 prueba('respuesta corta y numérica', () => {
@@ -1253,6 +1272,29 @@ prueba('papel: los tamaños de las imágenes', () => {
   ['Enunciado compartido · preguntas 1 a 5', 'Pregunta 3', 'Preguntas 1 y 2', 'Preguntas 1, 3 y 4']);
   const d = datosParaEnviar({ tam_imagenes: { '1:0': 'grande' } });
   igual([d.tam_imagenes, paraGuardar(d).tam_imagenes, datosDePerfil(d).tam_imagenes], [{ '1:0': 'grande' }, undefined, undefined]);
+});
+prueba('papel: empieza con el tamaño y la posición que la imagen tiene en el editor', () => {
+  const ims = imagenesDelExamen([{ num: 1, data: { images: [{ b64: 'A', tam: 'pequena', alin: 'centro' }, { b64: 'B', tam: 'completa' }, { b64: 'C', tam: 'mediana', alin: 'x' }, { b64: 'D' }] } }])
+    .map(im => ({ ...im, huella: im.b64 }));
+  igual([elegidosEnPapel(ims, {}, 'tam'), elegidosEnPapel(ims, {}, 'pos')], [{ A: 'pequena', B: 'grande' }, { A: 'centro' }]);
+  // Lo cambiado en Exportar manda, también al volver a lo de siempre; si coincide con el editor, no se recuerda nada.
+  igual([paraRecordar(ims[0], 'tam', ''), paraRecordar(ims[0], 'pos', ''), paraRecordar(ims[0], 'tam', 'pequena'), paraRecordar(ims[3], 'tam', ''), paraRecordar(ims[3], 'tam', 'grande')],
+    ['mediana', 'izquierda', '', '', 'grande']);
+  igual([elegidosEnPapel(ims, { A: 'mediana', D: 'completo' }, 'tam'), elegidosEnPapel(ims, { A: 'izquierda' }, 'pos')], [{ B: 'grande', D: 'completo' }, {}]);
+  // La misma imagen con ajustes distintos en dos preguntas: cada una con los suyos.
+  const dos = imagenesDelExamen([{ num: 1, data: { images: [{ b64: 'A', tam: 'pequena' }] } }, { num: 2, data: { images: [{ b64: 'A' }] } }, { num: 3, data: { images: [{ b64: 'A' }] } }]);
+  igual(dos.map(im => [im.usos, im.tam]), [[['1:0'], 'pequena'], [['2:0', '3:0'], '']]);
+  igual([claveDeImagen(dos[1]) === huellaDeImagen('A'), claveDeImagen(dos[0]) === huellaDeImagen('A')], [true, false]);
+});
+prueba('imágenes: ajustes, medidas y lo que se pega', () => {
+  igual([ajustesDe({ tam: 'pequena', alin: 'derecha' }), ajustesDe({ tam: 'enorme', alin: '' }), ajustesDe(null), ajustesDe({ lugar: 'antes' }), ajustesDe({ lugar: 'despues' })],
+    [{ tam: 'pequena', alin: 'derecha' }, {}, {}, { lugar: 'antes' }, {}]);
+  igual([medidasEnMoodle(1000, 560), medidasEnMoodle(1000, 560, 'completa'), medidasEnMoodle(600, 1000)],
+    [{ ancho: 600, alto: 336 }, { ancho: 623, alto: 349 }, { ancho: 270, alto: 450 }]);
+  igual([notaDeMedidas(1000, 560, 'pequena'), notaDeMedidas(180, 120, 'mediana')], ['En Moodle: 300 × 168 px', 'En Moodle: 180 × 120 px, su tamaño real']);
+  const pegar = (texto, ...tipos) => imagenesPegadas({ getData: () => texto, files: tipos.map(type => ({ type })) }).length;
+  // Word y Excel mandan una foto del texto copiado: manda el texto.
+  igual([pegar('', 'image/png'), pegar(' \n', 'image/png', 'text/html'), pegar('Un texto', 'image/png'), pegar('', 'application/pdf'), imagenesPegadas(null).length], [1, 1, 0, 0, 0]);
 });
 prueba('pestañas: flechas, Inicio y Fin', () => {
   igual(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'].map(t => pestanaTrasTecla(t, 3, 4)), [0, 2, 0, 3, null]);

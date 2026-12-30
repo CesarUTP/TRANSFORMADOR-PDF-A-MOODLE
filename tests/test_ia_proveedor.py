@@ -87,10 +87,12 @@ def sha(texto: str) -> str:
 # prompts no se toca al refactorizar.
 # 28-nov-2026: PASO 0 de los dos modos cambiado A PROPÓSITO (se convertían capítulos de libro con preguntas de
 # repaso); comprobado con Gemini real. Ver backend/material.py.
+# 30-dic-2026 (3.34): «Completar» sin opciones y su clave, copiadas tal cual, en los dos modos A PROPÓSITO; comprobado con
+# Gemini real en unos 200 documentos (tests/documentos_ia_grabaciones.json).
 print("Prompts y esquema: SHA-256 fijado (el modo JSON cambió con el enunciado compartido; lo demás, como en la 1.8)")
 HASHES = {
-    "SYSTEM_PROMPT": "28407d436e206029531055f101604fdcd0001ed336b218fb6c5b410b15c6ae9b",
-    "SYSTEM_PROMPT_JSON": "00f8c3b54b88874bf13b0a7ec0867bf9325d1e352a2dd24c892a74201d3ed0d7",
+    "SYSTEM_PROMPT": "2f5439d7e40f0aeb423c6a6ee98a5fa77f8376e71d244c2f237fe9872e25e196",
+    "SYSTEM_PROMPT_JSON": "d5f2efe0e8d254ec980d9db2659bc10e2a8006f0dc1b1211aca1d2b0e200c376",
     "RESPONSE_SCHEMA": "89ede6555f8ded107453ec3cbd675a37288309f881f854cf74ef7762d0380f7c",
     "PREFIJO_FALTANTES": "092bc52283fcdf65819c9121eef23752e0e91fb5c665214c33b8566805aefc44",
     "PROMPT_RETRO": "d92380ddc6c74478deaa134b3e06a7d8ce8524cb2edd5856c3103c7223dd1853",

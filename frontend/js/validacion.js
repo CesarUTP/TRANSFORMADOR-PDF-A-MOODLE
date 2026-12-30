@@ -60,8 +60,11 @@ export function questionIssues(q, key) {
     const text = d.text || '';
     const blanks = findClozeBrackets(text);
     if (!blanks.length) issues.push('Faltan los espacios para completar');
-    else if (blanks.some(({ optionsRaw }) => splitOptions(optionsRaw).length === 0)) issues.push('Un espacio no tiene opciones');
-    else if (blanks.some(({ optionsRaw }) => splitOptions(optionsRaw).length === 1)) issues.push('Un espacio tiene una sola opción (mínimo 2)');
+    // Un espacio con una sola opción es de escribir, salvo que el docente esté armando una lista (`elegir`).
+    const enLista = new Set(((key && key.huecos) || []).filter(h => h && h.elegir).map(h => h.letra));
+    const cortos = blanks.filter(({ letter }) => enLista.has(letter.toUpperCase()));
+    if (cortos.some(({ optionsRaw }) => splitOptions(optionsRaw).length === 0)) issues.push('Un espacio no tiene opciones');
+    else if (cortos.length) issues.push('Un espacio para elegir tiene una sola opción (mínimo 2)');
     let cursor = 0, rest = '';
     blanks.forEach(({ start, end }) => { rest += text.slice(cursor, start); cursor = end; });
     rest += text.slice(cursor);
@@ -79,11 +82,18 @@ export function questionIssues(q, key) {
         const solo = splitAnswers(ans);
         if (solo.length) clave[blanks[0].letter.toUpperCase()] = solo;
       }
-      const sinMarca = [];
+      const sinMarca = [], sinEscribir = [];
       blanks.forEach(({ letter, optionsRaw }, i) => {
-        if (splitOptions(optionsRaw).length === 0) return; // ya se avisó: sin opciones
-        if (!clave[letter.toUpperCase()]) sinMarca.push(i + 1);
+        const vacio = splitOptions(optionsRaw).filter(o => o.toUpperCase() !== 'SIN_RESPUESTA').length === 0;
+        if (vacio && enLista.has(letter.toUpperCase())) return; // ya se avisó: sin opciones
+        if (vacio) sinEscribir.push(i + 1);
+        else if (!clave[letter.toUpperCase()]) sinMarca.push(i + 1);
       });
+      if (sinEscribir.length) {
+        issues.push(sinEscribir.length === 1
+          ? `Falta la respuesta del espacio ${sinEscribir[0]}`
+          : `Falta la respuesta de los espacios ${sinEscribir.join(', ')}`);
+      }
       if (sinMarca.length) {
         issues.push(sinMarca.length === 1
           ? `Falta marcar la respuesta correcta del espacio ${sinMarca[0]}`

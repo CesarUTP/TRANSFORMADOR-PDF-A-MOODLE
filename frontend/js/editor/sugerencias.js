@@ -48,7 +48,10 @@ function respuestaActual(card, tipo, pregunta, clave) {
   }
   if (tipo === 'cloze') {
     const huecos = {};
-    ((clave && clave.huecos) || []).forEach(h => { huecos[h.letra] = h.correct_idx || []; });
+    ((clave && clave.huecos) || []).forEach(h => {
+      const escrita = !h.elegir && (h.options || []).length < 2;
+      huecos[h.letra] = escrita ? (h.options || []).slice(0, 1) : h.correct_idx || [];
+    });
     return { huecos };
   }
   return null;
@@ -61,7 +64,7 @@ function opcionesCloze(clave) {
 }
 
 // ── Aplicar la propuesta a la tarjeta, y poder deshacerla ─────────────────
-const CONTROLES = '.q-opt-correct, .q-ans, .q-sa-answer, .q-nu-answer, .cloze-option-row input[type="radio"], .cloze-option-row input[type="checkbox"]';
+const CONTROLES = '.q-opt-correct, .q-ans, .q-sa-answer, .q-nu-answer, .cloze-escrita, .cloze-option-row input[type="radio"], .cloze-option-row input[type="checkbox"]';
 
 /** Foto de lo que define la respuesta (para «Deshacer»). En un emparejamiento, sus filas. */
 function fotoRespuesta(card, tipo) {
@@ -109,13 +112,20 @@ export function aplicarSugerencia(card, tipo, sug, pregunta) {
     if (!filas || !rehacerParejas(card, filas)) return false;
   } else if (tipo === 'cloze') {
     const huecos = Array.from(card.querySelectorAll('.cloze-blank-card'));
-    const cambios = [];
+    const cambios = [], escritas = [];
     for (const [letra, idx] of Object.entries(sug.huecos)) {
       const hueco = huecos[letra.charCodeAt(0) - 65];
+      if (typeof idx === 'string') {
+        const campo = hueco && hueco.querySelector('.cloze-escrita');
+        if (!campo) return false;
+        escritas.push([campo, idx]);
+        continue;
+      }
       const fila = hueco ? opcionesConTexto(hueco)[idx] : null;
       if (!fila) return false;
       cambios.push([hueco, fila]);
     }
+    escritas.forEach(([campo, texto]) => { campo.value = texto; });
     cambios.forEach(([hueco, fila]) => hueco.querySelectorAll('.cloze-option-row').forEach(f => {
       const m = f.querySelector('input[type="radio"], input[type="checkbox"]');
       if (m) m.checked = f === fila;

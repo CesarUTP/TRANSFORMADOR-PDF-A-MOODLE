@@ -30,6 +30,10 @@ export function renderClozeBuilder(qIdx, segments) {
       const n = ++blankNum;
       const groupName = `cloze-correct-${qIdx}-${n}`;
       const inputType = seg.multi ? 'checkbox' : 'radio';
+      if (seg.escribir) {
+        html += espacioDeEscribir(seg.options[0] || '', n);
+        return;
+      }
       const sinMarca = seg.correctIndices.length === 0;
       html += `<div class="cloze-blank-card${sinMarca ? ' is-unmarked' : ''}" role="group" aria-label="Espacio en blanco ${n}">
         <div class="cloze-blank-header">
@@ -55,12 +59,33 @@ export function renderClozeBuilder(qIdx, segments) {
         </div>`;
       });
       html += `</div>
-        <button type="button" class="btn btn-quiet btn-sm" style="margin-top:6px;" data-accion="clozeAddOption" data-este><i data-lucide="plus" style="width:13px;height:13px;"></i> Agregar opción</button>
+        <div class="cloze-pie">
+          <button type="button" class="btn btn-quiet btn-sm" data-accion="clozeAddOption" data-este><i data-lucide="plus" style="width:13px;height:13px;"></i> Agregar opción</button>
+          <button type="button" class="btn btn-quiet btn-sm" data-accion="clozeEscribir" data-este title="El estudiante escribe la respuesta: queda solo la opción marcada"><i data-lucide="pencil-line" style="width:13px;height:13px;"></i> Que la escriba el estudiante</button>
+        </div>
       </div>`;
     }
   });
   html += `</div>`;
   return html;
+}
+
+/** Un espacio sin lista de opciones: el estudiante escribe la respuesta. */
+function espacioDeEscribir(respuesta, n) {
+  const falta = !respuesta.trim();
+  return `<div class="cloze-blank-card${falta ? ' is-unmarked' : ''}" data-escribir role="group" aria-label="Espacio en blanco ${n}">
+    <div class="cloze-blank-header">
+      <strong><i data-lucide="pencil-line"></i> Espacio ${n} — el estudiante escribe la respuesta</strong>
+      <button type="button" class="btn btn-icon btn-danger-text" data-accion="clozeRemoveBlank" data-este aria-label="Quitar el espacio ${n}" title="Quitar este espacio">
+        <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+      </button>
+    </div>
+    <p class="cloze-unmarked-note"${falta ? '' : ' hidden'}><i data-lucide="circle-alert" aria-hidden="true"></i> Falta la respuesta.</p>
+    <input type="text" class="form-input cloze-option-input cloze-escrita" value="${esc_html(respuesta)}" placeholder="Respuesta correcta" aria-label="Respuesta correcta del espacio ${n}" />
+    <div class="cloze-pie">
+      <button type="button" class="btn btn-quiet btn-sm" data-accion="clozeDarOpciones" data-este><i data-lucide="list" style="width:13px;height:13px;"></i> Dar opciones para elegir</button>
+    </div>
+  </div>`;
 }
 
 function clozeGetBuilder(el) { return el.closest('.cloze-builder'); }
@@ -77,6 +102,9 @@ function readClozeSegmentsFromDOM(builderEl) {
     if (el.classList.contains('cloze-text-row')) {
       const campo = el.querySelector('.cloze-text-input');
       segments.push({ type: 'text', value: campo.value, rico: ricoDe(campo) });
+    } else if (el.hasAttribute('data-escribir')) {
+      const valor = el.querySelector('.cloze-escrita').value;
+      segments.push({ type: 'blank', options: [valor], correctIndices: valor.trim() ? [0] : [], multi: false, escribir: true });
     } else {
       const multi = !!el.querySelector('.cloze-multi-checkbox')?.checked;
       const options = [];
@@ -96,7 +124,7 @@ function readClozeSegmentsFromDOM(builderEl) {
 // docente edita: sin esto el aviso solo aparecía al volver a dibujar.
 function clozeUpdateMarks(builderEl) {
   builderEl.querySelectorAll(':scope > .cloze-blank-card').forEach(card => {
-    const sinMarca = !card.querySelector('.cloze-option-row input[type="radio"]:checked, .cloze-option-row input[type="checkbox"]:checked');
+    const sinMarca = card.hasAttribute('data-escribir') ? !card.querySelector('.cloze-escrita').value.trim() : !card.querySelector('.cloze-option-row input[type="radio"]:checked, .cloze-option-row input[type="checkbox"]:checked');
     card.classList.toggle('is-unmarked', sinMarca);
     const nota = card.querySelector('.cloze-unmarked-note');
     if (nota) nota.hidden = !sinMarca;
@@ -114,8 +142,8 @@ function clozeUpdatePreview(builderEl) {
       html += esc_html(seg.value);
     } else {
       const correctTexts = seg.correctIndices.map(i => seg.options[i]).filter(t => t && t.trim());
-      const label = correctTexts.length ? correctTexts.map(esc_html).join(' + ') : '(elige una opción)';
-      html += `<span class="blank-tag">${label} <i data-lucide="${seg.multi ? 'list-checks' : 'chevron-down'}"></i></span>`;
+      const label = correctTexts.length ? correctTexts.map(esc_html).join(' + ') : seg.escribir ? '(escribe la respuesta)' : '(elige una opción)';
+      html += `<span class="blank-tag">${label} <i data-lucide="${seg.escribir ? 'pencil-line' : seg.multi ? 'list-checks' : 'chevron-down'}"></i></span>`;
     }
   });
   preview.innerHTML = html.trim() ? html : '<em>Escribe el enunciado de la pregunta…</em>';
@@ -219,6 +247,51 @@ export function clozeAddOption(btn) {
   clozeRerender(builderEl, segments, { i: idx, sel: '.cloze-option-input', n: -1 });
 }
 
+/** De escribir a elegir: la respuesta que había queda como la opción correcta y se abre otra para escribirla. */
+export function clozeDarOpciones(btn) {
+  const builderEl = clozeGetBuilder(btn);
+  const segments = readClozeSegmentsFromDOM(builderEl);
+  const idx = clozeSegmentIndexOf(builderEl, btn.closest('.cloze-blank-card'));
+  const { options, correctIndices } = segments[idx];
+  segments[idx] = { type: 'blank', options: [options[0], ''], correctIndices, multi: false };
+  clozeRerender(builderEl, segments, { i: idx, sel: '.cloze-option-input', n: options[0].trim() ? 1 : 0 });
+}
+
+/** De elegir a escribir: queda la opción marcada (si no hay ninguna, el campo vacío). No borra una lista escrita sin avisar. */
+export function clozeEscribir(btn) {
+  const builderEl = clozeGetBuilder(btn);
+  const segments = readClozeSegmentsFromDOM(builderEl);
+  const idx = clozeSegmentIndexOf(builderEl, btn.closest('.cloze-blank-card'));
+  const antes = segments[idx];
+  if (antes.correctIndices.length > 1) {
+    showToast('Deja marcada una sola respuesta: es la que escribirá el estudiante', 'info');
+    return;
+  }
+  const llenas = antes.options.filter(o => o.trim()).length;
+  if (llenas > 1 && !antes.correctIndices.length) {
+    showToast('Marca primero la opción correcta: es la que escribirá el estudiante', 'info');
+    return;
+  }
+  const respuesta = antes.correctIndices.length ? antes.options[antes.correctIndices[0]] : (antes.options.find(o => o.trim()) || '');
+  segments[idx] = { type: 'blank', options: [respuesta], correctIndices: respuesta.trim() ? [0] : [], multi: false, escribir: true };
+  clozeRerender(builderEl, segments, { i: idx, sel: '.cloze-escrita' });
+  if (llenas < 2) return;
+  const nuevo = document.getElementById(builderEl.id);
+  showToast('Se quitaron las demás opciones: el estudiante escribirá la respuesta', 'info', {
+    accion: { texto: 'Deshacer', alPulsar: () => {
+      const ahora = nuevo?.isConnected ? readClozeSegmentsFromDOM(nuevo) : [];
+      // Si mientras tanto se cambió ese espacio o se quitó, no se pisa lo nuevo.
+      if (!ahora[idx]?.escribir || ahora[idx].options[0] !== respuesta || ahora.length !== segments.length) {
+        showToast('Ya no se puede deshacer: el espacio cambió', 'info');
+        return null;
+      }
+      ahora[idx] = antes;
+      clozeRerender(nuevo, ahora, { i: idx, sel: '.cloze-option-input' });
+      return null;
+    } },
+  });
+}
+
 export function clozeRemoveOption(btn) {
   const builderEl = clozeGetBuilder(btn);
   const card = btn.closest('.cloze-blank-card');
@@ -226,7 +299,7 @@ export function clozeRemoveOption(btn) {
   const segments = readClozeSegmentsFromDOM(builderEl);
   const idx = clozeSegmentIndexOf(builderEl, card);
   if (segments[idx].options.length <= 2) {
-    showToast('Cada espacio necesita al menos 2 opciones', 'info');
+    showToast('Una lista necesita al menos 2 opciones. Si no quieres dar opciones, usa «Que la escriba el estudiante»', 'info');
     return;
   }
   const optIdx = Array.from(card.querySelectorAll('.cloze-option-row')).indexOf(row);

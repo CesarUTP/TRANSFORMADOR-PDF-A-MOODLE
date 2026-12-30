@@ -1,11 +1,13 @@
 /**
  * barra-formato.js — la cinta del editor (3.28), por pestañas como la de un programa de oficina: se ve una fila de
- * herramientas cada vez y «Tabla» sale sola al entrar en una tabla. Deshacer, rehacer, buscar y plegar quedan
+ * herramientas cada vez y «Tabla» sale sola al entrar en una tabla, e «Imagen» al elegir una imagen. Deshacer, rehacer, buscar y plegar quedan
  * siempre a la vista. Los botones de formato actúan sobre el campo en el que se escribe y se apagan en los que no
  * admiten lo que hacen; los de la evaluación abren su panel justo debajo.
  */
 import { PM, MODOS, agregarTabla, alternarCodigo, alternarLista, enBloque } from './rico-pm.js';
 import { iniciarBarraTabla, actualizarBarraTabla } from './barra-tabla.js';
+import { iniciarBarraImagen, actualizarBarraImagen } from './barra-imagen.js';
+import { agregarImagenDesde, alElegirImagen, soltarImagen } from './imagenes.js';
 import { alCambiarCampo, campoActivo } from './campo-rico.js';
 import { abrirFormula, abrirSimbolos } from './formulas.js';
 import { crearPestanas } from '../ui/pestanas.js';
@@ -46,6 +48,8 @@ const PESTANAS = [
   ['Insertar', 'insertar', [
     { id: 'tabla', icono: 'table', rotulo: 'Tabla', valor: '<span>Tabla</span>',
       admite: cfg => cfg.tabla, puede: s => !enBloque(s, 'table', 'code_block', 'list_item'), orden: () => agregarTabla },
+    { id: 'imagen', icono: 'image-plus', rotulo: 'Imagen (también puedes pegarla)', valor: '<span>Imagen</span>',
+      admite: () => true, puede: () => true, abrir: campo => agregarImagenDesde(campo.caja) },
     { id: 'formula', icono: 'sigma', rotulo: 'Fórmula', valor: '<span>Fórmula</span>',
       admite: cfg => cfg.formula, puede: s => !enBloque(s, 'code_block'), abrir: campo => abrirFormula(campo) },
     { id: 'simbolo', icono: 'omega', rotulo: 'Símbolo', emergente: true, valor: '<span>Símbolo</span>',
@@ -142,22 +146,27 @@ function _boton(def, primero) {
 }
 
 let _pestanas = null;
-let _enTabla = false;
+const _contexto = { tabla: false, imagen: false };   // las que salen solas, según lo que se toca
 let _anterior = 'cinta-tab-letra';
 const _pestana = id => document.getElementById(`cinta-tab-${id}`);
 const PANELES_DE_EVALUACION = ['filter-chips-bar', 'points-tool-panel', 'cato-tool-panel'];
+const _esDeContexto = id => Object.keys(_contexto).some(k => _pestana(k).id === id);
 
-/** Al entrar en una tabla se muestra su pestaña; al salir, se vuelve a la que estaba. */
-function _seguirTabla(enTabla) {
-  const tab = _pestana('tabla');
-  tab.hidden = !enTabla;
+/** Al entrar en una tabla o elegir una imagen se muestra su pestaña; al salir, se vuelve a la que estaba. */
+function _seguir(cual, dentro) {
+  const tab = _pestana(cual);
+  const entra = dentro && !_contexto[cual];
+  _contexto[cual] = dentro;
+  tab.hidden = !dentro;
   // Con un menú abierto no se cambia sola: cerrarlo movería la celda bajo el puntero.
   const menu = PANELES_DE_EVALUACION.some(p => document.getElementById(p)?.classList.contains('panel-open'));
-  if (enTabla && !_enTabla && !menu) {
-    _anterior = _pestanas.actual();
+  if (entra && !menu) {
+    if (!_esDeContexto(_pestanas.actual())) _anterior = _pestanas.actual();
     _pestanas.mostrar(tab.id);
-  } else if (!enTabla && _pestanas.actual() === tab.id) _pestanas.mostrar(_anterior);
-  _enTabla = enTabla;
+  } else if (!dentro && _pestanas.actual() === tab.id) {
+    const otra = Object.keys(_contexto).find(k => _contexto[k]);
+    _pestanas.mostrar(otra ? _pestana(otra).id : _anterior);
+  }
 }
 
 /** Lo de la evaluación entera (su pestaña, buscar y plegar) solo sale si hay preguntas. Cada dibujo del editor
@@ -165,7 +174,8 @@ function _seguirTabla(enTabla) {
 export function prepararCinta(hayPreguntas) {
   const barra = document.getElementById('barra-formato');
   if (!barra || !_pestanas) return;
-  _seguirTabla(false);
+  _seguir('tabla', false);
+  _seguir('imagen', false);
   barra.querySelectorAll('[data-de-evaluacion]').forEach(el => { el.hidden = !hayPreguntas; });
   if (!hayPreguntas && _pestanas.actual() === 'cinta-tab-evaluacion') _pestanas.mostrar('cinta-tab-letra');
   barra.querySelectorAll('.barra-boton[aria-controls]').forEach(b => b.setAttribute('aria-expanded', 'false'));
@@ -189,16 +199,17 @@ function _fila(nombre, clase, defs) {
 export function iniciarBarraFormato() {
   const barra = document.getElementById('barra-formato');
   if (!barra || _botones.size) return;
-  const tabs = [...PESTANAS.map(([nombre, id]) => [nombre, id]), ['Tabla', 'tabla']];
+  const tabs = [...PESTANAS.map(([nombre, id]) => [nombre, id]), ['Tabla', 'tabla'], ['Imagen', 'imagen']];
   barra.innerHTML = `<div class="cinta-cab"><div class="cinta-pestanas" role="tablist" aria-label="Herramientas del editor">${
     tabs.map(([nombre, id]) => `<button type="button" class="cinta-tab" role="tab" id="cinta-tab-${id}" aria-controls="cinta-panel-${id}"${
-      id === 'evaluacion' ? ' data-de-evaluacion' : ''}${id === 'tabla' ? ' hidden' : ''}>${nombre}</button>`).join('')}</div></div>${
+      id === 'evaluacion' ? ' data-de-evaluacion' : ''}${id in _contexto ? ' hidden' : ''}>${nombre}</button>`).join('')}</div></div>${
     tabs.map(([, id]) => `<div role="tabpanel" id="cinta-panel-${id}" aria-labelledby="cinta-tab-${id}" hidden></div>`).join('')}`;
   barra.querySelector('.cinta-cab').appendChild(_fila('Edición', 'cinta-rapidas', RAPIDOS));
   for (const [nombre, id, defs] of PESTANAS) {
     barra.querySelector(`#cinta-panel-${id}`).appendChild(_fila(nombre, 'barra-fila', defs));
   }
   iniciarBarraTabla(barra.querySelector('#cinta-panel-tabla'));
+  _teclado(iniciarBarraImagen(barra.querySelector('#cinta-panel-imagen')));
   crearIconos(barra);
   const lista = barra.querySelector('.cinta-pestanas');
   // Cambiar de pestaña no quita el cursor del texto.
@@ -213,6 +224,8 @@ export function iniciarBarraFormato() {
   _pestanas.mostrar('cinta-tab-letra');
   alCambiarCampo(campo => {
     _actualizar(campo);
-    _seguirTabla(actualizarBarraTabla(campo));
+    if (campo) soltarImagen();
+    _seguir('tabla', actualizarBarraTabla(campo));
   });
+  alElegirImagen(() => _seguir('imagen', actualizarBarraImagen()));
 }

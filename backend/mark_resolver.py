@@ -24,6 +24,7 @@ import re
 import unicodedata
 from collections import Counter
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from answer_matching import find_cloze_brackets
 from patrones import entre_parentesis
 
 # Nombre de la "marca" cuando cada pregunta usa la suya (ver resolve_answer_marks).
@@ -45,9 +46,10 @@ MARCA_TEXTO = "marca escrita"
 # documento no usa ninguna otra y en casi todas las preguntas hay UNA opción en cursiva (ver resolve_answer_marks).
 CURSIVA = "cursiva"
 _FORMULA = re.compile(entre_parentesis(grupo=True))
-_MARCA_DELANTE = re.compile(r"^\s*(?:\*+|[xX✓✔☑☒►➔→]|[\(\[]\s*[xX✓✔]\s*[\)\]])\s*(?=[A-Za-z]\s*[.)\-]\s)")
+_MARCA_DELANTE = re.compile(r"^\s*(?:\*+|[xX✓✔☑☒►➔→]|[✅✔☑👉🟢⭐➡]\ufe0f?|[\(\[]\s*[xX✓✔]\s*[\)\]])\s*(?=[A-Za-z]\s*[.)\-]\s)")
 _MARCA_DETRAS = re.compile(
-    r"(?:(?<!\s)(?:\s{2,}[xX]|\s+X|\s*[✓✔☑\uf0fc\uf0fe]|\s+(?:←+|<-+|<=+)"
+    r"(?:(?<!\s)(?:\s{2,}[xX]|\s+X|\s*[✓✔☑✅\uf0fc\uf0fe]\ufe0f?|\s+[⭐🟢👈]\ufe0f?|\s+(?:←+|<-+|<=+)"
+    r"|\s{1,4}(?:[✓✔☑✅⭐👈←⬅]\ufe0f?|<-{1,3}|<={1,3}|[-–—])\s{0,2}(?:respuesta\s|opci[oó]n\s|es\sla\s|la\s)?correcta\.?"
     r"|\s+[\(\[]\s*(?:correct[ao]|respuesta(?:\s+correcta)?|x|✓|✔)\s*[\)\]])|(?<=[^\W\d_]|[.)»\"'])\*+)\s*$", re.IGNORECASE)
 # La letra de la opción sola, marcada: «⟦negrita⟧b)⟦/negrita⟧ Júpiter».
 # Lo que al final puede ser parte de la opción: una «X» («Eje X», «Generación X»), un «*» («char*», «a**») o un
@@ -105,10 +107,16 @@ def _norm(s: Any) -> str:
     return " ".join(re.sub(r"[^\w'\"(){}\[\]=<>+\-*/.,:%!&|^~#@$]", " ", s).split())
 
 
+# «- a) Marte», «• ☐ b) Júpiter»: la viñeta delante de la letra o de la casilla no es parte de la opción. El «*» no entra: «* b)»
+# es una marca.
+_VINETA_DE_OPCION = re.compile(rf"^(\s{{0,12}}(?:⟦[a-záéíóú]+⟧)?)[-–•·▪‣◦]\s{{1,4}}(?=(?:⟦[a-záéíóú]+⟧)?(?:{_CASILLA_LLENA}|{_CASILLA_VACIA}|\(?[A-Za-z]\s?[.)]\s))")
+
+
 class _Line:
     __slots__ = ("raw", "plain", "norm", "completo", "colors", "final_ambiguo", "casilla")
 
     def __init__(self, raw: str):
+        raw = _VINETA_DE_OPCION.sub(r"\1", raw)
         self.raw = raw
         self.plain = _TAG.sub("", raw)
         sin_casilla, self.casilla = quitar_casilla(self.plain)
@@ -270,7 +278,40 @@ def detectar_marca(pages: List[str]) -> Optional[str]:
     return color if n >= 2 else None
 
 
+def _ancla_de_completar(lines: List[_Line], texto: str, espacios: List[tuple], start: int) -> Optional[int]:
+    """El renglón de un «Completar»: el que trae, en orden, todo el texto que va entre sus espacios (en el documento hay rayas,
+    puntos o letras donde aquí hay «[A: …]»). Si el enunciado sigue en los renglones de abajo, el último de ellos."""
+    trozos, corte = [], 0
+    for ini, fin, *_ in espacios:
+        trozos.append(texto[corte:ini])
+        corte = fin
+    trozos = [t for t in (_norm(x).strip(" .,;:()_[]") for x in [*trozos, texto[corte:]]) if t]
+    if sum(map(len, trozos)) < 10:
+        return None
+    for i in range(start, len(lines)):
+        if trozos[0][:25] not in lines[i].norm and trozos[-1][:25] not in lines[i].norm:
+            continue
+        junto = ""
+        for j in range(i, min(len(lines), i + 8)):
+            junto += " " + lines[j].norm
+            hechos = desde = 0
+            for t in trozos:
+                k = junto.find(t, desde)
+                if k < 0:
+                    break
+                desde, hechos = k + len(t), hechos + 1
+            if hechos == len(trozos):
+                return j
+    return None
+
+
 def _find_anchor(lines: List[_Line], stem: str, start: int) -> Optional[int]:
+    if "[" in stem:
+        espacios = find_cloze_brackets(stem)
+        if espacios:
+            hallada = _ancla_de_completar(lines, stem, espacios, start)
+            if hallada is not None:
+                return hallada
     key = _norm(stem)[:40]
     # Desde el final del enunciado hacia atrás: la última línea del
     # enunciado es la que queda justo antes de las opciones.
@@ -845,9 +886,17 @@ def _tf_mark(raw_lines: List[str]) -> Optional[str]:
 
 _HABLA_DE_RESPUESTA = re.compile(r"\b(?:respuestas?|claves?|correct[ao]s?|soluci[oó]n(?:es|ario)?|pauta|rptas?|gabarito|answers?|key)\b",
                                  re.IGNORECASE)
-_INDICACION = re.compile(r"\b(?:seleccion[ae]|marqu?[ae]|elij|elige|escoj|escoge|encierr|indi[cq]u?[ae]|subray[ae]|coloqu|rellen[ae]|contest[ae]|respond[ae]|lea|cada)(?:n|r|s)?\b",
+_INDICACION = re.compile(r"\b(?:seleccion[ae]|marqu?[ae]|elij[ae]|elige|escoj[ae]|escoge|encierr[ae]|indi[cq]u?[ae]|subray[ae]|coloqu?[ae]|escrib[ae]|rellen[ae]|contest[ae]|respond[ae]|lea|cada)(?:n|r|s)?\b",
                          re.IGNORECASE)
 _PAR_DE_CLAVE = re.compile(r"(?<!\w)\d{1,3}\s?[-.:)]?\s?\(?[A-Ha-h]\b(?!\s?[.)]\s?\w)")
+
+
+# «III. Respuesta corta» nombra un tipo de pregunta: no dice ninguna respuesta.
+_TIPO_CON_RESPUESTA = re.compile(r"\brespuestas?\s(?:cortas?|breves?|num[eé]ricas?|abiertas?|m[uú]ltiples?)\b(?!\s?:\s?\S)|\bcorrecto\so\sincorrecto\b", re.IGNORECASE)
+
+
+_NUMERO_MARCADO = re.compile(r"^\s{0,9}⟦([a-záéíóú]+)⟧\s{0,3}(?:pregunta\s)?\d{1,3}\s?[.):]{0,2}\s{0,3}⟦/\1⟧", re.IGNORECASE)
+_TITULO_DE_PARTE = re.compile(r"^\s{0,9}(?:(?:parte|secci[oó]n|bloque)\s(?:[IVX]{1,4}|[A-H]|\d{1,2})\b|(?:I{1,3}|IV|VI{0,3}|IX|X)\s?[.)\-–—]\s?\S|(?:I{1,3}|IV|VI{0,3})\sparte\b)", re.IGNORECASE)
 
 
 def quitar_sin_respaldo(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]], pages: List[str],
@@ -880,7 +929,7 @@ def quitar_sin_respaldo(questions: List[Dict[str, Any]], answer_key: Dict[int, D
     for i, ln in enumerate(lines):
         if i in propias:
             continue
-        if _HABLA_DE_RESPUESTA.search(ln.plain) and not _INDICACION.search(ln.plain) \
+        if _HABLA_DE_RESPUESTA.search(_TIPO_CON_RESPUESTA.sub(" ", ln.plain)) and not _INDICACION.search(ln.plain) \
                 or len(ln.plain) < 200 and (len(_PAR_DE_CLAVE.findall(ln.plain)) >= 2 or _PAR_DE_CLAVE.fullmatch(ln.plain.strip())):
             return 0
     quitadas = 0
@@ -891,16 +940,17 @@ def quitar_sin_respaldo(questions: List[Dict[str, Any]], answer_key: Dict[int, D
             continue
         if paginas_con_senales is not None and (not d.get("page") or d["page"] in paginas_con_senales):
             continue
-        if any(_TAG.search(lines[i].raw) or lines[i].colors or lines[i].casilla is not None or quitar_marca_texto(lines[i].plain)[1]
-               for i in range(lo + 1, hi)):
+        # Una casilla vacía («☐ a) Marte») no señala nada; una marcada, sí. Tampoco un número o un título en negrita.
+        if any(_TAG.search(_NUMERO_MARCADO.sub("", lines[i].raw)) or lines[i].casilla or quitar_marca_texto(lines[i].plain)[1]
+               for i in range(lo + 1, hi) if i in donde or not _TITULO_DE_PARTE.match(lines[i].plain)):
             continue
         if q.get("type") == "multichoice":
             if len(opciones) < 2 or None in donde or len(set(donde)) != len(donde):
                 continue
-            if len({lines[i].plain.isupper() for i in donde}) > 1 or any(lines[i].completo != lines[i].norm for i in donde):
+            if len({lines[i].plain.isupper() for i in donde}) > 1 or any(lines[i].completo != lines[i].norm and lines[i].casilla is None for i in donde):
                 continue                      # una sola en mayúsculas, o con algo escrito al lado
         elif q.get("type") == "truefalse":
-            texto = " ".join(ln.raw for ln in lines[lo:hi])
+            texto = " ".join(_NUMERO_MARCADO.sub("", ln.raw) for ln in lines[lo:hi] if ln is lines[lo] or not _TITULO_DE_PARTE.match(ln.plain))
             palabras = [_TF_WORD[m.group("word").lower()] for m in _TF_TOKEN.finditer(texto) if m.group("word")]
             if _TAG.search(texto) or sorted(palabras) not in ([], ["Falso", "Verdadero"]) or re.search(r"[xX✓✔☑☒]\s?[)\]]", texto):
                 continue
@@ -944,6 +994,9 @@ def _tf_escrita(lineas: List[_Line], enunciado: str) -> Optional[str]:
     return hallado.pop() if len(hallado) == 1 else None
 
 
+_OTRA_NUMERADA = re.compile(r"^\s{0,12}(?:pregunta\s)?\d{1,3}\s?[.)\-:]{1,2}\s{0,4}\S.{8}", re.IGNORECASE)
+
+
 def resolve_tf_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict[str, Any]],
                      pages: List[str]) -> int:
     """
@@ -962,8 +1015,10 @@ def resolve_tf_marks(questions: List[Dict[str, Any]], answer_key: Dict[int, Dict
             continue
         lo = anchors[idx]
         hi = next((a for a in anchors[idx + 1:] if a is not None and a > lo), len(lines))
-        answer = (_tf_mark([ln.raw for ln in lines[lo:min(hi, lo + 3)]])
-                  or _tf_escrita(lines[lo:min(hi, lo + 3)], (q.get("data") or {}).get("stem") or ""))
+        # Hasta la pregunta que sigue, también si la IA se la saltó: su casilla no es de esta.
+        hi = next((j for j in range(lo + 1, min(hi, lo + 3)) if _OTRA_NUMERADA.match(lines[j].plain)), min(hi, lo + 3))
+        answer = (_tf_mark([ln.raw for ln in lines[lo:hi]])
+                  or _tf_escrita(lines[lo:hi], (q.get("data") or {}).get("stem") or ""))
         if answer:
             found.append((q, answer))
     if not found or (len(found) >= 3 and len({a for _, a in found}) == 1):

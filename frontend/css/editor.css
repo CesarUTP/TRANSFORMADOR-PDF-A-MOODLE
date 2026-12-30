@@ -450,36 +450,37 @@ body.editor-active .review-rail { display: flex; }
 /* Imágenes de la pregunta (van a Moodle), justo debajo del enunciado */
 .q-images { margin-top: var(--esp-12); }
 .q-images .field-label { margin-bottom: var(--esp-8); }
-.q-images.vacia .field-label, .q-images.vacia .q-images-fila { display: none; }
+.q-images.vacia .field-label, .q-images.vacia .q-images-fila, .q-images-antes:not(:has(.q-image)) { display: none; }
 .q-images.vacia { margin-top: var(--esp-8); }
-.q-images-fila { display: flex; flex-wrap: wrap; gap: var(--esp-10); }
+.q-images-antes { margin: 0 0 var(--esp-12); }
+.bloque-compartido > .q-images-antes { margin-top: var(--esp-10); }
+.q-images-fila { display: grid; gap: var(--esp-10); }
+/* La imagen a tamaño real y al ancho del enunciado: se ve como saldrá en Moodle. Sus controles están en la cinta. */
 .q-image {
-  margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-  background: var(--color-surface-card); padding: var(--esp-6); cursor: grab;
+  margin: 0; min-width: 0;
   transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
-.q-image:active { cursor: grabbing; }
 /* Al levantarla se atenúa y se achica apenas: confirma el «agarre». */
 .q-image.arrastrando { opacity: 0.45; transform: scale(0.98); }
+.q-image-hoja {
+  display: flex; justify-content: flex-start; padding: var(--esp-10); cursor: pointer;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.q-image img { display: block; max-width: 100%; height: auto; background: #fff; }
+.q-image[data-alin="centro"] .q-image-hoja { justify-content: center; }
+.q-image[data-alin="derecha"] .q-image-hoja { justify-content: flex-end; }
+@media (hover: hover) and (pointer: fine) { .q-image-hoja:hover { border-color: var(--color-accent); } }
+.q-image.elegida .q-image-hoja { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.q-image-hoja:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* Recién llegada (movida, agregada o devuelta con Deshacer): un contorno
    de acento que se desvanece. Pasa pocas veces, así que se anima. */
-.q-image.llegando { animation: imagenLlega 1200ms var(--ease-out); }
+.q-image.llegando { border-radius: var(--radius-sm); animation: imagenLlega 1200ms var(--ease-out); }
 @keyframes imagenLlega {
   0% { opacity: 0.4; outline: 2px solid var(--color-accent); outline-offset: 2px; }
   15% { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: 2px; }
   100% { outline: 2px solid transparent; outline-offset: 2px; }
 }
-.q-image img { display: block; max-width: 260px; max-height: 160px; object-fit: contain; background: #fff; }
-.q-image-botones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-4); margin-top: var(--esp-6); }
-.q-image-asa { margin-right: auto; display: inline-flex; color: var(--color-text-muted); }
-.q-image-botones .btn-icon { width: 32px; height: 32px; background: var(--color-surface-card); border: 1px solid var(--color-border); color: var(--color-text-muted); }
-.q-image-botones .q-image-quitar { color: var(--color-error); }
-.q-image-mover {
-  height: 32px; max-width: 112px; padding: 0 var(--esp-8); font: inherit; font-size: var(--text-sm); font-weight: 600;
-  color: var(--color-text-muted); background: var(--color-surface-card);
-  border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer;
-}
-.q-image-mover:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .q-images-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-6) var(--esp-10); margin-top: var(--esp-8); }
 /* Destino al arrastrar: contorno y fondo que entran suaves, y una nota
    que nombra la pregunta («Soltar en la pregunta 4»). */
@@ -491,8 +492,6 @@ body.editor-active .review-rail { display: flex; }
   font-size: var(--text-sm); font-weight: 700; pointer-events: none; box-shadow: var(--shadow-sm);
   animation: fadeOnly var(--dur-fast) var(--ease-out);
 }
-/* En pantallas táctiles no se arrastra: el asa no dice nada. */
-@media (pointer: coarse) { .q-image-asa { visibility: hidden; } .q-image { cursor: default; } }
 .stem-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-6); }
 .stem-cabecera .field-label { margin-bottom: 0; }
 
@@ -655,6 +654,8 @@ body.editor-active .review-rail { display: flex; }
 .cloze-option-row input[type="text"] { flex: 1; margin-top: 0; }
 .cloze-option-row input[type="radio"],
 .cloze-option-row input[type="checkbox"] { flex-shrink: 0; width: 16px; height: 16px; accent-color: var(--color-success); cursor: pointer; margin-top: 0; }
+.cloze-blank-card .cloze-escrita { margin-top: 0; }
+.cloze-pie { display: flex; flex-wrap: wrap; gap: var(--esp-8); margin-top: var(--esp-8); }
 .cloze-multi-toggle {
   display: flex;
   align-items: center;
@@ -1110,6 +1111,9 @@ textarea.cr-oculto { display: none !important; }
 /* A media lista, el navegador «anclaría» el desplazamiento y el menú volvería a tapar la pregunta que se veía. */
 html:has(#panel-editor .cinta-paneles > .collapsible-panel) { overflow-anchor: none; }
 .barra-tabla { column-gap: var(--esp-8); }
+.barra-quita { color: var(--color-error); }
+@media (hover: hover) and (pointer: fine) { .barra-boton.barra-quita:hover { background: var(--color-error-bg); } }
+.imagen-nota { margin: 0; padding: 0 var(--esp-10) var(--esp-6); font-size: var(--text-sm); color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
 .tabla-grupo { display: flex; flex-shrink: 0; align-items: center; gap: var(--esp-2); }
 .barra-tabla .barra-separador { min-height: 26px; }
 .menu-quitar { position: fixed; inset: auto; margin: 0; padding: var(--esp-4); background: var(--color-surface-card); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }

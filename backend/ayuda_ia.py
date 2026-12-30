@@ -527,6 +527,11 @@ def _huecos_de(q: Dict[str, Any], respuesta: Any):
     return huecos_de_cloze(str((q.get("data") or {}).get("text") or ""), "", clave.huecos)
 
 
+def _se_escribe(h: Any) -> bool:
+    """¿El estudiante escribe la respuesta de este espacio? (no tiene opciones entre las que elegir)"""
+    return len([o for o in h.opciones if str(o).strip()]) < 2
+
+
 def _texto_sugerir(q: Dict[str, Any], respuesta: Any) -> str:
     """La pregunta para la IA SIN la respuesta que haya ahora (podría estar mal o vacía)."""
     tipo = q.get("type")
@@ -537,6 +542,9 @@ def _texto_sugerir(q: Dict[str, Any], respuesta: Any) -> str:
         lineas.append("Texto con espacios [A], [B]…: " + re.sub(r"\[([A-Za-z]):[^\]]*\]", r"[\1]", _s(data.get("text"))))
         for h in _huecos_de(q, respuesta)[:20]:
             lineas.append(f"Hueco {h.letra.upper()}:")
+            if _se_escribe(h):
+                lineas.append("  (sin opciones: el estudiante escribe la respuesta)")
+                continue
             lineas += [f"  {i}) {_s(o, 300)}" for i, o in enumerate(h.opciones[:12], start=1)]
         return "\n".join(lineas)
     lineas.append("Enunciado: " + _s(data.get("stem")))
@@ -633,9 +641,29 @@ def interpretar_sugerencia(texto: str, q: Dict[str, Any], respuesta: Any = None)
 
     if tipo == "cloze":
         huecos = {h.letra.upper(): h for h in _huecos_de(q, respuesta)}
-        elegidos: Dict[str, int] = {}
-        for letra, pos in re.findall(r"([A-Za-z])\s*[=:]\s*(\d+)", bruto):
+        elegidos: Dict[str, Any] = {}
+        # A veces la IA escribe cada espacio en su renglón: también cuentan los que siguen a «RESPUESTA:».
+        for renglon in texto[m.end(1):].split("\n")[1:]:
+            if not re.match(r"\s{0,9}[A-Za-z]\s{0,9}[=:]", renglon):
+                break
+            bruto += "; " + renglon.strip()
+        # Cada espacio empieza en su «letra =», los separe la IA con «;», con comas o con renglones. Si alguno se escribe, solo
+        # cuentan las letras de esta pregunta: su respuesta puede llevar otras («v = d»).
+        letras = "".join(huecos) if any(_se_escribe(h) for h in huecos.values()) else "A-Za-z"
+        cortes = list(re.finditer(rf"(?<![^\s;,])([{letras or 'A-Z'}])\s{{0,9}}[=:]", bruto, re.IGNORECASE))
+        for m_letra, sigue in zip(cortes, [*cortes[1:], None]):
+            letra, pos = m_letra.group(1), bruto[m_letra.end():sigue.start() if sigue else len(bruto)].strip(" ;,\n\t")
             h = huecos.get(letra.upper())
+            if h is not None and _se_escribe(h):
+                escrita = re.sub(r"\s+", " ", pos).strip(" «»\"")
+                if not escrita or len(escrita) > 200 or letra.upper() in elegidos:
+                    raise ValueError("respuesta de un espacio vacía o demasiado larga")
+                elegidos[letra.upper()] = escrita
+                continue
+            m_pos = re.match(r"(\d{1,3})\b", pos)
+            if not m_pos:
+                raise ValueError("hueco u opción inválidos")
+            pos = m_pos.group(1)
             if h is None or letra.upper() in elegidos or not 1 <= int(pos) <= len(h.opciones):
                 raise ValueError("hueco u opción inválidos")
             elegidos[letra.upper()] = int(pos) - 1
@@ -692,8 +720,6 @@ def _comprobar_que_se_puede(q: Dict[str, Any], respuesta: Any) -> None:
         huecos = _huecos_de(q, respuesta)
         if not huecos:
             raise HTTPException(status_code=422, detail="La pregunta no tiene espacios en blanco.")
-        if any(len([o for o in h.opciones if str(o).strip()]) < 2 for h in huecos):
-            raise HTTPException(status_code=422, detail="Cada espacio necesita al menos dos opciones para elegir.")
 
 
 def sugerir_respuesta(q: Dict[str, Any], respuesta: Any = None) -> Dict[str, Any]:

@@ -12,6 +12,7 @@ bloquean); main.py las corre en threadpool.
 """
 
 import copy
+import dataclasses
 import io
 import logging
 import re
@@ -25,11 +26,13 @@ from config import ENRICH_PDF_TEXT, NORMALIZER_MODE, NORMALIZER_MODE_AI
 # get_api_key ya no se usa aquí (la comprobación la hace el proveedor de IA), pero
 # las pruebas lo sustituyen en este módulo: se conserva el nombre.
 from credenciales import get_api_key  # noqa: F401
+import completar_documento
 import confianza
 import cotejo
 import fidelidad
 import formato_documento
 import ia_proveedor
+import markdown_pegado
 import origen_docx
 import origen_pdf
 import originales
@@ -51,9 +54,11 @@ from formatter import verify_and_format, extract_structured, extract_missing, co
 from imagenes import asignar_imagenes, candidatas_omitidas_numeradas, extraer_imagenes_pdf
 from schema_adapter import adapt, sanear_payload
 import mark_resolver
+from answer_matching import normalizar_numero, numero_en_palabras, sin_separador_de_miles
 from clave_documento import resolver_clave_del_documento
 from mark_resolver import (resolve_answer_marks, resolve_code_matching, resolve_inline_matching, resolve_table_marks,
                            resolve_tf_marks)
+from modelo import SIN_RESPUESTA
 from parser import parse_answer_key, build_questions
 from schema_adapter import rellenar_claves_desde_tabla
 from validator import (
@@ -383,6 +388,20 @@ def parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback =
     return _adjuntar_original(resultado, raw_bytes, filename, leido.get("docx"))
 
 
+def _sin_markdown(marks):
+    """Las páginas de un PDF hecho con el Markdown a la vista, sin sus signos y con sus tablas (ver markdown_pegado.py)."""
+    limpias = markdown_pegado.limpiar_paginas(marks[0]) if marks and marks[0] else None
+    if not limpias:
+        return marks
+    return ([x.rico for x in limpias], list(marks[1] or []) + [t for x in limpias for t in x.tablas], *marks[2:])
+
+
+def _renglones_sin_markdown(ubicaciones) -> None:
+    """Los renglones con los que se ubican las preguntas y sus imágenes, también sin los signos de Markdown."""
+    for linea in (ubicaciones.lineas if ubicaciones else ()):
+        linea.texto = markdown_pegado.renglon(linea.texto)
+
+
 def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback = None,
                     ia_cache: Optional[Dict[str, Any]] = None, leido: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Flujo de /api/parse: texto (+ imágenes de páginas con imagen incrustada).
@@ -409,6 +428,7 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
     # IA se asignan a su pregunta y llegan a Moodle (ver imagenes.py).
     imagenes_preguntas = None
     docx = None
+    limpio_txt = None             # el TXT sin sus signos de Markdown (ver markdown_pegado.py)
     sin_leer: List[int] = []      # páginas sin texto que no cupieron como imagen
     con_senales: List[int] = []   # páginas donde se ve algo que podría señalar una respuesta y no está en el texto
     paginas_texto = None          # el texto de cada página del PDF (para la comprobación de fidelidad)
@@ -428,8 +448,17 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
             imagenes_preguntas = docx.ubicaciones
             # Las mismas imágenes van a la IA (código en captura, gráficos).
             page_images = [im.imagen for im in docx.ubicaciones.imagenes[:MAX_IMAGE_PAGES]]
+            limpio = markdown_pegado.limpiar(docx.texto_enriquecido)
+            if limpio:                      # el chat de una IA pegado en Word, con sus «##», «**» y «| a | b |»
+                docx = dataclasses.replace(docx, texto_plano=limpio.plano, texto_enriquecido=limpio.rico,
+                                           tablas=docx.tablas + limpio.tablas)
+                full_text = limpio.plano
+                _renglones_sin_markdown(imagenes_preguntas)
         else:
             full_text = extract_text_from_txt(raw_bytes)
+            limpio_txt = markdown_pegado.limpiar(full_text)
+            if limpio_txt:
+                full_text = limpio_txt.plano
     except DocxInvalido as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except Exception as exc:
@@ -487,14 +516,18 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
 
     # ── Gemini prefiltro: normalizar estructura ──────────────────────────
     if suffix == ".pdf":
-        marks = _deterministic_marks(raw_bytes)
+        marks = _sin_markdown(_deterministic_marks(raw_bytes))
+        if marks and paginas_texto and (limpias := markdown_pegado.limpiar_paginas(paginas_texto)):
+            paginas_texto = [x.plano for x in limpias]
+            _renglones_sin_markdown(imagenes_preguntas)
+            full_text = "".join(t + "\n" for t in paginas_texto if t)
     elif docx is not None:
         # Word ya trae sus marcas y tablas: mismo formato que un PDF de una página.
         marks = ([docx.texto_enriquecido], docx.tablas)
     else:
         # Un TXT no tiene colores, pero sí marcas escritas («X», «*», «(correcta)»), la clave al final o
         # «Respuesta: b» debajo de cada pregunta: el código las lee igual (ver clave_documento.py).
-        marks = ([full_text], [])
+        marks = ([limpio_txt.rico], limpio_txt.tablas) if limpio_txt else ([full_text], [])
 
     comprobar_cancelacion()
     expected = estimate_expected_questions(full_text)
@@ -516,7 +549,7 @@ def _parse_document(raw_bytes: bytes, filename: str, progress: ProgressCallback 
             elif docx is not None:
                 model_text = join_pages_with_markers([docx.texto_enriquecido])
             else:
-                model_text = full_text
+                model_text = marks[0][0]
             payload = extract_structured(model_text, page_images, progress=on_ai, on_retry=_ai_retry(progress),
                                        permitir_reintento_calidad=reintento_calidad)
             payload = _completar_omitidas(payload, imagenes_preguntas, page_images, _ai_retry(progress),
@@ -666,7 +699,7 @@ def _normalize_document_with_ai(raw_bytes: bytes, filename: str, progress: Progr
     estimated_question_count = estimate_notice_count(full_text)
 
     comprobar_cancelacion()
-    marks = _deterministic_marks(raw_bytes)
+    marks = _sin_markdown(_deterministic_marks(raw_bytes))
     # En un escaneado no hay texto del que estimar cuántas preguntas vienen:
     # expected=0 y la pantalla muestra solo el avance, sin "de ~N".
     expected = estimate_expected_questions(full_text) if full_text.strip() else 0
@@ -1019,6 +1052,25 @@ def _finalize_structured(
     )
 
 
+def _numericas_escritas(questions, answer_key) -> None:
+    """Una numérica cuya clave no es un número escrito con cifras: «treinta y dos» es 32; con otra cosa («depende») entra al editor
+    sin respuesta y dice qué ponía la clave. Antes la pregunta entera quedaba fuera."""
+    for q in questions:
+        clave = answer_key.get(q["num"]) or {}
+        dice = str(clave.get("answer") or "").strip()
+        if q["type"] != "numerical" or not dice or dice == SIN_RESPUESTA or normalizar_numero(dice) is not None:
+            continue
+        numero = numero_en_palabras(dice)
+        if numero is not None:
+            clave["answer"] = numero
+            continue
+        sugerido = sin_separador_de_miles(dice)
+        clave["answer"] = SIN_RESPUESTA
+        q["data"].setdefault("avisos_ia", []).append(
+            f"Escribe la respuesta: la clave de tu documento dice «{dice[:60]}», "
+            + (f"que parece {sugerido} con separador de miles." if sugerido else "que no se puede leer como un solo número."))
+
+
 def _sin_respuesta_al_editor(questions, valid, skipped, answer_key):
     """Las preguntas a las que SOLO les falta la respuesta (el documento no la trae: un examen sin resolver) entran
     al editor en su lugar, sin respuesta, en vez de quedar omitidas. Caso del usuario (5-dic-2026): un parcial sin
@@ -1032,6 +1084,9 @@ def _sin_respuesta_al_editor(questions, valid, skipped, answer_key):
         return valid, skipped
     for num in pasan:
         tipo = por_num[num]["type"]
+        if tipo == "cloze":
+            answer_key[num] = completar_documento.para_el_editor(por_num[num], answer_key.get(num) or {})
+            continue
         answer_key[num] = {"type": tipo, "answer": "", **({"pairs": {}} if tipo == "matching" else {})}
     orden = {q["num"]: i for i, q in enumerate(questions)}
     valid = sorted(valid + [por_num[n] for n in pasan], key=lambda q: orden[q["num"]])
@@ -1097,6 +1152,13 @@ def _finalize_common(
         # documento de verdad marca respuestas así (ver su docstring).
         # La clave escrita en el documento (tabla o apartado al final, «Respuesta: b» debajo) va primero: manda
         # sobre las marcas y sobre lo que dijo la IA (ver clave_documento.py).
+        if not con_imagenes and not escaneado:
+            renglones = [r for p in pages for r in p.split("\n")]
+            completar_documento.reponer_enunciados(questions, effective_answer_key, renglones)
+            completar_documento.reponer_comienzos(questions, renglones)
+            n_ops = completar_documento.quitar_inventadas(questions, effective_answer_key, "\n".join(pages))
+            if n_ops:
+                logger.info("«Completar» con opciones que no están en el documento, quitadas: %d.", n_ops)
         n_clave = resolver_clave_del_documento(questions, effective_answer_key, pages, tables)
         mark_result = resolve_answer_marks(questions, effective_answer_key, pages)
         n_table = resolve_table_marks(questions, effective_answer_key, tables) if tables else 0
@@ -1104,7 +1166,7 @@ def _finalize_common(
         n_table += resolve_code_matching(questions, effective_answer_key, tables) if tables else 0
         n_table += resolve_inline_matching(questions, effective_answer_key, pages)
         n_tf = resolve_tf_marks(questions, effective_answer_key, pages)
-        if con_imagenes and not escaneado:
+        if not escaneado:
             n_sin = _sin_respaldo(questions, effective_answer_key, pages, con_senales, imagenes_preguntas)
             if n_sin:
                 logger.info("Respuestas que la IA puso sin que el documento las marque, quitadas: %d.", n_sin)
@@ -1124,6 +1186,7 @@ def _finalize_common(
     if imagenes_preguntas and imagenes_preguntas.imagenes:
         logger.info("Imágenes asignadas a preguntas: %d de %d.", n_img, len(imagenes_preguntas.imagenes))
 
+    _numericas_escritas(questions, effective_answer_key)
     valid_questions, skipped_questions = partition_questions(questions, effective_answer_key)
     valid_questions, skipped_questions = _sin_respuesta_al_editor(questions, valid_questions, skipped_questions,
                                                                   effective_answer_key)

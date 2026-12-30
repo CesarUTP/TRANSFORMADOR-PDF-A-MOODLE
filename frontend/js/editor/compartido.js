@@ -5,7 +5,7 @@
  */
 import { cambiarRango, contextoDe, empezarCompartido, imagenesDelEnunciado, imagenesQueTendria, limitesDeTramo, ponerImagenes, posicionEnCompartido, posicionesLibres, ponerContexto, quitarTramo, ricoCompartidoDe, rotuloDeTramo, tramoEn, usarEnPregunta } from './compartido-logica.js';
 import { atributoRico, ricoDe } from './campo-rico.js';
-import { bloqueDeImagenesHtml, imagenesDeEnunciado, MAX_POR_PREGUNTA } from './imagenes.js';
+import { bloqueDeImagenesHtml, imagenesAntesDelCompartido, imagenesDeEnunciado, MAX_POR_PREGUNTA } from './imagenes.js';
 import { reordenar } from './orden-logica.js';
 import { crearPreguntaNueva, irAPreguntaNueva, renderEditor, syncParseResultFromDOM, tarjetasParaCompartido } from './tarjetas.js';
 import { autoGrowTextareas } from './altos.js';
@@ -64,6 +64,7 @@ export function abrirGrupoHtml(questions, tramo) {
           aria-label="Quitar el enunciado compartido (${rotulo})" title="Quitar el enunciado compartido (las preguntas se quedan)">${_icono('trash-2')}</button>
       </div>
     </div>
+    ${imagenesAntesDelCompartido(imagenesDelEnunciado(questions[tramo.desde]))}
     <textarea class="compartido-texto form-input" rows="3" aria-label="Texto del enunciado compartido (${rotulo})"
       placeholder="${CAMPO}"${atributoRico(tramo.rico)}>\n${esc_html(tramo.texto)}</textarea>
     ${bloqueDeImagenesHtml(imagenesDelEnunciado(questions[tramo.desde]))}
@@ -116,6 +117,7 @@ export function grupoPendienteHtml(questions, pendiente) {
           aria-label="Quitar el enunciado compartido" title="Quitar el enunciado compartido">${_icono('trash-2')}</button>
       </div>
     </div>
+    ${imagenesAntesDelCompartido(pendiente.images)}
     <textarea class="compartido-texto form-input" rows="3" aria-label="Texto del enunciado compartido" placeholder="${CAMPO}"${atributoRico(pendiente.rico)}>\n${esc_html(pendiente.texto)}</textarea>
     ${bloqueDeImagenesHtml(pendiente.images || [])}
     <p class="card-note">${NOTA}</p>

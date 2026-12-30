@@ -558,6 +558,16 @@ console.log('\nEnvío del reporte por correo:');
 }
 
 {
+  // Las imágenes miden lo mismo en la vista previa que en el XML (test_imagenes_moodle.py).
+  const { anchoEnMoodle, medidasDe } = await import('../frontend/js/editor/imagen-logica.js');
+  const c = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_imagenes.json'), 'utf-8'));
+  const mal = [...c.casos.filter(([a, h, t, sale]) => anchoEnMoodle(a, h, t) !== sale),
+    ...c.cabeceras.filter(([, b64, a, h]) => { const m = medidasDe(b64); return a ? m?.ancho !== a || m?.alto !== h : m !== null; }).map(x => x[0])];
+  const t = `imágenes: ${c.casos.length} medidas y ${c.cabeceras.length} cabeceras, como en el servidor`;
+  if (mal.length) falla(t, JSON.stringify(mal.slice(0, 3))); else ok(t);
+}
+
+{
   // Cato cuenta igual en la pantalla que en el servidor (mismos casos que test_cato_motor.py).
   const ia = await import('../frontend/js/ui/catedra-ia-logica.js');
   const c = JSON.parse(readFileSync(join(RAIZ, 'tests', 'casos_cato.json'), 'utf-8'));

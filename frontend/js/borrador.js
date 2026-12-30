@@ -76,10 +76,11 @@ function _apartarDanado(texto) {
 // Una huella barata de las imágenes de cada pregunta (de quién es, tipo, largo
 // y los extremos del base64): basta para saber si el conjunto cambió. Si una
 // imagen pasa de la pregunta al enunciado compartido (o al revés) los bytes no
-// cambian, así que la marca `compartida` también cuenta.
+// cambian, así que la marca `compartida` también cuenta; y el tamaño, la
+// posición y el lugar que eligió el docente.
 function _firmaImagenes(questions) {
   return questions.map(q => ((q.data && q.data.images) || [])
-    .map(im => `${im.compartida ? 'e:' : ''}${im.mime}:${im.b64.length}:${im.b64.slice(0, 24)}:${im.b64.slice(-24)}`).join(',')).join('|');
+    .map(im => `${im.compartida ? 'e:' : ''}${im.tam || ''}:${im.alin || ''}:${im.lugar || ''}:${im.mime}:${im.b64.length}:${im.b64.slice(0, 24)}:${im.b64.slice(-24)}`).join(',')).join('|');
 }
 
 function _esFaltaDeEspacio(e) {

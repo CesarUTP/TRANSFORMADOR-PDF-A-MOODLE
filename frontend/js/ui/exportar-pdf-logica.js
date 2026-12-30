@@ -197,18 +197,41 @@ const _porImagen = (v, validos) => (!v || typeof v !== 'object' ? {}
 export const tamanosDeImagenValidos = v => _porImagen(v, TAMANOS_IMAGEN);
 export const posicionesDeImagenValidas = v => _porImagen(v, POSICIONES_IMAGEN);
 
-/** Las imágenes distintas de un examen: [{ mime, b64, usos: ['3:0'], preguntas: [3] }] en orden de aparición. */
+// Lo que el docente eligió en el editor para Moodle es el punto de partida en el papel (3.34). La hoja no es una
+// pantalla: «Completa» (para letra pequeña) sale grande, y «Grande», lo predeterminado, como siempre.
+const _TAM_DEL_EDITOR = { pequena: 'pequena', completa: 'grande' };
+function _puntoDePartida(im) {
+  return { tam: _TAM_DEL_EDITOR[im.tam] || '', pos: POSICIONES_IMAGEN.includes(im.alin) ? im.alin : '' };
+}
+
+/** Lo que vale en el papel para cada imagen: lo elegido en Exportar (recordado en el equipo) o, si no, el punto de
+ *  partida. `que` es 'tam' o 'pos'; «mediana» e «izquierda» recordadas dicen que se cambió a lo de siempre. */
+export function elegidosEnPapel(imagenes, recordado, que) {
+  const out = {};
+  for (const im of imagenes) {
+    const v = recordado[im.huella] || im[que];
+    if (v && v !== DE_SIEMPRE[que]) out[im.huella] = v;
+  }
+  return out;
+}
+export const DE_SIEMPRE = { tam: 'mediana', pos: 'izquierda' };
+/** Lo que hay que recordar de una elección: nada si coincide con el punto de partida. */
+export const paraRecordar = (im, que, valor) => ((im?.[que] || '') === valor ? '' : valor || DE_SIEMPRE[que]);
+
+/** Las imágenes distintas de un examen: [{ mime, b64, tam, pos, usos: ['3:0'], preguntas: [3] }] en orden de aparición.
+ *  La misma imagen con otro tamaño u otra posición en el editor cuenta aparte: cada una conserva lo suyo. */
 export function imagenesDelExamen(questions) {
   const por = new Map();
   for (const q of questions || []) {
     const lista = q && q.data && Array.isArray(q.data.images) ? q.data.images : [];
     lista.forEach((im, i) => {
       if (!im || typeof im.b64 !== 'string' || !im.b64) return;
-      if (!por.has(im.b64)) {
+      const parte = _puntoDePartida(im), clave = `${parte.tam}|${parte.pos}|${im.b64}`;
+      if (!por.has(clave)) {
         const mime = typeof im.mime === 'string' && /^image\/[\w.+-]+$/.test(im.mime) ? im.mime : 'image/png';
-        por.set(im.b64, { mime, b64: im.b64, usos: [], preguntas: [] });
+        por.set(clave, { mime, b64: im.b64, usos: [], preguntas: [], ...parte });
       }
-      const x = por.get(im.b64);
+      const x = por.get(clave);
       if (im.compartida) x.compartida = true;
       x.usos.push(`${q.num}:${i}`);
       if (!x.preguntas.includes(q.num)) x.preguntas.push(q.num);
@@ -223,6 +246,10 @@ export function huellaDeImagen(b64) {
   for (let i = 0; i < b64.length; i++) h = Math.imul(h ^ b64.charCodeAt(i), 0x01000193);
   return `${(h >>> 0).toString(16)}-${b64.length}`;
 }
+
+/** Con qué nombre se recuerda lo elegido en Exportar: la imagen y su punto de partida. Si en el editor se cambia el
+ *  tamaño o la posición, vuelve a mandar el editor. */
+export const claveDeImagen = im => huellaDeImagen(im.b64) + (im.tam || im.pos ? `:${im.tam}:${im.pos}` : '');
 
 function _paraEnviar(imagenes, elegidos) {
   const out = {};

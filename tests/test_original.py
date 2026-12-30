@@ -243,8 +243,8 @@ try:
     ia = [q for q in con_resp if q["data"]["origen_respuesta"] == "ia"]
     ok(ia and all(q["data"]["confianza"] == "baja" for q in ia), f"todas las respuestas de origen «ia» salen con confianza baja ({len(ia)})")
     ok(esc.get("color_marks_notice", "").startswith("Escaneado: verifica cada respuesta contra el original"), "y el aviso dice «Escaneado: verifica cada respuesta contra el original»")
-    ok(normal["escaneado"] is False and any(q["data"].get("confianza") == "media" for q in normal["questions"]),
-       "un PDF con texto leído con IA (no escaneado) conserva «media»")
+    ok(normal["escaneado"] is False and all(q["data"].get("confianza") != "baja" for q in normal["questions"]),
+       "un PDF con texto (no escaneado) no sale con confianza baja: su clave se lee en código")
     ok(confianza.evaluar({"num": 1, "type": "multichoice", "data": {"stem": "x", "options": {"A": "u", "B": "d"}}},
                          {"type": "multichoice", "answer": "u"}, {"escaneado": True}) == ("ia", "baja"), "confianza.evaluar: escaneado + ia → baja")
     ok(confianza.evaluar({"num": 1, "type": "multichoice", "data": {"stem": "x", "options": {"A": "u", "B": "d"}}},

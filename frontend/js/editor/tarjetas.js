@@ -16,7 +16,7 @@ import { coincide, conservarFormato, enumerar, validar } from './texto-rico-logi
 import { movimientosDe } from './orden-logica.js';
 import { _editorTotalPoints, sincronizarPanelPuntos } from './puntos-ui.js';
 import { apiFetch } from '../api.js';
-import { MAX_POR_PREGUNTA, imagenesDeTarjeta, imagenesHtml, prepararImagenes } from './imagenes.js';
+import { MAX_POR_PREGUNTA, imagenesAntesHtml, imagenesDeTarjeta, imagenesHtml, prepararImagenes } from './imagenes.js';
 import { estado, notificar } from '../estado.js';
 import { autoDistributePoints, fmtPoints, puntajeComunDe, puntosEnMoodle, leerPuntos } from '../puntos.js';
 import { pintarDatosExamen } from './datos-examen.js';
@@ -853,7 +853,7 @@ function _cardHtml(q, i, keyInfo, mov) {
         </button>
       </div>
     </div>
-    ${procedencia ? `<div class="card-procedencia">${procedencia}</div>` : ''}`;
+    ${procedencia ? `<div class="card-procedencia">${procedencia}</div>` : ''}${imagenesAntesHtml(q, mov.enGrupo)}`;
 
   if (q.type !== 'cloze') {
     // El enunciado se ESCAPA: un examen con "<" o "</textarea>" rompía la
@@ -866,7 +866,7 @@ function _cardHtml(q, i, keyInfo, mov) {
       </button>${_botonSugerirHtml(q, N)}${_botonMasHtml(N)}</div></div><textarea id="q-stem-${i}" class="q-stem" rows="2" placeholder="Escribe el enunciado de la pregunta"${atributoRico(q.data.rico?.stem)}>\n${esc_html(q.data.stem || '')}</textarea></div>`;
     // Las imágenes van junto al enunciado, como en Moodle: son parte de la
     // pregunta (el código de «¿Cuántos errores tiene?»), no de la respuesta.
-    html += imagenesHtml(q, i, N, mov.enGrupo);
+    html += imagenesHtml(q, N, mov.enGrupo);
   }
 
   if (q.type === 'multichoice') {
@@ -926,7 +926,7 @@ function _cardHtml(q, i, keyInfo, mov) {
   } else if (q.type === 'cloze') {
     html += `<div class="sec"><div class="stem-cabecera"><p class="field-label">Enunciado con espacios en blanco</p>
       <div class="stem-ia">${_botonSugerirHtml(q, N)}${_botonMasHtml(N)}</div></div>
-      <p class="card-note" style="margin:0 0 8px;">Escribe el texto normal y haz clic en <strong>Espacio en blanco</strong> donde falte una palabra; luego marca la opción correcta.</p>
+      <p class="card-note" style="margin:0 0 8px;">Escribe el texto normal y haz clic en <strong>Espacio en blanco</strong> donde falte una palabra; luego marca la opción correcta, o deja que el estudiante la escriba.</p>
     </div>`;
     const segments = parseClozeSegments(q.data.text || '', keyInfo.answer, keyInfo.huecos, q.data.rico?.text);
     html += renderClozeBuilder(i, segments);
@@ -974,7 +974,7 @@ function _cardHtml(q, i, keyInfo, mov) {
 
   // En «Completar» el enunciado es el constructor de espacios: las
   // imágenes van debajo de él.
-  return html + (q.type === 'cloze' ? imagenesHtml(q, i, N, mov.enGrupo) : '') + _sugerirHtml(q)
+  return html + (q.type === 'cloze' ? imagenesHtml(q, N, mov.enGrupo) : '') + _sugerirHtml(q)
     + `<div class="card-pie">${_retroalimentacionHtml(q, i, N)}</div></article>`;
 }
 

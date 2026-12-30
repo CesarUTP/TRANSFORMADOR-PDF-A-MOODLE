@@ -1,5 +1,5 @@
 {
-  "version": "3.33",
+  "version": "3.34",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.33: la barra de carga muestra cada etapa y cuántas preguntas van. Los campos se distinguen mejor, las barras fijas ya no tapan lo que editas al moverte con el teclado y los avisos de error se quedan hasta que los cierres."
+  "notas": "Versión 3.34: lee mucho mejor los exámenes escritos con otra IA y sus claves. En «Completar», el estudiante puede escribir la respuesta. Las imágenes tienen tamaño, posición y lugar, y en el editor se ven como saldrán en Moodle."
 }

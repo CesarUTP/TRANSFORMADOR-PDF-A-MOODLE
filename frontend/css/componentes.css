@@ -1148,7 +1148,7 @@ code.inline {
 }
 .toast-action {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.16);   /* oscurece: aclarando, el blanco del texto no llegaba a 4.5:1 */
   border: 1px solid rgba(255, 255, 255, 0.35);
   color: #fff;
   font-weight: 800;
@@ -1160,7 +1160,7 @@ code.inline {
 }
 .toast-action:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
-  .toast-action:hover { background: rgba(255, 255, 255, 0.28); }
+  .toast-action:hover { background: rgba(0, 0, 0, 0.3); }
 }
 
 /* Responsive */

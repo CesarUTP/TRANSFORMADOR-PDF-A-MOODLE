@@ -18,12 +18,14 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+from clave_documento import _encabezado_de_parte, _sin_adornos, _titulo
 from mark_resolver import _lines, quitar_casilla, quitar_marca_texto
 
 MAX_BLOQUES = 400
 MAX_RENGLONES = 8_000
 MAX_LARGO = 4_000             # de un enunciado, para comparar
 
+_COLUMNA = re.compile(r"^\s{0,8}(?:columnas?\s(?:[AB12]\b|I{1,2}\b|izquierda|derecha)|definiciones|t[eé]rminos|conceptos|banco\sde\spalabras)\b[^?]{0,40}$", re.IGNORECASE)
 _NUMERO = re.compile(r"^\s{0,8}(?:pregunta\s{0,2})?(?:n[.º°o]{0,2}\s{0,2})?(\d{1,3})\s{0,2}(?:[.)\-:°º]{1,3})(?!\d)\s{0,4}", re.IGNORECASE)
 _OPCION = re.compile(r"^\s{0,8}\(?([A-Ha-h])\s?[.)\]\-:]\s{0,4}(?=\S)")
 _FORMULA = re.compile(r"\\\(|\\\[")
@@ -79,6 +81,13 @@ class Bloque:
         return "\n".join([self.texto_enunciado] + [f"{'abcdefgh'[k]}) {' '.join(o).strip()}" for k, o in enumerate(self.opciones)])
 
 
+def _abre_otra_parte(r: str) -> bool:
+    if "?" in r or "¿" in r or len(r) > 160:
+        return False
+    r = _sin_adornos(r)
+    return r.startswith("[Tabla") or bool(_COLUMNA.match(r)) or _titulo(r) == "" or _encabezado_de_parte(r) is not None
+
+
 def leer_bloques(paginas: Sequence[str]) -> List[Bloque]:
     """Las preguntas numeradas del documento, en orden, con sus opciones."""
     renglones = [ln.plain.strip() for ln in _lines(list(paginas), ampliar=True)[:MAX_RENGLONES]]
@@ -95,6 +104,11 @@ def leer_bloques(paginas: Sequence[str]) -> List[Bloque]:
         if mo and actual is not None and len(actual.opciones) < 8 and mo.group(1).lower() == "abcdefgh"[len(actual.opciones)]:
             texto = re.sub(r"^\s*(?:\*+|[xX✓✔→►]|[(\[]\s?[xX✓✔]\s?[)\]])\s+(?=\(?[A-Ha-h]\s?[.)])", "", base)[mo.end():]
             actual.opciones.append([texto])
+            continue
+        if _abre_otra_parte(r):
+            if actual is not None:
+                actual.cerrado = bool(actual.opciones) and len(actual.opciones[-1]) == 1
+            actual = None                  # «II. Pareo», «Clave de respuestas» o una tabla: lo que sigue no es de esa pregunta
             continue
         mn = _NUMERO.match(r)
         if mn:

@@ -236,17 +236,22 @@ ok(stats.avisos == [], "puntos normales: sin avisos")
 ok(dos_clozes(3)[0][0]["points"] == 3 and build_xml(*dos_clozes(3), grades=compute_grades(dos_clozes(3)[0], 100))[1].avisos == [],
    "un punto por hueco exacto: sin avisos")
 
-print("Completar: un espacio con una sola opción se rechaza; los puntos desiguales entre espacios se avisan")
+print("Completar: un espacio con solo su respuesta se escribe; sin respuesta o sin marcar se rechaza; los puntos desiguales entre espacios se avisan")
 def cloze_uno(texto, clave):
     return [q(1, "cloze", {"text": texto})], {1: {"type": "cloze", "answer": clave}}
 for texto, clave, esperado in (
-    ("La capital es [A: Roma]", "A. Roma", "una sola opción"),
-    ("[A: uno / dos] y [B: tres]", "A. uno; B. tres", "[B] tiene una sola opción"),
-    ("La capital es [A: ]", "A. x", "vacío"),
+    ("La capital es [A: Roma]", "", "no tiene una respuesta correcta"),
+    ("[A: uno / dos] y [B: tres]", "A. uno", "[B] tiene una sola opción"),
+    ("La capital es [A: ]", "", "no tiene una respuesta correcta"),
 ):
     qs1, ak1 = cloze_uno(texto, clave)
     errs = validate_questions(qs1, ak1).errors
     ok(any(esperado in e for e in errs), f"«{texto}»: se rechaza ({esperado})")
+for respuesta, partes in (("Bogotá", ("SHORTANSWER:", "=Bogotá", "~=Bogota")), ("3,5", ("=3,5", "~=3.5")), ("*", ("=&#92;*",)), ("a~b", ("=a&#126;b",))):
+    qs1, ak1 = cloze_uno(f"Es [A: {respuesta}] y [B: x / y]", f"A. {respuesta}; B. x")
+    ok(validate_questions(qs1, ak1).is_valid, f"«{respuesta}»: un espacio de escribir se acepta")
+    xml1, _ = build_xml(qs1, ak1, grades=compute_grades(qs1, 10))
+    ok(all(p in xml1 for p in partes) and "MULTICHOICE" in xml1, f"…y en Moodle se escribe, con sus formas equivalentes ({partes})")
 qs1, ak1 = cloze_uno("[A: Roma / Lima]", "A. Roma")
 ok(validate_questions(qs1, ak1).is_valid, "dos opciones: se acepta")
 

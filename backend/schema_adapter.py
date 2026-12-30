@@ -30,7 +30,9 @@ from typing import Any, Dict, List, Tuple
 
 from patrones import entre_parentesis
 from config import TRANSCRIPTION_FAILED_MARKER
-from answer_matching import split_answers
+from answer_matching import normalizar_numero, split_answers
+from clave_documento import numero_con_unidad
+import completar_documento
 from modelo import SIN_RESPUESTA, Clave, HuecoClave, Pregunta, preguntas_a_dicts
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,7 @@ _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _TF = {
     "verdadero": "Verdadero", "verdadera": "Verdadero", "cierto": "Verdadero", "cierta": "Verdadero",
     "correcto": "Verdadero", "correcta": "Verdadero", "true": "Verdadero", "v": "Verdadero",
+    "c": "Verdadero", "t": "Verdadero",
     "falso": "Falso", "falsa": "Falso", "incorrecto": "Falso", "incorrecta": "Falso",
     "false": "Falso", "f": "Falso",
 }
@@ -314,6 +317,8 @@ def _plain(q: dict, qtype: str) -> Tuple[dict, str]:
             data["info_calificador"] = info
         return data, "respuesta abierta, se califica manualmente"
     key = _INVISIBLES.sub("", _clave(q)).strip()
+    if key and qtype == "numerical" and not q.get("_de_xml") and normalizar_numero(key) is None:
+        return {"stem": stem}, numero_con_unidad(key) or key       # «75 km/h», «x = 4»: con la unidad quedaba fuera
     if key:
         return {"stem": stem}, key
     raw = _INVISIBLES.sub("", str(q.get("respuesta_texto") or "")).strip()
@@ -337,7 +342,7 @@ def _desde_clave(q: dict, qtype: str) -> bool:
         right = [x for x in (q.get("items_derecha") or []) if str(x).strip()][:len(_LETTERS)]
         return bool(key_pairs) and all(1 <= int(n) <= len(left) and ord(L.lower()) - 96 <= len(right) for n, L in key_pairs)
     if qtype == "cloze":
-        return _cloze_coincide_con_clave(q)
+        return bool(q.get("_clave_repartida")) or _cloze_coincide_con_clave(q)
     return False
 
 
@@ -601,11 +606,20 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
     igual que la renumeración limpia del formato de texto.
     """
     raw_qs = sorted(sanear_payload(payload)["preguntas"], key=lambda q: (q.get("orden") or 0))
+    # Una «c» en un verdadero o falso es «cierto»… salvo que la clave traiga ahí letras de opción («c, a, d»: la de otro examen).
+    vf = [q for q in raw_qs if q.get("tipo") == "truefalse"]
+    if any(re.fullmatch(r"[abdegh]", _norm(_clave(q))) for q in vf):
+        for q in vf:
+            q.update(clave_texto="", respuesta_marcada=False)
     preguntas: List[Pregunta] = []
     compartidos = _compartidos(raw_qs)
 
     for num, q in enumerate(raw_qs, start=1):
+        # «Completar» como está en el papel (rayas, «(a) … (b)») y su clave, repartida en los espacios.
+        q = completar_documento.del_payload(q)
         qtype = q.get("tipo")
+        if qtype == "cloze" and not q.get("_de_xml"):
+            q = completar_documento.con_su_clave(q, str(q.get("clave_texto") or ""), _clave(q))
         pairs = None
         correct_idx = None
         huecos = None

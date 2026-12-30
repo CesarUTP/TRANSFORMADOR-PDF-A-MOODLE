@@ -46,7 +46,7 @@ from imagenes import MAX_PIXELES_ENTRADA
 from modelo import (
     Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
     PreguntaNumerical, PreguntaShortanswer, PreguntaTruefalse, preguntas_desde_dicts,
-    tramos_compartidos, imagenes_compartidas,
+    tramos_compartidos, imagenes_compartidas, va_antes,
 )
 from patrones import entre_corchetes, entre_parentesis
 from texto_rico import apartar, coincide, plano as texto_plano, rico_de, tiene_formato, validar
@@ -910,12 +910,25 @@ class _Armador:
     def _p(self, texto: str, estilo: str = "base") -> Parrafo:
         return Parrafo(self.est[estilo], texto)
 
-    def _enunciado(self, n: int, p: Pregunta, texto: str, puntos: float) -> list:
-        doc = rico_de(p.rico, "stem", texto)
-        if doc:
-            return self._rico(doc, "enunciado", self.ancho_opciones, vineta=f"{n}.", cola=self._pts_de(puntos))
-        cuerpo = self.txt.marcado(texto)
-        return [Parrafo(self.est["enunciado"], f"{cuerpo}{self._pts_de(puntos)}", vineta=f"{n}.")]
+    def _enunciado(self, n: int, p: Pregunta, texto: str, puntos: float, omitir: frozenset = frozenset()) -> list:
+        """El enunciado con sus imágenes. `omitir`: las que ya se imprimieron con el enunciado compartido."""
+        def armar(vineta: Optional[str]) -> list:
+            doc = rico_de(p.rico, "stem", texto)
+            if doc:
+                return self._rico(doc, "enunciado", self.ancho_opciones, vineta=vineta, cola=self._pts_de(puntos))
+            return [Parrafo(self.est["enunciado"], f"{self.txt.marcado(texto)}{self._pts_de(puntos)}", vineta=vineta)]
+        return self._con_imagenes(n, p, omitir, armar)
+
+    def _con_imagenes(self, n: int, p: Pregunta, omitir: frozenset, armar) -> list:
+        """`armar(viñeta)` da los bloques del enunciado. Si una imagen va antes, el número de la pregunta sale primero,
+        solo: así se ve que la imagen es suya y no de la pregunta anterior."""
+        antes, despues = self._imagenes(p, n, omitir, True), self._imagenes(p, n, omitir, False)
+        if not antes:
+            return armar(f"{n}.") + despues
+        texto = armar(None)
+        if isinstance(texto[0], Parrafo):
+            texto[0] = replace(texto[0], estilo=replace(texto[0].estilo, antes=2.0, nombre="texto"))
+        return [Parrafo(self.est["enunciado"], "\u00a0", vineta=f"{n}.")] + antes + texto + despues
 
     # ---- textos con formato ----
     def _rico(self, doc: list, estilo: str, ancho: float, vineta: Optional[str] = None, prefijo: str = "",
@@ -1070,9 +1083,12 @@ class _Armador:
         bloques = [Espacio(3), f, Espacio(3)]
         return [Sangrado(bloques, sangria)] if sangria and f.alinear == "LEFT" else bloques
 
-    def _imagenes(self, p: Pregunta, n: int, omitir: frozenset = frozenset()) -> list:
+    def _imagenes(self, p: Pregunta, n: int, omitir: frozenset, antes: bool) -> list:
+        """Las que van antes del enunciado, o las que van después."""
         out = []
         for posicion, im in enumerate(p.images or []):
+            if va_antes(im) != antes:
+                continue
             if im.b64 in omitir:
                 continue                          # ya salió con el enunciado compartido
             f = self._imagen_de_pregunta(p, posicion, im)
@@ -1105,19 +1121,25 @@ class _Armador:
         propias = [(k, im) for k, im in enumerate(grupo[0].images or []) if im.b64 in comunes]
         base = "el siguiente enunciado" if texto else "la siguiente imagen" if len(propias) == 1 else "las siguientes imágenes"
         out: list = [self._p(f"Con base en {base}, responda {cuales}:", "compartido_titulo")]
+        def colocar(antes: bool) -> list:
+            puestas: list = []
+            for k, im in propias:
+                if (bool(im.compartida) and va_antes(im)) != antes:
+                    continue
+                f = self._imagen_de_pregunta(grupo[0], k, im)
+                if f is None:
+                    self.imagenes_fallidas.append(primero)
+                else:
+                    puestas += self._colocar(f, self.sangria)
+            return puestas
+
+        out += colocar(True)
         doc = rico_de(grupo[0].rico, "contexto", texto) if texto and len(texto) <= MAX_COMPARTIDO else None
         if doc:
             out += self._rico(doc, "compartido", self.ancho - self.sangria)
         elif texto:
             out.append(self._p(self.txt.marcado(_campo_largo(texto, MAX_COMPARTIDO)), "compartido"))
-        if propias:
-            for k, im in propias:
-                f = self._imagen_de_pregunta(grupo[0], k, im)
-                if f is None:
-                    self.imagenes_fallidas.append(primero)
-                else:
-                    out += self._colocar(f, self.sangria)
-        return out
+        return out + colocar(False)
 
     # ---- recuadro del procedimiento ----
     def _con_procedimiento(self, tipo: Optional[str]) -> bool:
@@ -1239,23 +1261,23 @@ class _Armador:
                 dentro.append(self._p("Seleccione todas las que correspondan." if varias else "Seleccione una.", "ayuda"))
             dentro += self._bloques_opciones("cuadrada" if varias else "redonda", [
                 f"<b>{self.txt.marcado(letra)})</b> {self._linea(p, 'options', de, texto)}" for letra, texto, _ok, de in self._opciones_impresas(p)])
-            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir) + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaTruefalse):
-            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir)
                          + [Sangrado(self._bloques_opciones("redonda", ["Verdadero", "Falso"]), self.sangria)])
 
         if isinstance(p, PreguntaMatching):
             dentro = ([self._p("Escriba en cada espacio la letra de la Columna B que corresponde.", "ayuda")] if ayudas else [])
             dentro.append(self._tabla_pareo(p, False))
-            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos) + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos, omitir)
                          + [Sangrado(dentro, self.sangria)])
 
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
 
         if isinstance(p, PreguntaEssay):
-            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir)
                          + [Sangrado([Espacio(4), Recuadro(self.alto_ensayo, self.fondo)], self.sangria)])
 
         # respuesta corta y numérica: una línea (y, si se pidió, antes un recuadro para el procedimiento)
@@ -1263,7 +1285,7 @@ class _Armador:
         if self._con_procedimiento(p.tipo):
             dentro += self._procedimiento() + [Espacio(8)]
         dentro.append(self._p("Respuesta: " + "_" * 38))
-        return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+        return Grupo(self._enunciado(n, p, p.stem, puntos, omitir) + [Sangrado(dentro, self.sangria)])
 
     def _pregunta_folleto(self, n: int, p: Pregunta, puntos: float, ayudas: bool, omitir: frozenset = frozenset()) -> Grupo:
         """La pregunta del folleto: solo para leer. No lleva casillas ni rayas (se responde en la hoja de respuestas)."""
@@ -1279,14 +1301,14 @@ class _Armador:
             else:
                 dentro += [Parrafo(self.est["opcion_folleto"], self._linea(p, "options", de, texto), vineta=f"{self.txt.marcado(letra)})")
                            for letra, texto, _ok, de in opciones]
-            return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir) + [Sangrado(dentro, self.sangria)])
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir) + [Sangrado(dentro, self.sangria)])
         if isinstance(p, PreguntaMatching):
-            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos) + self._imagenes(p, n, omitir)
+            return Grupo(self._enunciado(n, p, p.stem or DEFAULT_MATCHING_STEM, puntos, omitir)
                          + [Sangrado([self._tabla_pareo(p, True)], self.sangria)])
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
         # verdadero/falso, respuesta corta, numérica y desarrollo: solo el enunciado
-        return Grupo(self._enunciado(n, p, p.stem, puntos) + self._imagenes(p, n, omitir))
+        return Grupo(self._enunciado(n, p, p.stem, puntos, omitir))
 
     @staticmethod
     def _orden_hueco(p: PreguntaCloze, h) -> List[int]:
@@ -1318,7 +1340,6 @@ class _Armador:
             trozos.append(f"<b>({k})</b>\u00a0{raya}")
             ultimo = h.fin
         trozos.append(self.txt.marcado(texto[ultimo:]))
-        enunciado = [Parrafo(self.est["enunciado"], "".join(trozos) + self._pts_de(puntos), vineta=f"{n}.")]
         doc = rico_de(p.rico, "text", texto)
         marcas = [f"qzH{k}Hzq" for k in range(len(huecos))]
         apartado = apartar(doc, [texto[h.inicio:h.fin] for h in huecos], marcas) if doc else None
@@ -1327,8 +1348,11 @@ class _Armador:
             for k, (marca, h) in enumerate(zip(marcas, huecos), 1):
                 raya = "_" * (10 if len(h.opciones) >= 2 else 22)
                 puestos[marca] = (f"<b>({k})</b>\u00a0{raya}", f"({k}) {raya}")
-            enunciado = self._rico(apartado, "enunciado", self.ancho_opciones, vineta=f"{n}.", cola=self._pts_de(puntos),
-                                   huecos=puestos)
+
+        def armar(vineta: Optional[str]) -> list:
+            if apartado:
+                return self._rico(apartado, "enunciado", self.ancho_opciones, vineta=vineta, cola=self._pts_de(puntos), huecos=puestos)
+            return [Parrafo(self.est["enunciado"], "".join(trozos) + self._pts_de(puntos), vineta=vineta)]
         # Las opciones van en un renglón solo si TODOS los espacios de la pregunta caben así: mezcladas se ven desordenadas.
         estilo = self.est["celda"]
         def linea(h) -> str:
@@ -1357,7 +1381,7 @@ class _Armador:
                                       else "En los espacios con opciones escriba la letra elegida; en los demás, la respuesta.", "ayuda"))
             dentro.append(TablaHuecos(filas))
             cuerpo = [Sangrado(dentro, self.sangria)]
-        return Grupo(enunciado + self._imagenes(p, n, omitir) + cuerpo)
+        return Grupo(self._con_imagenes(n, p, omitir, armar) + cuerpo)
 
     # ---- una entrada de la clave ----
     def entrada_clave(self, n: int, p: Pregunta, puntos: float) -> Grupo:

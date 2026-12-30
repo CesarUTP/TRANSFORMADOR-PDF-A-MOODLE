@@ -202,7 +202,7 @@ _PREGUNTAS=[
  _q('matching','P5','<p>Relaciona</p>','<subquestion format="html"><text><![CDATA[<p><strong>Francia</strong></p>]]></text><answer><text>París</text></answer></subquestion><subquestion format="html"><text><![CDATA[<p>Italia</p>]]></text><answer><text>Roma</text></answer></subquestion><subquestion format="html"><text><![CDATA[<p>\\(E=mc^2\\)</p>]]></text><answer><text>Energía</text></answer></subquestion>'),
  _q('shortanswer','P6','<p>¿Qué órgano <em>bombea</em> la sangre?</p>',_op(100,'corazón')),
  _q('numerical','P7','<p>Calcula \\(v = \\frac{d}{t}\\) con d = 10 m y t = 4 s.</p>','<answer fraction="100"><text>2.5</text><tolerance>0</tolerance></answer>'),
- '<question type="cloze"><name><text>P8</text></name><questiontext format="html"><text><![CDATA[<p>El agua <strong>hierve</strong> a {1:MULTICHOICE:=100~50~20} grados y se congela a {1:MULTICHOICE:=0~10~5}.</p>]]></text></questiontext></question>',
+ '<question type="cloze"><name><text>P8</text></name><questiontext format="html"><text><![CDATA[<p>El agua <strong>hierve</strong> a {1:MULTICHOICE:=100~50~20} grados, se congela a {1:MULTICHOICE:=0~10~5} y el hielo es agua en estado {1:SHORTANSWER:=sólido}.</p>]]></text></questiontext></question>',
 ]
 XML='<?xml version="1.0" encoding="UTF-8"?><quiz>'+''.join(_PREGUNTAS)+'</quiz>'
 
@@ -299,6 +299,74 @@ def editor(p):
     p.al_editor(); p.js("document.querySelectorAll('.editor-card details').forEach(d=>d.open=true)"); p.toca('.cr-campo table td'); p.mira('editor-tabla')
     for i, t in enumerate(('letra', 'parrafo', 'insertar', 'evaluacion')):
         p.js("document.querySelectorAll('.cinta [role=tab]')[%d].click()" % i); p.pausa(.3); p.mira('cinta-' + t)
+    # «Completar» con un espacio que se escribe, sin las demás preguntas ni los otros espacios.
+    p.js("document.activeElement.blur();document.querySelectorAll('.editor-card, .cloze-blank-card').forEach(c=>{if(!c.querySelector('.cloze-escrita'))c.style.display='none'});document.querySelector('.cloze-escrita').scrollIntoView({block:'center'})"); p.pausa(.4); p.mira('espacio-de-escribir')
+    # De elegir a escribir se quitan opciones escritas por el docente: «Deshacer» las devuelve con su marca.
+    ESPACIO = "const c=[...document.querySelectorAll('.cloze-blank-card')].filter(x=>!x.querySelector('.cloze-escrita'))[0];return c?[[...c.querySelectorAll('.cloze-option-input')].map(x=>x.value),[...c.querySelectorAll('.cloze-option-row input:not([type=text])')].map(x=>x.checked)]:null"
+    antes = p.js(ESPACIO); p.js("document.querySelector('[data-accion=clozeEscribir]').click()"); p.pausa(.4); escrito = p.js(ESPACIO)
+    p.js("document.querySelector('.toast-action').click()"); p.pausa(.4); luego = p.js(ESPACIO)
+    if not antes or escrito == antes or luego != antes: p.hallazgos.setdefault(('«Que la escriba el estudiante» no se deshizo', f'{antes} → {escrito} → {luego}'), []).append('editor')
+
+def imagenes(p):
+    """La pestaña «Imagen» de la cinta sale sola al pegar, agregar o tocar una imagen, como «Tabla» (3.34)."""
+    def quiere(cond, que):
+        if not p.js('return !!(%s)' % cond): p.hallazgos.setdefault(('Imágenes en el editor', que), []).append('editor')
+    ABIERTA = "document.querySelector('#cinta-tab-imagen').getAttribute('aria-selected')==='true'"
+    CERRADA = "document.querySelector('#cinta-tab-imagen').hidden&&document.querySelector('#cinta-tab-letra').getAttribute('aria-selected')==='true'"
+    PEGA = ("const c=document.createElement('canvas');c.width=%d;c.height=%d;const x=c.getContext('2d');x.fillStyle='#dbeafe';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#0369a1';x.lineWidth=8;x.strokeRect(6,6,c.width-12,c.height-12);x.fillStyle='#0f172a';x.font='40px sans-serif';x.fillText('Figura',30,70);"
+            "const b=await new Promise(r=>c.toBlob(r)),d=new DataTransfer();d.items.add(new File([b],'captura.png',{type:'image/png'}));%s"
+            "const e=new ClipboardEvent('paste',{bubbles:true,cancelable:true});Object.defineProperty(e,'clipboardData',{value:d});document.activeElement.dispatchEvent(e);await new Promise(r=>setTimeout(r,900))")
+    ULTIMA = "[...document.querySelectorAll('.q-image')].pop()"
+    p.toca('#inicio-cero'); p.espera(vis('#panel-editor'))
+    p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&/m[uú]ltiple/i.test(b.textContent))[0].click()"); p.pausa(.8)
+    p.toca('.editor-card .cr-campo [contenteditable]'); p.w.escribe('Observe la figura'); p.pausa(.3)
+    p.js(PEGA % (900, 500, "d.setData('text/plain','texto de Word');"))
+    quiere("!document.querySelector('.q-image')", 'con texto en el portapapeles manda el texto')
+    p.js(PEGA % (900, 500, ''))
+    quiere("document.querySelectorAll('.editor-card .q-image').length===1", 'pegar una imagen la agrega a la pregunta')
+    quiere(ABIERTA, 'al pegarla sale su pestaña'); quiere("/600 × 333 px/.test(document.querySelector('.imagen-nota').textContent)", 'dice con qué tamaño saldrá')
+    p.mira('imagen-pegada')
+    p.js("document.head.insertAdjacentHTML('beforeend','<style>.toast,#panel-editor :has(> * > #editor-datos-titulo){display:none!important}</style>')")
+    ancho = "Math.round(%s.querySelector('img').getBoundingClientRect().width)" % ULTIMA
+    grande = p.js('return ' + ancho)
+    p.toca("#cinta-panel-imagen [data-tam='pequena']"); p.toca("#cinta-panel-imagen [data-alin='centro']"); p.pausa(.3)
+    quiere(f"Math.abs({ancho}*2-{grande})<4", 'pequeña mide la mitad que grande')
+    quiere("(()=>{const f=%s,h=f.querySelector('.q-image-hoja').getBoundingClientRect(),i=f.querySelector('img').getBoundingClientRect();return Math.abs((i.left-h.left)-(h.right-i.right))<2})()" % ULTIMA, 'centrada queda en el centro')
+    p.mira('imagen-pequena-centro')
+    p.js("%s.scrollIntoView({block:'center'})" % ULTIMA); p.pausa(.4)
+    p.toca('.editor-card .cr-campo [contenteditable]'); p.pausa(.3); quiere(CERRADA, 'al volver al texto se va su pestaña')
+    p.toca('.q-image img'); p.pausa(.3); quiere(ABIERTA, 'al tocar la imagen vuelve su pestaña')
+    quiere("document.querySelector('#cinta-panel-imagen [data-tam=pequena]').getAttribute('aria-pressed')==='true'", 'con lo que tenía puesto')
+    p.escape(); quiere(CERRADA, 'Escape la suelta')
+    p.js(PEGA.replace('document.activeElement', "document.querySelector('.editor-card .cr-campo [contenteditable]')") % (500, 900, '')); p.toca("#cinta-panel-imagen [data-alin='derecha']")
+    p.toca("#cinta-panel-imagen [data-tam='completa']"); p.pausa(.3); p.mira('imagen-vertical-completa')
+    # Antes o después del enunciado: la vista previa se pone donde saldrá.
+    ENCIMA = "(()=>{const f=document.querySelector('.q-image.elegida'),t=f.closest('.editor-card').querySelector('.cr-campo');return f.getBoundingClientRect().bottom<=t.getBoundingClientRect().top})()"
+    quiere('!' + ENCIMA, 'de entrada va después del enunciado')
+    p.js("document.querySelector('#cinta-panel-imagen [data-lugar=antes]').click()"); p.pausa(.8); quiere(ENCIMA, '«Antes» la pone encima del enunciado'); quiere(ABIERTA, 'y sigue elegida')
+    p.mira('imagen-antes')
+    p.js("document.querySelector('#cinta-panel-imagen [data-lugar=\"\"]').click()"); p.pausa(.5); quiere('!' + ENCIMA, '«Después» la devuelve')
+    # Con el teclado: Entrar lleva a la cinta, Escape vuelve a la imagen y Suprimir la quita.
+    p.escape(); TECLA = "%s.querySelector('.q-image-hoja').focus();document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'%%s',bubbles:true,cancelable:true}))" % ULTIMA
+    p.js(TECLA % 'Enter'); quiere("document.activeElement.closest('#cinta-panel-imagen')", 'Entrar la elige y lleva a la cinta')
+    p.escape(); quiere("document.activeElement.classList.contains('q-image-hoja')", 'Escape vuelve a la imagen')
+    # Moverla y deshacer; quitarla y deshacer.
+    HAY = "[...document.querySelectorAll('.editor-card')].map(c=>c.querySelectorAll('.q-image').length).join()"
+    quiere("document.querySelector('.imagen-mover').hidden", 'con una sola pregunta no se ofrece mover')
+    p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&/desarrollo/i.test(b.textContent))[0].click()"); p.pausa(1)
+    antes = p.js('return ' + HAY)
+    p.js("document.querySelector('.q-image img').click();const m=document.querySelector('.imagen-mover');m.dispatchEvent(new Event('focusin',{bubbles:true}));m.value='1';m.dispatchEvent(new Event('change',{bubbles:true}))"); p.pausa(.6)
+    quiere(f"{antes!r}==='2,0'&&{HAY}==='1,1'", '«Mover a…» la lleva a la otra pregunta'); quiere(ABIERTA, 'y sigue elegida allí')
+    DESHACER = "[...document.querySelectorAll('.toast-action')].pop().click()"
+    p.js(DESHACER); p.pausa(.4); quiere(f"{HAY}==='2,0'", 'y «Deshacer» la devuelve')
+    p.js("document.querySelector('.q-image img').click();document.querySelector('#cinta-panel-imagen [data-quitar]').click()"); p.pausa(.4)
+    quiere(f"{HAY}==='1,0'", '«Quitar» la quita'); quiere(CERRADA, 'al quitarla se va su pestaña')
+    p.js(DESHACER); p.pausa(.4); quiere(f"{HAY}==='2,0'", 'y «Deshacer» la trae'); p.js(TECLA % 'Delete'); p.pausa(.4); quiere(f"{HAY}==='1,0'", 'Suprimir también la quita')
+    # Una tabla y una imagen: cada una con su pestaña.
+    p.toca('.editor-card .cr-campo'); p.pausa(.3); p.js("document.querySelector('[data-formato=tabla]').click()"); p.pausa(.4)
+    quiere("document.querySelector('#cinta-tab-tabla').getAttribute('aria-selected')==='true'", 'al insertar una tabla sale la suya')
+    p.js("%s.scrollIntoView({block:'center'})" % ULTIMA); p.pausa(.4); p.toca('.q-image img'); p.pausa(.3); quiere(ABIERTA, 'de la tabla a la imagen')
+    p.escape(); quiere("document.querySelector('#cinta-tab-letra').getAttribute('aria-selected')==='true'", 'y de vuelta a la primera')
 
 def editor_paneles(p):
     p.al_editor()
@@ -392,7 +460,7 @@ def materias(p):
     p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
 
 
-GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, imagenes, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
 
 
 def _uno(grupo, tema, carpeta):

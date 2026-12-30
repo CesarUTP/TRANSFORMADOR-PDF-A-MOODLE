@@ -480,7 +480,7 @@ def _validate_cloze(p: PreguntaCloze, target: List[str]) -> None:
     """
     Valida pregunta cloze contra el spec Moodle XML:
     - El questiontext debe contener al menos un espacio [A: opción1 / opción2]
-    - Cada espacio debe tener al menos MIN_CLOZE_OPTIONS opciones
+    - Un espacio con una sola opción, la correcta, lo ESCRIBE el estudiante (SHORTANSWER); para elegir, al menos MIN_CLOZE_OPTIONS
     - No deben existir etiquetas vacías {1:MULTICHOICE:}
     - Cada espacio debe tener una respuesta correcta identificada en la clave
       "A. respuesta; B. respuesta" — no solo dentro de los corchetes.
@@ -519,18 +519,15 @@ def _validate_cloze(p: PreguntaCloze, target: List[str]) -> None:
     for hueco in huecos:
         slot_letter, options = hueco.letra, hueco.opciones
 
-        if len(options) < MIN_CLOZE_OPTIONS:
-            if options:
-                target.append(
-                    f"Error: el espacio [{slot_letter}] tiene una sola opción en el ítem Pregunta {num} "
-                    f"(completar): el estudiante no tendría nada que elegir. Agrega al menos otra "
-                    f"(mínimo {MIN_CLOZE_OPTIONS})."
-                )
-            else:
-                target.append(
-                    f"Error: el espacio [{slot_letter}] está vacío y no tiene "
-                    f"opciones para elegir en el ítem Pregunta {num} (completar)."
-                )
+        reales = [o for o in options if o.strip().upper() != SIN_RESPUESTA]
+        if len(reales) < MIN_CLOZE_OPTIONS and not (reales and hueco.respuestas and not hueco.resolver()[1]):
+            if not reales:
+                target.append(f"Error: no se encontró la respuesta correcta del espacio [{slot_letter}] en la Pregunta {num} (completar).")
+                continue
+            target.append(
+                f"Error: el espacio [{slot_letter}] tiene una sola opción en el ítem Pregunta {num} (completar) y no está marcada "
+                f"como la respuesta: no tiene una respuesta correcta especificada."
+            )
             continue
 
         if any(SIN_RESPUESTA in opt.upper() for opt in options):

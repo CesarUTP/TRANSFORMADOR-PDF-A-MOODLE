@@ -45,7 +45,7 @@ export function describirSugerencia(tipo, sug, pregunta, extra = {}) {
     const opciones = extra.opcionesCloze || {};
     return Object.keys(sug.huecos || {}).sort().map(letra => {
       const elegidas = comoLista(sug.huecos[letra]);
-      const textos = elegidas.map(i => (opciones[letra] || [])[i] || `opción ${i + 1}`);
+      const textos = elegidas.map(i => (typeof i === 'string' ? i : (opciones[letra] || [])[i] || `opción ${i + 1}`));
       return `Espacio ${letra}: ${textos.length ? textos.join(' + ') : '(sin marcar)'}`;
     }).join('\n');
   }
@@ -83,7 +83,7 @@ export function mismaRespuesta(tipo, actual, sug, pregunta) {
   if (tipo === 'cloze') {
     const letras = new Set([...Object.keys(actual.huecos || {}), ...Object.keys(sug.huecos || {})]);
     return letras.size > 0 && [...letras].every(L =>
-      comoLista((actual.huecos || {})[L]).join() === comoLista((sug.huecos || {})[L]).join());
+      norm(comoLista((actual.huecos || {})[L]).join()) === norm(comoLista((sug.huecos || {})[L]).join()));
   }
   // V/F, respuesta corta y desarrollo: el mismo texto (Moodle no distingue mayúsculas en la corta).
   return norm(actual.respuesta) !== '' && norm(actual.respuesta) === norm(sug.respuesta);

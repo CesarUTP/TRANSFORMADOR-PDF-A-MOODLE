@@ -29,6 +29,7 @@ import logging
 import math
 import re
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import unquote
 
 from fastapi import HTTPException
 from lxml import etree
@@ -39,6 +40,7 @@ import imagenes
 from answer_matching import find_cloze_brackets
 from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
 from extractor import escribir_exponente
+from medidas_imagen import leer_html, recuperar
 from patrones import entre_parentesis
 from schema_adapter import adapt
 from validator import partition_questions
@@ -231,9 +233,11 @@ def _tipo_imagen(datos: bytes) -> Optional[str]:
     return None
 
 
-def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado: frozenset = frozenset()) -> List[Dict[str, Any]]:
+def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado: frozenset = frozenset(),
+                 propio: Optional[str] = None) -> List[Dict[str, Any]]:
     """Las imágenes de <questiontext> (<file … encoding="base64">) que la pregunta usa, solo PNG y JPEG. Las que
-    estaban dentro del enunciado compartido (`del_enunciado`, sus nombres) quedan marcadas como tales."""
+    estaban dentro del enunciado compartido (`del_enunciado`, sus nombres) quedan marcadas como tales. `propio`: lo que
+    sigue a ese enunciado; si una imagen va antes o después del texto se mira en cada parte por separado."""
     archivos: Dict[str, bytes] = {}
     for f in qn.findall("questiontext/file"):
         nombre = f.get("name") or ""
@@ -243,7 +247,9 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
             avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» está dañada y no se importó.")
     usados = [n for n in re.findall(r"@@PLUGINFILE@@/([^\"'>\s]+)", html_texto)]
     orden = [n for n in dict.fromkeys(usados) if n in archivos] or list(archivos)
-    salida: List[Dict[str, str]] = []
+    propio = html_texto if propio is None else propio
+    vistas = {**leer_html(propio), **leer_html(html_texto[:len(html_texto) - len(propio)])}
+    salida: List[Dict[str, Any]] = []
     for nombre in orden:
         datos = archivos[nombre]
         ext = _tipo_imagen(datos)
@@ -256,6 +262,7 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
                 if im.width * im.height > imagenes.MAX_PIXELES_ENTRADA:
                     avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» es demasiado grande y no se importó.")
                     continue
+                medida = im.size
                 im.verify()
         except Exception:  # noqa: BLE001 — una imagen rara no debe romper la importación
             avisos.append(f"Pregunta {num}: la imagen «{nombre[:40]}» no se pudo leer y no se importó.")
@@ -266,6 +273,7 @@ def _imagenes_de(qn, html_texto: str, num: int, avisos: List[str], del_enunciado
         salida.append({"name": f"pregunta{num}-{len(salida) + 1}.{ext}",
                        "mime": "image/png" if ext == "png" else "image/jpeg",
                        "b64": base64.b64encode(datos).decode("ascii"),
+                       **recuperar(*medida, vistas.get(nombre) or vistas.get(unquote(nombre))),
                        **({"compartida": True} if nombre in del_enunciado else {})})
     return salida
 
@@ -316,6 +324,24 @@ def _es_hueco_de_opciones(etiqueta: str) -> bool:
     return e.startswith(("MC", "MR", "MULTICHOICE", "MULTIRESPONSE")) and not e.startswith(("MW",))
 
 
+def _es_hueco_de_escribir(etiqueta: str) -> bool:
+    return etiqueta.upper() in ("SHORTANSWER", "SA", "MW")
+
+
+def _escrita(cuerpo: str, retro: Optional[List[bool]] = None) -> Optional[List[Tuple[str, bool]]]:
+    """La respuesta de un espacio que el estudiante escribe. Aquí se edita UNA respuesta (al generar el XML vuelve a salir también
+    sin tildes): con otras respuestas aceptadas, crédito parcial o comodines, None (no se importa a medias)."""
+    from xml_builder import formas_de_escribirla
+    todas = _partir_hueco(cuerpo, retro)
+    if not todas or not all(c and t for t, c in todas) or re.search(r"%(?!100%)-?\d", cuerpo):
+        return None
+    textos = [t.replace("\\*", "\0") for t, _c in todas]
+    if any("*" in t for t in textos):
+        return None
+    primera = textos[0].replace("\0", "*")
+    return [(primera, True)] if {t.replace("\0", "*") for t in textos} <= set(formas_de_escribirla(primera)) else None
+
+
 # Un «b[a]» escrito en el enunciado (un índice en un programa) no es un espacio: su corchete se aparta mientras
 # el adaptador pone las opciones en los marcadores [A], [B]…, y luego vuelve.
 _CORCHETE_ESCRITO = re.compile(r"\[(?=\s{0,20}[A-Za-z]\s{0,20}\])")
@@ -333,9 +359,12 @@ def _cloze_a_payload(html_texto: str, formato: str, retro: Optional[List[bool]] 
     trozos: List[str] = []
     ultimo = 0
     for m in _HUECO.finditer(html_texto):
-        if not _es_hueco_de_opciones(m.group(2)):
+        if _es_hueco_de_escribir(m.group(2)):
+            opciones = _escrita(m.group(3), retro)
+        elif _es_hueco_de_opciones(m.group(2)):
+            opciones = _partir_hueco(m.group(3), retro)
+        else:
             return None
-        opciones = _partir_hueco(m.group(3), retro)
         if not opciones:
             return None
         letra = chr(65 + len(huecos))
@@ -473,7 +502,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str
         # Viene de un XML: el enunciado compartido ya está separado y se conserva, aunque sea de una sola pregunta.
         "_de_xml": True,
     }
-    imgs = _imagenes_de(qn, completo, num, avisos, del_enunciado)
+    imgs = _imagenes_de(qn, completo, num, avisos, del_enunciado, crudo)
     if _IMAGEN_AJENA.search(completo):
         avisos.append(f"Pregunta {num}: una imagen enlazada desde internet o escrita en el texto no se importa; "
                       "agrégala en el editor.")
@@ -538,7 +567,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str
         retro: List[bool] = []
         convertido = _cloze_a_payload(crudo, fmt, retro, docs.setdefault("text", []))
         if convertido is None:
-            return None, ("completar con espacios de respuesta corta o numérica (aquí solo se editan los espacios con opciones)")
+            return None, ("completar con espacios numéricos o con varias respuestas escritas (aquí se editan los espacios con opciones o con una sola respuesta escrita)")
         texto, huecos = convertido
         if retro:
             avisos.append(f"Pregunta {num}: la retroalimentación propia en sus espacios no se importa.")

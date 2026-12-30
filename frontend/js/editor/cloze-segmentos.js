@@ -11,6 +11,11 @@
  * con las opciones como LISTA y las correctas por posición (base 0). Se usa
  * solo si concuerda con el texto del enunciado y con la clave; si falta (un
  * historial o un borrador viejo) se parte el texto como siempre.
+ *
+ * Un espacio con una sola opción, la correcta, no se elige: el estudiante
+ * ESCRIBE la respuesta (segmento con `escribir: true`; en Moodle,
+ * SHORTANSWER). Si el docente está armando una lista y todavía tiene menos de
+ * dos opciones, el hueco lleva `elegir: true` para no confundirse con uno así.
  */
 import { findClozeBrackets, splitAnswers, splitOptions } from '../util.js';
 import { cortar, desdePlano, plano, tieneFormato, unir } from './texto-rico-logica.js';
@@ -44,7 +49,7 @@ export function huecoDeEstructura(huecos, letra, optionsRaw, keyAnswer) {
   if (indices && !colapsar(keyAnswer).includes(colapsar(`${h.letra.toUpperCase()}. ${indices.map(i => h.options[i]).join(' | ')}`))) {
     indices = null;
   }
-  return { options: h.options.slice(), indices };
+  return { options: h.options.slice(), indices, ...(h.elegir === true && { elegir: true }) };
 }
 
 // Convierte el texto crudo "[A: opt1 / opt2]" (+ la respuesta guardada
@@ -86,13 +91,19 @@ export function parseClozeSegments(text, keyAnswer, huecos = null, rico = null) 
     const letter = rawLetter.toUpperCase();
     const propio = huecoDeEstructura(huecos, letter, optionsRaw, keyAnswer);
     const options = propio ? propio.options : splitOptions(optionsRaw);
-    if (options.length === 0) options.push('', '');
+    const elegir = !!(propio && propio.elegir);
+    if (options.length === 0) options.push(...(elegir ? ['', ''] : ['']));
 
     const wantedList = keyMap[letter] || [];
     let correctIndices = [];
+    // Sin opciones, o con una sola que es la respuesta: el estudiante la escribe.
+    const conModo = (seg) => {
+      const una = seg.options.length === 1 && (!seg.options[0].trim() || seg.correctIndices.includes(0));
+      return !elegir && una ? { ...seg, escribir: true } : seg;
+    };
     if (propio && propio.indices) {
       // La clave trae las correctas por posición: no hay texto que partir.
-      segments.push({ type: 'blank', options, correctIndices: propio.indices.slice(), multi: propio.indices.length > 1 });
+      segments.push(conModo({ type: 'blank', options, correctIndices: propio.indices.slice(), multi: propio.indices.length > 1 }));
       last = end;
       return;
     }
@@ -100,7 +111,7 @@ export function parseClozeSegments(text, keyAnswer, huecos = null, rico = null) 
       const idx = options.findIndex(o => o.toLowerCase() === wanted.toLowerCase());
       if (idx >= 0 && !correctIndices.includes(idx)) correctIndices.push(idx);
     });
-    segments.push({ type: 'blank', options, correctIndices, multi: correctIndices.length > 1 });
+    segments.push(conModo({ type: 'blank', options, correctIndices, multi: correctIndices.length > 1 }));
     last = end;
   });
   if (last < (text || '').length || segments.length === 0) {
@@ -146,7 +157,7 @@ export function construirClozeDesdeSegmentos(segments) {
     // Un espacio dentro de un bloque de código es parte del código: no abre un renglón aparte.
     if (conFormato) doc = unir(doc, [doc.at(-1)?.t === 'codigo' ? { t: 'codigo', x: hueco } : { t: 'p', c: [{ x: hueco }] }]);
     if (correctIdx.length) answerParts.push(`${letter}. ${correctIdx.map(i => opts[i]).join(' | ')}`);
-    huecos.push({ letra: letter, options: opts, correct_idx: correctIdx });
+    huecos.push({ letra: letter, options: opts, correct_idx: correctIdx, ...(!seg.escribir && opts.length < 2 && { elegir: true }) });
   });
   const salida = { text, answer: answerParts.join('; '), huecos };
   if (conFormato && tieneFormato(doc)) Object.assign(salida, { text: plano(doc), rico: doc });

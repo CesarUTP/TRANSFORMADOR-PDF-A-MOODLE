@@ -62,7 +62,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pdfplumber
 from PIL import Image
 
-from clave_documento import renglones_con_la_clave
+from clave_documento import es_despedida, renglones_con_la_clave
 from columnas_pdf import zonas_de_lectura
 from extractor import (MAX_PAGINAS, MAX_PIXELES_RENDER, clave_imagen, imagen_de_membrete, imagen_diminuta,
                        juntar_exponentes)
@@ -619,6 +619,21 @@ def _enunciado_omitido(lineas: List[Linea], img: ImagenUbicada, ubicadas, questi
     return texto, (previa["num"] if previa else None)
 
 
+_PIDE_ALGO = re.compile(r"[?¿]|_{3}|…{2}|\.{5}|:$")
+
+
+def _encajan_en_la_numeracion(lineas: List[Linea], reclamadas: set, fuera: set) -> set:
+    """Los renglones numerados que van en su sitio entre las preguntas que sí llegaron: el 17 detrás del 16 o delante del 18.
+    Las instrucciones, la bibliografía o la clave del final llevan su propia numeración (1, 2, 3…) y no encajan."""
+    numerados = [(i, int(m.group(1))) for i, x in enumerate(lineas) if i not in fuera and (m := _NUMERADA.match(x.texto))]
+    bien = {i for i, _n in numerados if lineas[i].pos in reclamadas}
+    for orden, paso in ((numerados, 1), (numerados[::-1], -1)):
+        for (i, a), (j, b) in zip(orden, orden[1:]):
+            if i in bien and b == a + paso:
+                bien.add(j)
+    return bien
+
+
 def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicaciones,
                                   max_candidatas: int = 8) -> List[Dict[str, Any]]:
     """
@@ -662,6 +677,7 @@ def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicacion
     # como si se la hubiera saltado.
     de_la_clave = renglones_con_la_clave([_MARCAS_DE_COLOR.sub("", l.texto) for l in ub.lineas],
                                          {k for k in inicios if k is not None})
+    encaja = _encajan_en_la_numeracion(ub.lineas, reclamadas, de_la_clave)
     candidatas: List[Dict[str, Any]] = []
     n = len(ub.lineas)
     i = 0
@@ -694,7 +710,7 @@ def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicacion
         texto = re.sub(r"^\s*(?:pregunta\s*)?\d{1,3}\s*[.):-]\s*", "", bloque, flags=re.I).strip()
         texto = re.sub(r"⟦/?[^⟧]*⟧", "", texto).strip()
         norm = _normalizar(texto)
-        if len(norm) >= 12 and not any(norm in e for e in ya if e):
+        if len(norm) >= 12 and not any(norm in e for e in ya if e) and (i in encaja or any(_PIDE_ALGO.search(x.texto) and not es_despedida(x.texto) for x in ub.lineas[i:fin])):
             candidatas.append({
                 "texto": texto,
                 "despues_de": anterior[-1][1]["num"] if anterior else None,

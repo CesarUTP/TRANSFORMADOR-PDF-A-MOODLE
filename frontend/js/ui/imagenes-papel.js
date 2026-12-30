@@ -1,11 +1,11 @@
 /**
  * imagenes-papel.js — «Tamaño y posición de las imágenes» en la pantalla de exportar: cada imagen puede salir
- * pequeña, mediana, grande o de margen a margen en el papel, y a la izquierda, al centro o a la derecha. No
- * cambia la evaluación ni el XML: lo elegido se recuerda solo en este equipo (por la propia imagen, así sirve
- * aunque la evaluación se vuelva a abrir).
+ * pequeña, mediana, grande o de margen a margen en el papel, y a la izquierda, al centro o a la derecha. Empieza
+ * con lo elegido en el editor. No cambia la evaluación ni el XML: lo elegido aquí se recuerda solo en este equipo
+ * (por la propia imagen, así sirve aunque la evaluación se vuelva a abrir).
  */
 import { crearIconos, esc_html } from '../util.js';
-import { huellaDeImagen, imagenesDelExamen, posicionesParaEnviar, rotuloDeImagen, tamanosParaEnviar } from './exportar-pdf-logica.js';
+import { claveDeImagen, elegidosEnPapel, imagenesDelExamen, paraRecordar, posicionesParaEnviar, rotuloDeImagen, tamanosParaEnviar } from './exportar-pdf-logica.js';
 
 const $ = id => document.getElementById(id);
 const TOPE = 300;                       // imágenes recordadas; se olvidan las más antiguas
@@ -67,7 +67,7 @@ export function crearImagenesPapel({ alCambiar }) {
         if (!huella) return;
         if (e.target.value) elegidos[que][huella] = e.target.value;
         else delete elegidos[que][huella];
-        (que === 'tam' ? tamanos : posiciones).guardar(huella, e.target.value);
+        (que === 'tam' ? tamanos : posiciones).guardar(huella, paraRecordar(imagenes.find(im => im.huella === huella), que, e.target.value));
         if (que === 'tam') {            // a todo el ancho no hay posición que elegir
           const completo = e.target.value === 'completo';
           const grupo = e.target.parentElement.querySelector('.vpdf-posicion');
@@ -78,8 +78,8 @@ export function crearImagenesPapel({ alCambiar }) {
       });
     },
     abrir(examen) {
-      imagenes = imagenesDelExamen(examen.questions).map(im => ({ ...im, huella: huellaDeImagen(im.b64) }));
-      elegidos = { tam: tamanos.leer(), pos: posiciones.leer() };
+      imagenes = imagenesDelExamen(examen.questions).map(im => ({ ...im, huella: claveDeImagen(im) }));
+      elegidos = { tam: elegidosEnPapel(imagenes, tamanos.leer(), 'tam'), pos: elegidosEnPapel(imagenes, posiciones.leer(), 'pos') };
       pintar();
     },
     leer: () => ({
