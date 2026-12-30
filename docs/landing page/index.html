@@ -21,9 +21,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preload" href="fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=2026-12-23b">
+  <link rel="stylesheet" href="estilos.css?v=2026-12-30">
   <script>document.documentElement.classList.add('js');</script>
-  <noscript><style>.recorrido__pasos { display: none; } .recorrido__paneles { row-gap: 40px; } .recorrido .paso, .recorrido .paso[hidden] { display: grid; grid-area: auto; visibility: visible; content-visibility: visible; }</style></noscript>
+  <noscript><style>.recorrido__pasos, .menu-boton, .solo-telefono { display: none !important; } .acciones.solo-escritorio { display: flex; } div.solo-escritorio:not(.acciones) { display: block; } .recorrido__paneles { row-gap: 40px; } .recorrido .paso, .recorrido .paso[hidden] { display: grid; grid-area: auto; visibility: visible; content-visibility: visible; }</style></noscript>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -34,17 +34,20 @@
         <img src="img/icono-claro.svg" alt="" width="40" height="40">
         <span class="marca__nombre">Cátedra</span>
       </a>
-      <nav class="cabecera__nav" aria-label="Secciones">
+      <button type="button" class="menu-boton" aria-expanded="false" aria-controls="menu">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path class="menu-abrir" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-cerrar" d="M6 6l12 12M18 6 6 18"/></svg>Menú
+      </button>
+      <nav class="cabecera__nav" id="menu" aria-label="Secciones">
         <ul>
           <li><a href="#crear" data-indice>Crear</a></li>
           <li><a href="#revisar" data-indice>Revisar</a></li>
           <li><a href="#entregar" data-indice>Entregar</a></li>
-          <li><a href="#celular" data-indice>Calificar</a></li>
+          <li><a href="#calificar" data-indice>Calificar</a></li>
           <li><a href="#datos" data-indice>IA y datos</a></li>
           <li><a href="#preguntas" data-indice>Preguntas</a></li>
+          <li><a href="descargar.html" class="boton boton--azul boton--chico">Descargar</a></li>
         </ul>
       </nav>
-      <a class="boton boton--azul boton--chico" href="#requisitos">Descargar</a>
     </div>
   </header>
 
@@ -59,22 +62,24 @@
           </div>
           <div>
             <p class="entradilla">Una aplicación de escritorio que crea evaluaciones desde el material del curso, las lleva a Moodle o al papel y las califica con la cámara del teléfono.</p>
-            <div class="descarga">
-              <a class="boton boton--claro" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
-                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
-                <span data-dl-texto>Descargar desde GitHub</span>
-              </a>
-              <a class="enlace-claro" href="../manual-usuario/Catedra-Manual-de-Usuario.pdf">Ver el manual de usuario</a>
+            <div class="acciones solo-escritorio">
+              <a class="boton boton--claro" href="descargar.html" data-dl-boton><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg><span data-dl-texto>Descargar Cátedra</span></a>
+              <a class="enlace-claro" href="descargar.html" data-dl-otras>Ver las descargas</a>
             </div>
-            <p class="descarga__meta" data-dl-meta></p>
-            <p class="descarga__aviso" data-dl-aviso hidden></p>
+            <p class="descarga__meta solo-escritorio" data-dl-meta></p>
+            <div class="acciones solo-telefono">
+              <button type="button" class="boton boton--claro" data-enviar><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Enviar el enlace a mi computadora</span></button>
+              <a class="boton boton--contorno" href="../corregir/">Abrir el calificador</a>
+            </div>
+            <p class="descarga__meta solo-telefono">Cátedra se instala en la computadora. El calificador se usa en este teléfono.</p>
+            <p class="descarga__meta" role="status" data-enviado></p>
           </div>
         </div>
         <ol class="etapas" aria-label="El recorrido de una evaluación">
-          <li><a href="#crear"><strong>Crear</strong><span>Con Cato, desde cero o a partir de un documento que ya existe.</span></a></li>
+          <li><a href="#crear"><strong>Crear</strong><span>Con Cato, desde un documento que ya existe o desde cero.</span></a></li>
           <li><a href="#revisar"><strong>Revisar</strong><span>Cada pregunta, sus puntos y su respuesta, en el editor.</span></a></li>
           <li><a href="#entregar"><strong>Entregar</strong><span>En papel, con su clave, o en el banco de preguntas de Moodle.</span></a></li>
-          <li><a href="#celular"><strong>Calificar</strong><span>Las hojas de respuestas, con la cámara del teléfono.</span></a></li>
+          <li><a href="#calificar"><strong>Calificar</strong><span>Las hojas de respuestas, con la cámara del teléfono.</span></a></li>
         </ol>
       </div>
     </section>
@@ -82,11 +87,14 @@
     <section class="seccion" id="crear" aria-labelledby="t-crear">
       <div class="contenedor">
         <div class="titulo">
-          <p class="num" aria-hidden="true">01</p>
-          <h2 id="t-crear">Cato crea la evaluación y muestra cada pregunta antes de escribirla</h2>
-          <p>Cato es el asistente de Cátedra. Lee el material del docente, propone los temas y presenta una línea por pregunta para aprobar, cambiar o quitar.</p>
+          <p class="num">1 · Crear</p>
+          <h2 id="t-crear">Desde el material del curso, desde un documento o desde cero</h2>
         </div>
 
+        <div class="bloque">
+          <h3>Cato muestra cada pregunta antes de escribirla</h3>
+          <p>Cato es el asistente de Cátedra. Lee el material, propone los temas y presenta una línea por pregunta para aprobar, cambiar o quitar.</p>
+        </div>
         <div class="recorrido">
           <div class="recorrido__pasos" role="tablist" aria-label="Los cuatro pasos de Cato">
             <button type="button" role="tab" id="tab-material" aria-selected="true"><span>1</span>Material</button>
@@ -96,170 +104,211 @@
           </div>
           <div class="recorrido__paneles">
             <div class="paso" role="tabpanel" aria-labelledby="tab-material" tabindex="0">
-              <a class="marco ampliar" href="img/pantalla-cato-material.webp"><img src="img/pantalla-cato-material.webp" alt="Primer paso de Cato: elegir si las preguntas salen del material, de un texto pegado o solo de un tema, con un archivo ya adjunto" width="1600" height="1088" loading="lazy"></a>
+              <a class="marco ampliar" href="img/pantalla-cato-material.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-cato-material.webp" width="884" height="1240"><img src="img/pantalla-cato-material.webp" alt="Primer paso de Cato: elegir si las preguntas salen del material, de un texto pegado o solo de un tema" width="1600" height="1139" loading="lazy"></picture></a>
               <div class="paso__texto">
-                <h3>Hasta cinco archivos del curso</h3>
+                <h4>Hasta cinco archivos del curso</h4>
                 <p>PDF, Word, PowerPoint o TXT; también un texto pegado o solo un tema. Si el docente lo marca, Cato lee además las imágenes y los diagramas.</p>
               </div>
             </div>
             <div class="paso" role="tabpanel" aria-labelledby="tab-temas" tabindex="0" hidden="until-found">
-              <a class="marco ampliar" href="img/pantalla-cato-temas.webp"><img src="img/pantalla-cato-temas.webp" alt="Segundo paso de Cato: la lista de temas encontrados en el material, cada uno con las opciones No entra, Normal y Más peso" width="1600" height="1088" loading="lazy"></a>
+              <a class="marco ampliar" href="img/pantalla-cato-temas.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-cato-temas.webp" width="884" height="1240"><img src="img/pantalla-cato-temas.webp" alt="Segundo paso de Cato: la lista de temas encontrados en el material, cada uno con las opciones No entra, Normal y Más peso" width="1600" height="1139" loading="lazy"></picture></a>
               <div class="paso__texto">
-                <h3>Los temas que se vieron en clase</h3>
+                <h4>Los temas que se vieron en clase</h4>
                 <p>Cato los encuentra en el material. El docente deja fuera los que no se dieron, agrega los que faltan y da más peso a los que importan.</p>
               </div>
             </div>
             <div class="paso" role="tabpanel" aria-labelledby="tab-como" tabindex="0" hidden="until-found">
-              <a class="marco ampliar" href="img/pantalla-cato-como.webp"><img src="img/pantalla-cato-como.webp" alt="Tercer paso de Cato: cuántas preguntas y de qué tipos, la exigencia y el enfoque de la evaluación" width="1600" height="1088" loading="lazy"></a>
+              <a class="marco ampliar" href="img/pantalla-cato-como.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-cato-como.webp" width="884" height="1240"><img src="img/pantalla-cato-como.webp" alt="Tercer paso de Cato: cuántas preguntas y de qué tipos" width="1600" height="1139" loading="lazy"></picture></a>
               <div class="paso__texto">
-                <h3>Cantidad, tipos, exigencia y enfoque</h3>
+                <h4>Cantidad, tipos, exigencia y enfoque</h4>
                 <p>Hasta 75 preguntas, con tablas, fórmulas o código si hacen falta. Las indicaciones propias, como «que cada problema traiga su fórmula», se vuelven reglas que el docente ve y ajusta.</p>
               </div>
             </div>
             <div class="paso" role="tabpanel" aria-labelledby="tab-propuesta" tabindex="0" hidden="until-found">
-              <a class="marco ampliar" href="img/pantalla-cato-propuesta.webp"><img src="img/pantalla-cato-propuesta.webp" alt="Cuarto paso de Cato: la propuesta, una línea por pregunta con los botones Otra idea, Más exigente, Más sencilla y Quitar" width="1600" height="1088" loading="lazy"></a>
+              <a class="marco ampliar" href="img/pantalla-cato-propuesta.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-cato-propuesta.webp" width="884" height="1240"><img src="img/pantalla-cato-propuesta.webp" alt="Cuarto paso de Cato: la propuesta, una línea por pregunta con los botones Otra idea, Más exigente, Más sencilla y Quitar" width="1600" height="1139" loading="lazy"></picture></a>
               <div class="paso__texto">
-                <h3>Una línea por pregunta, antes de redactar</h3>
+                <h4>Una línea por pregunta, antes de redactar</h4>
                 <p>Cada idea se cambia por otra, se hace más exigente, más sencilla o se quita. Cuando la propuesta está bien, Cato escribe la evaluación y la abre en el editor.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="tres">
-          <div><h3>Respuestas comprobadas</h3><p>Otra lectura contesta cada pregunta sin ver la clave. Las cuentas y los programas en Python los vuelve a resolver el código, sin IA.</p></div>
-          <div><h3>Opciones sin pistas</h3><p>La respuesta correcta no se delata por su largo ni por sus palabras, y se reparte entre las letras.</p></div>
-          <div><h3>Dudas a la vista</h3><p>Lo que no se pudo comprobar llega con la marca «Revisar» y el motivo escrito.</p></div>
+        <div class="par par--separado" id="documentos">
+          <div class="par__texto">
+            <h3>Las evaluaciones que ya están escritas</h3>
+            <p>Cátedra lee un PDF, un Word o un TXT, también el que se hizo con otra IA y se copió del chat. La respuesta correcta la toma del propio documento. Reconoce, entre otras, estas marcas:</p>
+            <ul class="marcas" aria-label="Formas de marcar la respuesta que Cátedra reconoce">
+              <li><span class="marcas__color">b) Júpiter</span></li>
+              <li><span class="marcas__resaltado">b) Júpiter</span></li>
+              <li><strong>b) Júpiter</strong></li>
+              <li><u>b) Júpiter</u></li>
+              <li>X&nbsp; b) Júpiter</li>
+              <li>☑&nbsp; Júpiter</li>
+              <li>Respuesta: b</li>
+              <li>Clave: 1-b, 2-c</li>
+              <li>Parte II: 1-D, 2-F</li>
+            </ul>
+            <p>Cada pregunta se compara con su original. Si falta una opción, cambió una palabra o el documento no dice la respuesta, Cátedra lo avisa.</p>
+          </div>
+          <a class="marco ampliar" href="img/pantalla-original-word.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-original-word.webp" width="920" height="1268"><img src="img/pantalla-original-word.webp" alt="La pregunta en el documento de Word, con la opción Júpiter en rojo, y debajo la respuesta que propone Cátedra: B, Júpiter, tomada de una marca del documento" width="1380" height="1104" loading="lazy"></picture></a>
         </div>
+
+        <details class="todo">
+          <summary>Todo lo que hace al crear</summary>
+          <dl>
+            <div><dt>Respuestas comprobadas</dt><dd>Otra lectura contesta cada pregunta de Cato sin ver la clave. Las cuentas y los programas en Python los vuelve a resolver el código, sin IA.</dd></div>
+            <div><dt>Opciones sin pistas</dt><dd>La correcta no se delata por su largo ni por sus palabras, y se reparte entre las letras.</dd></div>
+            <div><dt>Dudas a la vista</dt><dd>Lo que no se pudo comprobar llega con la marca «Revisar» y el motivo escrito.</dd></div>
+            <div><dt>«Como la última vez»</dt><dd>Repite en una materia lo que se eligió para su evaluación anterior.</dd></div>
+            <div><dt>Agregar preguntas</dt><dd>Cato también completa una evaluación que ya tiene preguntas, con los tipos que le faltan.</dd></div>
+            <div><dt>Exámenes hechos con otra IA</dt><dd>Lee el texto copiado del chat aunque traiga signos como ## o ** y tablas escritas con rayas.</dd></div>
+            <div><dt>Claves de muchas formas</dt><dd>En un renglón, en tabla, por partes o al final del documento.</dd></div>
+            <div><dt>Documentos difíciles</dt><dd>Escaneados, páginas a dos o tres columnas, tablas, casillas y evaluaciones sin resolver.</dd></div>
+            <div><dt>Moodle XML</dt><dd>Abre un archivo de Moodle para corregirlo, agregarle preguntas o imprimirlo.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
 
     <section class="seccion seccion--gris" id="revisar" aria-labelledby="t-revisar">
       <div class="contenedor">
         <div class="titulo">
-          <p class="num" aria-hidden="true">02</p>
-          <h2 id="t-revisar">Un editor de preguntas con tablas, fórmulas y código</h2>
+          <p class="num">2 · Revisar</p>
+          <h2 id="t-revisar">Un editor de preguntas con tablas, fórmulas, código e imágenes</h2>
           <p>Todo pasa por el editor antes de salir: lo que se escribe desde cero, lo que crea Cato y lo que llega de un documento.</p>
         </div>
         <div class="mosaico">
-          <article class="ficha ficha--grande">
-            <a class="ampliar" href="img/pantalla-editor.webp"><img src="img/pantalla-editor.webp" alt="El editor con una pregunta de Física: la cinta de tablas, un enunciado con su tabla de datos y las opciones, con la correcta marcada" width="1668" height="1668" loading="lazy"></a>
+          <article class="ficha">
+            <a class="ampliar" href="img/pantalla-editor.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-editor.webp" width="1000" height="1170"><img src="img/pantalla-editor.webp" alt="El editor con una pregunta de Física: la cinta de tablas, un enunciado con su tabla de datos y las opciones, con la correcta marcada" width="1668" height="1440" loading="lazy"></picture></a>
             <div class="ficha__texto"><h3>El formato dentro de la pregunta</h3><p>Tablas, listas, código y énfasis, con una barra como la de un procesador de texto. Sale en Moodle, en el PDF y en el Word.</p></div>
           </article>
           <article class="ficha">
-            <a class="ampliar" href="img/pantalla-formula.webp"><img src="img/pantalla-formula.webp" alt="Editor de fórmulas con plantillas de fracción, raíz, sumatoria, integral y matriz, y la ecuación del movimiento ya escrita" width="1240" height="640" loading="lazy"></a>
-            <div class="ficha__texto"><h3>Fórmulas que se escriben como se leen</h3><p>Con plantillas y símbolos, o en LaTeX.</p></div>
-          </article>
-          <article class="ficha">
-            <a class="ampliar" href="img/pantalla-mas-con-cato.webp"><img src="img/pantalla-mas-con-cato.webp" alt="Menú Más con Cato en una pregunta: Dame otra, Agregar formato y Reescribir en otro tipo" width="1124" height="564" loading="lazy"></a>
-            <div class="ficha__texto"><h3>Ayuda de Cato en cada pregunta</h3><p>También mejora la redacción y las opciones o sugiere la respuesta. Nada cambia hasta que el docente acepta.</p></div>
+            <a class="ampliar" href="img/pantalla-imagen.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-imagen.webp" width="1000" height="1256"><img src="img/pantalla-imagen.webp" alt="La pestaña Imagen del editor: tamaño, posición, antes o después del enunciado, y la figura de un plano inclinado en la pregunta" width="1668" height="1440" loading="lazy"></picture></a>
+            <div class="ficha__texto"><h3>Imágenes a la medida de la pregunta</h3><p>Se pegan o se agregan, y se les da tamaño, posición y lugar. El editor las muestra como quedarán en Moodle.</p></div>
           </article>
         </div>
-        <div class="tres">
-          <div><h3>Siete tipos de pregunta</h3><p>Con imágenes y con enunciados compartidos por varias preguntas.</p></div>
-          <div><h3>Revisión de la clave</h3><p>Otra lectura contesta la evaluación sin verla y señala lo que no coincide.</p></div>
-          <div><h3>Trabajo que no se pierde</h3><p>Lo que queda a medias se guarda en el equipo y se retoma desde el inicio.</p></div>
+        <div class="par par--separado">
+          <div>
+            <h3 class="subtitulo">Siete tipos de pregunta</h3>
+            <dl class="tipos">
+              <div class="t-multiple"><dt>Selección múltiple</dt><dd>Una o varias correctas; con varias, cada incorrecta marcada resta.</dd></div>
+              <div class="t-vf"><dt>Verdadero o falso</dt><dd>Una sola respuesta.</dd></div>
+              <div class="t-pareo"><dt>Emparejamiento</dt><dd>Con opciones de más, para que no se resuelva por descarte.</dd></div>
+              <div class="t-completar"><dt>Completar</dt><dd>Cada espacio se escribe, con tildes o sin ellas, o se elige de una lista.</dd></div>
+              <div class="t-corta"><dt>Respuesta corta</dt><dd>Sin distinguir mayúsculas.</dd></div>
+              <div class="t-numerica"><dt>Numérica</dt><dd>Valor exacto.</dd></div>
+              <div class="t-desarrollo"><dt>Desarrollo</dt><dd>Con la rúbrica como información para quien califica.</dd></div>
+            </dl>
+          </div>
+          <figure class="figura">
+            <a class="marco ampliar" href="img/pantalla-formula.webp"><img src="img/pantalla-formula.webp" alt="Editor de fórmulas con plantillas de fracción, raíz, sumatoria, integral y matriz, y la ecuación del movimiento ya escrita" width="1240" height="891" loading="lazy"></a>
+            <figcaption>Las fórmulas se escriben con plantillas y símbolos, o en LaTeX.</figcaption>
+          </figure>
         </div>
+
+        <details class="todo">
+          <summary>Todo lo que hace al revisar</summary>
+          <dl>
+            <div><dt>Ayuda de Cato en cada pregunta</dt><dd>Mejora la redacción y las opciones, sugiere la respuesta, propone otra pregunta o la pasa a otro tipo. Nada cambia hasta que el docente acepta.</dd></div>
+            <div><dt>Revisión de la clave</dt><dd>Otra lectura contesta la evaluación sin verla y señala lo que no coincide.</dd></div>
+            <div><dt>Retroalimentación</dt><dd>Cato escribe la explicación de cada respuesta para que el docente la apruebe.</dd></div>
+            <div><dt>Enunciados compartidos</dt><dd>Una lectura, un caso o una figura para varias preguntas.</dd></div>
+            <div><dt>Puntos</dt><dd>Se reparten solos hasta el puntaje total, o se fijan por pregunta o por tipo.</dd></div>
+            <div><dt>Tiempo y exigencia</dt><dd>Calcula cuánto tarda la evaluación y qué nivel piden sus preguntas.</dd></div>
+            <div><dt>Buscar y reemplazar</dt><dd>En toda la evaluación, sin perder el formato y con «Deshacer».</dd></div>
+            <div><dt>Avisos con su motivo</dt><dd>«Incompleta» y «Revisar» dicen qué falta o qué conviene mirar.</dd></div>
+            <div><dt>Trabajo que no se pierde</dt><dd>Lo que queda a medias se guarda en el equipo y se retoma desde el inicio.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
 
-    <section class="seccion" id="documentos" aria-labelledby="t-documentos">
-      <div class="contenedor par">
-        <div class="par__texto">
-          <p class="num" aria-hidden="true">03</p>
-          <h2 id="t-documentos">Las evaluaciones que ya están escritas</h2>
-          <p>Cátedra lee un PDF, un Word, un TXT o un Moodle XML y lo deja en el editor. La respuesta correcta la toma del propio documento. Reconoce, entre otras, estas formas de marcarla:</p>
-          <ul class="marcas" aria-label="Formas de marcar la respuesta que Cátedra reconoce">
-            <li><span style="color:#dc2626">b) Júpiter</span></li>
-            <li><span class="marcas__resaltado">b) Júpiter</span></li>
-            <li><strong>b) Júpiter</strong></li>
-            <li><u>b) Júpiter</u></li>
-            <li>X&nbsp; b) Júpiter</li>
-            <li>☑&nbsp; Júpiter</li>
-            <li>Respuesta: b</li>
-            <li>Clave: 1-b, 2-c, 3-a</li>
-            <li>Parte II: 1-D, 2-F</li>
-          </ul>
-          <p>Cada pregunta se compara con su original. Si falta una opción, cambió una palabra o el documento no dice la respuesta, Cátedra lo avisa; no la inventa.</p>
-        </div>
-        <a class="marco ampliar" href="img/pantalla-original-word.webp"><img src="img/pantalla-original-word.webp" alt="La pregunta en el documento de Word, con la opción Júpiter en rojo, y debajo la respuesta que propone Cátedra: B, Júpiter, tomada de una marca del documento" width="1380" height="1104" loading="lazy"></a>
-      </div>
-    </section>
-
-    <section class="seccion seccion--gris" id="entregar" aria-labelledby="t-entregar">
+    <section class="seccion" id="entregar" aria-labelledby="t-entregar">
       <div class="contenedor">
         <div class="titulo">
-          <p class="num" aria-hidden="true">04</p>
-          <h2 id="t-entregar">Hoja de preguntas, hoja de respuestas y clave</h2>
-          <p>La misma evaluación sale en PDF o en Word editable, con el encabezado y los logos de la institución.</p>
+          <p class="num">3 · Entregar</p>
+          <h2 id="t-entregar">En papel, con su clave, o en el banco de preguntas de Moodle</h2>
+          <p>La misma evaluación sale en PDF, en Word editable y en Moodle XML, sin volver a escribirla.</p>
         </div>
         <div class="hojas">
-          <a class="ampliar" href="img/papel-preguntas.webp"><img src="img/papel-preguntas.webp" alt="Hoja de preguntas impresa: problemas de Física con tablas de datos, fórmulas y opciones" width="1000" height="1294" loading="lazy"></a>
-          <a class="ampliar" href="img/papel-hoja.webp"><img src="img/papel-hoja.webp" alt="Hoja de respuestas con el cuadro del estudiante, burbujas para las preguntas de marcar y rayas para lo escrito" width="1000" height="1294" loading="lazy"></a>
-          <a class="ampliar" href="img/papel-clave.webp"><img src="img/papel-clave.webp" alt="Clave de respuestas: la misma hoja con las burbujas correctas rellenas y los valores escritos" width="1000" height="1294" loading="lazy"></a>
+          <figure><a class="ampliar" href="img/papel-preguntas.webp"><img src="img/papel-preguntas.webp" alt="Hoja de preguntas impresa: problemas de Física con fórmulas y opciones" width="1000" height="1294" loading="lazy"></a><figcaption>Hoja de preguntas</figcaption></figure>
+          <figure><a class="ampliar" href="img/papel-hoja.webp"><img src="img/papel-hoja.webp" alt="Hoja de respuestas con el cuadro del estudiante, burbujas para las preguntas de marcar y rayas para lo escrito" width="1000" height="1294" loading="lazy"></a><figcaption>Hoja de respuestas</figcaption></figure>
+          <figure><a class="ampliar" href="img/papel-clave.webp"><img src="img/papel-clave.webp" alt="Clave de respuestas: la misma hoja con las burbujas correctas rellenas y los valores escritos" width="1000" height="1294" loading="lazy"></a><figcaption>Clave</figcaption></figure>
         </div>
         <div class="tres">
           <div><h3>Hasta doce versiones</h3><p>Sorteadas por tipo o al azar, cada una con su clave. Cátedra las recuerda para las hojas ya impresas.</p></div>
-          <div><h3>El diseño de cada institución</h3><p>Perfiles de encabezado, estilos, una o dos columnas y hoja con burbujas, rayas o casillas.</p></div>
-          <div><h3>Menos papel</h3><p>El modo folleto imprime dos páginas por cara y se dobla como un cuadernillo.</p></div>
+          <div><h3>El diseño de cada institución</h3><p>Encabezado, logos y datos guardados en perfiles; estilos, columnas y hoja con burbujas, rayas o casillas.</p></div>
+          <div id="moodle"><h3>Un archivo para Moodle</h3><p>Con las preguntas, los puntos, la clave, las imágenes y el formato. Se importa en <em>Banco de preguntas → Importar → Formato XML de Moodle</em>.</p></div>
         </div>
+
+        <details class="todo">
+          <summary>Todo lo que hace al entregar</summary>
+          <dl>
+            <div><dt>Clave comentada</dt><dd>La clave puede llevar la explicación de cada respuesta.</dd></div>
+            <div><dt>Modo folleto</dt><dd>Imprime dos páginas por cara y se dobla como un cuadernillo.</dd></div>
+            <div><dt>Partes</dt><dd>Cada tipo en su parte, con su título, su indicación y su orden.</dd></div>
+            <div><dt>Cuadro de puntos</dt><dd>Una tabla en la primera hoja para anotar la nota de cada parte.</dd></div>
+            <div><dt>Recuadros para el procedimiento</dt><dd>Espacio para desarrollar en las preguntas numéricas y de respuesta corta.</dd></div>
+            <div><dt>Estilos guardados</dt><dd>El diseño elegido se guarda con un nombre y se vuelve a usar.</dd></div>
+            <div><dt>Vista previa</dt><dd>La hoja se ve tal como saldrá antes de imprimir.</dd></div>
+            <div><dt>Orden de las opciones</dt><dd>Se mezclan en Moodle y en el papel, salvo las que dependen de su lugar, como «todas las anteriores».</dd></div>
+            <div><dt>Prueba en Moodle</dt><dd>La importación se comprobó en una instalación real de Moodle.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
 
-    <section class="seccion" id="moodle" aria-labelledby="t-moodle">
-      <div class="contenedor par par--moodle">
-        <div class="par__texto">
-          <p class="num" aria-hidden="true">05</p>
-          <h2 id="t-moodle">Moodle XML para el banco de preguntas</h2>
-          <p>Un solo archivo con las preguntas, los puntos, la clave, las imágenes y el formato. Se importa en <em>Banco de preguntas → Importar → Formato XML de Moodle</em>.</p>
-          <p>La importación se verificó en una instalación real de Moodle con 25 preguntas de prueba.</p>
+    <section class="seccion seccion--marino" id="calificar" aria-labelledby="t-calificar">
+      <div class="contenedor">
+        <div class="calificar" id="celular">
+          <div class="calificar__texto">
+            <p class="num">4 · Calificar</p>
+            <h2 id="t-calificar">Hojas de respuestas calificadas con el teléfono</h2>
+            <p>La cámara lee las burbujas, reconoce al estudiante por su cédula o su número y muestra el puntaje. Funciona en el navegador del teléfono, sin inteligencia artificial.</p>
+            <ol class="pasos">
+              <li><strong>Imprimir</strong> la hoja que califica el teléfono.</li>
+              <li><strong>Escanear</strong> el código QR de la evaluación y, después, cada hoja.</li>
+              <li><strong>Confirmar</strong> el estudiante y corregir una lectura con solo tocarla.</li>
+              <li><strong>Descargar</strong> las notas en PDF, en Excel o para el libro de calificaciones de Moodle.</li>
+            </ol>
+            <p class="nota">Las respuestas escritas a mano las califica el docente. Es una función reciente: las primeras veces conviene comprobar algunas hojas.</p>
+            <div class="acciones"><a class="boton boton--contorno" href="../corregir/">Abrir el calificador</a></div>
+          </div>
+          <a class="ampliar calificar__hoja" href="img/pantalla-hoja.webp"><img src="img/pantalla-hoja.webp" alt="Hoja de respuestas impresa con la cuadrícula de la cédula, las burbujas y las marcas negras que lee la cámara" width="900" height="1164" loading="lazy"></a>
+          <a class="ampliar calificar__telefono" href="img/pantalla-telefono.webp"><img src="img/pantalla-telefono.webp" alt="La misma hoja leída en el teléfono: aciertos en verde, errores en rojo, el nombre del estudiante y 8 de 11 puntos" width="780" height="1520" loading="lazy"></a>
         </div>
-        <dl class="tipos">
-          <div style="--c:#0270a9"><dt>Selección múltiple</dt><dd>Una o varias correctas; con varias, cada incorrecta marcada resta.</dd></div>
-          <div style="--c:#047854"><dt>Verdadero o falso</dt><dd>Una sola respuesta.</dd></div>
-          <div style="--c:#a25904"><dt>Emparejamiento</dt><dd>Con opciones de más, para que no se resuelva por descarte.</dd></div>
-          <div style="--c:#6d28d9"><dt>Completar</dt><dd>Cada espacio con sus opciones; puntos enteros, como exige Moodle.</dd></div>
-          <div style="--c:#0f766e"><dt>Respuesta corta</dt><dd>Sin distinguir mayúsculas.</dd></div>
-          <div style="--c:#c2410c"><dt>Numérica</dt><dd>Valor exacto.</dd></div>
-          <div style="--c:#be185d"><dt>Desarrollo</dt><dd>Con la rúbrica como información para quien califica.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section class="seccion seccion--marino" id="celular" aria-labelledby="t-celular">
-      <div class="contenedor calificar">
-        <div class="calificar__texto">
-          <p class="num" aria-hidden="true">06</p>
-          <h2 id="t-celular">Hojas de respuestas calificadas con el teléfono</h2>
-          <p>La cámara lee las burbujas, reconoce al estudiante por su cédula o su número y muestra el puntaje. Funciona en el navegador del teléfono, sin inteligencia artificial.</p>
-          <ol class="pasos">
-            <li><strong>Imprimir</strong> la hoja que califica el teléfono.</li>
-            <li><strong>Escanear</strong> el código QR de la evaluación y, después, cada hoja.</li>
-            <li><strong>Confirmar</strong> el estudiante y corregir una lectura con solo tocarla.</li>
-            <li><strong>Descargar</strong> las notas en PDF, en Excel o para el libro de calificaciones de Moodle.</li>
-          </ol>
-          <p class="nota">Las respuestas escritas a mano las califica el docente. Es una función reciente: las primeras veces conviene comprobar algunas hojas.</p>
-        </div>
-        <a class="ampliar calificar__hoja" href="img/pantalla-hoja.webp"><img src="img/pantalla-hoja.webp" alt="Hoja de respuestas impresa con la cuadrícula de la cédula, las burbujas y las marcas negras que lee la cámara" width="900" height="1164" loading="lazy"></a>
-        <a class="ampliar calificar__telefono" href="img/pantalla-telefono.webp"><img src="img/pantalla-telefono.webp" alt="La misma hoja leída en el teléfono: aciertos en verde, errores en rojo, el nombre del estudiante y 8 de 11 puntos" width="780" height="1520" loading="lazy"></a>
+        <details class="todo">
+          <summary>Todo lo que hace al calificar</summary>
+          <dl>
+            <div><dt>Muchas hojas de una vez</dt><dd>Lee varias fotos o el PDF de un escáner, y deja aparte lo que necesita una mirada.</dd></div>
+            <div><dt>Marcas imperfectas</dt><dd>Una X, un visto o un relleno a medias se leen y se señalan en amarillo.</dd></div>
+            <div><dt>Acierto por pregunta</dt><dd>Muestra qué contestó el grupo, permite anular una pregunta o aceptar otra respuesta, y ajusta las notas.</dd></div>
+            <div><dt>Sin conexión</dt><dd>Con la evaluación guardada en el teléfono, se califica sin internet.</dd></div>
+            <div><dt>Listas de estudiantes</dt><dd>La lista del grupo pone el nombre de cada hoja y dice quién falta.</dd></div>
+            <div><dt>Cédula o número de estudiante</dt><dd>La hoja pide la identificación que usa la institución.</dd></div>
+            <div><dt>Varias versiones</dt><dd>El teléfono reconoce la versión de cada hoja y usa su clave.</dd></div>
+            <div><dt>Copia de respaldo</dt><dd>Las notas del teléfono se guardan en un archivo y se restauran en otro.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
 
     <section class="seccion" id="materias" aria-labelledby="t-materias">
-      <div class="contenedor">
-        <div class="titulo">
-          <p class="num" aria-hidden="true">07</p>
+      <div class="contenedor par par--materias">
+        <div class="par__texto">
           <h2 id="t-materias">Las evaluaciones, ordenadas por materia</h2>
-          <p>Quedan listas para el período siguiente: se reabren, se exportan de nuevo o se agregan preguntas. Cada materia guarda su docente, su encabezado y las listas de sus grupos, que se usan al calificar.</p>
+          <p>Quedan listas para el período siguiente: se reabren, se exportan de nuevo o se les agregan preguntas.</p>
+          <p>Cada materia guarda su docente, su encabezado y las listas de sus grupos, que se usan al calificar.</p>
         </div>
-        <a class="marco ampliar" href="img/pantalla-materias.webp"><img src="img/pantalla-materias.webp" alt="Pantalla Mis materias con tres materias de ejemplo y sus evaluaciones guardadas" width="1640" height="800" loading="lazy"></a>
+        <a class="marco ampliar" href="img/pantalla-materias.webp"><picture><source media="(max-width: 599.98px)" srcset="img/tel-materias.webp" width="884" height="1190"><img src="img/pantalla-materias.webp" alt="Pantalla Mis materias con tres materias de ejemplo y sus evaluaciones guardadas" width="1640" height="800" loading="lazy"></picture></a>
       </div>
     </section>
 
     <section class="seccion seccion--gris" id="datos" aria-labelledby="t-datos">
       <div class="contenedor">
         <div class="titulo">
-          <p class="num" aria-hidden="true">08</p>
+          <p class="num">5 · IA y datos</p>
           <h2 id="t-datos">Qué hace la IA y qué sale del equipo</h2>
           <p>Cátedra usa Gemini, de Google, con la clave del propio docente. El editor, el papel, el Moodle XML y la calificación funcionan sin IA.</p>
         </div>
@@ -302,45 +351,15 @@
       </div>
     </section>
 
-    <section class="seccion" id="requisitos" aria-labelledby="t-requisitos">
-      <div class="contenedor par par--descarga">
-        <div class="par__texto">
-          <p class="num" aria-hidden="true">09</p>
-          <h2 id="t-requisitos">Instaladores para macOS y Windows</h2>
-          <p>La conexión a internet hace falta solo para las funciones con IA y para buscar actualizaciones. Cátedra avisa cuando hay una versión nueva.</p>
-          <div class="descarga">
-            <a class="boton boton--azul" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest" data-dl-boton rel="noopener">
-              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
-              <span data-dl-texto>Descargar desde GitHub</span>
-            </a>
-          </div>
-          <p class="descarga__meta descarga__meta--oscura" data-dl-meta></p>
-          <p class="descarga__aviso descarga__aviso--oscura" data-dl-aviso hidden></p>
-        </div>
-        <div class="tabla-envoltura">
-          <table class="tabla">
-            <caption class="sr-only">Instaladores de la versión vigente</caption>
-            <tbody>
-              <tr><th scope="row">macOS con chip Apple (M1 o posterior)</th><td><code>Catedra.dmg</code><span data-estado="mac">Consulte la versión en GitHub</span></td></tr>
-              <tr><th scope="row">Windows</th><td><code>Catedra_Setup.exe</code><span data-estado="win">Consulte la versión en GitHub</span></td></tr>
-              <tr><th scope="row">Versión vigente</th><td data-version>La última publicada en GitHub</td></tr>
-              <tr><th scope="row">Teléfono, para calificar</th><td>Uno con cámara y un navegador actual.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="seccion seccion--gris" id="preguntas" aria-labelledby="t-preguntas">
+    <section class="seccion" id="preguntas" aria-labelledby="t-preguntas">
       <div class="contenedor par par--preguntas">
         <div class="par__texto">
-          <p class="num" aria-hidden="true">10</p>
+          <p class="num">6 · Preguntas</p>
           <h2 id="t-preguntas">Preguntas frecuentes</h2>
           <p>El resto está en la documentación:</p>
           <ul class="documentos" id="documentacion">
-            <li><a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf"><strong>Manual de usuario</strong><span>PDF · 53 páginas · para Cátedra 3.26</span></a></li>
-            <li><a href="../identidad/Catedra-Manual-de-Identidad-Visual.pdf"><strong>Manual de identidad visual</strong><span>PDF · 26 páginas · versión 1.6</span></a></li>
-            <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases" rel="noopener"><strong>Historial de versiones</strong><span>GitHub · notas, instaladores y huellas</span></a></li>
+            <li><a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf"><strong>Manual de usuario</strong><span>PDF · 58 páginas · escrito para la versión 3.34</span></a></li>
+            <li><a href="../identidad/Catedra-Manual-de-Identidad-Visual.pdf"><strong>Manual de identidad visual</strong><span>PDF · 27 páginas · versión 1.7</span></a></li>
             <li><a href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE" rel="noopener"><strong>Repositorio del proyecto</strong><span>GitHub · código, pruebas y descripción técnica</span></a></li>
           </ul>
         </div>
@@ -354,30 +373,24 @@
             <p>Según los términos de Google, con el plan gratuito de Gemini puede usarlo para mejorar sus productos y personas pueden revisarlo; con el plan de pago, no. Para evaluaciones confidenciales se recomienda activar la facturación.</p>
           </details>
           <details>
-            <summary>¿Lee documentos escaneados?</summary>
-            <p>Sí: los lee como imagen y deja cada respuesta para revisar. También lee páginas a dos o tres columnas, tablas, casillas y evaluaciones sin resolver, que llegan como incompletas.</p>
+            <summary>¿Qué se puede hacer sin internet?</summary>
+            <p>Escribir y revisar evaluaciones, abrir un Moodle XML, exportar a PDF, Word y Moodle, y calificar con el teléfono si la evaluación ya está guardada en él. La conexión hace falta para las funciones con IA y para buscar actualizaciones.</p>
           </details>
           <details>
-            <summary>¿Qué pasa si un estudiante marca con una X?</summary>
-            <p>La regla impresa es rellenar la burbuja por completo, pero el lector tolera una X, un visto o un relleno a medias: los lee y los señala en amarillo para que se revisen.</p>
+            <summary>¿Qué pasa si el documento no trae las respuestas?</summary>
+            <p>Las preguntas llegan al editor como incompletas. Cátedra no inventa la respuesta: la elige el docente o se la pide a Cato, que la propone para que la apruebe.</p>
           </details>
           <details>
             <summary>¿Dónde quedan las notas y las fotos de las hojas?</summary>
             <p>Las notas quedan en el teléfono y las fotos no se envían. Solo si el docente pide el reporte por correo, las notas pasan por el servidor de Cátedra y por Gmail: el servidor no las guarda, pero queda una copia del mensaje en la cuenta que lo envía. El código QR de una evaluación lleva sus respuestas y no debe compartirse con los estudiantes.</p>
           </details>
           <details>
-            <summary>¿Funciona en una Mac con procesador Intel?</summary>
-            <p>No. La versión para Mac es solo para equipos con chip Apple, M1 o posterior.</p>
+            <summary>¿Se adapta a pantallas grandes y al uso con teclado?</summary>
+            <p>Sí. En un monitor de más de 1920 × 1080 la letra y los botones crecen en proporción. El editor se recorre con el teclado y hay modo claro y oscuro.</p>
           </details>
           <details>
-            <summary>¿Por qué el sistema pide confirmación al abrirla?</summary>
-            <p>La aplicación no está firmada por un desarrollador registrado en Apple o Microsoft. El manual de usuario describe el procedimiento de la primera vez.</p>
-          </details>
-          <details>
-            <summary>¿Cómo se comprueba la descarga?</summary>
-            <p>Cada versión publica la huella SHA-256 de sus instaladores en <code>SHA256SUMS.txt</code>. Si no coincide, el archivo no debe instalarse.</p>
-            <p>macOS: <code>shasum -a 256 Catedra.dmg</code></p>
-            <p>Windows: <code>certutil -hashfile Catedra_Setup.exe SHA256</code></p>
+            <summary>¿En qué equipos funciona?</summary>
+            <p>En Mac con chip Apple (M1 o posterior) y en Windows 10 u 11. En <a href="descargar.html">Descargar</a> están los instaladores, las versiones anteriores y cómo abrirla la primera vez.</p>
           </details>
         </div>
       </div>
@@ -394,6 +407,7 @@
         </div>
       </div>
       <div class="pie__texto">
+        <p class="pie__enlaces"><a href="descargar.html">Descargar</a><a href="../corregir/">Calificador para el teléfono</a><a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf">Manual de usuario</a></p>
         <p>Desarrollada por los ingenieros César González y Vicente Urriola.</p>
         <p>Las pantallas y las hojas son de la aplicación, con datos de ejemplo; la foto de la hoja leída por el teléfono es simulada.</p>
         <p>Moodle es una marca registrada de Moodle Pty Ltd. Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas.</p>
@@ -406,6 +420,6 @@
     <div class="visor__marco" tabindex="0"><img alt=""></div>
   </dialog>
 
-  <script src="app.js?v=2026-12-23" defer></script>
+  <script src="app.js?v=2026-12-30" defer></script>
 </body>
 </html>

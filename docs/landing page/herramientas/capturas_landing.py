@@ -5,13 +5,15 @@ capturas_landing.py — las capturas de la landing con una evaluación REAL crea
     # 2) las capturas (Playwright y pypdfium2 en un entorno aparte, como scripts/capturas_manual_usuario.py):
     <venv>/bin/python "docs/landing page/herramientas/capturas_landing.py" <carpeta de salida>
 
+Con «--cato», «--imagen», «--telefono» o «--telefono-editor» toma solo esa parte. Las de teléfono son la aplicación con la
+ventana en su ancho mínimo (500 px), para que en una pantalla pequeña la letra se lea.
+
 La evaluación es el caso grabado «fisica-problemas-8» (tests/cato_grabaciones): tablas, fórmulas y ocho preguntas. Se abre
 como Moodle XML en el editor y se exporta como lo haría un docente. Deja PNG; se pasan a WebP al elegirlas.
 """
 
 import base64
 import io
-import subprocess
 import sys
 from pathlib import Path
 
@@ -25,38 +27,6 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 M.SALIDA, M.SIN_MARCAS = SALIDA, True
 
-XML = """
-import json, sys
-sys.argv = ['x']; sys.path[:0] = ['tests', 'backend']
-import test_cato_grabado as T
-g = json.load(open('tests/cato_grabaciones/%s.json', encoding='utf-8'))
-_, s = T.reproducir(g)
-qs = s['questions']
-for q in qs: q['points'] = %s
-xml, _ = T.build_xml(qs, {int(k): v for k, v in s['answer_key'].items()}, category=%r)
-open(%r, 'w', encoding='utf-8').write(xml)
-"""
-
-
-def crear_xml(caso: str, puntos: float, categoria: str) -> Path:
-    destino = SALIDA / f"{categoria}.xml"
-    subprocess.run([str(RAIZ / "backend/venv/bin/python"), "-c", XML % (caso, puntos, categoria, str(destino))], cwd=RAIZ, check=True)
-    return destino
-
-
-def abrir_xml(page, c, ruta: Path) -> None:
-    M.recargar(page, c)
-    page.click("#inicio-xml")
-    c.esperar(700)
-    page.set_input_files("#file-input", str(ruta))
-    c.esperar(700)
-    page.locator("#btn-convert").click()
-    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=30000)
-    c.esperar(2200)
-    c.ocultar_robot()
-    c.sin_avisos_flotantes()
-
-
 class DesdeArriba(M.Capturador):
     """El recorrido de Cato del manual, con cada paso visto desde arriba."""
     def foto(self, nombre, marcas=(), elemento=None, clip=None):
@@ -65,8 +35,15 @@ class DesdeArriba(M.Capturador):
         super().foto(nombre, marcas, elemento, clip)
 
 
+class Estrecha(DesdeArriba):
+    """Las mismas pantallas con la ventana en su ancho mínimo: en un teléfono la letra se lee (unos 10 px en vez de 4).
+    Se recorta la barra superior para que empiece en lo que explica el texto."""
+    def foto(self, nombre, marcas=(), elemento=None, clip=None):
+        super().foto("tel-" + nombre, marcas, elemento, {"x": 0, "y": 68, "width": 500, "height": 620} if not elemento else None)
+
+
 def main() -> None:
-    xml = crear_xml("fisica-problemas-8", 5, "Parcial 1 de Fisica")
+    xml = M.crear_xml("fisica-problemas-8", 5, "Parcial 1 de Fisica")
     with sync_playwright() as pw:
         nav = pw.chromium.launch(channel="chrome", headless=True)
         ctx = nav.new_context(viewport={"width": 1200, "height": 800}, device_scale_factor=2, locale="es-PA", color_scheme="light", reduced_motion="reduce")
@@ -78,7 +55,30 @@ def main() -> None:
             M.g_cato(page, DesdeArriba(page), {})
             nav.close()
             return
-        abrir_xml(page, c, xml)
+        if "--imagen" in sys.argv:
+            M.con_imagen(page, c, 1200, 900, "imagen.png")
+            M.con_imagen(page, c, 500, 760, "tel-imagen.png")
+            nav.close()
+            return
+        if "--telefono" in sys.argv:
+            M.ANCHO, M.ALTO = 500, 688
+            M.g_cato(page, Estrecha(page), {})
+            M.g_materias(page, Estrecha(page), {})
+            M.g_original_word(page, Estrecha(page), {})
+            nav.close()
+            return
+        if "--telefono-editor" in sys.argv:
+            M.ANCHO, M.ALTO = 500, 688
+            M.abrir_xml(page, c, xml)
+            page.set_viewport_size({"width": 500, "height": 720})
+            for i in (2, 5):
+                page.evaluate("document.querySelectorAll('.editor-card').forEach((t, k) => { t.id = 'tj' + k; })")
+                page.evaluate("(i) => { const t = document.getElementById('tj' + i); scrollTo({top: t.getBoundingClientRect().top + scrollY - 150, behavior: 'instant'}); }", i)
+                c.esperar(500)
+                c.foto(f"tel-editor-p{i + 1}.png")
+            nav.close()
+            return
+        M.abrir_xml(page, c, xml)
         page.set_viewport_size({"width": 1200, "height": 800})
         c.arriba()
         c.foto("editor-inicio.png")

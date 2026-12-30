@@ -57,7 +57,8 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 .junto { break-inside: avoid; }
 .compacta { font-size: 9.4pt; } .compacta table { font-size: 8.6pt; margin: 1.5mm 0 3mm; } .compacta th, .compacta td { padding-top: 0.9mm; padding-bottom: 0.9mm; } .compacta h3 { margin-top: 3mm; } .compacta .lead { margin-bottom: 2mm; } .compacta li { margin-bottom: 0.6mm; }
 .apretada table { font-size: 8.2pt; margin-bottom: 2mm; } .apretada th, .apretada td { padding-top: 0.55mm; padding-bottom: 0.55mm; }
-.compacta.entender { font-size: 9.1pt; } .entender h3 { margin-top: 2mm; }
+.compacta.entender { font-size: 9.1pt; line-height: 1.5; } .entender h3 { margin-top: 2mm; } .entender .dos { grid-template-columns: 4fr 6fr; } .entender li { margin-bottom: 0.8mm; }
+#problemas table { break-inside: auto; }
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 <section class="portada">
   <div style="display:flex;align-items:center;gap:6mm;"><div style="width:26mm;height:26mm;"><svg style="width:100%;height:100%;"><use href="#logo-principal"/></svg></div><div><div class="t" style="font-size:34pt;">Cátedra</div><div style="font-size:11.5pt;color:#cbd5e1;max-width:105mm;line-height:1.4;">Tu espacio para gestionar tus evaluaciones.</div></div></div>
   <div><div class="ey" style="color:var(--celeste);">Manual de usuario</div><h1 class="t" style="font-size:44pt;line-height:1.08;">De tu evaluación a Moodle y al papel, paso a paso.</h1><p style="font-size:12pt;color:#cbd5e1;margin-top:6mm;max-width:130mm;">Todo lo que necesitas para convertir, crear con Cato, escribir, revisar, imprimir, calificar con el celular y ordenar tus evaluaciones, sin conocimientos técnicos.</p></div>
-  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.26 · diciembre de 2026</span><span>Windows y macOS</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.34 · diciembre de 2026</span><span>Windows y macOS</span></div>
 </section>
 
 <!-- CONTENIDO -->
@@ -94,6 +95,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <li><span class="d">Puntos enteros en el papel</span><span class="pg" data-pag="g-enteros"></span></li>
     <li><span class="d">Los puntos</span><span class="pg" data-pag="g-puntos"></span></li>
     <li><span class="d">Varias versiones</span><span class="pg" data-pag="g-versiones"></span></li>
+    <li><span class="d">Formato, tablas, fórmulas e imágenes</span><span class="pg" data-pag="g-formato"></span></li>
     <li><span class="d">Enunciado compartido y orden</span><span class="pg" data-pag="g-compartido"></span></li>
     <li><span class="d">Mis materias</span><span class="pg" data-pag="g-materias"></span></li>
     <li><span class="d">Revisar con el original</span><span class="pg" data-pag="g-original"></span></li>
@@ -120,7 +122,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 <!-- 1. ANTES DE EMPEZAR -->
 <section class="sec" id="antes" data-titulo="Antes de empezar">
   <div class="ey">1 · Primeros pasos</div><h2>Antes de empezar</h2>
-  <p class="lead">Cátedra es una aplicación de escritorio para docentes. Convierte tus evaluaciones o las crea contigo, las lleva a Moodle y al papel, y las ordena por materia. Funciona en tu propio equipo.</p>
+  <p class="lead">Cátedra es una aplicación de escritorio para docentes. Crea evaluaciones contigo o parte de las que ya tienes, las lleva a Moodle y al papel, las califica con el celular y las ordena por materia. Funciona en tu propio equipo.</p>
   <h3>Qué necesitas</h3>
   <ul>
     <li>Una computadora con <b>Windows</b> o con <b>macOS con chip Apple</b> (M1 o posterior). La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».</li>
@@ -130,18 +132,19 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <li>Conexión a internet <b>solo</b> cuando se usa la IA y para buscar actualizaciones. Escribir, revisar, exportar y ordenar funciona sin conexión.</li>
   </ul>
   <h3>Instalar Cátedra</h3>
+  <p>Los instaladores están en la página de Cátedra: abre <span class="mono">catedra-edu.vercel.app</span> y haz clic en <span class="btn">Descargar</span>. Ahí puedes elegir también una versión anterior.</p>
   <div class="dos">
-    <div class="tarj"><h4>En macOS (chip Apple)</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra.dmg</span> desde la página de la versión más reciente en GitHub.</li><li>Ábrelo: verás la aplicación <b>Catedra</b> y un acceso a la carpeta <b>Aplicaciones</b>.</li><li>Arrastra la aplicación a <b>Aplicaciones</b>.</li><li>Ábrela desde allí.</li></ol></div>
-    <div class="tarj"><h4>En Windows</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra_Setup.exe</span> desde la misma página.</li><li>Ejecútalo y sigue el asistente (está en español). Puedes crear un acceso directo en el Escritorio.</li><li>Al terminar, marca <b>Abrir Cátedra</b>.</li></ol></div>
+    <div class="tarj"><h4>En macOS (chip Apple)</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra.dmg</span> desde esa página.</li><li>Ábrelo: verás la aplicación <b>Catedra</b> y un acceso a la carpeta <b>Aplicaciones</b>.</li><li>Arrastra la aplicación a <b>Aplicaciones</b>.</li><li>Ábrela desde allí.</li></ol></div>
+    <div class="tarj"><h4>En Windows</h4><ol class="pasos"><li>Descarga <span class="mono">Catedra_Setup.exe</span> desde esa página.</li><li>Ejecútalo y sigue el asistente (está en español). Puedes crear un acceso directo en el Escritorio.</li><li>Al terminar, marca <b>Abrir Cátedra</b>.</li></ol></div>
   </div>
-  <div class="aviso importante"><span class="et">Importante</span><p>La primera vez, tu sistema puede avisar porque la aplicación no está firmada por una empresa registrada con Apple o Microsoft. En macOS, si dice que no puede verificarla, abre <b>Ajustes del Sistema → Privacidad y seguridad</b> y elige <b>Abrir de todos modos</b>. En Windows, si aparece «Windows protegió su PC», haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>. Descárgala siempre desde la página oficial del proyecto.</p></div>
+  <div class="aviso importante"><span class="et">Importante</span><p>La primera vez, tu sistema puede avisar porque la aplicación no está firmada por una empresa registrada con Apple o Microsoft. En macOS, si dice que no puede verificarla, abre <b>Ajustes del Sistema → Privacidad y seguridad</b> y elige <b>Abrir de todos modos</b>. En Windows, si aparece «Windows protegió su PC», haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>. Descárgala siempre desde la página de Cátedra.</p></div>
   <h3>Qué verás al abrirla</h3>
   <p>Primero verás una breve apertura animada, en el tema claro u oscuro con que cerraste Cátedra la última vez. Después aparece <b>¿Cómo quieres empezar?</b> (sección 3). Arriba tienes <span class="btn">Mis materias</span>, <span class="btn">Guía</span>, <span class="btn">Acerca de</span>, el cambio de tema claro u oscuro y el círculo con tus iniciales, que abre <span class="btn">Mi perfil</span>. Si dejaste una evaluación sin terminar, ahí mismo puedes <span class="btn">Seguir editando</span>.</p>
-  <p>Cátedra <b>recuerda tus ajustes al cerrarse</b>: el tema, el trabajo sin terminar, cómo exportas y los recorridos que ya viste.</p>
+  <p>Cátedra <b>recuerda tus ajustes al cerrarse</b>: el tema, el trabajo sin terminar, cómo exportas y los recorridos que ya viste. En un monitor de más de 1920 × 1080, la letra y los botones <b>crecen en proporción</b>; no hay que configurar nada.</p>
 </section>
 
 <!-- 2. CLAVE -->
-<section id="clave" data-titulo="Tu clave de Gemini" style="margin-top:7mm;">
+<section class="sec" id="clave" data-titulo="Tu clave de Gemini">
   <div class="ey">2 · Primeros pasos</div><h2>Tu clave de Gemini</h2>
   <p class="lead">Cátedra usa la IA de Google (Gemini) para ordenar las preguntas de tus documentos, para que Cato cree evaluaciones y en sus ayudas. Necesita tu propia clave: la aplicación no trae ninguna.</p>
   <div class="dos" style="grid-template-columns:1.15fr 1fr;align-items:start;">
@@ -186,7 +189,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 <section>
   <h3 style="margin-top:0;">Paso 2 · Procesa la evaluación</h3>
   <div class="dos" style="align-items:start;">
-    <div><p>Haz clic en <span class="btn">Procesar y convertir evaluación</span>. Cátedra lee el documento <b>en tu equipo</b> (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas. Verás el avance por etapas y, cuando lo sabe, cuánto falta más o menos. Si tarda más de lo habitual, te lo dice.</p>
+    <div><p>Haz clic en <span class="btn">Procesar y convertir evaluación</span>. Cátedra lee el documento <b>en tu equipo</b> (texto, colores, tablas, imágenes) y envía a la IA solo lo necesario para ordenar las preguntas. Una barra dividida en etapas (<b>Leer</b>, <b>Ordenar</b>, <b>Revisar</b>) dice por dónde va, con la cuenta de preguntas y, cuando lo sabe, cuánto falta más o menos. Al terminar se cierra en verde. Si tarda más de lo habitual, te lo dice.</p>
     <p>Si el documento tiene imágenes incrustadas, antes aparece un aviso que explica qué se enviará.</p></div>
     <figure class="fig" style="margin:0;"><img src="{{IMG:02-convertir.png}}" alt="Archivo cargado y botón Procesar y convertir evaluación"><figcaption>(1) El archivo elegido. (2) El botón para empezar.</figcaption></figure>
   </div>
@@ -195,14 +198,14 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <figure class="fig" style="margin-top:4mm;"><img src="{{IMG:02b-material.png}}" alt="Aviso: esto no parece una evaluación"><figcaption><b>El aviso</b> antes de gastar tu clave.</figcaption></figure>
   </div>
   <div class="aviso problema"><span class="et">PDF escaneado</span><p>Si tu PDF es una foto o un escaneo, no tiene texto que leer. Cátedra lo avisa y ofrece <b>Leer el PDF con IA</b>, que lee hasta 15 páginas como imagen. Como la IA puede cambiar una marca por lo que ella cree correcto, <b>todas sus respuestas quedan marcadas «Revisar»</b>: compara cada una con el original.</p></div>
-  <div class="aviso importante"><span class="et">Importante</span><p>Al convertir, Cátedra <b>no inventa</b> preguntas ni respuestas: ordena lo que ya está en tu documento. Si una pregunta no trae su respuesta marcada, queda incompleta para que tú la completes. Así también puedes subir un parcial <b>sin resolver</b>. Y si la IA cambió alguna palabra de tu documento, la pregunta sale en «Revisar» con esas palabras.</p></div>
+  <div class="aviso importante"><span class="et">Importante</span><p>Al convertir, Cátedra <b>no inventa</b> preguntas ni respuestas: ordena lo que ya está en tu documento. Si una pregunta no trae su respuesta marcada, queda incompleta para que tú la completes. Así también puedes subir un parcial <b>sin resolver</b>. Si la IA contesta por su cuenta, Cátedra quita esa respuesta o la deja en «Revisar»; y si cambió una palabra, un número o una opción de tu documento, la pregunta sale en «Revisar» y lo dice.</p></div>
 </section>
 
 <section>
   <div class="junto">
   <h3 style="margin-top:0;">Paso 3 · Revisa las preguntas</h3>
   <p>Llegas al editor. Aquí tienes la última palabra: compara cada pregunta con tu documento. (La sección 4 explica esta pantalla.)</p>
-  <figure class="fig estrecha"><img src="{{IMG:03-revision.png}}" alt="El editor con las preguntas y el panel de navegación"><figcaption><b>Revisa las preguntas.</b> (1) <i>Mostrar</i>. (2) <i>Puntos</i>. (3) <i>Plegar todas</i>. (4) Una pregunta marcada «Revisar», con su motivo. (5) Panel de navegación. (6) <i>Generar XML</i>.</figcaption></figure>
+  <figure class="fig estrecha"><img src="{{IMG:03-revision.png}}" alt="El editor con las preguntas y el panel de navegación"><figcaption><b>Revisa las preguntas.</b> En la barra, la pestaña <i>Evaluación</i>: (1) qué preguntas se muestran y (2) los puntos. (3) Plegar o abrir todas. (4) Panel de navegación. (5) <i>Generar XML</i>.</figcaption></figure>
   </div>
   <ol class="pasos">
     <li>Las preguntas en <b class="marca-roja">rojo</b> están incompletas: <span class="btn">Generar XML</span> no avanza hasta que las completes.</li>
@@ -230,7 +233,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <p class="lead">Cada guía responde a una pregunta: «¿cómo hago…?». Ve directo a la que necesites.</p>
   <div class="dos">
     <div class="tarj"><h3 class="tj">Empezar de otra forma</h3><ul><li>Crear una evaluación desde cero</li><li>Crear con Cato</li><li>Editar un Moodle XML que ya tienes</li><li>Preparar un documento con otra IA</li></ul></div>
-    <div class="tarj"><h3 class="tj">Trabajar en el editor</h3><ul><li>Revisar las preguntas y los puntos</li><li>Enunciado compartido y orden</li><li>Revisar con el original</li><li>Ayudas con IA, imágenes y fórmulas</li></ul></div>
+    <div class="tarj"><h3 class="tj">Trabajar en el editor</h3><ul><li>Revisar las preguntas y los puntos</li><li>Formato, tablas, fórmulas e imágenes</li><li>Enunciado compartido y orden</li><li>Revisar con el original</li><li>Ayudas con IA</li></ul></div>
     <div class="tarj"><h3 class="tj">Llevar a Moodle y al papel</h3><ul><li>Importar el XML en Moodle</li><li>Exportar en PDF o Word</li><li>Diseñar, imprimir y modo folleto</li><li>Calificar con el celular</li><li>Puntos enteros y versiones</li></ul></div>
     <div class="tarj"><h3 class="tj">Organizarte</h3><ul><li>Mis materias</li><li>Mi perfil</li><li>Cato y la Guía</li></ul></div>
   </div>
@@ -282,43 +285,56 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <div class="junto">
   <h3 class="guia">Crear con Cato</h3>
   <p><i>Úsala cuando quieres que la IA escriba las preguntas por ti, desde tu material de clase o desde un tema. Usa tu clave de Gemini.</i></p>
-  <p>En el editor, junto a los tipos de pregunta, haz clic en <b>Crear con Cato</b> (si la evaluación ya tiene preguntas, <b>Agregar con Cato</b>, en <span class="btn">Agregar pregunta</span>). Cato te pregunta unas cosas, una a la vez, y te muestra un resumen antes de crear nada.</p>
-  <figure class="fig estrecha"><img src="{{IMG:24-cato-material.png}}" alt="Cato pregunta de dónde salen las preguntas"><figcaption><b>¿De dónde salen las preguntas?</b> (1) De tu material, de un texto que pegas o solo del tema. (2) Los archivos que adjuntaste. (3) <i>Siguiente</i>.</figcaption></figure>
+  <p>En el editor, junto a los tipos de pregunta, haz clic en <b>Crear con Cato</b> (si la evaluación ya tiene preguntas, <b>Agregar con Cato</b>, en <span class="btn">Agregar pregunta</span>). Son cuatro pasos: <b>Material</b>, <b>Temas</b>, <b>Cómo la quieres</b> y <b>Propuesta</b>. No se escribe ninguna pregunta hasta que apruebas la propuesta.</p>
+  <h4>1 · Material</h4>
+  <figure class="fig estrecha"><img src="{{IMG:24-cato-material.png}}" alt="Paso Material de Cato"><figcaption><b>¿De dónde salen las preguntas?</b> (1) De tu material, de un texto que pegas o solo del tema. (2) Los archivos que adjuntaste. (3) <i>Leer mi material</i>.</figcaption></figure>
   </div>
-  <ol class="pasos">
-    <li><b>Tu material:</b> hasta 5 archivos (PDF, Word, PowerPoint o TXT), un texto pegado o, si no tienes, solo el tema. Con material, la evaluación va con lo que viste en clase y Cato comprueba cada dato. Se lee en tu equipo y no se guarda. Si tu material trae <b>esquemas, gráficos o diagramas</b>, aparece la casilla <b>Leer también las imágenes y los diagramas</b> (hasta 20): Cato las mira junto con el texto, tarda un poco más y <b>esas imágenes también se envían a Google</b>. Lo que salga de ellas queda en <b class="marca-ambar">Revisar</b>, porque no se puede comprobar contra el texto. Si no la marcas, Cato te dice cuántas páginas o diapositivas son solo imagen y no leyó. De un PowerPoint se lee además el texto de sus diagramas SmartArt y los datos de sus gráficos, sin la casilla.</li>
-    <li><b>La evaluación:</b> qué evaluación es, el tema y la asignatura, para quién y cuánto dura (45, 90 o 135 minutos, sin tiempo fijo u otro).</li>
-    <li><b>Cuántas preguntas y de qué tipos</b> (guía siguiente), si algunas comparten un caso y qué tan exigente la quieres.</li>
-    <li><b>¿Algo más?</b> Casos prácticos, cálculos, código, fórmulas o retroalimentación para el estudiante.</li>
-  </ol>
+  <ul>
+    <li><b>Tu material:</b> hasta 5 archivos (PDF, Word, PowerPoint o TXT), un texto pegado o, si no tienes, solo el tema. Con material, la evaluación va con lo que viste en clase y Cato comprueba que cada pregunta salga de él. Se lee en tu equipo y no se guarda.</li>
+    <li><b>Las imágenes del material:</b> si trae esquemas o diagramas, Cato te dice cuáles no leyó y puedes marcar <b>Leer también las imágenes y los diagramas</b> (hasta 20). <b>Esas imágenes también se envían a Google</b>, y lo que salga de ellas queda en <b class="marca-ambar">Revisar</b>. De un PowerPoint se lee además, sin la casilla, el texto de sus diagramas SmartArt y los datos de sus gráficos.</li>
+    <li>Di también <b>qué evaluación es</b>, <b>para quién</b> y, si quieres, la <b>asignatura</b>.</li>
+  </ul>
 </section>
 
 <section>
-  <h4 style="margin-top:0;">Cuántas preguntas y de qué tipos</h4>
-  <figure class="fig estrecha"><img src="{{IMG:25-cato-tipos.png}}" alt="Cuántas preguntas y de qué tipos"><figcaption>(1) Una mezcla, solo selección múltiple o cuántas de cada tipo. (2) Cuántas preguntas: Cato sugiere las que caben en la duración. (3) Cómo es cada pregunta.</figcaption></figure>
-  <ul>
-    <li>Cato cuenta los <b>ítems</b>: cada pareja de un emparejamiento y cada espacio de un completar es uno. Arriba ves cuántos son y los minutos frente a la duración. Si tu material es corto para tantas preguntas, Cato lo avisa y te ofrece <span class="btn">Usar N</span> con una cantidad que sí alcanza.</li>
-    <li>En <b>Cómo es cada pregunta</b> (un apartado que se despliega) eliges cuántas opciones lleva la selección múltiple y si tiene una correcta, varias, mezcladas o cuántas con varias; cuántas parejas y opciones de más lleva el emparejamiento; y cuántos espacios, el completar.</li>
-    <li>Con <b>Elijo cuántas de cada tipo</b> empiezas con lo recomendado y ajustas cada tipo con − y +; el total es la suma. Hasta 75 preguntas cada vez.</li>
-  </ul>
-  <div class="dos" style="align-items:start;grid-template-columns:1.1fr 1fr;">
-    <figure class="fig" style="margin:0;"><img src="{{IMG:26-cato-algo-mas.png}}" alt="Algo más"><figcaption><b>¿Algo más?</b> (1) Cada opción dice qué cambia. (2) Al marcarla, puedes darle un detalle.</figcaption></figure>
-    <div><p>Cada opción de <b>¿Algo más?</b> explica qué cambia en tu evaluación. Al marcarla aparece su campo, opcional: el contexto de los casos, el lenguaje del código, qué fórmulas o qué cálculos.</p>
-    <p>Al elegir <b>Otro</b> en cualquier paso aparece el campo para escribir lo tuyo. Con <span class="btn">Atrás</span> y <span class="btn">Siguiente</span>, siempre a la vista al pie de la pantalla, avanzas o vuelves sin perder nada.</p></div>
-  </div>
+  <h4 style="margin-top:0;">2 · Temas</h4>
+  <p>Cato lee el material y muestra los temas que encontró. En cada uno eliges <b>No entra</b>, <b>Normal</b> o <b>Más peso</b>, y puedes agregar los tuyos.</p>
+  <figure class="fig estrecha"><img src="{{IMG:25-cato-temas.png}}" alt="Paso Temas de Cato"><figcaption><b>¿Qué temas entran?</b> (1) Los temas de tu material. (2) Agregar uno que falte.</figcaption></figure>
+  <h4>3 · Cómo la quieres</h4>
+  <figure class="fig estrecha"><img src="{{IMG:26-cato-como.png}}" alt="Paso Cómo la quieres"><figcaption>Todo viene ya elegido. (1) Cuántas preguntas; debajo, cuántos ítems y minutos son. (2) Tablas, fórmulas o código.</figcaption></figure>
 </section>
 
 <section>
-  <h4 style="margin-top:0;">El resumen y lo que llega al editor</h4>
-  <figure class="fig estrecha"><img src="{{IMG:27-cato-resumen.png}}" alt="Resumen de tus decisiones"><figcaption><b>Resumen de tus decisiones.</b> (1) Cuántas de cada tipo, con − y +. (2) El tiempo para contestar. (3) <i>Tus respuestas</i>, para cambiar cualquiera. (4) <i>Crear la evaluación</i>.</figcaption></figure>
-  <p>Si te gusta, haz clic en <span class="btn">Crear la evaluación</span> (o <span class="btn">Agregar las preguntas</span>). Puedes cancelar mientras trabaja. Antes de entregarte las preguntas, Cato:</p>
   <ul>
-    <li>busca en tu material el dato de cada respuesta, y otra lectura contesta las preguntas sin ver la clave;</li>
-    <li>reparte la correcta entre las letras y reescribe las opciones incorrectas que la delatarían (la correcta mucho más larga, un «solo» o un «nunca»);</li>
-    <li>pone las tildes que falten, escribe bien las fórmulas e intenta hacer más exigente una pregunta que quedó más fácil de lo que pediste.</li>
+    <li><b>Cuántas y de qué tipos:</b> una mezcla, solo selección múltiple o cuántas de cada tipo. Hasta 75 preguntas cada vez. Cato cuenta los <b>ítems</b>: cada pareja de un emparejamiento y cada espacio de un completar es uno.</li>
+    <li><b>Exigencia</b> (más sencilla, equilibrada o más exigente) y <b>Enfoque</b>: teoría, problemas para resolver, casos de estudio u opinión razonada.</li>
+    <li><b>Lo que se ve en las preguntas:</b> tablas, fórmulas o código en <b>Ninguna</b>, <b>Algunas</b> (más o menos una de cada cuatro) o <b>Muchas</b> (la mitad).</li>
+    <li><b>Ajustar detalles:</b> la duración, la retroalimentación y cómo es cada tipo: cuántas opciones, parejas, opciones de más o espacios, y si hay una correcta o varias.</li>
   </ul>
-  <figure class="fig estrecha"><img src="{{IMG:28-cato-editor.png}}" alt="Las preguntas de Cato en el editor"><figcaption>(1) Las preguntas llegan al final del editor con un aviso: revísalas antes de usarlas.</figcaption></figure>
-  <p>Lo que Cato no pudo comprobar (un dato que no está en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, un cálculo) sale en <b class="marca-ambar">Revisar</b> con el motivo. Las de desarrollo traen una <b>rúbrica para quien califica</b>, que va a Moodle.</p>
+  <h4>Tu toque</h4>
+  <p>Escribe cómo te gusta preguntar, una idea a la vez y hasta 5: «que en los problemas se vea la fórmula», «usa ejemplos de la vida diaria». Cato te dice <b>cómo la entendió</b> y a qué preguntas se aplica: a todas, a <b>Solo algunas</b>, a un tipo o a un tema. Si la idea es muy general, te propone formas concretas de decirla. Si una pregunta no la cumplió, sale en <b class="marca-ambar">Revisar</b>.</p>
+  <figure class="fig estrecha"><img src="{{IMG:26b-cato-toque.png}}" alt="Tu toque"><figcaption><b>Tu toque.</b> (1) Donde escribes tu idea. Debajo, <i>Ajustar detalles</i>.</figcaption></figure>
+  <div class="aviso consejo"><span class="et">Como la última vez</span><p>Si ya creaste una evaluación en esa materia, este botón repite lo que elegiste y va directo a la propuesta: solo cambias el material.</p></div>
+</section>
+
+<section>
+  <h4 style="margin-top:0;">4 · Propuesta</h4>
+  <p>Antes de escribir nada ves <b>una línea por pregunta</b>, con su tipo, su tema y su idea. En cada una puedes pedir <span class="btn">Otra idea</span>, hacerla <span class="btn">Más exigente</span> o <span class="btn">Más sencilla</span>, o quitarla. Si no caben en la duración, Cato te avisa.</p>
+  <figure class="fig estrecha"><img src="{{IMG:27-cato-propuesta.png}}" alt="Paso Propuesta de Cato"><figcaption><b>Esto voy a preguntar.</b> (1) El plan, pregunta por pregunta. (2) <i>Crear la evaluación</i>.</figcaption></figure>
+  <h4>Lo que llega al editor</h4>
+  <p>Cuando te guste, haz clic en <span class="btn">Crear la evaluación</span> (o <span class="btn">Agregar las preguntas</span>). Puedes cancelar mientras trabaja. Antes de entregarte las preguntas, Cátedra y Cato:</p>
+  <ul>
+    <li>buscan en tu material el dato de cada respuesta, y otra lectura contesta las preguntas sin ver la clave;</li>
+    <li>recalculan las cuentas y siguen paso a paso el código sencillo en Python, para que la respuesta sea la que de verdad da;</li>
+    <li>reparten la correcta entre las letras y reescriben las opciones incorrectas que la delatarían;</li>
+    <li>ponen las tildes que falten y escriben las fórmulas como fórmulas y los datos en tablas.</li>
+  </ul>
+</section>
+
+<section>
+  <figure class="fig estrecha" style="margin-top:0;"><img src="{{IMG:28-cato-editor.png}}" alt="Las preguntas de Cato en el editor"><figcaption>(1) Las preguntas llegan al final del editor con un aviso: revísalas antes de usarlas.</figcaption></figure>
+  <p>Lo que Cato no pudo comprobar (algo que no encontró en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, un cálculo) sale en <b class="marca-ambar">Revisar</b> con el motivo. Las de desarrollo traen una <b>rúbrica para quien califica</b>, que va a Moodle.</p>
+  <p><b>Si la evaluación ya tiene preguntas</b>, Cato descuenta lo que ya hay, recomienda <b>Lo que le falta</b> (los tipos que tiene pocos o no tiene) y no repite lo que ya preguntas.</p>
   <div class="aviso importante"><span class="et">Revísala siempre</span><p>La IA puede equivocarse y nadie contestó todavía esa evaluación. Sin material, Cato usa su conocimiento: comprueba cada dato. Con la clave gratuita, Google puede usar lo que se envía: usa material tuyo o de uso permitido.</p></div>
 </section>
 
@@ -345,7 +361,9 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 
 <section id="g-otra" data-titulo="Preparar un documento con otra IA">
   <h3 class="guia">Preparar un documento con otra IA</h3>
-  <p><i>Normalmente no hace falta. Úsala si Cátedra no reconoce bien tu documento.</i></p>
+  <p><i>Úsala si hiciste la evaluación con otra IA, o si Cátedra no reconoce bien tu documento.</i></p>
+  <p><b>Si ya la tienes en un chat,</b> copia la respuesta a un Word, un PDF o un <span class="mono">.txt</span> y conviértela. No hace falta limpiarla: Cátedra entiende los signos como <span class="mono">##</span> o <span class="mono">**</span>, las tablas escritas con rayas y la clave por partes, en tabla o debajo de cada pregunta.</p>
+  <p><b>Si quieres pasar un documento tuyo por otra IA:</b></p>
   <ol class="pasos">
     <li>Abre <span class="btn">Guía</span> → <b>Con otra IA</b> y haz clic en <span class="btn">Copiar instrucciones</span>.</li>
     <li>Pégalas en la IA que prefieras junto con tu evaluación.</li>
@@ -362,12 +380,12 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <h3 class="guia">Revisar las preguntas</h3>
   <p><i>Úsala para asegurarte de que la evaluación quedó fiel a tu documento.</i></p>
   <h4>Cómo se recorre</h4>
-  <p>La primera vez, todas las preguntas salen abiertas. Pliega una con su flecha, o todas con <span class="btn">Plegar todas</span> (y <span class="btn">Abrir todas</span> para volver). Plegada, cada pregunta es una fila con su número, tipo, enunciado, respuesta y puntos. Plegar solo oculta: el XML sale igual.</p>
+  <p>La primera vez, todas las preguntas salen abiertas. Pliega una con su flecha, o todas con el botón de las dos flechas, a la derecha de la barra (el mismo las abre). Plegada, cada pregunta es una fila con su número, tipo, enunciado, respuesta y puntos. Plegar solo oculta: el XML sale igual.</p>
   <h4>Las dos marcas</h4>
   <p>Una pregunta sin marcas está lista. Solo hay dos marcas, y las dos dicen por qué:</p>
   <table><tr><th style="width:26%">Marca</th><th>Qué significa</th></tr>
     <tr><td><b class="marca-roja">Incompleta</b> (rojo)</td><td>Falta algo (enunciado, opciones, respuesta, una pareja o puntos válidos). <span class="btn">Generar XML</span> no avanza hasta completarla.</td></tr>
-    <tr><td><b class="marca-ambar">Revisar</b> (ámbar)</td><td>Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta; una marca o una imagen se leyó con dificultad; se armó a partir de un cuadro; la IA la había omitido; tiene palabras que no están así en tu documento; Cato no pudo comprobar algo; o hay un posible problema (pregunta repetida, opciones iguales, una opción como «todas las anteriores», un número ambiguo). Si corriges la respuesta, el motivo de lectura desaparece.</td></tr></table>
+    <tr><td><b class="marca-ambar">Revisar</b> (ámbar)</td><td>Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta; una marca o una imagen se leyó con dificultad; se armó a partir de un cuadro; la IA la había omitido; le falta una opción, o tiene palabras o números que no están así en tu documento; Cato no pudo comprobar algo; o hay un posible problema (pregunta repetida, opciones iguales, una opción como «todas las anteriores», un número ambiguo, una sola opción con formato distinto). Si corriges la respuesta, el motivo de lectura desaparece.</td></tr></table>
   <p><span class="chip">Pág. N</span> no es una marca: es la página del documento original (ver «Revisar con el original»).</p>
   <div class="dos" style="align-items:start;">
     <figure class="fig" style="margin:0;"><img src="{{IMG:05f-revisar.png}}" alt="Pregunta marcada para revisar"><figcaption><b>Para revisar.</b> (1) La página del original. (2) La marca con su motivo.</figcaption></figure>
@@ -378,7 +396,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 <section>
   <h4 style="margin-top:0;">El panel de navegación y los filtros</h4>
   <p>A la derecha (o abajo, en pantallas pequeñas) hay un cuadro por pregunta: contorno <b>azul</b>, la que estás viendo; <b class="marca-roja">rojo</b>, incompleta; borde <b class="marca-ambar">ámbar discontinuo</b>, para revisar. Los contadores te llevan a la siguiente de cada tipo.</p>
-  <figure class="fig estrecha"><img src="{{IMG:04-filtro.png}}" alt="Menú Mostrar con los filtros"><figcaption><b>Mostrar</b> deja ver solo un tipo de pregunta o las que están <i>Para revisar</i>, con cuántas hay de cada una. Las ocultas igual van al XML.</figcaption></figure>
+  <figure class="fig estrecha"><img src="{{IMG:04-filtro.png}}" alt="Menú Mostrar con los filtros"><figcaption><b>Mostrar</b>, en la pestaña <i>Evaluación</i> de la barra, deja ver solo un tipo de pregunta o las que están <i>Para revisar</i>, con cuántas hay de cada una. Las ocultas igual van al XML.</figcaption></figure>
   <h4>Agregar y recuperar preguntas</h4>
   <p>Al final de la lista, <span class="btn">Agregar pregunta</span> muestra los 7 tipos, <b>Enunciado compartido</b> y <b>Agregar con Cato</b>. Una pregunta agregada llega en blanco. Si algunas <b>no se pudieron incluir</b>, aparecen arriba con su motivo; si a una solo le falta la respuesta, usa <span class="btn">Agregar con lo ya extraído</span>.</p>
   <figure class="fig estrecha"><img src="{{IMG:05e-agregar.png}}" alt="Tipos de pregunta para agregar"><figcaption><b>Agregar pregunta.</b></figcaption></figure>
@@ -387,15 +405,16 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <li><b>Selección múltiple con varias correctas:</b> en Moodle, cada incorrecta marcada <b>resta puntos</b> (la nota de la pregunta no baja de 0).</li>
     <li><b>Emparejamiento:</b> <span class="btn">Opción de más</span> agrega a la Columna B una opción que no es pareja de ningún concepto, para que no se adivine por descarte.</li>
     <li><b>Numérica:</b> Moodle compara el número exacto (tolerancia 0). Escríbelo sin separador de miles.</li>
-    <li><b>Completar:</b> cada espacio necesita al menos dos opciones.</li>
+    <li><b>Completar:</b> en cada espacio el estudiante <b>elige</b> de una lista (al menos dos opciones) o <b>escribe</b> la respuesta, que vale también sin tildes. Cámbialo con <span class="btn">Que la escriba el estudiante</span> o <span class="btn">Dar opciones para elegir</span>. Si tu documento solo trae la raya, llega para escribir.</li>
   </ul>
   <div class="dos" style="align-items:start;">
     <figure class="fig" style="margin:0;"><img src="{{IMG:05b-opciones-de-mas.png}}" alt="Emparejamiento con opciones de más"><figcaption>(1) Opciones sin concepto. (2) El botón que las agrega.</figcaption></figure>
     <figure class="fig" style="margin:0;"><img src="{{IMG:05c-avisos.png}}" alt="Pregunta numérica con un número ambiguo"><figcaption>(1) Un número que puede leerse de dos formas. (2) Cómo compara Moodle.</figcaption></figure>
   </div>
+  <figure class="fig mitad"><img src="{{IMG:39-completar-escribir.png}}" alt="Pregunta de completar con un espacio que se escribe y otro con opciones"><figcaption><b>Completar.</b> El primer espacio se escribe; el segundo se elige de una lista.</figcaption></figure>
   <h4>Si te equivocas</h4>
   <ul>
-    <li><b>Deshacer:</b> al borrar una pregunta o repartir puntos aparece un aviso con el botón <span class="btn">Deshacer</span>.</li>
+    <li><b>Deshacer:</b> la flecha de la barra deshace lo último que escribiste; al borrar una pregunta o repartir puntos aparece un aviso con el botón <span class="btn">Deshacer</span>.</li>
     <li><b>Tu trabajo se guarda solo</b> en tu equipo. Al volver a abrir Cátedra, usa <span class="btn">Seguir editando</span>. Si vas a abrir otra evaluación, antes te pregunta si la reemplazas.</li>
     <li><span class="btn">Descartar</span> (en rojo, con papelera) borra la evaluación que estás editando, con confirmación.</li>
   </ul>
@@ -405,13 +424,43 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <h3 class="guia">Los puntos</h3>
   <p><i>Lo que ves en el editor es lo que recibe Moodle.</i></p>
   <p>Cambia los puntos de cada pregunta a mano, con <b>coma o punto</b> (1,5 o 1.5). Una pregunta <b>sin puntos</b>, con puntos <b>negativos</b> o un «Completar» con decimales o con menos puntos que espacios queda <b>incompleta</b> y dice qué corregir. <b>0 puntos</b> sí se admite.</p>
-  <p>El botón <span class="btn">Puntos</span> muestra cuánto suman frente al total (en ámbar si no coinciden). Al abrirlo:</p>
+  <p>El botón de los puntos, en la pestaña <b>Evaluación</b> de la barra, muestra cuánto suman frente al total (en ámbar si no coinciden). Al abrirlo:</p>
   <ul>
     <li><b>Igual para todas:</b> divide el total entre todas las preguntas.</li>
     <li><b>Según el tipo:</b> escribes cuánto vale <b>cada pregunta</b> de cada tipo y el total pasa a ser la <b>suma</b>: 10 de selección múltiple a 2 puntos y 5 de completar a 5 valen 45. Si las de un tipo hoy valen distinto, su campo queda vacío («varía») y no se toca hasta que escribas algo.</li>
   </ul>
   <figure class="fig estrecha"><img src="{{IMG:05-puntos.png}}" alt="Reparto de puntos según el tipo"><figcaption>(1) Puntos de cada pregunta de un tipo. (2) El subtotal. (3) El total, que es la suma. (4) <i>Aplicar a todas las preguntas</i>.</figcaption></figure>
   <p>Las preguntas de <b>Completar</b> valen puntos <b>enteros</b>, al menos uno por espacio, porque Moodle no admite decimales en sus espacios. Mis materias muestra la suma real del XML.</p>
+</section>
+
+<section id="g-formato" data-titulo="Formato, tablas, fórmulas e imágenes">
+  <div class="junto">
+  <h3 class="guia">Formato, tablas, fórmulas e imágenes</h3>
+  <p><i>Úsala para dar formato a una pregunta. Todo sale igual en Moodle, en el PDF y en el Word.</i></p>
+  <p>Arriba de las preguntas hay una barra con pestañas, como la de un procesador de texto. <b>Letra</b>, <b>Párrafo</b> e <b>Insertar</b> actúan sobre el texto en el que escribes; <b>Evaluación</b> tiene el filtro, los puntos y la ayuda de Cato; <b>Tabla</b> e <b>Imagen</b> aparecen solas cuando hacen falta. Deshacer, rehacer, buscar y plegar están siempre a la derecha.</p>
+  <figure class="fig estrecha"><img src="{{IMG:36-cinta-tabla.png}}" alt="La barra del editor con la pestaña Tabla"><figcaption>(1) Las pestañas. (2) <i>Tabla</i>, que se abre al entrar en una. (3) La tabla dentro del enunciado.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Letra y párrafo:</b> negrita, cursiva, subrayado, tachado, superíndice, subíndice, listas y código, que conserva su sangría. El color de letra no se cambia.</li>
+    <li><b>Tablas:</b> agrega o quita filas y columnas, pon encabezado, elige bordes y ancho (al contenido, a la ventana o fijo en centímetros) y alinea cada columna. <span class="tecla">Tab</span> pasa de celda y en la última crea una fila. Hasta 30 filas y 8 columnas.</li>
+    <li><b>Buscar y reemplazar</b> (la lupa): cambia una palabra en toda la evaluación sin perder el formato.</li>
+    <li>Las respuestas, la Columna B de un emparejamiento y las opciones de un espacio van sin formato, porque Moodle las muestra como texto simple.</li>
+  </ul>
+</section>
+
+<section>
+  <h4 style="margin-top:0;">Imágenes</h4>
+  <p>Las de tu documento viajan a Moodle dentro de su pregunta. Agrega las tuyas con <span class="btn">Agregar imagen</span>, soltando el archivo o <b>pegándolas</b> con <span class="tecla">Ctrl</span>/<span class="tecla">⌘</span> + <span class="tecla">V</span> (hasta 5 por pregunta). Toca una para abrir su pestaña: se ve con el tamaño y en el sitio que tendrá en Moodle.</p>
+  <figure class="fig estrecha"><img src="{{IMG:37-imagen.png}}" alt="La pestaña Imagen"><figcaption>(1) Tamaño. (2) Posición; al lado, antes o después del enunciado. (3) La imagen elegida.</figcaption></figure>
+  <ul>
+    <li><b>Tamaño:</b> <b>Grande</b> es el predeterminado, hasta 600 × 450 píxeles, y una imagen menor nunca se agranda. Si tiene letra pequeña, elige <b>Completa</b>.</li>
+    <li>También puedes moverla a otra pregunta o quitarla. El PDF y el Word empiezan con lo que elegiste; en <b>Exportar</b> puedes cambiarlo solo para el papel.</li>
+  </ul>
+  <h4>Fórmulas</h4>
+  <div class="dos" style="align-items:start;">
+    <div><p>En <b>Insertar</b>, <span class="btn">Fórmula</span> abre plantillas (fracción, raíz, suma, integral, matriz…) y un campo donde se escribe como se ve. También puedes pegarla en LaTeX entre <span class="mono">\( … \)</span>. Haz clic en una fórmula para cambiarla.</p><p>En <b>Completar</b> no hay editor de fórmulas, porque sus corchetes se leerían como espacios.</p></div>
+    <figure class="fig" style="margin:0;"><img src="{{IMG:38-formula.png}}" alt="El editor de fórmulas"><figcaption><b>El editor de fórmulas.</b></figcaption></figure>
+  </div>
 </section>
 
 <section id="g-compartido" data-titulo="Enunciado compartido y orden">
@@ -464,23 +513,21 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td><span class="btn">Sugerir respuesta</span></td><td>En <b>todas</b> las preguntas (resaltado si falta la respuesta). La propone con su motivo. Si ya tenías otra, ves las dos y puedes <span class="btn">Aceptar y reemplazar</span>; si coincide, solo te lo dice. Un emparejamiento o un completar se resuelven enteros. En desarrollo propone la respuesta esperada para quien califica.</td></tr>
     <tr><td><span class="btn">Mejorar redacción</span></td><td>Corrige ortografía y claridad del enunciado <b>sin cambiar datos, código ni fórmulas</b>.</td></tr>
     <tr><td><span class="btn">Mejorar opciones incorrectas</span></td><td>En selección múltiple: incorrectas más creíbles y del largo de la correcta, para que la respuesta no se delate. La correcta y «todas las anteriores» no se tocan.</td></tr>
-    <tr><td><span class="btn">Reescribir en otro tipo</span></td><td>Eliges el tipo y Cato escribe la misma pregunta así. La ves completa antes de cambiar nada; conserva puntos, imágenes y enunciado compartido.</td></tr>
+    <tr><td><span class="btn">Más con Cato</span></td><td><b>Dame otra:</b> una pregunta nueva del mismo tema y tipo; puedes pedirla con una tabla, más exigente o más corta. <b>Agregar formato:</b> pasa los datos a una tabla, la fórmula a fórmula y el código a código, sin cambiar palabras ni números. <b>Reescribir en otro tipo:</b> la misma pregunta en el tipo que elijas. La ves completa antes de cambiar nada; conserva puntos, imágenes y enunciado compartido.</td></tr>
     <tr><td><span class="btn">Escribir con IA</span> (retroalimentación)</td><td>Redacta la explicación que verá el estudiante. Puedes escribirla tú o dejarla vacía. Si tu documento trae la justificación, se copia sola.</td></tr></table>
   </div>
-  <figure class="fig estrecha"><img src="{{IMG:35-sugerir.png}}" alt="Propuesta de respuesta en una pregunta"><figcaption><b>Una propuesta.</b> (1) Lo que propone y por qué. (2) Nada cambia hasta que aceptas.</figcaption></figure>
+  <figure class="fig mitad"><img src="{{IMG:35-sugerir.png}}" alt="Propuesta de respuesta en una pregunta"><figcaption><b>Una propuesta.</b> (1) Lo que propone y por qué. (2) Nada cambia hasta que aceptas.</figcaption></figure>
 </section>
 
 <section>
   <h4 style="margin-top:0;">En toda la evaluación: Ayuda de Cato</h4>
-  <p>El botón <span class="btn">Ayuda de Cato</span>, en la barra del editor, hace dos cosas con toda la evaluación a la vez:</p>
+  <p>El botón <span class="btn">Ayuda de Cato</span>, en la pestaña <b>Evaluación</b> de la barra, hace dos cosas con toda la evaluación a la vez:</p>
   <ul>
     <li><b>Revisar la clave:</b> Cato contesta las preguntas de selección múltiple, verdadero o falso, respuesta corta y numéricas <b>sin ver tu clave</b>. Las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <b class="marca-ambar">Revisar</b> con el motivo. El motivo desaparece solo si cambias esa pregunta.</li>
     <li><b>Escribir la retroalimentación:</b> propone la de cada pregunta que no la tiene; la aceptas o la rechazas en su pregunta.</li>
   </ul>
   <figure class="fig estrecha"><img src="{{IMG:34-ayuda-cato.png}}" alt="Panel Ayuda de Cato"><figcaption><b>Ayuda de Cato.</b> (1) El botón. (2) Las dos tareas.</figcaption></figure>
   <p><b>Posibles problemas</b>, sin IA: preguntas repetidas, opciones iguales o que dependen de otras. Aparecen como motivo de «Revisar».</p>
-  <h4>Imágenes y fórmulas</h4>
-  <p>Las imágenes de tu documento viajan a Moodle dentro de su pregunta (hasta 5 por pregunta). Puedes quitarlas, moverlas a otra o agregar las tuyas con <span class="btn">Agregar imagen</span> o soltando el archivo sobre la pregunta. Los logos del membrete no cuentan como imagen de ninguna pregunta. Las fórmulas se escriben en LaTeX entre <span class="mono">\( … \)</span>, con vista previa.</p>
 </section>
 
 <section id="g-moodle" data-titulo="Importar el XML en Moodle">
@@ -542,7 +589,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <li><b>Mostrar cuánto vale cada pregunta</b> y <b>Puntos enteros</b> (ver más adelante).</li>
     <li><b>Espacio para responder:</b> el alto del recuadro de desarrollo, un recuadro para el procedimiento en las numéricas o de respuesta corta, y el <b>fondo de los recuadros</b>: blanco, renglones, cuadrícula o puntos.</li>
     <li><b>Dividir en partes:</b> agrupa por tipo («I PARTE: SELECCIÓN MÚLTIPLE…»). Cambia el orden con las flechas, marca <b>En hoja nueva</b> y, si quieres, escribe tu nombre e indicación; lo que dejes vacío se escribe solo.</li>
-    <li><b>Imágenes:</b> cada una pequeña, mediana, grande o a todo el ancho, y a la izquierda, al centro o a la derecha.</li>
+    <li><b>Imágenes:</b> empiezan como las dejaste en el editor; aquí cambias, solo para el papel, su tamaño (pequeña, mediana, grande o a todo el ancho) y su posición.</li>
     <li><b>Fórmulas:</b> las sencillas salen como texto; matrices, integrales, sumas y fracciones compuestas se dibujan como en un libro. Un comando que no se reconoce queda escrito y se avisa.</li>
   </ul>
   <h4>El Word</h4>
@@ -626,15 +673,15 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <div class="dos" style="align-items:start;grid-template-columns:1fr 1fr;">
     <div>
       <ol class="pasos">
-        <li>Al abrir el código, la evaluación queda como una <b>ficha</b> en el teléfono, con su avance y sus acciones: <span class="btn">Escanear hojas</span>, notas, <i>Preguntas</i>, descargar o enviar, y agregar una lista de estudiantes.</li>
-        <li>Permite el uso de la cámara (o elige <span class="btn">Usar una foto</span>). Apunta a la hoja para que se vean <b>todas las marcas negras</b>, plana y con buena luz; si falta luz, usa la linterna.</li>
-        <li>Sale el puntaje y las burbujas quedan pintadas. Si una está mal leída, <b>tócala</b> y se corrige, o abre <span class="btn">Revisar respuestas</span>.</li>
+        <li>Al abrir el código, la evaluación queda como una <b>ficha</b> en el teléfono, con cuántos tienen nota y el botón <span class="btn">Escanear hojas</span>. Abajo están siempre <b>Resumen</b>, <b>Notas</b>, <b>Preguntas</b> y <b>Descargar</b>. La próxima vez, el inicio ofrece <b>Seguir con</b> esa evaluación.</li>
+        <li>Permite el uso de la cámara (o elige <span class="btn">Fotos o PDF</span>). Apunta a la hoja para que se vean <b>todas las marcas negras</b>, plana y con buena luz; si falta luz, usa la linterna.</li>
+        <li>Sale el puntaje y las burbujas quedan pintadas. Si una está mal leída, <b>tócala</b> y se corrige, o abre <span class="btn">Respuestas</span>.</li>
         <li>Aprueba la nota y pasa a <span class="btn">Siguiente hoja</span>. Si el estudiante tiene varias páginas, apunta a cada una.</li>
       </ol>
-      <p>También puedes leer <b>varias fotos o un PDF del escáner</b> de una vez y aprobar juntas las que no tengan dudas. En <i>Preguntas</i> ves el acierto de cada una y puedes anularla o aceptar otra respuesta: las notas se recalculan.</p>
+      <p>Con <span class="btn">Fotos o PDF</span> puedes leer <b>varias fotos o un PDF del escáner</b> de una vez y aprobar juntas las que no tengan dudas. En <i>Preguntas</i> ves el acierto de cada una y puedes anularla o aceptar otra respuesta: las notas se recalculan.</p>
     </div>
     <div>
-      <figure class="fig" style="margin:0 0 3mm;width:80%;justify-self:center;"><img src="{{IMG:33-telefono-ficha.png}}" alt="La ficha de la evaluación en el teléfono"><figcaption><b>La ficha.</b> (1) <i>Escanear hojas</i>. (2) Las notas. (3) Descargar o enviar.</figcaption></figure>
+      <figure class="fig" style="margin:0 0 3mm;width:80%;justify-self:center;"><img src="{{IMG:33-telefono-ficha.png}}" alt="La ficha de la evaluación en el teléfono"><figcaption><b>La ficha.</b> (1) <i>Escanear hojas</i>. (2) Las notas. (3) Descargar o enviar por correo.</figcaption></figure>
       <figure class="fig" style="margin:0;width:80%;justify-self:center;"><img src="{{IMG:32-corregir-telefono.png}}" alt="El corrector en el teléfono"><figcaption><b>Una hoja leída.</b> (1) El puntaje. (2) Toca una burbuja para corregirla.</figcaption></figure>
     </div>
   </div>
@@ -644,7 +691,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <h4 style="margin-top:0;">Qué califica</h4>
   <ul>
     <li><b>Con la cámara:</b> selección múltiple, verdadero o falso, emparejamiento y completar con opciones. En las de varias correctas, cada marca de más o cada correcta que falta resta una parte.</li>
-    <li><b>A mano:</b> respuesta corta, numérica y desarrollo salen en la misma hoja, con su raya o su recuadro; anotas sus puntos en el teléfono.</li>
+    <li><b>A mano:</b> respuesta corta, numérica, desarrollo y los espacios que se escriben salen en la misma hoja, con su raya o su recuadro; anotas sus puntos en el teléfono.</li>
     <li>La hoja pide <b>rellenar la burbuja por completo</b>. Si un estudiante la marca a medias, con una X o con un chulo, el teléfono suele leerla y la señala en <b>amarillo</b> para que la revises.</li>
     <li>Las burbujas se acomodan solas en columnas para gastar menos hojas. Vale para las versiones (cada hoja lleva la suya) y para el Word; no para el modo folleto. La hoja puede tener hasta 8 páginas.</li>
   </ul>
@@ -759,16 +806,16 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <div class="ey">5 · Referencia</div><h2>Referencia</h2>
   <h3 style="margin-top:3mm;">Formatos que acepta</h3>
   <table><tr><th style="width:24%">Formato</th><th>Notas</th></tr>
-    <tr><td><b>PDF</b></td><td>Digital o escaneado, hasta 150 páginas. En los digitales se leen del archivo el color, el resaltado, el subrayado y la negrita. Los escaneados se leen como imagen (hasta 15 páginas).</td></tr>
-    <tr><td><b>Word (.docx)</b></td><td>Se leen las marcas, las tablas y la numeración automática. Las ecuaciones se convierten a LaTeX.</td></tr>
+    <tr><td><b>PDF</b></td><td>Digital o escaneado, hasta 150 páginas, también a dos o tres columnas. En los digitales se leen del archivo el color, el resaltado, el subrayado y la negrita. Los escaneados se leen como imagen (hasta 15 páginas).</td></tr>
+    <tr><td><b>Word (.docx)</b></td><td>Se leen las marcas, las tablas, el código y la numeración automática. Las ecuaciones se convierten a LaTeX.</td></tr>
     <tr><td><b>TXT</b></td><td>Texto plano con las preguntas numeradas o separadas. En el formato de Cátedra (Guía → Formato) se convierte al instante, sin IA.</td></tr>
     <tr><td><b>Moodle XML</b></td><td>Se abre en el editor sin IA.</td></tr>
     <tr><td><b>Material para Cato</b></td><td>PDF, Word, PowerPoint (.pptx) o TXT (hasta 5), o un texto pegado. De un PowerPoint se lee el texto de cada diapositiva y sus notas, en orden (las ocultas no), más el texto de sus diagramas SmartArt y los datos de sus gráficos. Con la casilla <i>Leer también las imágenes y los diagramas</i>, Cato mira hasta 20 imágenes (de un PDF, un Word o un PowerPoint). Un PDF escaneado se lee como imagen, pero Cato no puede comprobar cada dato contra él.</td></tr></table>
   <p style="font-size:9.4pt;color:var(--pizarra);">Para convertir no sirven presentaciones, libros, apuntes ni listas de vocabulario: Cátedra convierte evaluaciones. Una presentación sí sirve como material para Cato.</p>
   <h3>Cómo reconoce la respuesta correcta</h3>
   <ul>
-    <li><b>La clave escrita:</b> «Respuesta: b» debajo de la pregunta, o una tabla o apartado al final («1-b, 2-c»), con la letra o con el texto de la opción. Manda sobre lo demás.</li>
-    <li><b>Marcas en la evaluación:</b> color, resaltado, subrayado, negrita, X, ✓, asterisco, «(correcta)», una flecha, o la V o la F escrita en su espacio. En un PDF digital las lee el programa, no la IA.</li>
+    <li><b>La clave escrita:</b> «Respuesta: b» debajo de la pregunta, o un apartado al final: en un renglón («1-b, 2-c»), <b>por partes</b> («Parte II: 1-D, 2-F»), en una tabla o en una tabla para marcar; con la letra o con el texto de la opción. Manda sobre lo demás.</li>
+    <li><b>Marcas en la evaluación:</b> color, resaltado, subrayado, negrita, X, ✓, asterisco, casillas (☑), un óvalo alrededor de la letra, una celda sombreada, «(correcta)», una flecha, o la V o la F escrita en su espacio. En un PDF digital las lee el programa, no la IA.</li>
     <li><b>Pareos:</b> la letra escrita junto a cada concepto o una tabla de códigos; y los <b>cuadros con X</b>, donde cada fila se une con la columna marcada.</li>
     <li><b>Sin respuesta marcada:</b> no se inventa; la pregunta queda incompleta.</li>
   </ul>
@@ -777,7 +824,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td>Selección múltiple</td><td>Con varias correctas, cada incorrecta marcada resta puntos. Las que tienen opciones como «todas las anteriores» no se mezclan en Moodle.</td></tr>
     <tr><td>Verdadero o falso</td><td>Una sola respuesta.</td></tr>
     <tr><td>Emparejamiento</td><td>Al menos 2 parejas; admite opciones de más.</td></tr>
-    <tr><td>Completar</td><td>Puntos enteros, al menos uno por espacio; dos opciones o más por espacio.</td></tr>
+    <tr><td>Completar</td><td>Puntos enteros, al menos uno por espacio. Cada espacio se elige de una lista (dos opciones o más) o se escribe (vale sin tildes).</td></tr>
     <tr><td>Desarrollo</td><td>Respuesta abierta: la calificas tú en Moodle.</td></tr>
     <tr><td>Respuesta corta</td><td>Moodle no distingue mayúsculas y Cátedra también acepta la respuesta sin tildes.</td></tr>
     <tr><td>Numérica</td><td>Número exacto (tolerancia 0), sin separador de miles: 1000, no 1,000 ni 1.000.</td></tr></table>
@@ -793,13 +840,14 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td>Cato: preguntas cada vez / archivos de material / imágenes leídas</td><td>75 / 5 / 20</td></tr>
     <tr><td>Opciones por pregunta en el editor / al abrir un XML</td><td>de 2 a 10 / hasta 26</td></tr>
     <tr><td>Imágenes por pregunta</td><td>5</td></tr>
+    <tr><td>Tabla dentro de una pregunta</td><td>30 filas × 8 columnas</td></tr>
     <tr><td>Versiones en un ZIP / evaluaciones con versiones recordadas</td><td>12 / 8</td></tr>
     <tr><td>Letra del PDF / letra del folleto</td><td>7 a 20 pt / 7 a 12 pt</td></tr>
     <tr><td>Páginas de la hoja que califica el celular</td><td>8</td></tr>
     <tr><td>Alto del recuadro de desarrollo</td><td>2 a 24 renglones</td></tr></table>
   <div class="junto">
   <h3>Atajos de teclado</h3>
-  <p>Funcionan en el editor, sin estar escribiendo en un campo.</p>
+  <p>Funcionan en el editor, sin estar escribiendo en un campo. Los de una sola tecla se apagan en <b>Guía → Editor</b>, por si dictas con la voz.</p>
   <table><tr><th style="width:24%">Tecla</th><th>Qué hace</th></tr>
     <tr><td><span class="tecla">J</span> <span class="tecla">K</span></td><td>Siguiente pregunta / anterior</td></tr>
     <tr><td><span class="tecla">Intro</span></td><td>Abrir o plegar la pregunta enfocada</td></tr>
@@ -808,7 +856,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td><span class="tecla">←</span> <span class="tecla">→</span></td><td>Dentro de «Pág. N»: anterior o siguiente (con <span class="tecla">Mayús</span>, para revisar)</td></tr>
     <tr><td><span class="tecla">?</span></td><td>Abrir la Guía en «Editor»</td></tr>
     <tr><td><span class="tecla">Esc</span></td><td>Cerrar ventanas, menús y recorridos</td></tr>
-    <tr><td><span class="tecla">Ctrl</span>/<span class="tecla">⌘</span> + <span class="tecla">Z</span></td><td>Deshacer lo último (mientras se ve el aviso)</td></tr></table>
+    <tr><td><span class="tecla">Ctrl</span>/<span class="tecla">⌘</span> + <span class="tecla">Z</span></td><td>Deshacer lo último</td></tr></table>
   </div>
   <h3>Nombres de archivo y carpetas</h3>
   <table><tr><th style="width:34%">Qué</th><th>Nombre o ubicación</th></tr>
@@ -828,7 +876,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <p class="lead">Qué hace la IA, qué hace Cátedra por sí misma y qué pasa con tus archivos.</p>
   <div class="dos">
     <div class="tarj"><h4>La IA hace</h4><ul><li>Ordena tu documento en preguntas y opciones.</li><li>Rechaza lo que no es una evaluación.</li><li>Con Cato: escribe las preguntas, y otra lectura las contesta sin ver la clave.</li><li>Si tú lo pides: sugiere o revisa respuestas, escribe retroalimentación, mejora la redacción y las opciones, o reescribe una pregunta en otro tipo.</li></ul></div>
-    <div class="tarj"><h4>Cátedra hace (en código)</h4><ul><li>Lee las marcas de respuesta y la tabla de respuestas.</li><li>Detiene el material de estudio antes de usar la IA.</li><li>Señala las palabras que la IA cambió de tu documento.</li><li>En las de Cato: busca cada dato en tu material y reparte la correcta entre las letras.</li><li>Valida la evaluación contra Moodle y arma el XML, el PDF, el Word y las versiones.</li><li>Lee la hoja de respuestas en el teléfono y calcula el puntaje.</li></ul></div>
+    <div class="tarj"><h4>Cátedra hace (en código)</h4><ul><li>Lee las marcas de respuesta y la tabla de respuestas.</li><li>Detiene el material de estudio antes de usar la IA.</li><li>Compara cada pregunta con tu documento y señala lo que la IA cambió u omitió.</li><li>Quita una respuesta de la IA que tu documento no dice.</li><li>En las de Cato: busca cada dato en tu material, recalcula las cuentas y reparte la correcta entre las letras.</li><li>Valida la evaluación contra Moodle y arma el XML, el PDF, el Word y las versiones.</li><li>Lee la hoja de respuestas en el teléfono y calcula el puntaje.</li></ul></div>
   </div>
   <div class="aviso importante"><span class="et">Un principio</span><p><b>Al convertir, la clave o la marca de tu documento manda:</b> sin marca no se inventa respuesta. <b>Con Cato, la IA sí escribe</b>, porque tú se lo pides, y todo llega al editor para que lo revises. En los dos casos, lo que propone la IA queda visible, marcado y editable.</p></div>
   <h3>De dónde sale cada respuesta</h3>
@@ -861,6 +909,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td>Una pregunta pide revisar los puntos</td><td>Escribe 0 o más; en «Completar», un entero de al menos un punto por espacio.</td></tr>
     <tr><td>«1,000» puede ser 1000 o 1.000</td><td>Moodle recibirá 1.000. Si querías mil, escribe 1000.</td></tr>
     <tr><td>Faltan preguntas</td><td>Mira las no incluidas, arriba, o usa <span class="btn">Agregar pregunta</span>.</td></tr>
+    <tr><td>«Pide algo que no encontré en tu material»</td><td>Cato no halló en tu material el concepto de esa pregunta. Compruébala, o pídele otra en <b>Más con Cato</b>.</td></tr>
     <tr><td>Cato dice que tu material es corto</td><td>Para tantas preguntas tuvo que completar con su conocimiento: comprueba los datos, o pide menos preguntas o agrega material.</td></tr>
     <tr><td>Cato dice que no leyó páginas o diapositivas del material</td><td>Son solo imagen. Marca <i>Leer también las imágenes y los diagramas</i> (esas imágenes van a Google) o pega su texto como material.</td></tr>
     <tr><td>«Tu material no trae texto, solo imágenes»</td><td>Marca <i>Leer también las imágenes y los diagramas</i> o adjunta otro archivo.</td></tr>
@@ -869,21 +918,22 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td>La vista previa muestra un error</td><td>A una pregunta le falta algo: complétala en el editor.</td></tr>
     <tr><td>El teléfono no lee la hoja</td><td>Ponla plana y con buena luz, sin sombras, con todas las marcas negras a la vista. Imprime en el mismo tamaño de papel que elegiste, al 100 %.</td></tr>
     <tr><td>«Esta hoja no coincide con el código»</td><td>Es de otra evaluación o cambiaste algo de lo impreso: genera el código de esa hoja o imprímela de nuevo.</td></tr>
-    <tr><td>El teléfono marca una respuesta en amarillo</td><td>La burbuja estaba rellena a medias o con una X: el teléfono la leyó, pero conviene que la confirmes con <span class="btn">Revisar respuestas</span>.</td></tr>
-    <tr><td>El teléfono no abre la cámara</td><td>Da permiso en los ajustes del navegador o usa <span class="btn">Usar una foto</span>.</td></tr>
+    <tr><td>El teléfono marca una respuesta en amarillo</td><td>La burbuja estaba rellena a medias o con una X: el teléfono la leyó, pero conviene que la confirmes en <span class="btn">Respuestas</span>.</td></tr>
+    <tr><td>El teléfono no abre la cámara</td><td>Da permiso en los ajustes del navegador o usa <span class="btn">Fotos o PDF</span>.</td></tr>
     <tr><td>Cerraste sin generar el XML</td><td>Al abrir Cátedra, <span class="btn">Seguir editando</span>.</td></tr>
     <tr><td>Moodle no importó alguna pregunta</td><td>Abre el XML en Cátedra, revisa esas preguntas y genéralo de nuevo.</td></tr>
+    <tr><td>Una imagen se ve pequeña en Moodle</td><td>Tócala en el editor, elige <b>Completa</b> y genera el XML de nuevo.</td></tr>
     <tr><td>Un logo no se acepta</td><td>Usa PNG, JPG, GIF o WebP.</td></tr>
     <tr><td>En lugar del robot hay un ícono</td><td>Tu equipo no tiene WebGL; los recorridos y Cato funcionan igual.</td></tr></table>
   <div class="aviso problema"><span class="et">Si nada de esto ayuda</span><p>Cátedra guarda un <b>registro de errores</b> (sin el contenido de tus evaluaciones) en <span class="mono">errores.log</span>; su ruta aparece en <b>Acerca de → Privacidad y datos</b>. Envíalo, con una descripción de lo que hacías, o abre una consulta en la página del proyecto en GitHub.</p></div>
 </section>
 
 <!-- 8. ACTUALIZAR, DESINSTALAR, GLOSARIO -->
-<section class="sec compacta apretada" id="glosario" data-titulo="Actualizar, desinstalar y glosario">
+<section class="compacta apretada" id="glosario" style="margin-top:9mm;" data-titulo="Actualizar, desinstalar y glosario">
   <div class="ey">8 · Mantenimiento</div><h2>Actualizar, desinstalar y glosario</h2>
   <div class="dos" style="margin-top:3mm;">
-    <div class="tarj"><h3 class="tj">Actualizar</h3><p>En <span class="btn">Acerca de</span> ves tu versión y, con <span class="btn">Buscar actualizaciones</span>, si hay una nueva (Cátedra también avisa al abrirse). Descarga el instalador y ejecútalo: tus evaluaciones, materias y perfiles se conservan.</p>
-    <p><b>Comprueba tu descarga.</b> Cada versión publica la huella SHA-256 de sus instaladores. En macOS: <span class="mono">shasum -a 256 Catedra.dmg</span>; en Windows: <span class="mono">certutil -hashfile Catedra_Setup.exe SHA256</span>. Debe coincidir.</p></div>
+    <div class="tarj"><h3 class="tj">Actualizar</h3><p>En <span class="btn">Acerca de</span> ves tu versión y, con <span class="btn">Buscar actualizaciones</span>, si hay una nueva (Cátedra también avisa al abrirse). Descarga el instalador desde <span class="mono">catedra-edu.vercel.app</span> y ejecútalo: tus evaluaciones, materias y perfiles se conservan. Antes de instalar una versión <b>anterior</b>, exporta las evaluaciones que no quieras perder.</p>
+    <p><b>Comprueba tu descarga.</b> La página de descargas muestra la huella SHA-256 de cada instalador. En macOS: <span class="mono">shasum -a 256 Catedra.dmg</span>; en Windows: <span class="mono">certutil -hashfile Catedra_Setup.exe SHA256</span>. Debe coincidir.</p></div>
     <div class="tarj"><h3 class="tj">Desinstalar</h3><p><b>Windows:</b> desde «Aplicaciones» o «Agregar o quitar programas». Pregunta si también borra tus evaluaciones y tu clave; por defecto, <b>No</b>.</p><p><b>macOS:</b> arrastra Catedra a la Papelera. Para borrar tus datos, elimina la carpeta <span class="mono">ConversorMoodleXML</span> de <span class="mono">~/Library/Application Support/</span>.</p></div>
   </div>
   <h3>Glosario</h3>
@@ -892,7 +942,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td><b>Categoría de Moodle</b></td><td>La carpeta del banco donde se importan.</td></tr>
     <tr><td><b>Cato</b></td><td>El robot ayudante de Cátedra y la función que crea evaluaciones con IA desde tu material. Por qué se llama así: «Conoce a Cato», en la sección 4.</td></tr>
     <tr><td><b>Clave</b></td><td>La lista de respuestas correctas.</td></tr>
-    <tr><td><b>Completar (cloze)</b></td><td>Pregunta con espacios dentro del texto, cada uno con sus opciones.</td></tr>
+    <tr><td><b>Completar (cloze)</b></td><td>Pregunta con espacios dentro del texto; cada uno se escribe o se elige de una lista.</td></tr>
     <tr><td><b>Enunciado compartido</b></td><td>Un caso o texto del que salen varias preguntas.</td></tr>
     <tr><td><b>Gemini / clave</b></td><td>La IA de Google y la contraseña personal con que Cátedra la usa.</td></tr>
     <tr><td><b>Grupo</b></td><td>Los estudiantes de una materia en un periodo, con su lista oficial; sirve para saber de quién es cada hoja al calificar con el celular.</td></tr>
@@ -905,6 +955,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <tr><td><b>Opción de más</b></td><td>Opción de la Columna B que no es pareja de ningún concepto.</td></tr>
     <tr><td><b>Perfil de encabezado</b></td><td>Institución, logos, indicaciones y formato guardados para el papel.</td></tr>
     <tr><td><b>Revisar</b></td><td>La marca de una pregunta que conviene confirmar, con su motivo.</td></tr>
+    <tr><td><b>Tu toque</b></td><td>Las ideas que le das a Cato sobre cómo te gusta preguntar.</td></tr>
     <tr><td><b>Versión</b></td><td>Un parcial sorteado de una evaluación grande, con su clave.</td></tr></table>
   <p style="margin-top:2mm;font-size:8.8pt;color:var(--pizarra);">Cátedra es obra de los ingenieros César González y Vicente Urriola. Moodle es una marca registrada de Moodle Pty Ltd. Google y Gemini son marcas de Google LLC. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas.</p>
 </section>

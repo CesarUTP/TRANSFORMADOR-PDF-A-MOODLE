@@ -1,23 +1,23 @@
-/* Cátedra · página institucional. Sin dependencias. Lo que hace:
-   1) detecta el sistema y pone el botón de descarga con la versión y el tamaño REALES de la última versión publicada
-      en GitHub (si la consulta falla, queda el enlace a «la última versión»);
-   2) completa la tabla de instaladores con lo que de verdad está publicado;
-   3) la navegación de la cabecera sigue la lectura;
-   4) los cuatro pasos de Cato (pestañas) y las imágenes que se amplían. Sin JavaScript se ven todos los pasos y cada
-      imagen abre su archivo. */
+/* Cátedra · página institucional y página de descargas. Sin dependencias. Lo que hace:
+   1) la versión vigente: sale de versiones.json (se guarda con la página) y, si GitHub ya tiene una más nueva, de ahí;
+   2) destaca el instalador del equipo que visita y, en un teléfono, envía el enlace a la computadora;
+   3) el menú, que en pantallas angostas se pliega, y la sección que se está leyendo;
+   4) los cuatro pasos de Cato (pestañas) y las imágenes que se amplían. Sin JavaScript se ven todos los pasos, cada
+      imagen abre su archivo y la página de descargas funciona igual. */
 (() => {
   'use strict';
 
-  const REPO = 'CesarUTP/TRANSFORMADOR-PDF-A-MOODLE';
-  const URL_ULTIMA = `https://github.com/${REPO}/releases/latest`;
-  const URL_API = `https://api.github.com/repos/${REPO}/releases/latest`;
+  const REPO = 'https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases';
+  const URL_API = 'https://api.github.com/repos/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest';
   const CLAVE_CACHE = 'catedra.landing.release';
   const VIDA_CACHE_MS = 10 * 60 * 1000;
+  const NOMBRES = { mac: 'macOS', win: 'Windows' };
+  const ARCHIVOS = { mac: 'Catedra.dmg', win: 'Catedra_Setup.exe' };
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
-  const NOMBRES = { mac: 'macOS', win: 'Windows' };
 
-  // ── 1. Descarga ───────────────────────────────────────────────────────
+  // ── 1. La versión vigente ─────────────────────────────────────────────
   function detectarSO() {
     const plataforma = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
     const ua = (navigator.userAgent || '').toLowerCase();
@@ -28,41 +28,28 @@
     return 'otro';
   }
 
-  /** Lo útil de la respuesta de GitHub, o null si no se entiende. Solo se aceptan enlaces de github.com. */
-  function interpretar(datos) {
-    if (!datos || !Array.isArray(datos.assets)) return null;
-    const segura = u => typeof u === 'string' && u.startsWith('https://github.com/');
-    const asset = ext => {
-      const a = datos.assets.find(x => x && typeof x.name === 'string' && x.name.toLowerCase().endsWith(ext) && segura(x.browser_download_url));
-      return a ? { url: a.browser_download_url, mb: Math.max(1, Math.round(Number(a.size || 0) / 1e6)) } : null;
-    };
-    return {
-      version: String(datos.tag_name || '').replace(/^v/i, ''),
-      url: segura(datos.html_url) ? datos.html_url : URL_ULTIMA,
-      mac: asset('.dmg'),
-      win: asset('.exe'),
-    };
+  const enlaceDe = (r, s) => `${REPO}/download/v${r.version}/${ARCHIVOS[s]}`;
+  const mb = a => `${Math.max(1, Math.round(a.bytes / 1e6))} MB`;
+  const esNueva = (a, b) => {                                       // ¿la versión «a» es posterior a la «b»?
+    const [x, y] = [a, b].map(v => v.split('.').map(Number));
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
+  };
+
+  /** Lo útil de la respuesta de GitHub, o null si no se entiende. */
+  function interpretar(d) {
+    const version = String((d && d.tag_name) || '').replace(/^v/i, '');
+    if (!/^\d+(\.\d+){1,2}$/.test(version) || !Array.isArray(d.assets)) return null;
+    const de = s => { const a = d.assets.find(x => x && x.name === ARCHIVOS[s]); return a ? { bytes: Number(a.size) || 0 } : null; };
+    return { version, fecha: String(d.published_at || ''), mac: de('mac'), win: de('win') };
   }
 
-  function leerCache() {
-    try {
-      const guardado = JSON.parse(sessionStorage.getItem(CLAVE_CACHE) || 'null');
-      if (guardado && Date.now() - guardado.t < VIDA_CACHE_MS) return guardado.datos;
-    } catch (_) { /* sin almacenamiento: se consulta */ }
-    return null;
-  }
-
-  async function cargarRelease() {
-    const enCache = leerCache();
-    if (enCache) return interpretar(enCache);
+  async function pedir(url, opciones) {
     const control = new AbortController();
     const plazo = setTimeout(() => control.abort(), 6000);
     try {
-      const res = await fetch(URL_API, { headers: { Accept: 'application/vnd.github+json' }, signal: control.signal });
-      if (!res.ok) return null;
-      const datos = await res.json();
-      try { sessionStorage.setItem(CLAVE_CACHE, JSON.stringify({ t: Date.now(), datos })); } catch (_) { /* da igual */ }
-      return interpretar(datos);
+      const res = await fetch(url, { ...opciones, signal: control.signal });
+      return res.ok ? await res.json() : null;
     } catch (_) {
       return null;
     } finally {
@@ -70,44 +57,98 @@
     }
   }
 
-  function pintar(r, so) {
-    const asset = r && so !== 'otro' ? r[so] : null;
-    let texto = 'Descargar desde GitHub';
-    let enlace = r ? r.url : URL_ULTIMA;
-    let secundario = false;
-    let aviso = '';
-    let meta = '';
-    if (r && so === 'otro') {
-      texto = 'Ver las descargas';
-      aviso = 'Cátedra es una aplicación de escritorio: descárguela desde un equipo con macOS o Windows.';
-    } else if (r && asset) {
-      texto = `Descargar para ${NOMBRES[so]}`;
-      enlace = asset.url;
-      meta = [`Versión ${r.version}`, `${asset.mb} MB`, so === 'mac' ? 'Macs con chip Apple (M1 o posterior)' : ''].filter(Boolean).join(' · ');
-    } else if (r) {
-      texto = 'Ver la versión en GitHub';
-      secundario = true;
-      meta = `Versión ${r.version}`;
-      aviso = `El instalador para ${NOMBRES[so]} de esta versión todavía no está publicado.`;
-    }
-
-    $$('[data-dl-boton]').forEach(b => { b.href = enlace; b.classList.toggle('boton--secundario', secundario); });
-    $$('[data-dl-texto]').forEach(t => { t.textContent = texto; });
-    $$('[data-dl-meta]').forEach(m => { m.textContent = meta; });
-    $$('[data-dl-aviso]').forEach(a => { a.textContent = aviso; a.hidden = !aviso; });
-
-    if (!r) return;
-    if (r.version) $$('[data-version]').forEach(e => { e.textContent = `${r.version}, en GitHub`; });
-    const estado = (a, nombre) => (a ? `Publicado · ${a.mb} MB` : `Aún no publicado para ${nombre}`);
-    $$('[data-estado="mac"]').forEach(e => { e.textContent = estado(r.mac, 'macOS'); });
-    $$('[data-estado="win"]').forEach(e => { e.textContent = estado(r.win, 'Windows'); });
+  async function deGitHub() {
+    try {
+      const guardado = JSON.parse(sessionStorage.getItem(CLAVE_CACHE) || 'null');
+      if (guardado && Date.now() - guardado.t < VIDA_CACHE_MS) return interpretar(guardado.datos);
+    } catch (_) { /* sin almacenamiento: se consulta */ }
+    const datos = await pedir(URL_API, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!datos) return null;
+    try { sessionStorage.setItem(CLAVE_CACHE, JSON.stringify({ t: Date.now(), datos })); } catch (_) { /* da igual */ }
+    return interpretar(datos);
   }
 
   const so = detectarSO();
-  pintar(null, so);
-  cargarRelease().then(r => { if (r) pintar(r, so); });
 
-  // ── 2. La navegación sigue la lectura ─────────────────────────────────────
+  /** Portada de la página principal: el botón baja el instalador de este equipo; si no hay, lleva a las descargas. */
+  function pintarPortada(r) {
+    const boton = document.querySelector('[data-dl-boton]');
+    if (!boton || so === 'otro' || !r[so]) return;
+    boton.href = enlaceDe(r, so);
+    document.querySelector('[data-dl-texto]').textContent = `Descargar para ${NOMBRES[so]}`;
+    document.querySelector('[data-dl-otras]').textContent = 'Elegir otra versión';
+    document.querySelector('[data-dl-meta]').textContent =
+      [`Versión ${r.version}`, mb(r[so]), so === 'mac' ? 'Mac con chip Apple (M1 o posterior)' : 'Windows 10 u 11'].join(' · ');
+  }
+
+  /** Página de descargas: solo si GitHub tiene una versión que esta página todavía no conoce. */
+  function pintarDescargas(r) {
+    if (!document.querySelector('[data-v-numero]')) return;
+    const f = new Date(r.fecha);
+    document.querySelector('[data-v-numero]').textContent = r.version;
+    if (!Number.isNaN(f.getTime())) document.querySelector('[data-v-fecha]').textContent = `${f.getDate()} de ${MESES[f.getMonth()]} de ${f.getFullYear()}`;
+    for (const s of ['mac', 'win']) {
+      const ficha = document.querySelector(`[data-sistema="${s}"]`);
+      if (!ficha) continue;
+      ficha.hidden = !r[s];
+      if (!r[s]) continue;
+      ficha.querySelector('[data-v-enlace]').href = enlaceDe(r, s);
+      ficha.querySelector('[data-v-mb]').textContent = mb(r[s]);
+    }
+    $$('[data-etiqueta-vigente]').forEach(e => e.remove());
+  }
+
+  const suya = document.querySelector(`[data-sistema="${so}"]`);
+  if (suya) suya.classList.add('es-suyo');
+
+  (async () => {
+    const [lista, nueva] = await Promise.all([pedir('versiones.json'), deGitHub()]);
+    const conocida = Array.isArray(lista) && lista[0] ? lista[0] : null;
+    if (conocida) pintarPortada(conocida);
+    if (nueva && (nueva.mac || nueva.win) && (!conocida || esNueva(nueva.version, conocida.version))) { pintarPortada(nueva); pintarDescargas(nueva); }
+  })();
+
+  // ── 2. Enviar el enlace y copiar una huella ───────────────────────────
+  const decir = (sel, texto) => $$(sel).forEach(e => { e.textContent = texto; });
+
+  $$('[data-enviar]').forEach(b => b.addEventListener('click', async () => {
+    const url = new URL('descargar.html', location.href).href;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Descargar Cátedra', url }); return; }
+      await navigator.clipboard.writeText(url);
+      decir('[data-enviado]', 'Enlace copiado: péguelo en un correo o en un mensaje para abrirlo en la computadora.');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;                       // cerró «Compartir»
+      decir('[data-enviado]', `No se pudo copiar. Escriba esta dirección en la computadora: ${url}`);
+    }
+  }));
+
+  $$('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
+    let bien = true;
+    try { await navigator.clipboard.writeText(b.dataset.copiar); } catch (_) { bien = false; }
+    b.textContent = bien ? 'Copiada' : 'Selecciónela a mano';
+    decir('[data-copiado]', bien ? 'Huella copiada' : 'No se pudo copiar la huella');
+    setTimeout(() => { b.textContent = 'Copiar'; }, 2500);
+  }));
+
+  // ── 3. El menú ────────────────────────────────────────────────────────
+  const menu = document.getElementById('menu');
+  const botonMenu = document.querySelector('.menu-boton');
+  function abrirMenu(si) {
+    menu.classList.toggle('abierto', si);
+    botonMenu.setAttribute('aria-expanded', String(si));
+  }
+  if (menu && botonMenu) {
+    botonMenu.addEventListener('click', () => abrirMenu(!menu.classList.contains('abierto')));
+    menu.addEventListener('click', e => { if (e.target.closest('a')) abrirMenu(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !menu.classList.contains('abierto')) return;
+      abrirMenu(false);
+      botonMenu.focus();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.cabecera')) abrirMenu(false); });
+  }
+
   const enlaces = new Map($$('[data-indice]').map(a => [a.getAttribute('href').slice(1), a]));
   const capitulos = [...enlaces.keys()].map(id => document.getElementById(id)).filter(Boolean);
   let actual = null;
@@ -132,7 +173,7 @@
   addEventListener('resize', seguirLectura);
   seguirLectura();
 
-  // ── 3. Los pasos de Cato ──────────────────────────────────────────────
+  // ── 4. Los pasos de Cato ──────────────────────────────────────────────
   const pestanas = $$('[role="tab"]');
   const panelDe = t => document.querySelector(`[role="tabpanel"][aria-labelledby="${t.id}"]`);
 
@@ -164,7 +205,7 @@
     panelDe(t).addEventListener('beforematch', () => elegir(t));      // «Buscar en la página» encontró algo en ese paso
   });
 
-  // ── 4. Ampliar una imagen ─────────────────────────────────────────────
+  // ── 5. Ampliar una imagen ─────────────────────────────────────────────
   const visor = document.getElementById('visor');
   if (visor && visor.showModal) {
     const img = visor.querySelector('img');
@@ -173,10 +214,10 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;               // abrir en otra pestaña sigue funcionando
       e.preventDefault();
       const chica = a.querySelector('img');
-      img.src = a.getAttribute('href');
+      img.src = chica.currentSrc || a.getAttribute('href');           // en un teléfono, la captura tomada para el teléfono
       img.alt = chica.alt;
-      img.width = chica.getAttribute('width');
-      img.height = chica.getAttribute('height');
+      img.width = chica.naturalWidth || chica.getAttribute('width');
+      img.height = chica.naturalHeight || chica.getAttribute('height');
       visor.classList.toggle('visor--alta', img.height > img.width);
       visor.showModal();
       visor.querySelector('.visor__marco').scrollTo(0, 0);

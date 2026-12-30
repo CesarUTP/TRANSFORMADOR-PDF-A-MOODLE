@@ -17,14 +17,16 @@ borra la clave falsa: antes de otra tanda hay que reiniciar el servidor de demos
 import io
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageDraw
 except ImportError:  # sin Pillow se guardan tal cual
     Image = None
 
@@ -68,11 +70,17 @@ JS_MARCA = """([sel, n, esquina, dx, dy]) => {
 avisos = []
 
 
-def guardar_png(datos: bytes, nombre: str) -> None:
+def guardar_png(datos: bytes, nombre: str, radio: int = 0) -> None:
+    """`radio`: el de las esquinas de una ventana, en píxeles; fuera de ellas queda blanco (si no, se ve el velo oscuro)."""
     SALIDA.mkdir(parents=True, exist_ok=True)
     ruta = SALIDA / nombre
     if Image is not None:
-        Image.open(io.BytesIO(datos)).convert("RGB").save(ruta, "PNG", optimize=True)
+        im = Image.open(io.BytesIO(datos)).convert("RGB")
+        if radio:
+            dentro = Image.new("L", im.size, 0)
+            ImageDraw.Draw(dentro).rounded_rectangle((2, 2, im.width - 3, im.height - 3), radius=radio, fill=255)
+            im = Image.composite(im, Image.new("RGB", im.size, (255, 255, 255)), dentro)
+        im.save(ruta, "PNG", optimize=True)
     else:
         ruta.write_bytes(datos)
     print("  ", nombre)
@@ -108,7 +116,7 @@ class Capturador:
             datos = self.p.locator(elemento).first.screenshot(animations="disabled")
         else:
             datos = self.p.screenshot(clip=clip, animations="disabled")
-        guardar_png(datos, nombre)
+        guardar_png(datos, nombre, round(29 * ESCALA) if elemento and ".modal-box" in elemento and not SIN_MARCAS else 0)
         self.quitar_marcas()
 
     def alrededor(self, selector, izq=20, arriba=20, ancho=1000, alto=300):
@@ -158,8 +166,16 @@ def abrir_examen(page, c, materia, archivo):
     c.arriba()
 
 
+def soltar_barras(page):
+    """La cabecera y las barras que se quedan fijas taparían el principio de lo que se fotografía entero."""
+    page.evaluate("""[...document.querySelectorAll('body *')].filter(e => ['sticky', 'fixed'].includes(getComputedStyle(e).position)
+        && !e.closest('.modal-backdrop')).forEach(e => { e.style.position = 'static'; })""")
+
+
 def tarjeta(page, c, indice):
     """Pone ids tj0, tj1… a las tarjetas, abre la pedida y la deja a la vista."""
+    soltar_barras(page)
+    page.set_viewport_size({"width": ANCHO, "height": 1100})
     page.evaluate("document.querySelectorAll('.editor-card').forEach((t, i) => { t.id = 'tj' + i; })")
     page.evaluate("(k) => { const t = document.getElementById('tj' + k); if (t.dataset.abierta === undefined) t.querySelector(\"[data-accion='alternarTarjeta']\").click(); }", indice)
     c.esperar(600)
@@ -224,9 +240,11 @@ def g_editor(page, c, ctx):
     c.esperar(3500)
     c.sin_avisos_flotantes()
     c.arriba()
+    page.click("#cinta-tab-evaluacion")                  # ahí están Mostrar, los puntos y la ayuda de Cato (3.28)
+    c.esperar(400)
     c.foto("03-revision.png", clip={"x": 60, "y": 0, "width": 1160, "height": 800},
            marcas=[("[data-accion='toggleFilterMenu']", 1), ("[data-accion='togglePointsToolMenu']", 2), ("[data-accion='alternarTodas']", 3),
-                   (".editor-card .card-revisar", 4, "der", -16, -14), ("#review-rail", 5), ("#btn-generate-xml", 6)])
+                   ("#review-rail", 4), ("#btn-generate-xml", 5)])
     page.click("[data-accion='toggleFilterMenu']")
     c.esperar(500)
     c.foto("04-filtro.png", clip=c.alrededor("[data-accion='toggleFilterMenu']", 20, 70, 1000, 260))
@@ -255,11 +273,9 @@ def g_editor(page, c, ctx):
     page.evaluate("document.querySelector('.grupo-compartido').scrollIntoView({block: 'start', behavior: 'instant'})")
     c.esperar(700)
     page.set_viewport_size({"width": ANCHO, "height": 1100})
-    # La cabecera y las barras que se quedan fijas taparían el principio del marco.
-    page.evaluate("""[...document.querySelectorAll('body *')].filter(e => ['sticky', 'fixed'].includes(getComputedStyle(e).position)
-        && !e.closest('.modal-backdrop')).forEach(e => { e.style.position = 'static'; })""")
+    soltar_barras(page)
     c.esperar(500)
-    c.foto("05d-compartido.png", [(".grupo-compartido textarea", 1), (".grupo-compartido .editor-card", 2)], elemento=".grupo-compartido")
+    c.foto("05d-compartido.png", [(".grupo-compartido .cr-campo, .grupo-compartido .cr-texto", 1), (".grupo-compartido .editor-card", 2)], elemento=".grupo-compartido")
 
     recargar(page, c)
     abrir_examen(page, c, "Geografía", "quiz3_novedades.pdf")
@@ -351,12 +367,12 @@ def g_pdf(page, c, ctx):
     page.click("#pdf-tab-encabezado")
     c.esperar(600)
     c.foto("10-pdf-formato.png", [("#pdf-sec-encabezado", 1, "der", -20, -2), ("#pdf-grupo-logos", 2, "der", -20, -2)])
-    page.set_viewport_size({"width": 1200, "height": 1500})       # la pestaña Diseño es larga: se ve entera
+    page.set_viewport_size({"width": 1200, "height": 1040})       # la pestaña Diseño es larga: se ve entera
     page.click("#pdf-tab-pagina")
     c.esperar(900)
     c.foto("10c-pdf-diseno.png", [("#pdf-grupo-estilo", 1, "der", -20, -2), ("#pdf-grupo-disposicion", 2, "der", -20, -2), ("#pdf-grupo-pie", 3, "der", -20, -2)],
            elemento="#pdf-config")
-    page.set_viewport_size({"width": 1200, "height": 860})
+    page.set_viewport_size({"width": 1200, "height": 960})
     page.click("#pdf-tab-preguntas")
     c.esperar(2500)
     c.foto("10b-pdf-preguntas.png", [("#pdf-grupo-opciones", 1, "der", -20, -2), ("#pdf-sec-partes", 2, "der", -20, -2), ("#pdf-pts-panel", 3, "der", -18, -12)])
@@ -395,8 +411,6 @@ def g_corregir(page, c, ctx):
     import base64
     import random
     import socket
-    import subprocess
-    import tempfile
     import time
 
     sys.path[:0] = [str(RAIZ / "backend"), str(RAIZ / "tests")]
@@ -473,7 +487,7 @@ def g_corregir(page, c, ctx):
             tel.set_input_files("#archivo", str(archivo))
             tel.wait_for_selector("#resultado", state="visible")
             t.esperar(1500)
-            t.foto("32-corregir-telefono.png", [("#de", 1, "der", 52, -4), ("#toque", 2, "der", -30, -6)])
+            t.foto("32-corregir-telefono.png", [("#de", 1, "der", -22, -26), ("#toque", 2, "der", -30, -6)])
             movil.close()
         finally:
             servidor.terminate()
@@ -486,6 +500,8 @@ def g_cato_editor(page, c, ctx):
     c.esperar(3000)
     c.sin_avisos_flotantes()
     c.arriba()
+    page.click("#cinta-tab-evaluacion")
+    c.esperar(400)
     page.click("[data-accion='toggleCatoMenu']")
     c.esperar(600)
     boton = page.locator("[data-accion='toggleCatoMenu']").bounding_box()
@@ -528,6 +544,135 @@ def g_versiones(page, c, ctx):
     page.evaluate("document.getElementById('pdf-previa').scrollTop = 0; const d = document.getElementById('pdf-ver-detalle'); if (d) d.open = true;")
     c.esperar(600)
     c.foto("12-versiones-revision.png", [("#pdf-ver-tabs .ver-tab", 1), ("#pdf-ver-objetivo", 2), ("#btn-pdf-ver-ajustar-todas", 3), ("#pdf-ver-detalle", 4)])
+
+
+# ── Una evaluación con tablas, fórmulas e imágenes (la usan también las capturas de la landing) ──
+
+XML = """
+import json, sys
+sys.argv = ['x']; sys.path[:0] = ['tests', 'backend']
+import test_cato_grabado as T
+g = json.load(open('tests/cato_grabaciones/%s.json', encoding='utf-8'))
+_, s = T.reproducir(g)
+qs = s['questions']
+for q in qs: q['points'] = %s
+xml, _ = T.build_xml(qs, {int(k): v for k, v in s['answer_key'].items()}, category=%r)
+open(%r, 'w', encoding='utf-8').write(xml)
+"""
+
+
+def crear_xml(caso: str, puntos: float, categoria: str) -> Path:
+    destino = Path(tempfile.gettempdir()) / f"{categoria}.xml"
+    subprocess.run([str(RAIZ / "backend/venv/bin/python"), "-c", XML % (caso, puntos, categoria, str(destino))], cwd=RAIZ, check=True)
+    return destino
+
+
+def abrir_xml(page, c, ruta: Path) -> None:
+    recargar(page, c)
+    page.click("#inicio-xml")
+    c.esperar(700)
+    page.set_input_files("#file-input", str(ruta))
+    c.esperar(700)
+    page.locator("#btn-convert").click()
+    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=30000)
+    c.esperar(2200)
+    c.ocultar_robot()
+    c.sin_avisos_flotantes()
+
+
+FIGURA = """
+const c = document.createElement('canvas'); c.width = 1200; c.height = 620;
+const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 620); x.lineCap = x.lineJoin = 'round';
+const linea = (p, col, w, relleno) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); if (relleno) { x.closePath(); x.fillStyle = relleno; x.fill(); } x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
+const texto = (t, a, b, col = '#0f172a', f = '600 38px Arial') => { x.font = f; x.fillStyle = col; x.fillText(t, a, b); };
+linea([[150, 520], [1050, 520], [1050, 90]], '#1e3a5f', 6, '#e0f2fe');
+x.save(); x.translate(620, 296); x.rotate(-Math.atan2(430, 900)); x.fillStyle = '#fbbf24'; x.strokeStyle = '#1e3a5f'; x.lineWidth = 6; x.fillRect(-80, -92, 160, 92); x.strokeRect(-80, -92, 160, 92); x.restore();
+linea([[600, 252], [600, 450]], '#c5163f', 7); linea([[582, 422], [600, 452], [618, 422]], '#c5163f', 7); texto('P', 622, 446, '#c5163f');
+linea([[580, 206], [500, 40]], '#0369a1', 7); linea([[498, 74], [499, 40], [528, 60]], '#0369a1', 7); texto('N', 446, 66, '#0369a1');
+x.beginPath(); x.arc(150, 520, 150, -Math.atan2(430, 900), 0); x.strokeStyle = '#1e3a5f'; x.lineWidth = 4; x.stroke(); texto('25°', 318, 500);
+texto('m = 4 kg', 760, 128);
+const b = await new Promise((r) => c.toBlob(r)), d = new DataTransfer(); d.items.add(new File([b], 'plano-inclinado.png', { type: 'image/png' }));
+const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: d }); document.activeElement.dispatchEvent(e);
+"""
+
+
+def con_imagen(page, c, ancho: int, alto: int, nombre: str, marcas=(), recorte=None) -> None:
+    """Una pregunta con su figura y la pestaña «Imagen» de la cinta (3.34)."""
+    recargar(page, c)
+    page.set_viewport_size({"width": ancho, "height": alto})
+    page.click("#inicio-cero")
+    c.esperar(900)
+    page.evaluate("[...document.querySelectorAll('.tipo-nuevo')].filter(b => b.getClientRects().length && /m[uú]ltiple/i.test(b.textContent))[0].click()")
+    c.esperar(900)
+    page.locator(".editor-card .cr-campo [contenteditable]").first.click()
+    page.keyboard.type("Un bloque de 4 kg descansa sobre un plano inclinado, como en la figura. ¿Cuál es el valor de la fuerza normal?")
+    page.evaluate("async () => {" + FIGURA + "}")
+    c.esperar(1200)
+    page.click("#cinta-panel-imagen [data-tam='mediana']")
+    page.click("#cinta-panel-imagen [data-alin='centro']")
+    for i, texto in enumerate(("35,5 N", "39,2 N", "16,6 N", "4,0 N")):
+        page.locator(".mc-option-row .cr-texto").nth(i).click()
+        page.keyboard.type(texto)
+    page.locator(".mc-option-letter").first.click()
+    page.locator(".q-image img").first.click()
+    c.ocultar_robot()
+    c.sin_avisos_flotantes()
+    c.esperar(900)
+    page.evaluate("scrollTo({top: document.querySelector('.editor-card').getBoundingClientRect().top + scrollY - 200, behavior: 'instant'})")
+    c.esperar(500)
+    Capturador.foto(c, nombre, marcas, clip=recorte)
+
+
+COMPLETAR = """Pregunta 1:
+La evaporación pasa el agua a estado de [A: vapor] y la condensación forma las [B: nubes / rocas / raíces].
+
+RESPUESTAS
+Nº Tipo Respuesta correcta
+1 completar A. vapor; B. nubes
+"""
+
+
+def g_formato(page, c, ctx):
+    """La cinta del editor: tabla, fórmula, imagen, «Completar» que se escribe y «Más con Cato» (3.28 a 3.34)."""
+    xml = crear_xml("fisica-problemas-8", 5, "Parcial 1 de Fisica")
+    abrir_xml(page, c, xml)
+    page.evaluate("document.querySelectorAll('.editor-card').forEach((t, k) => { t.id = 'tj' + k; })")
+    page.set_viewport_size({"width": 1200, "height": 900})
+    page.locator("#tj5 td").first.click()
+    c.esperar(700)
+    page.evaluate("scrollTo({top: document.getElementById('tj5').getBoundingClientRect().top + scrollY - 200, behavior: 'instant'})")
+    c.esperar(500)
+    caja = page.locator(".cinta").bounding_box()
+    c.foto("36-cinta-tabla.png", [(".cinta-pestanas", 1, "izq", 0, 0), (".cinta-pestanas [aria-selected='true']", 2, "der", -12, -2),
+                                  ("#tj5 table", 3, "der", 2, 10)],
+           clip={"x": caja["x"] - 14, "y": caja["y"] - 14, "width": caja["width"] + 28, "height": 540})
+    page.locator("#tj5 [data-accion='abrirMasConCato']").click()
+    c.esperar(700)
+    c.foto("40-mas-con-cato.png", elemento="#tj5 .q-tipo-ia")
+    page.locator("#tj5 .q-tipo-cancelar").first.click()
+    page.locator("#tj2 .ProseMirror").first.click()
+    c.esperar(400)
+    page.locator("#tj2 .ProseMirror .katex").first.click()
+    page.wait_for_selector("#modal-formula.open")
+    c.esperar(2500)
+    c.foto("38-formula.png", elemento="#modal-formula .modal-box")
+    page.click("#btn-formula-cancelar")
+    con_imagen(page, c, 1200, 900, "37-imagen.png",
+               [("#cinta-panel-imagen [data-tam='pequena']", 1), ("#cinta-panel-imagen [data-alin='centro']", 2, "izq", -14, 0),
+                (".q-image img", 3, "izq", 24, 24)], {"x": 60, "y": 60, "width": 850, "height": 640})
+    # «Completar» con un espacio que se escribe: un TXT en el formato de Cátedra se convierte sin IA.
+    recargar(page, c)
+    page.click("#inicio-documento")
+    c.esperar(700)
+    page.set_input_files("#file-input", {"name": "Quiz del agua.txt", "mimeType": "text/plain", "buffer": COMPLETAR.encode("utf-8")})
+    c.esperar(700)
+    page.click("#btn-convert")
+    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=20000)
+    c.esperar(1800)
+    c.ocultar_robot()
+    c.sin_avisos_flotantes()
+    t = tarjeta(page, c, 0)
+    c.foto("39-completar-escribir.png", elemento=t)
 
 
 def g_materias(page, c, ctx):
@@ -625,6 +770,9 @@ def g_cato(page, c, ctx):
     page.evaluate("(() => { const b = document.getElementById('asistente-burbuja'); if (b) b.style.display = 'none'; })()")
     c.esperar(300)
     elegir("evaluacion", "Quiz")
+    if not SIN_MARCAS:                                   # las capturas de la landing ponen su propio tamaño
+        page.set_viewport_size({"width": ANCHO, "height": 980})
+    page.evaluate("document.querySelectorAll('*').forEach(e => { if (e.scrollTop > 0) e.scrollTop = 0; })")
     c.foto("24-cato-material.png", marcas=[("label:has(input[name='origen'][value='material'])", 1, "izq", 6, 6), ("#ia-archivos", 2),
                                            ("#ia-siguiente", 3)])
     siguiente()                                          # Cato lee el material y propone los temas
@@ -637,7 +785,10 @@ def g_cato(page, c, ctx):
     page.fill("#ia-cantidad", "10")
     page.dispatch_event("#ia-cantidad", "input")
     c.esperar(500)
-    c.foto("26-cato-como.png", marcas=[("#ia-cantidad", 1), ("#ia-recursos", 2, "izq", 6, 6), ("#ia-idea-caja", 3, "izq", 6, 6)])
+    c.foto("26-cato-como.png", marcas=[("#ia-cantidad", 1), ("#ia-recursos", 2, "izq", -30, 6)])
+    if not SIN_MARCAS:
+        page.evaluate("document.getElementById('ia-idea-caja').scrollIntoView({block: 'center', behavior: 'instant'})")
+        c.foto("26b-cato-toque.png", marcas=[("#ia-idea-caja", 1, "izq", -30, 6)])
     siguiente()                                          # la propuesta, línea por línea
     page.wait_for_selector("#ia-propuesta", state="visible", timeout=30000)
     c.esperar(1200)
@@ -662,7 +813,7 @@ def g_sinclave(page, c, ctx):
 
 
 GRUPOS = {"inicio": g_inicio, "cargar": g_cargar, "editor": g_editor, "original": g_original, "original_word": g_original_word, "final": g_final, "pdf": g_pdf,
-          "versiones": g_versiones, "corregir": g_corregir, "cato_editor": g_cato_editor, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato,
+          "versiones": g_versiones, "corregir": g_corregir, "cato_editor": g_cato_editor, "materias": g_materias, "perfil": g_perfil, "ayuda": g_ayuda, "robot": g_robot, "cato": g_cato, "formato": g_formato,
           "sinclave": g_sinclave}
 
 

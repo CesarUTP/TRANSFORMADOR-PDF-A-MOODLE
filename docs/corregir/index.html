@@ -19,6 +19,7 @@
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
+  <symbol id="i-resumen" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
   <symbol id="i-barras" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
   <symbol id="i-luz" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-atras" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
@@ -46,7 +47,15 @@
   <button type="button" class="enlace" id="sin-guardar-copia">Descargar una copia ahora</button>
 </div>
 
-<!-- Inicio: los dos caminos y la instalación -->
+<!-- Una evaluación abierta: sus cuatro partes, siempre al alcance (abajo en el teléfono, a un lado en pantallas anchas) -->
+<nav class="partes" id="partes" aria-label="Esta evaluación" hidden>
+  <button type="button" id="eval-resumen" data-parte="evaluacion"><svg class="ico" aria-hidden="true"><use href="#i-resumen"/></svg><span>Resumen</span></button>
+  <button type="button" id="eval-notas" data-parte="lista"><svg class="ico" aria-hidden="true"><use href="#i-notas"/></svg><span>Notas</span></button>
+  <button type="button" id="eval-preguntas" data-parte="preguntas"><svg class="ico" aria-hidden="true"><use href="#i-barras"/></svg><span>Preguntas</span></button>
+  <button type="button" id="eval-descargar" data-parte="descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg><span>Descargar</span></button>
+</nav>
+
+<!-- Inicio: seguir con la última, los dos caminos y la instalación -->
 <main id="vista-inicio" class="vista">
   <header class="cabecera">
     <div class="marca"><img src="logo-claro.svg" class="solo-claro" alt="" width="40" height="40"><img src="logo-oscuro.svg" class="solo-oscuro" alt="" width="40" height="40"><p><strong>Cátedra</strong><span>Calificar hojas</span></p></div>
@@ -62,12 +71,17 @@
       <button type="button" class="enlace" id="danado-borrar">Borrarlas</button>
     </div>
     <div class="caminos">
-      <button type="button" class="camino camino-principal" data-nueva>
+      <button type="button" class="camino camino-principal" id="seguir" hidden>
+        <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg></span>
+        <span class="camino-texto"><strong id="seguir-titulo"></strong><span id="seguir-detalle"></span></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg>
+      </button>
+      <button type="button" class="camino camino-principal" id="nueva" data-nueva>
         <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg></span>
         <span class="camino-texto"><strong>Una evaluación nueva</strong><span>Lee el código QR que muestra Cátedra en tu computadora.</span></span>
         <svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg>
       </button>
-      <button type="button" class="camino" id="ir-guardadas">
+      <button type="button" class="camino" id="ir-guardadas" hidden>
         <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span>
         <span class="camino-texto"><strong>Una que ya guardaste</strong><span id="inicio-guardadas">Todavía no hay ninguna.</span></span>
         <svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg>
@@ -85,6 +99,10 @@
       <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg></span>
       <div class="instalar-texto"><h2 id="instalar-titulo-a">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
       <button type="button" class="boton" data-instalar>Instalar</button>
+    </section>
+    <section class="en-computadora" aria-labelledby="computadora-titulo">
+      <h2 id="computadora-titulo">Desde una computadora</h2>
+      <p class="ayuda">Esta página está pensada para el teléfono, pero aquí también puedes calificar: pega el enlace que da Cátedra y sube fotos de las hojas o el PDF de un escáner.</p>
     </section>
     <p class="nota-pie">Las fotos y las notas se quedan en este teléfono. Las notas solo salen si las envías por correo.</p>
   </div>
@@ -137,7 +155,7 @@
     <span class="hueco"></span>
   </header>
   <div class="cuerpo">
-    <div>
+    <div class="titular">
       <h1 id="eval-titulo" tabindex="-1"></h1>
       <p class="ayuda" id="eval-detalle"></p>
     </div>
@@ -145,22 +163,18 @@
       <p class="avance-cifra"><strong id="eval-hechas">0</strong> <span id="eval-total"></span></p>
       <progress id="eval-barra" max="1" value="0"></progress>
       <p class="ayuda" id="eval-resto"></p>
+      <button type="button" class="boton boton-principal boton-grande" id="escanear-hojas"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg>Escanear hojas</button>
     </section>
     <div class="aviso aviso-dudoso" id="eval-aviso" hidden>
       <p id="eval-aviso-texto"></p>
       <button type="button" class="enlace" id="eval-leer-lista">Leer el código de la lista</button>
     </div>
-    <ul class="menu">
-      <li><button type="button" id="eval-notas"><svg class="ico" aria-hidden="true"><use href="#i-notas"/></svg><span>Ver las notas</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
-      <li><button type="button" id="eval-preguntas"><svg class="ico" aria-hidden="true"><use href="#i-barras"/></svg><span>Preguntas: aciertos y anular</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
-      <li><button type="button" id="eval-descargar"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg><span>Descargar o enviar</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
-      <li><button type="button" id="eval-lista"><svg class="ico" aria-hidden="true"><use href="#i-personas"/></svg><span>Agregar lista de estudiantes</span><svg class="ico" aria-hidden="true"><use href="#i-entrar"/></svg></button></li>
-    </ul>
-    <fieldset class="grupo-campos" id="grupos-de-esta" hidden><legend>Listas de esta evaluación</legend><div id="grupos-opciones"></div></fieldset>
+    <section class="listas" aria-labelledby="listas-titulo">
+      <h2 id="listas-titulo">Listas de estudiantes</h2>
+      <div class="grupo-campos" id="grupos-de-esta" role="group" aria-labelledby="listas-titulo" hidden><div id="grupos-opciones"></div></div>
+      <button type="button" class="boton" id="eval-lista"><svg class="ico" aria-hidden="true"><use href="#i-personas"/></svg>Agregar lista de estudiantes</button>
+    </section>
     <button type="button" class="boton boton-peligro-texto" id="olvidar"><svg class="ico" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar de este teléfono</button>
-  </div>
-  <div class="pie-fijo">
-    <button type="button" class="boton boton-principal boton-grande" id="escanear-hojas"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg>Escanear hojas</button>
   </div>
 </main>
 
@@ -183,15 +197,15 @@
     <div class="resultado" id="resultado" hidden>
       <div class="quien">
         <div class="quien-texto"><strong id="quien-nombre"></strong><span class="ayuda" id="quien-detalle"></span></div>
-        <button type="button" class="boton" id="no-es">No es</button>
+        <p class="puntaje"><output id="puntos">0</output><span> / <span id="de">0</span> pts</span></p>
       </div>
+      <button type="button" class="enlace" id="no-es">No es este estudiante</button>
       <p class="quien-aviso" id="quien-aviso" hidden></p>
-      <div class="puntaje"><output id="puntos">0</output><span> / <span id="de">0</span> pts</span></div>
       <p class="detalle" id="detalle"></p>
       <p class="ayuda" id="toque">Toca la foto para corregir una respuesta.</p>
       <div class="acciones">
         <button type="button" class="boton boton-principal" id="siguiente">Siguiente hoja</button>
-        <button type="button" class="boton" id="ver-respuestas">Revisar respuestas</button>
+        <button type="button" class="boton" id="ver-respuestas">Respuestas</button>
         <button type="button" class="boton" id="repetir">Volver a leer</button>
       </div>
     </div>
@@ -328,12 +342,14 @@
     <span class="hueco"></span>
   </header>
   <div class="cuerpo">
-    <fieldset class="apariencia">
-      <legend>Apariencia</legend>
+    <section aria-labelledby="apariencia-titulo">
+      <h2 id="apariencia-titulo">Apariencia</h2>
+      <div class="apariencia" role="radiogroup" aria-labelledby="apariencia-titulo">
       <label><input type="radio" name="tema" value="claro"><svg class="ico" aria-hidden="true"><use href="#i-sol"/></svg><span>Claro</span></label>
       <label><input type="radio" name="tema" value="oscuro"><svg class="ico" aria-hidden="true"><use href="#i-luna"/></svg><span>Oscuro</span></label>
       <label><input type="radio" name="tema" value="sistema"><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Del teléfono</span></label>
-    </fieldset>
+      </div>
+    </section>
     <section class="instalar" data-bloque-instalar aria-labelledby="instalar-titulo-b" hidden>
       <span class="simbolo"><svg class="ico" aria-hidden="true"><use href="#i-descargar"/></svg></span>
       <div class="instalar-texto"><h2 id="instalar-titulo-b">Instálalo en tu teléfono</h2><p>Se abre como una aplicación y también sin internet.</p></div>
@@ -418,7 +434,7 @@
   <div class="ventana-pie"><button type="button" class="boton boton-principal" data-cerrar>Listo</button></div>
 </dialog>
 
-<dialog id="pegar-ventana" class="ventana" aria-labelledby="pegar-titulo">
+<dialog id="pegar-ventana" class="ventana ventana-chica" aria-labelledby="pegar-titulo">
   <div class="ventana-cab">
     <div class="barra-texto"><h1 id="pegar-titulo">Pegar el enlace</h1></div>
     <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
@@ -431,7 +447,7 @@
   </form>
 </dialog>
 
-<dialog id="instalar-ventana" class="ventana" aria-labelledby="instalar-ventana-titulo">
+<dialog id="instalar-ventana" class="ventana ventana-chica" aria-labelledby="instalar-ventana-titulo">
   <div class="ventana-cab">
     <div class="barra-texto"><h1 id="instalar-ventana-titulo">Instálalo en tu teléfono</h1></div>
     <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>

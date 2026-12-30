@@ -113,6 +113,8 @@ function mostrar(nombre) {
   if (nombre === 'camara') iniciarCamara(); else detenerCamara();
   if (nombre === 'escanear') escaner.iniciar(); else escaner.detener();
   PINTAR[nombre]?.();
+  $('partes').hidden = !DE_UNA_EVALUACION.includes(nombre) || nombre === 'camara';
+  for (const b of $('partes').children) if (b.dataset.parte === nombre) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   if (!cambia) return;
   scrollTo(0, 0);
   const pantalla = $(`vista-${nombre}`);                 // el lector de pantalla empieza por el título de la nueva
@@ -123,12 +125,20 @@ const profundidad = () => history.state?.n || 0;
 function ir(nombre) {
   $('inicio-error').hidden = true;
   if (nombre !== 'lista') resultadoDeLote = '';
-  history.pushState({ vista: nombre, clave, n: profundidad() + 1 }, '');
+  history.pushState({ vista: nombre, clave, n: profundidad() + 1, desde: vista }, '');
   mostrar(nombre);
 }
 function reemplazar(nombre) {
-  history.replaceState({ vista: nombre, clave, n: profundidad() }, '');
+  history.replaceState({ vista: nombre, clave, n: profundidad(), desde: history.state?.desde }, '');
   mostrar(nombre);
+}
+/** De una parte de la evaluación a otra. El «atrás» vuelve siempre al resumen, no por cada parte visitada. */
+function irAParte(nombre) {
+  if (nombre === vista) return;
+  if (nombre === 'preguntas') preguntas.olvidar();
+  if (vista === 'evaluacion') ir(nombre);
+  else if (nombre === 'evaluacion' && history.state?.desde === 'evaluacion') history.back();
+  else reemplazar(nombre);
 }
 function volver() { if (profundidad() > 0) history.back(); else reemplazar('inicio'); }
 
@@ -173,8 +183,22 @@ function avanceDe(e) {
   };
 }
 
+const porFecha = () => Object.keys(almacen.evaluaciones).sort((a, b) => almacen.evaluaciones[b].guardada - almacen.evaluaciones[a].guardada);
+
 function pintarInicio() {
-  const n = Object.keys(almacen.evaluaciones).length;
+  const claves = porFecha();
+  const n = claves.length;
+  // Lo más frecuente al volver: seguir con la última. Las guardadas aparecen cuando hay más de una.
+  const ultima = claves.includes(almacen.ultima) ? almacen.ultima : claves[0];
+  $('seguir').hidden = !n;
+  if (n) {
+    const e = almacen.evaluaciones[ultima], a = avanceDe(e);
+    $('seguir-titulo').textContent = `Seguir con ${e.datos.t || 'la última evaluación'}`;
+    $('seguir-detalle').textContent = [nombresDeGrupos(e), a.total ? `${a.hechas} de ${a.total} con nota` : `${a.hechas} con nota`].filter(Boolean).join(' · ');
+    $('seguir').onclick = () => abrirEvaluacion(ultima);
+  }
+  $('nueva').classList.toggle('camino-principal', !n);
+  $('ir-guardadas').hidden = n < 2;
   $('inicio-guardadas').textContent = n ? `${plural(n, 'evaluación', 'evaluaciones')} en este teléfono.` : 'Todavía no hay ninguna.';
   $('como').hidden = !!n;
   // Safari puede borrar lo guardado de una página que no se abre en varios días.
@@ -183,7 +207,7 @@ function pintarInicio() {
 }
 
 function pintarGuardadas() {
-  const claves = Object.keys(almacen.evaluaciones).sort((a, b) => almacen.evaluaciones[b].guardada - almacen.evaluaciones[a].guardada);
+  const claves = porFecha();
   $('guardadas-vacio').hidden = !!claves.length;
   $('guardadas-lista').replaceChildren(...claves.map((k) => {
     const e = almacen.evaluaciones[k];
@@ -440,7 +464,7 @@ function videoAsentado(v, turno) {
 async function iniciarCamara() {
   if (flujo) { if (!congelado) bucle(); return; }
   if (abriendo) return;
-  if (!navigator.mediaDevices?.getUserMedia) return estado('Este navegador no deja usar la cámara: usa «Usar una foto».');
+  if (!navigator.mediaDevices?.getUserMedia) return estado('Este navegador no deja usar la cámara: usa «Fotos o PDF».');
   abriendo = true;
   const turno = turnoCamara;
   if (!congelado && Date.now() >= avisoHasta) estado('Abriendo la cámara…');
@@ -465,8 +489,8 @@ async function iniciarCamara() {
     flujo = null;
     $('video').srcObject = null;
     if (!congelado && Date.now() >= avisoHasta) estado(error?.name === 'NotAllowedError'
-      ? 'No diste permiso para usar la cámara. Actívalo en los ajustes del navegador o usa «Usar una foto».'
-      : 'No se pudo abrir la cámara. Puedes usar «Usar una foto».');
+      ? 'No diste permiso para usar la cámara. Actívalo en los ajustes del navegador o usa «Fotos o PDF».'
+      : 'No se pudo abrir la cámara. Puedes usar «Fotos o PDF».');
   } finally {
     $('video').classList.remove('asentando');
     abriendo = false;
@@ -786,7 +810,10 @@ function pintarNota(todo) {
   if (n.sinMarcar.length) avisos.push(`${sinMarcarEn(n.sinMarcar)}.`);
   if (n.faltanMano.length) avisos.push(`Falta anotar ${plural(n.faltanMano.length, 'puntaje', 'puntajes')} a mano.`);
   $('nota-avisos').replaceChildren(...avisos.map((a) => crear('li', '', a)));
-  $('nota-aprobar').classList.toggle('falta', !!(n.faltanMano.length || n.faltanPaginas.length));
+  // Mientras falte algo, lo principal es seguir después (al escanear); «Aprobar» lleva a lo que falta.
+  const falta = !!(n.faltanMano.length || n.faltanPaginas.length);
+  $('nota-aprobar').classList.toggle('boton-principal', !falta);
+  $('nota-pendiente').classList.toggle('boton-principal', falta && escaneando);
   $('nota-repetir').hidden = !escaneando;
   $('nota-borrar').hidden = escaneando;
   $('nota-pendiente').textContent = n.faltanPaginas.length && escaneando ? 'Seguir después' : 'Dejar pendiente';
@@ -1159,7 +1186,7 @@ $('sobre').addEventListener('blur', () => $('sobre').toggleAttribute('aria-inval
 $('compartir').addEventListener('click', async () => {
   try { await navigator.share({ files: [ultimoArchivo] }); } catch { /* el docente cerró el menú de compartir */ }
 });
-$('ir-descargar').addEventListener('click', () => ir('descargar'));
+$('ir-descargar').addEventListener('click', () => irAParte('descargar'));
 
 // ── Fotos o un PDF del escáner, en vez de la cámara en vivo ──────────────────
 /** Las imágenes de lo elegido: cada foto, y cada página de un PDF. */
@@ -1269,12 +1296,10 @@ for (const r of document.querySelectorAll('input[name="tema"]')) r.addEventListe
 $('ir-ajustes').addEventListener('click', () => ir('ajustes'));
 $('ir-guardadas').addEventListener('click', () => ir('guardadas'));
 $('escanear-hojas').addEventListener('click', abrirCamara);
-$('eval-notas').addEventListener('click', () => ir('lista'));
-$('eval-descargar').addEventListener('click', () => ir('descargar'));
+for (const b of $('partes').children) b.addEventListener('click', () => irAParte(b.dataset.parte));
 $('eval-leer-lista').addEventListener('click', () => pedirCodigo(clave));
 $('eval-lista').addEventListener('click', () => pedirCodigo(clave));
 $('ir-lista').addEventListener('click', () => ir('lista'));
-$('eval-preguntas').addEventListener('click', () => { preguntas.olvidar(); ir('preguntas'); });
 $('ajuste-sonido').addEventListener('change', () => { almacen.sonido = $('ajuste-sonido').checked; guardar(); });
 $('ajuste-fotos').addEventListener('change', () => {
   almacen.fotos = $('ajuste-fotos').checked;

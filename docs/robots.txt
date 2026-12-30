@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /corregir/reporte.html
+
+Sitemap: https://catedra-edu.vercel.app/sitemap.xml

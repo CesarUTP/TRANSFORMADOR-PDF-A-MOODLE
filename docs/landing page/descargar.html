@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Descargar Cátedra para macOS y Windows</title>
+  <meta name="description" content="Instaladores de Cátedra para macOS y Windows: la versión vigente, las anteriores, los requisitos y cómo comprobar el archivo.">
+  <meta name="theme-color" content="#1e3a5f">
+  <link rel="canonical" href="https://catedra-edu.vercel.app/landing%20page/descargar.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PA">
+  <meta property="og:title" content="Descargar Cátedra">
+  <meta property="og:description" content="Instaladores para macOS y Windows, versión por versión.">
+  <meta property="og:url" content="https://catedra-edu.vercel.app/landing%20page/descargar.html">
+  <meta property="og:image" content="https://catedra-edu.vercel.app/landing%20page/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preload" href="fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css?v=2026-12-30">
+  <script>document.documentElement.classList.add('js');</script>
+  <noscript><style>.menu-boton, .solo-telefono { display: none !important; } .acciones.solo-escritorio { display: flex; } div.solo-escritorio:not(.acciones) { display: block; }</style></noscript>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <a class="marca" href="./" aria-label="Cátedra, inicio de la página">
+        <img src="img/icono-claro.svg" alt="" width="40" height="40">
+        <span class="marca__nombre">Cátedra</span>
+      </a>
+      <button type="button" class="menu-boton" aria-expanded="false" aria-controls="menu">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path class="menu-abrir" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-cerrar" d="M6 6l12 12M18 6 6 18"/></svg>Menú
+      </button>
+      <nav class="cabecera__nav" id="menu" aria-label="Secciones">
+        <ul>
+          <li><a href="./#crear">Crear</a></li>
+          <li><a href="./#revisar">Revisar</a></li>
+          <li><a href="./#entregar">Entregar</a></li>
+          <li><a href="./#calificar">Calificar</a></li>
+          <li><a href="./#datos">IA y datos</a></li>
+          <li><a href="./#preguntas">Preguntas</a></li>
+          <li><a href="descargar.html" class="boton boton--azul boton--chico" aria-current="page">Descargar</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="portada portada--baja" id="top" aria-labelledby="titular">
+      <div class="contenedor">
+        <h1 id="titular">Descargar Cátedra</h1>
+        <span class="filete" aria-hidden="true"></span>
+        <div class="solo-telefono">
+          <p class="entradilla">Cátedra se instala en una computadora con macOS o Windows.</p>
+          <div class="acciones">
+            <button type="button" class="boton boton--claro" data-enviar><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Enviar el enlace a mi computadora</span></button>
+            <a class="boton boton--contorno" href="../corregir/">Abrir el calificador</a>
+          </div>
+          <p class="descarga__meta" role="status" data-enviado></p>
+        </div>
+        <!-- vigente:inicio -->
+        <div class="solo-escritorio">
+          <p class="entradilla">Versión <span data-v-numero>3.34</span>, la vigente. Publicada el <span data-v-fecha>30 de diciembre de 2026</span>.</p>
+          <div class="instaladores">
+            <div class="instalador" data-sistema="mac">
+              <h2>macOS</h2>
+              <p>Mac con chip Apple (M1 o posterior)</p>
+              <a class="boton boton--contorno" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.34/Catedra.dmg" data-v-enlace="mac"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg><span>Descargar para macOS</span></a>
+              <p class="descarga__meta" data-v-mb="mac">80 MB</p>
+            </div>
+            <div class="instalador" data-sistema="win">
+              <h2>Windows</h2>
+              <p>Windows 10 u 11</p>
+              <a class="boton boton--contorno" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.34/Catedra_Setup.exe" data-v-enlace="win"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg><span>Descargar para Windows</span></a>
+              <p class="descarga__meta" data-v-mb="win">50 MB</p>
+            </div>
+          </div>
+        </div>
+        <!-- vigente:fin -->
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="t-primera">
+      <div class="contenedor">
+        <div class="titulo">
+          <h2 id="t-primera">La primera vez que se abre</h2>
+          <p>El sistema pide confirmación porque la aplicación no está firmada por un desarrollador registrado en Apple o Microsoft.</p>
+        </div>
+        <div class="dos">
+          <div>
+            <h3>En macOS</h3>
+            <ol class="pasos pasos--claros">
+              <li>Abrir <code>Catedra.dmg</code> y arrastrar Cátedra a la carpeta Aplicaciones.</li>
+              <li>Abrir Cátedra. Si el sistema dice que no puede verificarla, cerrar el aviso.</li>
+              <li>Ir a <em>Ajustes del Sistema → Privacidad y seguridad</em> y elegir <em>Abrir de todos modos</em>.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>En Windows</h3>
+            <ol class="pasos pasos--claros">
+              <li>Ejecutar <code>Catedra_Setup.exe</code>.</li>
+              <li>Si aparece «Windows protegió su PC», elegir <em>Más información</em> y luego <em>Ejecutar de todas formas</em>.</li>
+              <li>Seguir el asistente, que está en español, y marcar <em>Abrir Cátedra</em> al terminar.</li>
+            </ol>
+          </div>
+        </div>
+        <details class="todo">
+          <summary>Comprobar que el archivo es el original</summary>
+          <div class="todo__texto">
+            <p>Cada instalador tiene una huella SHA-256, que está junto a su versión. Si la del archivo descargado no coincide, no debe instalarse.</p>
+            <p>En macOS, en la Terminal: <code>shasum -a 256 Catedra.dmg</code></p>
+            <p>En Windows, en el Símbolo del sistema: <code>certutil -hashfile Catedra_Setup.exe SHA256</code></p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="seccion seccion--gris" id="versiones" aria-labelledby="t-versiones">
+      <div class="contenedor">
+        <div class="titulo">
+          <h2 id="t-versiones">Elegir otra versión</h2>
+          <p>Se recomienda la vigente. Antes de instalar una anterior, conviene exportar las evaluaciones que no se quieran perder.</p>
+        </div>
+        <!-- lista:inicio -->
+        <ol class="versiones">
+          <li>
+            <div class="version__texto">
+              <h3>3.34 <span class="etiqueta" data-etiqueta-vigente>Vigente</span></h3>
+              <p class="version__fecha">30 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Lee mejor los exámenes hechos con otra IA, «Completar» que el estudiante escribe e imágenes con tamaño y posición.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.34/Catedra.dmg" aria-label="Descargar la versión 3.34 para macOS">macOS <span>80 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.34/Catedra_Setup.exe" aria-label="Descargar la versión 3.34 para Windows">Windows <span>50 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>47d060afa71cb9566b0101414e80be71e456e464c18ee37d5f6501a7f87cda6b</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="47d060afa71cb9566b0101414e80be71e456e464c18ee37d5f6501a7f87cda6b" aria-label="Copiar la huella de Catedra.dmg, versión 3.34">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>293dd6982d920c2c305f43dfaf1a547437292f2294ebc060ef7d6858edd10c44</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="293dd6982d920c2c305f43dfaf1a547437292f2294ebc060ef7d6858edd10c44" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.34">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.33</h3>
+              <p class="version__fecha">30 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Las esperas muestran su avance por etapas. Mejor contraste y uso con el teclado.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.33/Catedra.dmg" aria-label="Descargar la versión 3.33 para macOS">macOS <span>78 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.33/Catedra_Setup.exe" aria-label="Descargar la versión 3.33 para Windows">Windows <span>50 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>6f09090ad02faec60708e8f6ea049fbcdbfe9f42f48b064de4d83670e82a01dd</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="6f09090ad02faec60708e8f6ea049fbcdbfe9f42f48b064de4d83670e82a01dd" aria-label="Copiar la huella de Catedra.dmg, versión 3.33">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>a2fd6ea594b490fb4ec8a61aa02e18e3495c18f345ef048c6b5301106146a6ce</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="a2fd6ea594b490fb4ec8a61aa02e18e3495c18f345ef048c6b5301106146a6ce" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.33">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.32</h3>
+              <p class="version__fecha">26 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Se adapta a monitores grandes y se ve nítida en Windows.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.32/Catedra.dmg" aria-label="Descargar la versión 3.32 para macOS">macOS <span>85 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.32/Catedra_Setup.exe" aria-label="Descargar la versión 3.32 para Windows">Windows <span>49 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>c2a6357ab9a4daeb73b0e21cf0fe2999b825485484d52cdb4745bb40532a43e0</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="c2a6357ab9a4daeb73b0e21cf0fe2999b825485484d52cdb4745bb40532a43e0" aria-label="Copiar la huella de Catedra.dmg, versión 3.32">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>4fb6c738281c68ceef3ac354bacf4ae03a7bcead2222c438f36bfc5390cc0102</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="4fb6c738281c68ceef3ac354bacf4ae03a7bcead2222c438f36bfc5390cc0102" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.32">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.31</h3>
+              <p class="version__fecha">23 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Correcciones de pantalla en Cato, el editor y el modo oscuro. La clave se lee también en un solo renglón.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.31/Catedra.dmg" aria-label="Descargar la versión 3.31 para macOS">macOS <span>83 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.31/Catedra_Setup.exe" aria-label="Descargar la versión 3.31 para Windows">Windows <span>47 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>afdabc39a7d42a872d073c0db9a9a46d3e4dd0c85ee6ffe9583a038df66add70</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="afdabc39a7d42a872d073c0db9a9a46d3e4dd0c85ee6ffe9583a038df66add70" aria-label="Copiar la huella de Catedra.dmg, versión 3.31">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>78480029a85e18dca7021af303ee582b964c34dfe7a78ff2dd82a4fab669ffd6</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="78480029a85e18dca7021af303ee582b964c34dfe7a78ff2dd82a4fab669ffd6" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.31">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.30</h3>
+              <p class="version__fecha">23 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Cato en cuatro pasos, con la propuesta de cada pregunta antes de escribirla. Lee páginas a dos y tres columnas.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.30/Catedra.dmg" aria-label="Descargar la versión 3.30 para macOS">macOS <span>82 MB</span></a><span class="sin-instalador">Sin instalador para Windows</span></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>046108b586102b3c83d021d40b3134e5f54b11ba63bcfc0df5cab781e211c611</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="046108b586102b3c83d021d40b3134e5f54b11ba63bcfc0df5cab781e211c611" aria-label="Copiar la huella de Catedra.dmg, versión 3.30">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.28</h3>
+              <p class="version__fecha">16 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Editor con formato: tablas, fórmulas, código y listas. Buscar y reemplazar.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.28/Catedra.dmg" aria-label="Descargar la versión 3.28 para macOS">macOS <span>82 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.28/Catedra_Setup.exe" aria-label="Descargar la versión 3.28 para Windows">Windows <span>47 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>222ca7e54fc12dc69c96eacca6a0b4dd93b3e832b5656a97419c7a02f6dffdca</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="222ca7e54fc12dc69c96eacca6a0b4dd93b3e832b5656a97419c7a02f6dffdca" aria-label="Copiar la huella de Catedra.dmg, versión 3.28">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>5be2662a8f27f0ff1985676ddf5d87b1aea6e1cf55a8d4bda606d5c4d293e00f</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="5be2662a8f27f0ff1985676ddf5d87b1aea6e1cf55a8d4bda606d5c4d293e00f" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.28">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.27</h3>
+              <p class="version__fecha">15 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Lee la clave por partes y más formas de marcar la respuesta en Word y PDF.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.27/Catedra.dmg" aria-label="Descargar la versión 3.27 para macOS">macOS <span>83 MB</span></a><span class="sin-instalador">Sin instalador para Windows</span></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>3c07d50c23e5fa9f2fda40441a50ea7bc3fb6c8bcfa8295221b6ef896563994f</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="3c07d50c23e5fa9f2fda40441a50ea7bc3fb6c8bcfa8295221b6ef896563994f" aria-label="Copiar la huella de Catedra.dmg, versión 3.27">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.26</h3>
+              <p class="version__fecha">15 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Cato lee las imágenes y los diagramas del material. Las versiones sorteadas se recuerdan.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.26/Catedra.dmg" aria-label="Descargar la versión 3.26 para macOS">macOS <span>83 MB</span></a><span class="sin-instalador">Sin instalador para Windows</span></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>8fe8fccd13ac7c2999d97a1ddfc059b1f1480dbbc9d7617b9b9edf98e78f0173</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="8fe8fccd13ac7c2999d97a1ddfc059b1f1480dbbc9d7617b9b9edf98e78f0173" aria-label="Copiar la huella de Catedra.dmg, versión 3.26">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.25</h3>
+              <p class="version__fecha">15 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Calificación con el teléfono más tolerante, número de estudiante y pantalla de exportar rediseñada.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.25/Catedra.dmg" aria-label="Descargar la versión 3.25 para macOS">macOS <span>82 MB</span></a><span class="sin-instalador">Sin instalador para Windows</span></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>69003c94fb325f9bde3bdc94f542b441f709ff175097069ddbc5ea8df1179d78</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="69003c94fb325f9bde3bdc94f542b441f709ff175097069ddbc5ea8df1179d78" aria-label="Copiar la huella de Catedra.dmg, versión 3.25">Copiar</button></p></details>
+          </li>
+          <li>
+            <div class="version__texto">
+              <h3>3.24</h3>
+              <p class="version__fecha">13 de diciembre de 2026</p>
+            </div>
+            <p class="version__cambios">Mejoras de seguridad y estabilidad.</p>
+            <div class="version__botones"><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.24/Catedra.dmg" aria-label="Descargar la versión 3.24 para macOS">macOS <span>81 MB</span></a><a class="boton boton--blanco boton--chico" href="https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/download/v3.24/Catedra_Setup.exe" aria-label="Descargar la versión 3.24 para Windows">Windows <span>46 MB</span></a></div>
+            <details class="huella"><summary>Huella SHA-256</summary><p><span>Catedra.dmg</span><code>bbb8bf2761ae2dfec42e3b5eccf2849feb1cf8710afe5db1f688096c97ef4366</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="bbb8bf2761ae2dfec42e3b5eccf2849feb1cf8710afe5db1f688096c97ef4366" aria-label="Copiar la huella de Catedra.dmg, versión 3.24">Copiar</button></p><p><span>Catedra_Setup.exe</span><code>c2ae3bdea0103c3bf1cc6a9a608a853077e819a557f7ad9ab9302d2b006099b7</code><button type="button" class="boton boton--blanco boton--chico" data-copiar="c2ae3bdea0103c3bf1cc6a9a608a853077e819a557f7ad9ab9302d2b006099b7" aria-label="Copiar la huella de Catedra_Setup.exe, versión 3.24">Copiar</button></p></details>
+          </li>
+        </ol>
+        <p class="sr-only" role="status" data-copiado></p>
+        <!-- lista:fin -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie__rejilla">
+      <div class="pie__marca">
+        <img src="img/icono.svg" alt="" width="48" height="48">
+        <div>
+          <p class="pie__nombre">Cátedra</p>
+          <p class="pie__lema">Evaluación docente</p>
+        </div>
+      </div>
+      <div class="pie__texto">
+        <p class="pie__enlaces"><a href="descargar.html">Descargar</a><a href="../corregir/">Calificador para el teléfono</a><a href="../manual-usuario/Catedra-Manual-de-Usuario.pdf">Manual de usuario</a></p>
+        <p>Desarrollada por los ingenieros César González y Vicente Urriola.</p>
+        <p>macOS es una marca de Apple Inc. y Windows, de Microsoft Corporation. Cátedra es independiente: no está afiliada, patrocinada ni respaldada por ellas.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=2026-12-30" defer></script>
+</body>
+</html>

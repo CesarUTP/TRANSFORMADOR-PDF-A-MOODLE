@@ -17,7 +17,7 @@
 ![Sin framework](https://img.shields.io/badge/interfaz-sin_framework-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Procesamiento local](https://img.shields.io/badge/procesamiento-en_tu_equipo-informational?style=flat-square)
 
-**[Descargar](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest)** · **[Página de Cátedra](https://catedra-edu.vercel.app/)** · **[Manual de usuario (PDF)](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf)** · **[Identidad visual (PDF)](docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf)**
+**[Descargar](https://catedra-edu.vercel.app/landing%20page/descargar.html)** · **[Página de Cátedra](https://catedra-edu.vercel.app/)** · **[Manual de usuario (PDF)](docs/manual-usuario/Catedra-Manual-de-Usuario.pdf)** · **[Identidad visual (PDF)](docs/identidad/Catedra-Manual-de-Identidad-Visual.pdf)**
 
 </div>
 
@@ -214,12 +214,12 @@ Una evaluación grande hace de **banco** para el papel (en Moodle el sorteo lo h
 
 ## 🚀 Descargar e instalar
 
-Los instaladores están en [**la última versión**](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest):
+Los instaladores están en [**la página de descargas**](https://catedra-edu.vercel.app/landing%20page/descargar.html), donde también puedes elegir una versión anterior, y en [GitHub](https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest):
 
 - **macOS:** `Catedra.dmg`. Ábrelo y arrastra **Cátedra** a Aplicaciones. Está compilado para **Macs con chip Apple** (M1 o posterior); no funciona en un Mac con procesador Intel.
 - **Windows:** `Catedra_Setup.exe`, con acceso directo y desinstalador.
 
-Cada versión publica la huella SHA-256 de sus instaladores (en las notas y en `SHA256SUMS.txt`). Para comprobar la descarga: `shasum -a 256 Catedra.dmg` en macOS o `certutil -hashfile Catedra_Setup.exe SHA256` en Windows. Si no coincide, no la instales.
+Cada versión publica la huella SHA-256 de sus instaladores (en la página de descargas, en las notas y en `SHA256SUMS.txt`). Para comprobar la descarga: `shasum -a 256 Catedra.dmg` en macOS o `certutil -hashfile Catedra_Setup.exe SHA256` en Windows. Si no coincide, no la instales.
 
 Cátedra avisa sola cuando hay una versión nueva (*Acerca de → Buscar actualizaciones*). Si vienes del **Conversor a Moodle XML**, tus evaluaciones, materias, perfil y clave se conservan.
 
@@ -561,10 +561,10 @@ Cátedra usa **Gemini 3.1 Flash-Lite** por su API REST.
 Versiones exactas en [`backend/requirements.txt`](backend/requirements.txt) (y todas, con huellas, en `requirements-build.lock`):
 
 ```
-fastapi 0.162.5      pdfplumber 0.11.10    reportlab 4.2.5      cryptography 50.0.1
+fastapi 0.162.5      pdfplumber 0.11.10    reportlab 4.2.5      cryptography 51.0.1
 starlette 1.7.0      pdfminer.six 20260107 python-docx 1.2.0    requests 2.34.2
-uvicorn 0.34.2       pypdfium2 5.13.0      ziamath 0.13         pydantic 2.13.5
-python-multipart 0.0.32  lxml 6.1.3        ziafont 0.11         Pillow 13.0.0 (12.3.0 con Python 3.10)
+uvicorn 0.54.0       pypdfium2 5.15.2      ziamath 0.13         pydantic 2.14.4
+python-multipart 0.0.32  lxml 6.2.1        ziafont 0.11         Pillow 13.0.0 (12.3.0 con Python 3.10)
                                            latex2mathml 3.81.1
 ```
 
