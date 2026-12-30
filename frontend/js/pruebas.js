@@ -13,7 +13,7 @@ import { questionIssues } from './validacion.js';
 import { construirClozeDesdeSegmentos, huecoDeEstructura, indicesUtilizables, parseClozeSegments } from './editor/cloze-segmentos.js';
 import { claveDeOpcionMultiple, letrasCorrectasPorIndice } from './editor/respuesta-indices.js';
 import * as proc from './editor/procedencia.js';
-import { abiertasPorDefecto, enUnaLinea, recortar } from './editor/plegado-logica.js';
+import { abiertasPorDefecto, enUnaLinea, enunciadoDe, recortar } from './editor/plegado-logica.js';
 import { DEPENDE_DEL_ORDEN, detectarProblemas, normalizar, similitud } from './editor/calidad.js';
 import { duplicarPregunta, moverGrupo, moverPregunta, movimientosDe, reordenar } from './editor/orden-logica.js';
 import { cambiarRango, contextoDe, empezarCompartido, heredarContexto, imagenesPropias, imagenesQueTendria, limitesDeTramo, marcarImagenesComunes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './editor/compartido-logica.js';
@@ -558,6 +558,23 @@ prueba('avance: el reloj dice el restante y, pasado lo previsto, que tarda más 
   igual(av.mmss(65), '1:05');
 });
 
+prueba('avance: la barra por etapas reparte la posición y nunca muestra llena la etapa en curso', () => {
+  const C = av.ETAPAS.convertir;
+  igual(av.repartoDeEtapas(C, 0), { actual: 0, llenos: [0, 0, 0] });
+  igual(av.repartoDeEtapas(C, 4), { actual: 0, llenos: [0.5, 0, 0] });
+  igual(av.repartoDeEtapas(C, 51), { actual: 1, llenos: [1, 0.5, 0] });
+  // Manda quien trabaja: con la barra ya en 94 la IA puede seguir, y «Ordenar» ni se marca ni se llena.
+  igual(av.repartoDeEtapas(C, 94, 1), { actual: 1, llenos: [1, 0.985, 0] });
+  igual(av.repartoDeEtapas(C, 94, 2), { actual: 2, llenos: [1, 1, 0] });
+  igual(av.repartoDeEtapas(av.ETAPAS.generar, 99).llenos, [0.985]);
+  igual([av.repartoDeEtapas(C, 'x').actual, av.repartoDeEtapas(C, 500).actual, av.repartoDeEtapas(C, 10, 9).actual], [0, 2, 2]);
+  for (const [k, etapas] of Object.entries(av.ETAPAS)) {
+    igual(etapas.at(-1).hasta, 100, `${k} acaba en 100:`);
+    igual(etapas.every((e, i) => e.nombre && e.icono && e.peso > 0 && e.hasta > (i ? etapas[i - 1].hasta : 0)), true, `${k}:`);
+  }
+  igual(av.ETAPAS.crear[0].hasta, av.TRAMOS_CREAR.escribir[1], 'Cato cambia de etapa donde cambia de tramo:');
+});
+
 prueba('avance: Cato estima con lo medido en este equipo y descarta datos dañados', () => {
   igual([av.previstoCorto({}, 'temas'), av.previstoCorto({}, 'propuesta')], [5, 8]);
   igual(av.previstoCrear({}, 10), 5 + 1.6 * 10);
@@ -575,7 +592,7 @@ prueba('avance: Cato estima con lo medido en este equipo y descarta datos dañad
 prueba('stopProgress(true) sin startProgress no guarda ninguna duración', () => {
   const CLAVE = 'moodle_conversion_timings_v1';
   const respaldo = localStorage.getItem(CLAVE);
-  const nodos = ['progress-bar-fill', 'progress-elapsed', 'progress-eta'].map(id => {
+  const nodos = ['progress-elapsed', 'progress-eta'].map(id => {
     const el = document.createElement('div'); el.id = id; document.body.append(el); return el;
   });
   try {
@@ -635,7 +652,7 @@ prueba('crearIconos no falla sin la biblioteca de íconos ni sin root', () => {
 
 // ── «En cola» y avisos al generar el XML ────────────────────────────
 prueba('etapa «queue»: muestra el aviso sin cambiar el subtítulo y la siguiente etapa lo quita', () => {
-  const nodos = ['progress-subtitle', 'progress-detail', 'progress-bar-fill'].map(id => {
+  const nodos = ['progress-subtitle', 'progress-detail'].map(id => {
     const el = document.createElement('div'); el.id = id; document.body.append(el); return el;
   });
   try {
@@ -907,6 +924,9 @@ prueba('plegado: la primera vez se abren TODAS las preguntas (con o sin avisos)'
   igual(enUnaLinea('| sola |'), '| sola |');
   igual(enUnaLinea('\\( sin cerrar'), '\\( sin cerrar');
   igual(enUnaLinea(null), '');
+  igual(enunciadoDe({ stem: 'Hola\nmundo' }), 'Hola mundo');
+  igual(enunciadoDe({ text: 'El agua es [C: H2O / H3O] y hierve a [C: 100 / 50].' }), 'El agua es ____ y hierve a ____.', '«Completar» no salía en las listas de Exportar');
+  igual(enunciadoDe(null), '');
   igual(abiertasPorDefecto([{}, {}, {}]), [true, true, true]);
   igual(abiertasPorDefecto([{}, { revisar: true }, {}, { incompleta: true }]), [true, true, true, true]);
   igual(abiertasPorDefecto(Array.from({ length: 40 }, () => ({}))).every(Boolean), true, 'también en una evaluación larga');
@@ -2487,7 +2507,7 @@ prueba('código QR propio: capacidades, patrones fijos, formato y resultados fij
   // Los acentos y el euro ocupan más de un byte: «ñandú €» son 11 (ñ y ú, 2 cada una; €, 3).
   igual(new TextEncoder().encode('ñandú €').length, 11);
   const svg = aSvg(qr);
-  igual([svg.startsWith('<svg'), svg.includes('viewBox="0 0 116 116"'), svg.includes('fill="#fff"'), svg.includes('role="img"')], [true, true, true, true]);
+  igual([svg.startsWith('<svg'), svg.includes('viewBox="0 0 116 116"'), svg.includes('fill="#fff"'), svg.includes('aria-hidden="true"')], [true, true, true, true]);
 });
 prueba('vista previa: el número de página se escribe, se acota y no se pisa mientras se escribe', () => {
   const control = () => ({ value: '', textContent: '', disabled: false, hace: {}, select() {}, addEventListener(t, f) { this.hace[t] = f; } });

@@ -10,6 +10,7 @@ import { renderEditor } from './editor/tarjetas.js';
 import { estado } from './estado.js';
 import { pedirClaveSiFalta } from './ui/clave.js';
 import { showPanel } from './navegacion.js';
+import { cierre } from './avance.js';
 import { onProgressCount, onProgressQueue, onProgressStage, onUploadDone, onUploadProgress, startProgress, stopProgress } from './progreso.js';
 import { autoDistributePoints } from './puntos.js';
 import { leerPaso1 } from './materias.js';
@@ -220,6 +221,8 @@ async function runStreamingConversion(endpoint, kind, ptsVal, reintento = false)
       return;
     }
     stopProgress(true);
+    await cierre();                      // que se alcance a ver el cierre de la barra
+    if (abort.signal.aborted) return;    // se fue a otra pantalla en ese medio segundo
     datos = final.data;
   } catch (err) {
     stopProgress(false);

@@ -139,6 +139,7 @@ PALETAS = {
         ("Fondo", "#f1f5f9", "El fondo de la aplicación en modo claro."),
         ("Superficie", "#ffffff", "Tarjetas, ventanas y campos."),
         ("Borde", "#cbd5e1", "Líneas y separadores."),
+        ("Borde de campo", "#718098", "El contorno de lo que se escribe o se elige (3:1)."),
     ],
     "estados": [
         ("Éxito", "#047d58", "Confirmaciones y «listo»."),
@@ -158,6 +159,7 @@ PALETAS = {
         ("Texto", "#f8fafc", "Texto principal."),
         ("Texto suave", "#94a3b8", "Descripciones."),
         ("Azul señal", "#38bdf8", "Acento."),
+        ("Borde de campo", "#70809b", "El contorno de lo que se escribe o se elige."),
         ("Éxito", "#10b981", "Listo."),
         ("Aviso", "#f59e0b", "Revisar."),
         ("Error", "#f43f5e", "Impide continuar."),

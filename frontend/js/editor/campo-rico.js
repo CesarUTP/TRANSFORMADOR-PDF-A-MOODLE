@@ -133,7 +133,8 @@ class CampoRico {
       this.montar({ left: e.clientX, top: e.clientY });
       if (cual >= 0) this.abrirFormula(cual);
     });
-    vista.addEventListener('focus', () => this.montar());
+    // Con Tab: al montar, el editor recibe el foco sin mover la página y el campo podía quedar fuera de la vista.
+    vista.addEventListener('focus', () => { this.montar(); this.caja.scrollIntoView({ block: 'nearest' }); });
     // Con ratón, el editor se monta al pasar por encima, ANTES del clic: si se montaba con el clic, ese primer gesto se
     // perdía y arrastrar para sombrear (o un doble clic en una palabra) no hacía nada hasta el segundo intento.
     vista.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) this.preparar(); });

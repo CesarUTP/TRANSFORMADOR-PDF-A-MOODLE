@@ -8,6 +8,8 @@
  * es lo que usa la lectura del avance en vivo (NDJSON).
  */
 import { CABECERA_TOKEN, TOKEN } from './api.js';
+import { cierre, crearBarra } from './avance.js';
+import { ETAPAS, avanceEnTramo } from './avance-logica.js';
 import { formatBytes } from './util.js';
 
 /**
@@ -40,52 +42,55 @@ export function subir(url, formData, { onSubida, onSubido, onTexto, signal } = {
 
 // ── Barra de subida bajo el nombre del archivo (paso 1) ─────────────────
 // Solo aparece si la operación dura más de 300 ms (con archivos chicos
-// todo termina antes y no hay parpadeo). Primero muestra el avance real
-// de la subida; después, mientras la aplicación revisa el archivo ya
-// recibido, la barra queda llena y el texto cuenta los segundos.
+// todo termina antes y no hay parpadeo). Es la barra por etapas de todas las
+// esperas (avance.js), en pequeño: «Subir» muestra el avance real y «Revisar»
+// avanza frenando mientras Cátedra lee el archivo ya recibido.
 export function barraDeSubida(archivo) {
   const bar = document.getElementById('upload-bar');
-  const fill = bar.querySelector('.upload-fill');
-  const track = bar.querySelector('.upload-track');
-  const text = bar.querySelector('.upload-text');
+  const que = bar.querySelector('.upload-que');
+  const cuanto = bar.querySelector('.upload-cuanto');
+  const [SUBIR, REVISAR] = [0, 1]; // ETAPAS.subir
+  const [finSubir, finRevisar] = ETAPAS.subir.map(e => e.hasta);
+  const barra = crearBarra(bar);
+  barra.montar(ETAPAS.subir);
+  barra.pintar(0, SUBIR);
   let visible = false;
-  let estadoTexto = 'Preparando el archivo…';
   let reloj = null;
-  const timer = setTimeout(() => {
-    visible = true;
-    bar.hidden = false;
-    text.textContent = estadoTexto;
-  }, 300);
-
-  const pintar = t => { estadoTexto = t; if (visible) text.textContent = t; };
+  const timer = setTimeout(() => { visible = true; bar.hidden = false; }, 300);
+  const decir = (texto, dato) => { que.textContent = texto; cuanto.textContent = dato; };
+  decir('Preparando el archivo…', '');
 
   return {
     progreso(enviados, total) {
-      bar.classList.remove('is-waiting');
-      const f = total ? enviados / total : 0;
-      fill.style.transform = `scaleX(${f})`;
-      track.setAttribute('aria-valuenow', String(Math.round(f * 100)));
-      pintar(`Subiendo ${formatBytes(enviados)} de ${formatBytes(total || archivo.size)}`);
+      const f = total ? Math.min(enviados / total, 1) : 0;
+      barra.pintar(finSubir * f, SUBIR);
+      decir(`Subiendo ${formatBytes(enviados)} de ${formatBytes(total || archivo.size)}`, `${Math.round(f * 100)} %`);
     },
     revisando() {
-      bar.classList.add('is-waiting');
-      fill.style.transform = '';
-      track.setAttribute('aria-valuenow', '100');
       const desde = Date.now();
-      pintar('Archivo recibido · revisando su contenido…');
+      const tic = () => {
+        const seg = (Date.now() - desde) / 1000;
+        barra.pintar(avanceEnTramo(finSubir, finRevisar, seg, 6), REVISAR);
+        decir('Archivo recibido · revisando su contenido…', seg < 1 ? '' : `${Math.round(seg)} s`);
+      };
       clearInterval(reloj);
-      reloj = setInterval(() => {
-        const seg = Math.round((Date.now() - desde) / 1000);
-        pintar(`Archivo recibido · revisando su contenido… ${seg} s`);
-      }, 1000);
+      tic();
+      reloj = setInterval(tic, 500);
+    },
+    /** Salió bien: si la barra llegó a verse, se cierra en verde (medio segundo). */
+    async cerrar() {
+      clearTimeout(timer);
+      clearInterval(reloj);
+      if (!visible) return;
+      barra.cerrar();
+      decir('Archivo listo', '');
+      await cierre();
     },
     fin() {
       clearTimeout(timer);
       clearInterval(reloj);
       bar.hidden = true;
-      bar.classList.remove('is-waiting');
-      fill.style.transform = 'scaleX(0)';
-      text.textContent = '';
+      decir('', '');
     },
   };
 }

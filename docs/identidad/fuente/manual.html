@@ -72,6 +72,10 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 .osc { border-radius: 14px; background: #090d16; padding: 6mm; color: #f8fafc; }
 .si, .no2 { border-radius: 12px; padding: 2.6mm 5mm; font-size: 10pt; margin-bottom: 2.2mm; } .si { background: #ecfdf5; border: 1px solid #a7e3cd; } .no2 { background: #fff1f2; border: 1px solid #f5b3c1; }
 .si small, .no2 small { display: block; font-size: 7.5pt; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1mm; } .si small { color: #047d58; } .no2 small { color: #d31b44; }
+  .angosta.nueve { grid-template-columns: repeat(9, 1fr); gap: 2mm; }
+  .angosta .mu-datos { font-size: 5.6pt; padding-left: 2mm; padding-right: 1mm; }
+  .angosta .mu-color { padding-left: 2mm; padding-right: 1mm; }
+  .angosta .mu p { padding-left: 2mm; padding-right: 1.5mm; }
 </style>
 </head>
 <body>
@@ -299,7 +303,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <!-- 12. COLOR: INTERFAZ -->
 <section class="p gris">
   <div class="ey">04 · Color</div><h2>Los colores de la interfaz</h2>
-  <div class="grupo"><div class="t">Base de la aplicación (modo claro, el predeterminado)</div><div class="cinco angosta" style="grid-template-columns:repeat(8,1fr);gap:3mm;"><!--PALETA_INTERFAZ--></div></div>
+  <div class="grupo"><div class="t">Base de la aplicación (modo claro, el predeterminado)</div><div class="cinco angosta nueve"><!--PALETA_INTERFAZ--></div></div>
   <div class="dos" style="gap:8mm;grid-template-columns:1.3fr 1fr;">
     <div class="grupo"><div class="t">Estados y acciones</div><div class="cuatro angosta" style="grid-template-columns:repeat(5,1fr);gap:2.5mm;"><!--PALETA_ESTADOS--></div></div>
     <div class="grupo"><div class="t">Tipos de pregunta</div><div class="cuatro" style="grid-template-columns:repeat(4,1fr);gap:3mm;"><!--PALETA_TIPOS--></div><p class="nota" style="margin-top:2mm;">Cada tipo conserva siempre su color y su ícono: al agregar, en el editor y en el resumen final.</p></div>
@@ -310,7 +314,7 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
 <!-- 13. MODO OSCURO Y MATERIAS -->
 <section class="p">
   <div class="ey">04 · Color</div><h2>Modo oscuro y colores de materia</h2>
-  <div class="grupo"><div class="t">Modo oscuro</div><div class="cinco angosta" style="grid-template-columns:repeat(8,1fr);gap:3mm;"><!--PALETA_OSCURA--></div>
+  <div class="grupo"><div class="t">Modo oscuro</div><div class="cinco angosta nueve"><!--PALETA_OSCURA--></div>
   <p class="nota" style="margin-top:2mm;">Los mismos significados con tonos más claros sobre fondos azul noche, con una sola superficie. El logo cambia con el modo: la versión clara en claro y la principal en oscuro. La vista previa del papel es siempre blanca.</p></div>
   <div style="display:grid;grid-template-columns:1fr 105mm;gap:10mm;align-items:start;">
     <div class="grupo"><div class="t">Colores de materia</div><div class="cuatro" style="grid-template-columns:repeat(4,1fr);gap:3mm;"><!--COLORES_MATERIA--></div>
@@ -485,14 +489,15 @@ b.ok { color: #047d58; } b.no { color: #d31b44; }
     <div>
       <h3>Las esperas</h3>
       <div class="card" style="text-align:center;padding:6mm 6mm 5mm;margin:2mm 0 4mm;">
-        <div style="width:15mm;height:15mm;border-radius:50%;background:#e0f2fe;color:#0369a1;display:grid;place-items:center;margin:0 auto 3mm;"><i data-lucide="loader-circle"></i></div>
-        <div class="t" style="font-size:13pt;color:var(--tinta);">Convirtiendo tu evaluación</div>
-        <div style="font-size:9pt;color:var(--pizarra);margin-top:1mm;">Ordenando las preguntas…</div>
-        <div style="height:7px;border-radius:9999px;background:#f1f5f9;border:1px solid var(--borde);margin:4mm 6mm 0;overflow:hidden;"><div style="width:62%;height:100%;background:#0369a1;border-radius:9999px;"></div></div>
-        <div style="font-size:8pt;color:#64748b;margin-top:2.5mm;font-variant-numeric:tabular-nums;">0:41 · ~0:25 restante estimado</div>
+        <div style="width:15mm;height:15mm;border-radius:50%;background:#e0f2fe;color:#0369a1;display:grid;place-items:center;margin:0 auto 3mm;"><i data-lucide="list-checks"></i></div>
+        <div class="t" style="font-size:13pt;color:var(--tinta);">Procesando tu evaluación</div>
+        <div style="font-size:9pt;color:var(--pizarra);margin-top:1mm;">Ordenando preguntas y respuestas con IA…</div>
+        <div style="display:grid;grid-template-columns:1fr 3.4fr 1fr;gap:1.2mm;align-items:center;margin:4mm 4mm 0;"><div style="height:3.5px;border-radius:9999px;background:#0273ae;"></div><div style="height:7px;border-radius:9999px;background:#cbd5e1;overflow:hidden;"><div style="width:55%;height:100%;background:#0273ae;border-radius:9999px;"></div></div><div style="height:3.5px;border-radius:9999px;background:#cbd5e1;"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 3.4fr 1fr;gap:1.2mm;margin:1.4mm 4mm 0;font-size:7.5pt;text-align:left;color:#64748b;"><span><b style="color:#047d58;">✓</b> Leer</span><span><b style="color:var(--tinta);">Ordenar</b> 11 de ~20 preguntas</span><span>Revisar</span></div>
+        <div style="font-size:8pt;color:#64748b;margin-top:2.5mm;font-variant-numeric:tabular-nums;">0:20 transcurrido · ~0:18 restante estimado</div>
         <div style="display:inline-block;margin-top:4mm;padding:1.6mm 5mm;border:1px solid #cbd5e1;border-radius:8px;font-size:8.5pt;font-weight:700;color:#475569;">Cancelar</div>
       </div>
-      <ul class="l" style="font-size:9.3pt;"><li><b>Un solo estándar</b> para todo lo que tarda (convertir, generar el Moodle XML, crear con Cato, leer una hoja con la cámara): ícono que gira, qué se hace, la etapa escrita y una barra.</li><li>La barra avanza por tramos que frenan antes del borde: <b>nunca se llena antes de terminar</b>.</li><li>El reloj dice el tiempo que pasó y, cuando se sabe, «~m:ss restante estimado».</li><li>Si tarda más de lo habitual lo dice en ámbar, con calma; mucho después sugiere cancelar. <b>Cancelar</b> es neutro: no borra nada.</li></ul>
+      <ul class="l" style="font-size:9.3pt;"><li><b>Un solo estándar</b> para todo lo que tarda (subir un archivo, convertir, generar el Moodle XML y crear con Cato): un ícono que se dibuja al empezar cada etapa y se queda quieto, qué se hace y una barra partida en las etapas <b>reales</b> de esa espera; si solo tiene una, va entera.</li><li>Solo se mueve la etapa en curso, que va más gruesa y lleva la cuenta al lado. <b>Nunca se llena antes de terminar</b>: al acabar, los cortes se cierran en una línea verde durante medio segundo. Con «reducir movimiento», sin trazo ni dibujos animados.</li><li>El reloj dice el tiempo que pasó y, cuando se sabe, «~m:ss restante estimado».</li><li>Si tarda más de lo habitual lo dice en ámbar, con calma; mucho después sugiere cancelar. <b>Cancelar</b> es neutro: no borra nada.</li></ul>
     </div>
   </div>
   <div class="pie"><span>Cátedra · Manual de identidad visual</span><span class="n"></span></div>

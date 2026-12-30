@@ -201,8 +201,17 @@ document.addEventListener('click', e => {
 // Atajos del editor (la lista está en la Guía → Revisión, «¿Cómo reviso?»):
 // J / K siguiente / anterior, I siguiente incompleta, R siguiente para
 // revisar, ? abre la Guía en esa pestaña. Solo cuando no se está
-// escribiendo en un campo ni hay un modal abierto.
+// escribiendo en un campo ni hay un modal abierto, y se pueden apagar en la
+// Guía (WCAG 2.1.4: quien dicta con la voz los activa sin querer).
+const CLAVE_ATAJOS = 'conversor.atajos';
+const casillaAtajos = document.getElementById('atajos-activos');
+try { casillaAtajos.checked = localStorage.getItem(CLAVE_ATAJOS) !== 'no'; } catch (_) { /* sin almacenamiento: encendidos */ }
+casillaAtajos.addEventListener('change', () => {
+  try { localStorage.setItem(CLAVE_ATAJOS, casillaAtajos.checked ? 'si' : 'no'); } catch (_) { /* vale hasta cerrar */ }
+});
+
 document.addEventListener('keydown', e => {
+  if (!casillaAtajos.checked) return;
   if (!document.body.classList.contains('editor-active') || modalActivo() || hayTourActivo()) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target;
@@ -262,6 +271,18 @@ document.getElementById('btn-error-normalize').addEventListener('click', () => {
   runNormalizeWithAI(ptsVal);
 });
 
+// El puntaje se comprueba al salir del campo (no mientras se escribe) y otra vez al convertir. El aviso se quita en
+// cuanto lo escrito vale.
+function puntajeValido() {
+  const pts = leerPuntos(pointsInput.value) ?? NaN;
+  const vale = pts > 0;
+  pointsError.style.display = vale ? 'none' : 'block';
+  if (vale) pointsInput.removeAttribute('aria-invalid'); else pointsInput.setAttribute('aria-invalid', 'true');
+  return vale;
+}
+pointsInput.addEventListener('change', puntajeValido);
+pointsInput.addEventListener('input', () => { if (pointsInput.hasAttribute('aria-invalid') && leerPuntos(pointsInput.value) > 0) puntajeValido(); });
+
 btnConvert.addEventListener('click', async () => {
   if (!estado.selectedFile) return;
   const elegido = estado.selectedFile;
@@ -273,15 +294,8 @@ btnConvert.addEventListener('click', async () => {
     try { await runImportXml(leerPuntos(pointsInput.value) || 100); } finally { btnConvert.disabled = !estado.selectedFile; }
     return;
   }
-  const ptsVal = leerPuntos(pointsInput.value) ?? NaN;
-  if (isNaN(ptsVal) || ptsVal <= 0) {
-    pointsError.style.display = 'block';
-    pointsInput.setAttribute('aria-invalid', 'true');
-    pointsInput.focus();
-    return;
-  }
-  pointsError.style.display = 'none';
-  pointsInput.removeAttribute('aria-invalid');
+  if (!puntajeValido()) { pointsInput.focus(); return; }
+  const ptsVal = leerPuntos(pointsInput.value);
   // Sin clave de Gemini se pide ahora, antes de subir nada; al guardarla la conversión sigue sola. Un TXT puede no
   // necesitarla (formato de Cátedra): se pide después, si hace falta (carga.js).
   if (!convierteSinClavePrevia(estado.selectedFile)
@@ -316,6 +330,7 @@ btnConvert.addEventListener('click', async () => {
       });
       if (checkRes.status === 200) {
         const checkData = JSON.parse(checkRes.text);
+        await barra.cerrar();
         // Un libro o material de estudio no es una evaluación: se detiene y decide el docente (sin gastar la clave).
         if (checkData.material && sigueIgual()) {
           barra.fin();      // el archivo ya se revisó: detrás de la pregunta no sigue contando

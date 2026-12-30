@@ -192,10 +192,11 @@
           <!-- Avance de la subida del archivo (solo aparece si tarda: con
                archivos grandes). Ver subida.js. -->
           <div id="upload-bar" class="upload-bar" hidden>
-            <div class="upload-track" role="progressbar" aria-label="Subiendo el archivo" aria-valuemin="0" aria-valuemax="100"><div class="upload-fill"></div></div>
+            <div class="avance-barra" role="progressbar" aria-label="Subiendo el archivo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <div class="avance-nombres" aria-hidden="true"></div>
             <!-- Sin aria-live: el contador de segundos no se anuncia cada vez;
                  el estado lo comunica el botón (aria-busy). -->
-            <p class="upload-text"></p>
+            <p class="upload-text"><span class="upload-que"></span><span class="upload-cuanto"></span></p>
           </div>
         </div>
         <button type="button" id="btn-remove-file" class="btn btn-icon btn-danger-text" aria-label="Quitar el archivo elegido" title="Quitar archivo">
@@ -276,21 +277,20 @@
 
     <!-- ── PANEL 2: PROGRESS ── -->
     <section id="panel-progress"  class="glass-card animate-fadeIn" aria-labelledby="progress-title" style="display:none;">
-      <div class="avance">
-        <div class="avance-icono" aria-hidden="true"><i data-lucide="loader-2"></i></div>
-        <h2 id="progress-title" class="screen-title avance-titulo" tabindex="-1">Procesando tu evaluación…</h2>
+      <!-- La barra por etapas y el reloj son la pieza común de avance.js, que
+           dibuja las etapas y sus íconos: la misma al generar el XML y en Cato. -->
+      <div id="progress-pieza" class="avance">
+        <div class="avance-icono" aria-hidden="true"></div>
+        <h2 id="progress-title" class="screen-title avance-titulo" tabindex="-1">Procesando tu evaluación</h2>
         <!-- Solo la etapa se anuncia al lector de pantalla. El cronómetro y
              el conteo cambian varias veces por segundo y NO están dentro
              de ninguna región viva (antes se anunciaban cada segundo). -->
         <p id="progress-subtitle" class="avance-estado" role="status">Leyendo el texto de la evaluación…</p>
         <p id="progress-detail" class="avance-detalle"></p>
-        <!-- La barra y el reloj son la pieza común de avance.js: la misma de Cato. -->
-        <div id="progress-bar" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="progress-bar-fill" class="avance-relleno"></div>
-        </div>
+        <div id="progress-bar" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        <div class="avance-nombres" aria-hidden="true"></div>
         <p id="progress-timer-row" class="avance-reloj">
-          <span><i data-lucide="clock" aria-hidden="true"></i> <span id="progress-elapsed">0:00</span> transcurrido</span>
-          <span class="avance-sep" aria-hidden="true">·</span>
+          <span><span id="progress-elapsed">0:00</span> transcurrido</span>
           <span id="progress-eta" class="avance-restante"></span>
         </p>
 
@@ -480,8 +480,8 @@
             <i data-lucide="alert-triangle" style="width:24px;height:24px;color:var(--color-error);"></i>
           </div>
           <div style="flex:1;min-width:0;">
-            <h2 id="error-title" class="screen-title" tabindex="-1" style="font-size:var(--text-title);margin:0 0 6px;">No se pudo leer la evaluación</h2>
-            <div id="error-message" role="alert" style="font-size:var(--text-md);color:var(--color-text-muted);line-height:1.65;"></div>
+            <h2 id="error-title" class="screen-title" tabindex="-1" style="margin:0 0 6px;">No se pudo leer la evaluación</h2>
+            <div id="error-message" role="alert" style="font-size:var(--text-md);color:var(--color-text-muted);line-height:1.65;max-width:var(--ancho-lectura);"></div>
           </div>
         </div>
 
@@ -493,16 +493,16 @@
           <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 10px;">
             Los PDF escaneados no tienen texto que extraer directamente, pero Cátedra puede leerlos igual con IA.
           </p>
-          <button type="button" id="btn-error-normalize" class="btn btn-primary btn-block" style="margin-bottom:8px;">
+          <button type="button" id="btn-error-normalize" class="btn btn-primary" style="margin-bottom:10px;">
             <i data-lucide="sparkles" class="ico-16"></i>
             Leer el PDF con IA
           </button>
-          <p style="font-size:var(--text-sm);color:var(--color-text-subtle);margin:0;text-align:center;">
-            o usa las <button type="button" class="text-link" data-accion="openHelp" data-arg="prompt">instrucciones para otra IA</button> con la que prefieras.
+          <p style="font-size:var(--text-sm);color:var(--color-text-subtle);margin:0;">
+            O usa las <button type="button" class="text-link" data-accion="openHelp" data-arg="prompt">instrucciones para otra IA</button> con la que prefieras.
           </p>
         </div>
 
-        <button type="button" id="btn-reset-error" class="btn btn-ghost btn-block">
+        <button type="button" id="btn-reset-error" class="btn btn-ghost">
           <i data-lucide="arrow-left" class="ico-16"></i>
           <span id="btn-reset-error-label">Volver e intentar de nuevo</span>
         </button>
@@ -793,8 +793,9 @@
                 <div><dt><kbd>R</kbd></dt><dd>Siguiente pregunta para revisar</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Abrir esta guía en «Editor»</dd></div>
                 <div><dt><kbd>Esc</kbd></dt><dd>Cerrar ventanas y menús</dd></div>
-                <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd></dt><dd>Deshacer lo último (mientras se ve el aviso de abajo)</dd></div>
+                <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd></dt><dd>Deshacer lo último (mientras se ve el aviso)</dd></div>
               </dl>
+              <label class="pdf-opcion guia-atajos"><input type="checkbox" id="atajos-activos" checked> <span><strong>Usar los atajos de una sola tecla</strong><small>Son <kbd>J</kbd>, <kbd>K</kbd>, <kbd>I</kbd>, <kbd>R</kbd> y <kbd>?</kbd>. Quítalos si dictas con la voz o si se activan sin querer.</small></span></label>
             </details>
 
             <details class="guia-sec">
@@ -1742,7 +1743,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
   <div id="vista-pdf" class="vista-materias vista-pdf" role="dialog" aria-modal="true" aria-labelledby="pdf-titulo">
     <div class="vm-barra">
       <nav class="vm-migas" aria-label="Dónde estás">
-        <span class="vm-miga" aria-current="page"><i data-lucide="file-text" class="ico-16"></i><span id="pdf-titulo">Exportar evaluación</span></span>
+        <div class="vm-miga" aria-current="page"><i data-lucide="file-text" class="ico-16"></i><h2 id="pdf-titulo">Exportar evaluación</h2></div>
         <span class="vm-sep" aria-hidden="true">/</span>
         <strong id="pdf-migas-examen"></strong>
       </nav>
@@ -1766,7 +1767,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
           <div class="vpdf-panel" id="pdf-panel-examen" role="tabpanel" aria-labelledby="pdf-tab-examen">
             <fieldset class="pdf-grupo" id="pdf-datos-examen">
-              <legend class="vpdf-titulo">Datos de esta evaluación</legend>
+              <legend class="vpdf-titulo"><h3>Datos de esta evaluación</h3></legend>
               <p class="vpdf-nota" id="pdf-examen-nombre"></p>
               <div class="config-grid">
                 <div class="form-group">
@@ -1792,7 +1793,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
             <!-- Formato del archivo (2.8): el PDF o el Word salen del mismo plan y dicen lo mismo. -->
             <fieldset class="pdf-grupo" id="pdf-grupo-formato">
-              <legend class="vpdf-titulo">Formato del archivo</legend>
+              <legend class="vpdf-titulo"><h3>Formato del archivo</h3></legend>
               <div class="vpdf-segmentos">
                 <label><input type="radio" name="formato" value="pdf"><span>PDF</span></label>
                 <label><input type="radio" name="formato" value="word"><span>Word</span></label>
@@ -1809,7 +1810,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
             <!-- Más en el papel (3.17): lo que el docente puede sumar al examen y a su clave. -->
             <fieldset class="pdf-grupo" id="pdf-grupo-papel">
-              <legend class="vpdf-titulo">Más en el papel</legend>
+              <legend class="vpdf-titulo"><h3>Más en el papel</h3></legend>
               <label class="pdf-opcion"><input type="checkbox" name="antes_de_empezar"> <span><strong>Recuadro «Antes de empezar»</strong><small>El tiempo, lo que se permite y casillas para que el estudiante revise su hoja.</small></span></label>
               <div class="pdf-subgrupo pdf-sangrado" id="pdf-antes-cuerpo" hidden>
                 <div class="form-group">
@@ -1832,7 +1833,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
             <!-- Versiones (2.5): el examen hace de banco y se sortean varios parciales, cada uno con su clave. -->
             <fieldset class="pdf-grupo" id="pdf-versiones">
-              <legend class="vpdf-titulo">Versiones de la evaluación</legend>
+              <legend class="vpdf-titulo"><h3>Versiones de la evaluación</h3></legend>
               <label class="pdf-opcion"><input type="checkbox" id="pdf-ver-activar"> <span><strong>Sacar varias versiones de esta evaluación</strong><small>Sortea preguntas de esta evaluación y arma varios parciales, cada uno con su clave. El XML no cambia.</small></span></label>
               <div class="ver-cuerpo" id="pdf-ver-cuerpo" hidden>
                 <div class="config-grid">
@@ -1861,7 +1862,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
           <div class="vpdf-panel" id="pdf-panel-respuestas" role="tabpanel" aria-labelledby="pdf-tab-respuestas" hidden>
             <fieldset class="pdf-grupo" id="pdf-grupo-incluir">
-              <legend class="vpdf-titulo">¿Cómo contestan los estudiantes?</legend>
+              <legend class="vpdf-titulo"><h3>¿Cómo contestan los estudiantes?</h3></legend>
               <div class="vpdf-eleccion">
                 <label><input type="radio" name="como_contestan" value="misma"> <span><strong>En la misma evaluación</strong><small>Cada pregunta lleva su espacio para contestar.</small></span></label>
                 <label><input type="radio" name="como_contestan" value="aparte"> <span><strong>En una hoja aparte</strong><small>Contestan en una hoja de respuestas y tú calificas con la clave.</small></span></label>
@@ -1918,7 +1919,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </div>
 
             <fieldset class="pdf-grupo" id="pdf-sec-encabezado">
-              <legend class="vpdf-titulo">Institución y docente</legend>
+              <legend class="vpdf-titulo"><h3>Institución y docente</h3></legend>
               <div class="config-grid">
                 <div class="form-group vpdf-ancho">
                   <label class="field-label" for="pdf-institucion">Institución</label>
@@ -1948,7 +1949,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <div class="pdf-subgrupo" id="pdf-grupo-logos">
-              <span class="vpdf-titulo">Logos <span class="opcional">(opcional)</span></span>
+              <div class="vpdf-titulo"><h3>Logos <span class="opcional">(opcional)</span></h3></div>
               <div class="pdf-logos">
                 <div class="pdf-logo" id="pdf-logo-izq-caja">
                   <div class="pdf-logo-vista"><img id="pdf-logo-izq-vista" alt="Logo izquierdo"></div>
@@ -1970,7 +1971,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </div>
 
             <fieldset class="pdf-grupo" id="pdf-grupo-portada">
-              <legend class="vpdf-titulo">En la primera hoja</legend>
+              <legend class="vpdf-titulo"><h3>En la primera hoja</h3></legend>
               <label class="pdf-opcion"><input type="checkbox" name="campos_estudiante"> <span><strong>Datos del estudiante</strong><small>Nombre, cédula, grupo, fecha y calificación.</small></span></label>
               <label class="pdf-opcion"><input type="checkbox" name="cuadro_puntos"> <span><strong>Cuadro de puntos por parte</strong><small>El valor de cada parte y un renglón para anotar lo obtenido. Necesita «Dividir en partes».</small></span></label>
             </fieldset>
@@ -1979,7 +1980,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
           <div class="vpdf-panel" id="pdf-panel-pagina" role="tabpanel" aria-labelledby="pdf-tab-pagina" hidden>
             <!-- Diseño (3.17): un estilo de partida, los ajustes de disposición y, aparte, la hoja y la letra. -->
             <fieldset class="pdf-grupo" id="pdf-grupo-estilo">
-              <legend class="vpdf-titulo">Estilo</legend>
+              <legend class="vpdf-titulo"><h3>Estilo</h3></legend>
               <div class="estilo-tarjetas">
                 <label class="estilo-tarjeta"><input type="radio" name="estilo" value="clasico" aria-describedby="pdf-estilo-descripcion-clasico">
                   <svg viewBox="0 0 40 52" width="40" height="52" class="estilo-mini" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="10" y="7" width="20" height="3" rx="1"/><rect x="6" y="15" width="28" height="2" opacity=".45"/><rect x="6" y="21" width="22" height="2" opacity=".45"/><circle cx="8" cy="29" r="1.6" opacity=".7"/><rect x="12" y="28" width="14" height="2" opacity=".45"/><circle cx="8" cy="35" r="1.6" opacity=".7"/><rect x="12" y="34" width="14" height="2" opacity=".45"/><circle cx="8" cy="41" r="1.6" opacity=".7"/><rect x="12" y="40" width="14" height="2" opacity=".45"/></svg>
@@ -2011,7 +2012,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-grupo-disposicion">
-              <legend class="vpdf-titulo">Disposición</legend>
+              <legend class="vpdf-titulo"><h3>Disposición</h3></legend>
               <span class="field-label" id="pdf-densidad-titulo">Aire entre las preguntas</span>
               <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-densidad-titulo">
                 <label><input type="radio" name="densidad" value="compacta"><span>Compacta</span></label>
@@ -2059,7 +2060,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
               <summary><span>Hoja y letra</span><small id="pdf-hoja-letra-resumen"></small></summary>
               <div class="pdf-seccion-cuerpo">
             <fieldset class="pdf-grupo" id="pdf-grupo-hoja">
-              <legend class="vpdf-titulo">Hoja</legend>
+              <legend class="vpdf-titulo"><h3>Hoja</h3></legend>
               <div class="config-grid">
                 <div class="form-group">
                   <label class="field-label" for="pdf-papel">Papel</label>
@@ -2082,7 +2083,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-sec-formato">
-              <legend class="vpdf-titulo">Letra</legend>
+              <legend class="vpdf-titulo"><h3>Letra</h3></legend>
               <div class="pdf-letra">
                 <label class="pdf-letra-rotulo" for="pdf-fuente-titulos">Títulos, encabezados e indicaciones</label>
                 <select id="pdf-fuente-titulos" name="fuente_titulos" class="form-input">
@@ -2109,7 +2110,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
 
           <div class="vpdf-panel" id="pdf-panel-preguntas" role="tabpanel" aria-labelledby="pdf-tab-preguntas" hidden>
             <fieldset class="pdf-grupo" id="pdf-grupo-opciones">
-              <legend class="vpdf-titulo">Opciones y puntos</legend>
+              <legend class="vpdf-titulo"><h3>Opciones y puntos</h3></legend>
               <label class="pdf-opcion"><input type="checkbox" name="mezclar"> <span><strong>Mezclar el orden de las opciones</strong><small>Para que la clave no forme un patrón. «Todas las anteriores» conserva su orden.</small></span></label>
               <label class="pdf-opcion"><input type="checkbox" name="puntos_por_pregunta"> <span><strong>Mostrar cuánto vale cada pregunta</strong><small>Si no, solo el valor de cada parte y el total.</small></span></label>
               <label class="pdf-opcion"><input type="checkbox" name="puntos_enteros"> <span><strong>Puntos enteros</strong><small>7 en vez de 6,67, con el mismo total. Solo en el papel: el XML no cambia.</small></span></label>
@@ -2128,7 +2129,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-grupo-espacios">
-              <legend class="vpdf-titulo">Espacio para responder</legend>
+              <legend class="vpdf-titulo"><h3>Espacio para responder</h3></legend>
               <span class="field-label" id="pdf-fondo-titulo">Fondo de los recuadros</span>
               <div class="vpdf-segmentos" role="radiogroup" aria-labelledby="pdf-fondo-titulo">
                 <label><input type="radio" name="fondo_recuadros" value="blanco"><span>Blanco</span></label>
@@ -2152,7 +2153,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-sec-partes">
-              <legend class="vpdf-titulo">Partes de la evaluación</legend>
+              <legend class="vpdf-titulo"><h3>Partes de la evaluación</h3></legend>
               <label class="pdf-opcion"><input type="checkbox" name="partes"> <span><strong>Dividir en partes</strong><small>Agrupa por tipo de pregunta, con su indicación y su valor.</small></span></label>
               <div id="pdf-partes-cuerpo">
                 <ol class="partes-lista" id="pdf-partes-lista"></ol>
@@ -2161,7 +2162,7 @@ Ahora convierte el examen adjunto a este formato.</pre>
             </fieldset>
 
             <fieldset class="pdf-grupo" id="pdf-sec-imagenes" hidden>
-              <legend class="vpdf-titulo">Tamaño y posición de las imágenes</legend>
+              <legend class="vpdf-titulo"><h3>Tamaño y posición de las imágenes</h3></legend>
               <ul class="vpdf-imagenes" id="pdf-imagenes-lista"></ul>
             </fieldset>
           </div>

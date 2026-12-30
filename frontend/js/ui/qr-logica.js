@@ -203,7 +203,8 @@ export function codificar(texto) {
   return { version: v, tam, modulos: mejor };
 }
 
-/** El código como un <svg> (texto): módulos oscuros sobre fondo blanco con su zona de silencio de 4 módulos. */
+/** El código como un <svg> (texto): módulos oscuros sobre fondo blanco con su zona de silencio de 4 módulos.
+ *  Sin nombre propio: lo lleva el recuadro que lo contiene (index.html, #corregir-qr). */
 export function aSvg(qr, { modulo = 4, silencio = 4, color = '#000' } = {}) {
   const lado = (qr.tam + silencio * 2) * modulo;
   let d = '';
@@ -217,5 +218,5 @@ export function aSvg(qr, { modulo = 4, silencio = 4, color = '#000' } = {}) {
       c = e;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="${lado}" height="${lado}" shape-rendering="crispEdges" role="img"><rect width="${lado}" height="${lado}" fill="#fff"/><path d="${d}" fill="${color}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="${lado}" height="${lado}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${lado}" height="${lado}" fill="#fff"/><path d="${d}" fill="${color}"/></svg>`;
 }

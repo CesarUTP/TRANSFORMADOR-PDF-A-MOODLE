@@ -1,5 +1,5 @@
 {
-  "version": "3.32",
+  "version": "3.33",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.32: Cátedra se adapta a tu pantalla. En monitores grandes la letra, los botones y las hojas crecen en proporción, y en los muy anchos se aprovecha el espacio. En Windows, el logo y el ícono se ven nítidos. Las vistas previas salen con más detalle."
+  "notas": "Versión 3.33: la barra de carga muestra cada etapa y cuántas preguntas van. Los campos se distinguen mejor, las barras fijas ya no tapan lo que editas al moverte con el teclado y los avisos de error se quedan hasta que los cierres."
 }

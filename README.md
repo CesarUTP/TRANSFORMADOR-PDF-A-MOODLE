@@ -162,7 +162,7 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 - **Buscar y reemplazar** en toda la evaluación, sin perder el formato y con *Deshacer*.
 - **Al convertir**, el código, las tablas y el énfasis de parte de una frase se conservan desde el documento, por código y sin IA; nunca en las opciones ([`backend/formato_documento.py`](backend/formato_documento.py)).
 - **Nada se pierde:** el editor se guarda solo como borrador, con *Deshacer* al borrar una pregunta o repartir puntos, y pregunta antes de reemplazar una evaluación a medias.
-- **Atajos:** <kbd>J</kbd>/<kbd>K</kbd> siguiente/anterior, <kbd>I</kbd> siguiente incompleta, <kbd>R</kbd> siguiente para revisar, <kbd>?</kbd> abre la Guía.
+- **Atajos:** <kbd>J</kbd>/<kbd>K</kbd> siguiente/anterior, <kbd>I</kbd> siguiente incompleta, <kbd>R</kbd> siguiente para revisar, <kbd>?</kbd> abre la Guía. Se pueden apagar en la Guía → «Editor».
 
 ### 📦 Moodle XML
 

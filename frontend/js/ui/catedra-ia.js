@@ -27,7 +27,7 @@ import { pedirClaveSiFalta } from './clave.js';
 import { abrirModal, cerrarModal } from './modales.js';
 import { showToast } from './toast.js';
 import * as L from './catedra-ia-logica.js';
-import { crearAvance } from '../avance.js';
+import { cierre, crearAvance, decirEstado } from '../avance.js';
 import * as AV from '../avance-logica.js';
 
 const $ = id => document.getElementById(id);
@@ -229,17 +229,14 @@ function formularioHtml() {
   </form>
 
   <section id="ia-trabajando" class="ia-trabajando" aria-labelledby="ia-trabajando-titulo" hidden>
-    <div class="avance">
-      <div class="avance-icono" aria-hidden="true"><i data-lucide="loader-2"></i></div>
+    <div id="ia-pieza" class="avance">
+      <div class="avance-icono" aria-hidden="true"></div>
       <h3 id="ia-trabajando-titulo" class="ia-q avance-titulo" tabindex="-1"></h3>
       <p id="ia-estado" class="avance-estado" role="status"></p>
-      <p id="ia-detalle" class="avance-detalle"></p>
-      <div id="ia-progreso" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div id="ia-progreso-relleno" class="avance-relleno"></div>
-      </div>
+      <div id="ia-progreso" class="avance-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <div class="avance-nombres" aria-hidden="true"></div>
       <p id="ia-reloj" class="avance-reloj">
-        <span><i data-lucide="clock" aria-hidden="true"></i> <span id="ia-transcurrido">0:00</span> transcurrido</span>
-        <span class="avance-sep" aria-hidden="true">·</span>
+        <span><span id="ia-transcurrido">0:00</span> transcurrido</span>
         <span id="ia-restante" class="avance-restante"></span>
       </p>
       <button type="button" id="ia-cancelar" class="btn btn-ghost btn-sm avance-cancelar"><i data-lucide="x" class="ico-14" aria-hidden="true"></i> Cancelar</button>
@@ -599,7 +596,16 @@ async function esperar(url, cuerpo, que, titulo, estadoTexto, n = 0) {
   // Una respuesta sin su lista no sirve: sin esto, la pantalla se quedaría esperando.
   if (final.type === 'result' && !(Array.isArray(final.data?.[LISTA_DE[que]]) && (que !== 'crear' || final.data.questions.length))) final = falloInesperado(new Error(`respuesta sin ${LISTA_DE[que]}`));
   finEspera(final.type === 'result');
-  if (final.type !== 'error') return final.data;
+  if (final.type !== 'error') {
+    // Medio segundo para que se vea el cierre de la barra. Si en ese rato se cancela o se cierra, vale como cancelar.
+    const pausa = new AbortController();
+    S.abort = pausa;
+    await cierre();
+    if (S.abort === pausa) S.abort = null;
+    if (!pausa.signal.aborted) return final.data;
+    if (abierta()) irA(volverA);
+    return null;
+  }
   irA(volverA, { enfocar: false });
   mostrarErrores([{ campo: '', mensaje: detalleDeError(final.detail, friendlyHttpError(final.status)) }], { enfocarCaja: true });
   return null;
@@ -863,25 +869,26 @@ function guardarMedida(que, segundos, n = 0) {
 
 let avanceCato = null;
 const barra = () => (avanceCato ||= crearAvance({
-  relleno: 'ia-progreso-relleno', barra: 'ia-progreso', transcurrido: 'ia-transcurrido', restante: 'ia-restante', fila: 'ia-reloj',
+  pieza: 'ia-pieza', estado: 'ia-estado', transcurrido: 'ia-transcurrido', restante: 'ia-restante', fila: 'ia-reloj',
 }));
+const [ESCRIBIR, REVISAR] = [0, 1]; // AV.ETAPAS.crear
 // Qué se espera ahora: 'temas', 'propuesta' o 'crear' (con cuántas preguntas).
 let espera = { que: 'temas', n: 0 };
 
 function trabajando(titulo, estadoTexto, que, n = 0) {
   mostrar('trabajando');
   $('ia-trabajando-titulo').textContent = titulo;
-  $('ia-estado').textContent = estadoTexto;
+  decirEstado('ia-estado', estadoTexto);
   espera = { que, n };
   const previsto = que === 'crear' ? AV.previstoCrear(medidas(), n) : AV.previstoCorto(medidas(), que);
-  barra().iniciar(previsto);
+  barra().iniciar(previsto, que === 'temas' && S.r.origen === 'tema' ? AV.ETAPAS.propuesta : AV.ETAPAS[que]);
   if (que === 'crear') {
     const [desde, hasta] = AV.TRAMOS_CREAR.escribir;
+    barra().etapa(ESCRIBIR);
     barra().tramo(desde, hasta, previsto * AV.TRAMOS_CREAR.parteEscribir);
-    $('ia-detalle').textContent = `0 de ${n} ${n === 1 ? 'pregunta escrita' : 'preguntas escritas'}`;
+    barra().contar(ESCRIBIR, `0 de ${n} ${n === 1 ? 'pregunta' : 'preguntas'}`);
   } else {
     barra().tramo(0, 95, previsto);
-    $('ia-detalle').textContent = '';
   }
   crearIconos($('ia-trabajando'));
   $('ia-trabajando-titulo').focus({ preventScroll: true });
@@ -896,7 +903,7 @@ function finEspera(ok) {
 function alAvanzar(ev) {
   const b = barra();
   if (ev.type === 'stage') {
-    if (ev.message) $('ia-estado').textContent = ev.message;
+    if (ev.message) decirEstado('ia-estado', ev.message);
     if (ev.key === 'retry') {
       // Google saturado: el servidor espera y repite; el reloj lo cuenta.
       const espe = Number((/(\d+)\s*s/.exec(ev.message || '') || [])[1] || 10);
@@ -905,14 +912,12 @@ function alAvanzar(ev) {
       // Ya están escritas: la revisión (comprobar, equilibrar, tildes…) llena el resto de la barra, sin llegar al final.
       const [desde, hasta] = AV.TRAMOS_CREAR.revisar;
       const falta = Math.max(b.previsto - b.transcurrido, 4);
+      b.etapa(REVISAR);
       b.tramo(Math.max(b.posicion, desde), hasta, falta);
-      const n = espera.escritas || espera.n;
-      $('ia-detalle').textContent = `${n} ${n === 1 ? 'pregunta escrita' : 'preguntas escritas'} · revisándolas`;
     }
   }
   if (ev.type === 'progress' && Number.isInteger(ev.done) && espera.que === 'crear') {
     const total = ev.expected || espera.n;
-    espera.escritas = ev.done;
     const [desde, hasta] = AV.TRAMOS_CREAR.escribir;
     b.fijar(desde + (hasta - desde) * Math.min(ev.done / Math.max(total, 1), 1));
     // Con un par de preguntas ya se conoce el ritmo REAL de esta corrida: se corrige lo que falta.
@@ -921,7 +926,7 @@ function alAvanzar(ev) {
       b.previsto = Math.max(escribir / AV.TRAMOS_CREAR.parteEscribir, b.transcurrido + 2);
     }
     b.tramo(b.posicion, hasta, Math.max((b.previsto * AV.TRAMOS_CREAR.parteEscribir) - b.transcurrido, 1));
-    $('ia-detalle').textContent = `${ev.done} de ${total} ${total === 1 ? 'pregunta escrita' : 'preguntas escritas'}`;
+    b.contar(ESCRIBIR, `${ev.done} de ${total} ${total === 1 ? 'pregunta' : 'preguntas'}`);
   }
 }
 

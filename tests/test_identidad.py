@@ -47,7 +47,7 @@ def del_manual(paleta: str) -> dict:
 print("1. Los colores de cada modo son los del manual")
 interfaz, estados, oscuro, tipos = (del_manual(p) for p in ("interfaz", "estados", "oscuro", "tipos"))
 ESPERADO_CLARO = {
-    "bg": interfaz["Fondo"], "surface": interfaz["Superficie"], "border": interfaz["Borde"], "text": interfaz["Tinta"],
+    "bg": interfaz["Fondo"], "surface": interfaz["Superficie"], "border": interfaz["Borde"], "border-campo": interfaz["Borde de campo"], "text": interfaz["Tinta"],
     "text-muted": interfaz["Pizarra"], "primary": interfaz["Azul Cátedra"], "cta": interfaz["Azul Cátedra"],
     "accent": interfaz["Azul de acento"], "success": estados["Éxito"], "warning": estados["Aviso"],
     "error": estados["Error"], "cta-success": estados["Verde de acción"], "header": interfaz["Superficie"],
@@ -56,7 +56,7 @@ ESPERADO_CLARO = {
 ESPERADO_OSCURO = {
     "bg": oscuro["Fondo"], "surface": oscuro["Superficie"], "surface-card": oscuro["Superficie"],
     "surface-modal": oscuro["Superficie"], "header": oscuro["Superficie"], "text": oscuro["Texto"],
-    "text-muted": oscuro["Texto suave"], "accent": oscuro["Azul señal"], "success": oscuro["Éxito"],
+    "text-muted": oscuro["Texto suave"], "accent": oscuro["Azul señal"], "border-campo": oscuro["Borde de campo"], "success": oscuro["Éxito"],
     "warning": oscuro["Aviso"], "error": oscuro["Error"], "brand": oscuro["Texto"],
 }
 TIPOS = {"mc": "Selección múltiple", "tf": "Verdadero o falso", "mt": "Emparejamiento", "cl": "Completar",
@@ -94,6 +94,12 @@ for modo, tema in (("claro", CLARO), ("oscuro", OSCURO)):
     ok(not bajos, f"modo {modo}: {len(pares)} combinaciones {bajos or ''}")
     blanco = [c for c in ("cta", "cta-success") if manual.contraste("#ffffff", opaco(c)) < 4.5]
     ok(not blanco, f"modo {modo}: texto blanco sobre los botones {blanco or ''}")
+
+print("2b. El contorno de un campo se ve (3:1, WCAG 1.4.11)")
+for modo, tema in (("claro", CLARO), ("oscuro", OSCURO)):
+    bajos = {f: round(manual.contraste(sobre(rgba(tema["--color-border-campo"]), rgba(tema["--color-surface"])), sobre(rgba(tema[f"--color-{f}"]), rgba(tema["--color-surface"]))), 2)
+             for f in ("bg", "surface")}
+    ok(min(bajos.values()) >= 3, f"modo {modo}: contorno sobre fondo y superficie {bajos}")
 
 print("3. El logo de cada modo")
 

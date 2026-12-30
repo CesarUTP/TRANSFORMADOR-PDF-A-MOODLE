@@ -11,6 +11,7 @@ import { QUESTION_TYPE_DEFS, collectEditorData, iconoDeTipo, propuestasPendiente
 import { estado } from './estado.js';
 import { mostrarExito } from './materias.js';
 import { showPanel } from './navegacion.js';
+import { cierre } from './avance.js';
 import { progresoBreve, stopProgress } from './progreso.js';
 import { showToast } from './ui/toast.js';
 import { animarCifras } from './ui/cuenta.js';
@@ -169,7 +170,7 @@ export async function generateXml() {
   showPanel('progress');
   // Este paso es local (sin llamada a IA) y casi instantáneo: la misma pantalla, sin
   // cronómetro ni botón de cancelar.
-  progresoBreve('Generando el archivo XML…', 'Verificando cada pregunta y armando el archivo…');
+  progresoBreve('Generando el archivo XML', 'Verificando cada pregunta y armando el archivo…');
 
   // Dos pasos con errores distintos: pedir el XML (red) y mostrar el resultado
   // (dibujo). Si fallara lo segundo no es un problema de conexión, y el XML
@@ -207,7 +208,7 @@ export async function generateXml() {
     }
     try { stats = JSON.parse(res.headers.get('X-Question-Stats') || '{}') || {}; } catch (_) { stats = {}; }
 
-    const blob = await res.blob();
+    const [blob] = await Promise.all([res.blob(), cierre()]);   // que se alcance a ver el cierre de la barra
     estado.downloadBlob = blob;
     estado.downloadFilename = filename;
     estado.exportable = { filename: payload.filename, total_points: payload.total_points, questions, answer_key, materia_id: payload.materia_id, actividad: payload.actividad };

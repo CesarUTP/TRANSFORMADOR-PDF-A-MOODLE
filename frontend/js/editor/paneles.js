@@ -58,10 +58,23 @@ const DE_LA_CINTA = ['filter-chips-bar', 'points-tool-panel', 'cato-tool-panel',
 const _abierto = () => DE_LA_CINTA.map(id => document.getElementById(id)).find(el => el?.classList.contains('panel-open'));
 
 export function iniciarPanelesDeLaCinta() {
-  // El alto de la cinta (con su menú abierto) para que al saltar a una pregunta no quede debajo.
+  // Lo que ocupan las barras fijas (la cabecera, la cinta con su menú abierto y la barra de abajo), para que nada
+  // de lo que recibe el foco quede debajo de ellas (scroll-padding, en base.css). En una ventana baja la cabecera
+  // no es fija y no cuenta.
+  const cabecera = document.querySelector('.app-header');
   const cinta = document.querySelector('.cinta');
-  if (cinta && window.ResizeObserver) {
-    new ResizeObserver(() => cinta.offsetHeight && document.documentElement.style.setProperty('--cinta-h', `${cinta.offsetHeight}px`)).observe(cinta);
+  const barra = document.getElementById('review-rail');
+  const raiz = document.documentElement.style;
+  const medir = () => {
+    if (cabecera) raiz.setProperty('--header-h', `${getComputedStyle(cabecera).position === 'sticky' ? cabecera.offsetHeight : 0}px`);
+    if (cinta?.offsetHeight) raiz.setProperty('--cinta-h', `${cinta.offsetHeight}px`);
+    if (barra?.offsetHeight) raiz.setProperty('--barra-h', `${barra.offsetHeight}px`);
+  };
+  medir();
+  window.addEventListener('resize', medir);
+  if (window.ResizeObserver) {
+    const o = new ResizeObserver(medir);
+    [cabecera, cinta, barra].forEach(el => el && o.observe(el));
   }
   document.addEventListener('keydown', e => {
     const el = e.key === 'Escape' && !e.defaultPrevented && _abierto();

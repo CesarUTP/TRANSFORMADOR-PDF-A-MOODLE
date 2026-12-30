@@ -3,7 +3,8 @@
  * Aprende de las conversiones anteriores (localStorage) para afinar la estimación.
  */
 import { formatBytes } from './util.js';
-import { crearAvance } from './avance.js';
+import { crearAvance, decirEstado } from './avance.js';
+import { ETAPAS } from './avance-logica.js';
 
 // Progress Simulation + tiempo transcurrido/estimado
 //
@@ -69,9 +70,11 @@ function _recordDuration(kind, seconds) {
 
 // La barra y el reloj son la pieza común (avance.js): la misma que usa Cato.
 const barra = crearAvance({
-  relleno: 'progress-bar-fill', barra: 'progress-bar',
+  pieza: 'progress-pieza', estado: 'progress-subtitle',
   transcurrido: 'progress-elapsed', restante: 'progress-eta', fila: 'progress-timer-row',
 });
+const [LEER, ORDENAR, REVISAR] = [0, 1, 2]; // ETAPAS.convertir
+const nPreguntas = n => `${n} ${n === 1 ? 'pregunta' : 'preguntas'}`;
 
 // true entre startProgress() y stopProgress(): generateXml también llama a
 // stopProgress() (su pantalla de «Generando el XML…» no lleva cronómetro) y
@@ -138,7 +141,7 @@ function _setProgressDetail(text) {
 }
 
 function _setSubtitle(text) {
-  document.getElementById('progress-subtitle').textContent = text;
+  decirEstado('progress-subtitle', text);
 }
 
 // «En cola»: el backend avisa (etapa key "queue") de que otra conversión
@@ -164,6 +167,7 @@ export function onProgressStage(ev) {
   const elapsedSec = barra.transcurrido;
   if (ev.message) _setSubtitle(ev.message);
   if (ev.key === 'extract') {
+    barra.etapa(LEER);
     barra.tramo(4, 8, 3);
     _setProgressDetail('');
   } else if (ev.key === 'ai') {
@@ -175,12 +179,11 @@ export function onProgressStage(ev) {
     // Sin conteo (páginas como imagen), la barra igual avanza hacia el 94 % frenando: nunca se queda quieta.
     const falta = aiExpected > 0 ? 3 + aiExpected * _getSecondsPerQuestion() : Math.max(barra.previsto - elapsedSec, 8);
     barra.previsto = elapsedSec + falta;
+    barra.etapa(ORDENAR);
     barra.tramo(8, 94, falta);
-    if (aiExpected > 0) {
-      _setProgressDetail(`Se detectaron ~${aiExpected} preguntas`);
-    } else {
-      _setProgressDetail(ev.images ? `Leyendo ${ev.images} ${ev.images === 1 ? 'página' : 'páginas'} como imagen` : '');
-    }
+    _setProgressDetail('');
+    if (aiExpected > 0) barra.contar(ORDENAR, `0 de ~${nPreguntas(aiExpected)}`);
+    else barra.contar(ORDENAR, ev.images ? `${ev.images} ${ev.images === 1 ? 'página' : 'páginas'} como imagen` : '');
   } else if (ev.key === 'retry') {
     // Google saturado o límite por minuto: el backend espera y reintenta.
     // La respuesta vuelve a empezar desde cero, así que el ritmo se mide
@@ -188,17 +191,20 @@ export function onProgressStage(ev) {
     const wait = Number((/(\d+)\s*s/.exec(ev.message || '') || [])[1] || 10);
     aiStartTime = 0;
     aiDone = 0;
+    barra.contar(ORDENAR, '');   // vuelve a empezar: la cuenta anterior ya no vale
     _setProgressDetail('Esperando al servicio de IA…');
     barra.previsto = elapsedSec + wait + 3 + (aiExpected || 20) * _getSecondsPerQuestion();
   } else if (ev.key === 'review') {
+    barra.etapa(REVISAR);
     barra.tramo(Math.max(barra.posicion, 94), 99, 2);
-    _setProgressDetail(aiDone ? `${aiDone} preguntas procesadas · verificando…` : 'Verificando…');
+    _setProgressDetail('');
     barra.previsto = elapsedSec + 2;
   }
 }
 
 export function onProgressCount(ev) {
   _quitarAvisoCola();
+  _setProgressDetail(''); // la IA ya respondió: fuera «Esperando al servicio de IA…»
   progressReal = true;
   aiDone = ev.done || 0;
   if (ev.expected) aiExpected = ev.expected;
@@ -222,20 +228,16 @@ export function onProgressCount(ev) {
     barra.tramo(barra.posicion, 94, falta);
     // El total es aproximado: en cuanto la IA pasa del estimado, se
     // deja de mostrar un "de ~N" que ya no es cierto ("33 de ~27").
-    _setProgressDetail(aiExpected && aiDone <= aiExpected
-      ? `${aiDone} de ~${aiExpected} preguntas procesadas`
-      : `${aiDone} preguntas procesadas`);
+    barra.contar(ORDENAR, aiExpected && aiDone <= aiExpected ? `${aiDone} de ~${nPreguntas(aiExpected)}` : nPreguntas(aiDone));
   } else {
-    _setProgressDetail(`${aiDone} preguntas procesadas`);
+    barra.contar(ORDENAR, nPreguntas(aiDone));
   }
 }
 
 // ── Subida del archivo (antes de que el servidor empiece a trabajar) ──
-// Mientras se sube, la barra COMPLETA muestra el avance real de la
-// subida ("12,3 MB de 60,0 MB") — con archivos grandes es una espera
-// visible. Al terminar, la barra vuelve a cero sin animación y empieza
-// la fase de procesamiento (el subtítulo cambia, así que se entiende).
-// Con archivos chicos todo esto dura un instante y ni se nota.
+// La subida es la primera parte de «Leer»: su avance real mueve ese tramo
+// ("12,3 MB de 60,0 MB" va escrito debajo del estado) y la barra nunca
+// retrocede al empezar a procesar. Con archivos chicos dura un instante.
 let subiendo = false;
 
 export function onUploadProgress(enviados, total) {
@@ -244,7 +246,7 @@ export function onUploadProgress(enviados, total) {
   barra.congelar(true);
   const f = enviados / total;
   _setSubtitle('Subiendo tu archivo…');
-  document.getElementById('progress-bar-fill').style.transform = `scaleX(${f})`;
+  barra.fijar(4 * f);
   _setProgressDetail(`${formatBytes(enviados)} de ${formatBytes(total)} (${Math.round(f * 100)}%)`);
 }
 
@@ -252,7 +254,7 @@ export function onUploadDone() {
   if (!subiendo) return;
   subiendo = false;
   barra.congelar(false);
-  barra.reiniciarBarra(0);
+  barra.fijar(barra.posicion);
   _setSubtitle('Leyendo el texto de la evaluación…');
   _setProgressDetail('');
   if (secuencia) secuencia.desde = Date.now();
@@ -279,11 +281,11 @@ export function startProgress(kind = 'text') {
 
   document.getElementById('progress-timer-row').style.display = '';
   document.getElementById('btn-cancel-progress').style.display = '';
-  document.getElementById('progress-title').textContent = 'Procesando tu evaluación…';
+  document.getElementById('progress-title').textContent = 'Procesando tu evaluación';
   _setSubtitle(pasos[0].text);
 
   const previsto = _getEstimatedDuration(kind);
-  barra.iniciar(previsto);
+  barra.iniciar(previsto, ETAPAS.convertir);
   // Sin eventos del backend todavía: la barra avanza hacia el 92 % según lo previsto.
   barra.tramo(0, 92, previsto);
 
@@ -306,7 +308,7 @@ export function progresoBreve(titulo, subtitulo) {
   _setProgressDetail('');
   document.getElementById('progress-timer-row').style.display = 'none';
   document.getElementById('btn-cancel-progress').style.display = 'none';
-  barra.iniciar(2);
+  barra.iniciar(2, ETAPAS.generar);
   barra.tramo(10, 95, 1.5);
 }
 
@@ -316,7 +318,6 @@ export function stopProgress(success) {
   progressActivo = false;
   if (!midiendo) {
     barra.terminar(success);
-    if (success) document.getElementById('progress-bar-fill').style.transform = 'scaleX(1)';
     return;
   }
   const finalElapsed = barra.terminar(success);

@@ -35,6 +35,7 @@
   --color-tabstrip-bg:    rgba(0, 0, 0, 0.1);
   --color-border:         rgba(255, 255, 255, 0.12);
   --color-border-subtle:  rgba(255, 255, 255, 0.06);
+  --color-border-campo:   #70809b;   /* donde se escribe o se elige: 3:1 con lo que lo rodea (WCAG 1.4.11) */
   --color-border-glow:    rgba(56, 189, 248, 0.35);
 
   --color-text:           #f8fafc;
@@ -46,6 +47,7 @@
   --color-primary-glow:   rgba(2, 132, 199, 0.25);
 
   --color-accent:         #38bdf8;
+  --color-accent-trazo:   #e0f2fe;  /* el brillo que recorre la barra de carga */
   --color-accent-glow:   rgba(56, 189, 248, 0.14);
   --color-seleccion:     rgba(56, 189, 248, 0.34);
   /* Texto encima de un relleno de --color-accent o de un color de tipo
@@ -96,6 +98,8 @@
   --color-nu-border:      rgba(251, 146, 60, 0.3);
 
   /* Radii */
+  /* Espacios: relleno, margen y separación salen SOLO de aquí (base de 4 px, con medios pasos para lo compacto). */
+  --esp-2: 2px; --esp-4: 4px; --esp-6: 6px; --esp-8: 8px; --esp-10: 10px; --esp-12: 12px; --esp-14: 14px; --esp-16: 16px; --esp-20: 20px; --esp-24: 24px; --esp-28: 28px; --esp-32: 32px; --esp-40: 40px; --esp-48: 48px;
   --radius-xs: 4px;     /* marcas dentro del texto: una tecla, un resaltado, el foco de un resumen */
   --radius-sm: 8px;
   --radius-md: 14px;
@@ -126,6 +130,7 @@
   --ancho-app: 1100px;
   --ancho-columna: 860px;     /* --ancho-app menos el panel del editor y sus márgenes (240 px) */
   --ancho-pdf: 1280px;        /* Exportar: los datos y, al lado, la hoja */
+  --ancho-lectura: 66ch;      /* un párrafo o una nota: unas 75 letras por renglón */
   --ancho-barra: 1920px;      /* las barras de arriba y del pie no se separan más que esto */
 
   /* Movimiento (lente Emil Kowalski): ease-out fuerte para lo que entra
@@ -166,6 +171,7 @@
   --color-tabstrip-bg:    rgba(15, 23, 42, 0.03);
   --color-border:         #cbd5e1;
   --color-border-subtle:  #e2e8f0;
+  --color-border-campo:   #718098;
   --color-border-glow:    rgba(2, 132, 199, 0.3);
 
   --color-text:           #0f172a;
@@ -177,6 +183,7 @@
   --color-primary-glow:   rgba(2, 132, 199, 0.15);
 
   --color-accent:         #0273ae;
+  --color-accent-trazo:   #7dd3fc;
   --color-accent-glow:   rgba(2, 132, 199, 0.06);       /* más suave: el texto azul encima debe leerse (4,5:1) */
   --color-seleccion:     rgba(2, 132, 199, 0.24);
   --color-on-accent:     #ffffff;
@@ -222,6 +229,12 @@
 
 /* Casillas, botones de opción y deslizadores sin color propio toman el acento del tema (no el del sistema). */
 html { accent-color: var(--color-accent); }
+/* El texto de ejemplo de un campo: el gris propio de cada motor no llega a 4,5:1 (WCAG 1.4.3). */
+::placeholder { color: var(--color-text-muted); opacity: 1; }
+/* Lo que recibe el foco nunca queda debajo de las barras fijas (WCAG 2.4.11). Los altos los mide paneles.js. */
+html { scroll-padding-top: calc(var(--header-h, 80px) + 12px); }
+html:has(body.editor-active) { scroll-padding-top: min(calc(var(--header-h, 80px) + var(--cinta-h, 92px) + 12px), 60vh); }
+@media (max-width: 1159.98px) { html:has(body.editor-active) { scroll-padding-bottom: calc(var(--barra-h, 64px) + 12px); } }
 
 /* Lo que cambia con el tema (el logo): solo se ve la versión que toca. */
 html[data-theme="light"] .solo-oscuro,
@@ -299,8 +312,8 @@ button { font-family: inherit; }
 
 /* "Reducir movimiento": se conservan los fundidos de opacidad (sí ayudan
    a notar un cambio de estado) y se quita todo desplazamiento, escala y
-   scroll animado. El spinner de carga se queda a propósito: es la única
-   señal de "proceso en curso" en la pantalla de progreso. */
+   scroll animado. Las esperas tienen lo suyo junto a su barra
+   (`.avance`, componentes.css). */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .animate-fadeIn, .animate-scaleUp { animation-name: fadeOnly; }

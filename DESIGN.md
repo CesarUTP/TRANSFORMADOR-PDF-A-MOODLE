@@ -7,6 +7,7 @@ colors:
   surface: "#ffffff"
   surface-hover: "#f8fafc"
   border: "#cbd5e1"
+  border-campo: "#718098"
   border-subtle: "#e2e8f0"
   text: "#0f172a"
   text-muted: "#475569"
@@ -91,11 +92,20 @@ rounded:
   xl: "28px"
   full: "9999px"
 spacing:
-  xs: "6px"
-  sm: "10px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
+  "2": "2px"
+  "4": "4px"
+  "6": "6px"
+  "8": "8px"
+  "10": "10px"
+  "12": "12px"
+  "14": "14px"
+  "16": "16px"
+  "20": "20px"
+  "24": "24px"
+  "28": "28px"
+  "32": "32px"
+  "40": "40px"
+  "48": "48px"
 components:
   button-primary:
     backgroundColor: "{colors.cta}"
@@ -186,7 +196,8 @@ Base fría y de baja saturación (slate), un azul para la acción, un verde para
 
 ### Neutral
 - **Fondo** (`#f1f5f9`) y **Superficie** (`#ffffff`, hover `#f8fafc`).
-- **Borde** (`#cbd5e1`) y **Borde sutil** (`#e2e8f0`).
+- **Borde** (`#cbd5e1`) y **Borde sutil** (`#e2e8f0`): tarjetas y separadores.
+- **Borde de campo** (`--color-border-campo`: `#718098` en claro, `#70809b` en oscuro): el contorno de todo lo que se escribe o se elige; pasa de 3:1 (WCAG 1.4.11).
 - **Texto** (`#0f172a`), **Atenuado** (`#475569`), **Sutil** (`#606f85`): los tres pasan 4,5:1 sobre la superficie.
 
 ### Categóricos: tipos de pregunta (uno por tipo, en todo el producto)
@@ -232,6 +243,12 @@ Un mismo ancho para todo: `--ancho-app` (1100px con 24px de relleno por lado = 1
 
 **Monitores grandes.** Estas medidas son para una ventana de 1920 × 1000. En una mayor, la app agranda TODO en proporción con el zoom del motor (`escala_para` en `launcher.py`, de 1 a 2): nunca se agranda a mano en el CSS. En monitores muy anchos (21:9 y 32:9, desde 2200px ya escalados) las pantallas se ensanchan: `--ancho-app` 1340px, `--ancho-columna` 1100px y `--ancho-pdf` 1600px; las barras no pasan de `--ancho-barra` (1920px).
 
+**Espacios:** relleno, margen y separación salen SOLO de la escala `--esp-2` … `--esp-48` (2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48). Solo se escriben a mano 1px, los negativos y lo que reserva sitio a otra pieza (el de Cato). Lo vigila `tests/test_frontend.mjs`.
+
+**Ancho de lectura:** una nota o explicación no pasa de `--ancho-lectura` (66ch).
+
+**Barras fijas:** `editor/paneles.js` mide la cabecera, la cinta y la barra de abajo, y `scroll-padding` (`base.css`) usa esas medidas: lo que recibe el foco nunca queda debajo. En una ventana baja (menos de 600px) y angosta (menos de 1160px) la cabecera no se queda fija.
+
 Ritmo vertical con `gap` (12-24px entre bloques); en pantalla estrecha (≤ 720px) una sola columna y relleno de 16px. Las opciones de Cato se reparten en columnas (`repeat(auto-fit, minmax(240px, 1fr))`), como las tarjetas de tipos del editor.
 
 ## Elevation & Depth
@@ -265,7 +282,7 @@ Táctiles y sobrios: contestan al puntero sin llamar la atención.
 - **Tarjetas de contenido:** superficie blanca, borde de 1px, sin sombra en reposo, relleno de 18-32px.
 
 ### Inputs / Fields
-- **Style:** fondo `--color-bg`, borde 1.5px, radio 14px, texto 14px. Etiqueta siempre visible encima; el «Ej.:» de dentro es corto, complementario y neutro (sirve a cualquier materia, institución o país; lo vigila `tests/test_textos_neutros.py`).
+- **Style:** fondo `--color-bg`, borde de campo (`--color-border-campo`), radio 14px, texto 14px; el ejemplo de dentro, en `--color-text-muted`. Etiqueta siempre visible encima; el «Ej.:» de dentro es corto, complementario y neutro (sirve a cualquier materia, institución o país; lo vigila `tests/test_textos_neutros.py`).
 - **Focus:** borde azul y anillo de 3px a baja opacidad (la única excepción a «sin halo»: es accesibilidad).
 
 ### Chips y etiquetas de tipo
@@ -273,6 +290,9 @@ Píldora completa, fondo del color del tipo al 12-15 %, texto y borde en el colo
 
 ### Navigation
 Barra superior fija: logo y nombre a la izquierda, Mis materias, Guía, Acerca de, tema y Mi perfil a la derecha. Las pantallas completas tienen su barra propia con la tarea («Crear evaluación», «Agregar preguntas», «Mis materias») y un «Cerrar» neutro. Bajo 480px quedan solo íconos (con `aria-label`).
+
+### Barra de carga por etapas
+La misma pieza (`avance.js`, `.avance-*`) para subir, convertir, generar el XML y Cato. Se parte en las etapas reales de esa espera (`ETAPAS` en `avance-logica.js`); con una sola va entera. La etapa en curso mide 8px y lleva un trazo celeste (`--color-accent-trazo`); las demás, la mitad y quietas. El ícono se dibuja al empezar cada etapa. Nunca se ve llena antes de terminar; al terminar bien se cierra en verde (`--color-success-solid`) y se espera medio segundo. Con error no hay pausa.
 
 ### Cato (componente de firma)
 El robot 3D ayudante en la esquina, que explica cada pantalla con su recorrido. **Nunca tapa el contenido:** por debajo de 1320px la ficha baja de 104 a 64px; entre 480 y 1219px las pantallas le dejan 84px a la izquierda; en el editor sin mapa al costado va dentro de la barra de abajo (48px). En su pantalla se sienta junto al título («Hola, soy Cato»): la barra dice la tarea, el título quién habla y el subtítulo cómo. Pregunta una cosa a la vez con una barra de avance (`<progress>`); cada pregunta entra suave, el resumen llega en cascada corta la primera vez. Mientras espera, la barra indeterminada recorre la pista (nunca queda en blanco).

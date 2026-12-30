@@ -6,6 +6,10 @@
  * para que dé tiempo a usarla. El texto se inserta como texto, nunca
  * como HTML (puede traer mensajes de error del servidor).
  *
+ * Un aviso de error no se va solo: se queda hasta cerrarlo (o hasta que salga
+ * otro), para que dé tiempo a leerlo. Ningún aviso tapa el campo en el que se
+ * está escribiendo: si le caería encima, sale arriba.
+ *
  * Teclado: el aviso está al final de la página, así que llegar a su botón
  * con Tab era impráctico. Mientras se ve, Ctrl/⌘+Z lo pulsa (salvo que se
  * esté escribiendo en OTRO campo: ahí Ctrl+Z deshace lo escrito, como
@@ -26,6 +30,7 @@ function _programarCierre(ms) {
   clearTimeout(toastTimer);
   restante = ms;
   inicio = Date.now();
+  if (ms === Infinity) return;      // un error: hasta que se cierre
   toastTimer = setTimeout(hideToast, ms);
 }
 
@@ -49,6 +54,43 @@ toastEl.addEventListener('focusout', () => setTimeout(_reanudar, 0));
 
 let _accionActual = null;
 const _MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+// Dónde sale: abajo, salvo que tape el campo con el foco; entonces, bajo las barras de arriba (si ahí no tapa también).
+const CAMPO = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable="true"]';
+function _colocar() {
+  toastEl.classList.remove('arriba');
+  toastEl.style.top = '';
+  const campo = document.activeElement?.matches?.(CAMPO) ? document.activeElement.getBoundingClientRect() : null;
+  const tapa = () => {
+    const r = toastEl.getBoundingClientRect();
+    return r.top < campo.bottom + 8 && r.bottom > campo.top - 8 && r.left < campo.right && r.right > campo.left;
+  };
+  if (!campo || !tapa()) return;
+  // Las barras pegadas arriba, una tras otra. La cinta solo cuenta si ya está fija: más abajo es parte de la página.
+  const vista = document.querySelector('.vista-materias.open .vm-barra');
+  let abajo = 0;
+  for (const barra of vista ? [vista] : document.querySelectorAll('.app-header, .cinta')) {
+    const r = barra.getBoundingClientRect();
+    if (r.height && r.top <= abajo + 1) abajo = Math.max(abajo, r.bottom);
+  }
+  toastEl.classList.add('arriba');
+  toastEl.style.top = `${abajo + 12}px`;
+  if (!tapa()) return;
+  // El campo llena la ventana y taparía algo de él en los dos sitios: queda en el lado donde no está el cursor.
+  const sel = getSelection();
+  const cursor = sel.rangeCount && document.activeElement.contains(sel.anchorNode) ? sel.getRangeAt(0).getBoundingClientRect() : null;
+  if (!cursor?.height || cursor.top < innerHeight / 2) { toastEl.classList.remove('arriba'); toastEl.style.top = ''; }
+}
+document.addEventListener('focusin', e => { if (toastEl.classList.contains('show') && !toastEl.contains(e.target)) _colocar(); });
+
+// Al cerrar un error con el teclado, el foco vuelve a donde estaba.
+let _antes = null;
+toastEl.addEventListener('focusin', e => { if (e.relatedTarget && !toastEl.contains(e.relatedTarget)) _antes = e.relatedTarget; });
+function _cerrar() {
+  const dentro = toastEl.contains(document.activeElement);
+  hideToast();
+  if (dentro && _antes?.isConnected) _antes.focus({ preventScroll: true });
+}
 
 function _ejecutar(accion) {
   _accionActual = null;
@@ -106,13 +148,23 @@ export function showToast(msg, type = 'success', { accion = null } = {}) {
       btn.addEventListener('click', () => _ejecutar(accion));
       toastEl.append(btn);
     }
+    if (type === 'error') {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'toast-cerrar';
+      x.setAttribute('aria-label', 'Cerrar el aviso');
+      x.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+      x.addEventListener('click', _cerrar);
+      toastEl.append(x);
+    }
     // Solo «Deshacer» responde a Ctrl/⌘+Z (no, p. ej., «Descargar»).
     _accionActual = accion && accion.texto === 'Deshacer' ? accion : null;
     toastEl.className = 'toast' + (type === 'error' ? ' error' : type === 'info' ? ' info' : '');
     crearIconos(toastEl);
+    _colocar();
     void toastEl.offsetWidth;
     toastEl.classList.add('show');
-    _programarCierre(accion ? 6000 : type === 'error' ? 5000 : 3500);
+    _programarCierre(type === 'error' ? Infinity : accion ? 6000 : 3500);
   };
 
   clearTimeout(toastSwapTimer);

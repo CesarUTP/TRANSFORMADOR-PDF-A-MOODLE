@@ -23,8 +23,10 @@ function _visibleEditorCards() {
     .filter(c => c.style.display !== 'none');
 }
 
+// En una ventana baja la cabecera no es fija (componentes.css): se va con la página y no tapa nada.
 function _headerBottom() {
-  return document.querySelector('.app-header')?.getBoundingClientRect().bottom || 0;
+  const cabecera = document.querySelector('.app-header');
+  return cabecera && getComputedStyle(cabecera).position === 'sticky' ? cabecera.getBoundingClientRect().bottom : 0;
 }
 
 // Lo que queda fijo arriba: la cabecera y la cinta, con su menú si está abierto.
@@ -164,8 +166,6 @@ export function buildReviewRail() {
   const grid = document.getElementById('review-rail-grid');
   if (!rail || !grid) return;
   _registrarGrilla(grid);
-  const headerH = `${document.querySelector('.app-header')?.offsetHeight || 0}px`;
-  if (rail.style.getPropertyValue('--header-h') !== headerH) rail.style.setProperty('--header-h', headerH);
   refreshQuestionIssues();
   // Sin preguntas no hay avance ni mapa que enseñar: se dice qué falta y «Generar XML» se ve apagado.
   const vacio = !document.querySelector('#editor-questions-container .editor-card');

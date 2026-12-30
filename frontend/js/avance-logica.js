@@ -33,6 +33,46 @@ export function siguientePosicion(actual, propuesta) {
   return Math.min(Math.max(Number(actual) || 0, Number(propuesta) || 0), 99);
 }
 
+/**
+ * Cómo se reparte `pos` (0-100) entre las etapas (`hasta`: dónde acaba cada una). Devuelve la etapa en curso y cuánto
+ * va llena cada una (0 a 1). Con `indice` manda quien trabaja; sin él, se deduce de la posición. La etapa en curso
+ * nunca se ve llena: eso solo pasa cuando empieza la siguiente o cuando todo termina.
+ */
+export function repartoDeEtapas(etapas, pos, indice = null) {
+  const p = Math.min(Math.max(Number(pos) || 0, 0), 100);
+  const ultima = etapas.length - 1;
+  let actual = etapas.findIndex(e => p < e.hasta);
+  if (actual < 0) actual = ultima;
+  if (Number.isInteger(indice)) actual = Math.min(Math.max(indice, 0), ultima);
+  const llenos = etapas.map((e, i) => {
+    if (i !== actual) return i < actual ? 1 : 0;
+    const desde = i ? etapas[i - 1].hasta : 0;
+    return Math.min(Math.max((p - desde) / (e.hasta - desde), 0), 0.985);
+  });
+  return { actual, llenos };
+}
+
+// Las etapas REALES de cada espera: ninguna muestra pasos que no tenga. `hasta` es dónde acaba cada una y `peso`,
+// cuánto ancho ocupa (los pasos muy cortos llevan algo más del que les toca, para que se lean).
+export const ETAPAS = {
+  convertir: [
+    { nombre: 'Leer', icono: 'file-text', hasta: 8, peso: 1 },
+    { nombre: 'Ordenar', icono: 'list-checks', hasta: 94, peso: 3.4 },
+    { nombre: 'Revisar', icono: 'search-check', hasta: 100, peso: 1 },
+  ],
+  generar: [{ nombre: 'Generar', icono: 'file-code', hasta: 100, peso: 1 }],
+  temas: [{ nombre: 'Leer', icono: 'file-text', hasta: 100, peso: 1 }],
+  propuesta: [{ nombre: 'Proponer', icono: 'lightbulb', hasta: 100, peso: 1 }],
+  crear: [
+    { nombre: 'Escribir', icono: 'pen-line', hasta: 60, peso: 3 },
+    { nombre: 'Revisar', icono: 'search-check', hasta: 100, peso: 2 },
+  ],
+  subir: [
+    { nombre: 'Subir', icono: 'upload', hasta: 75, peso: 3 },
+    { nombre: 'Revisar', icono: 'search-check', hasta: 100, peso: 1 },
+  ],
+};
+
 // Pasado este margen sobre lo previsto ya no se muestra un restante: se dice que tarda más de lo habitual.
 const HOLGURA = s => Math.max(2, s * 0.08);
 

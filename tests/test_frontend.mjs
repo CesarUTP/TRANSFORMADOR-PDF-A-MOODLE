@@ -660,6 +660,20 @@ console.log('\nEnvío del reporte por correo:');
 
   const t3 = 'webkit: las comillas « » no salen de Hanken Grotesk (en negrita se montan sobre la letra)';
   if (/unicode-range:\s*U\+AB,\s*U\+BB/.test(css)) ok(t3); else falla(t3, 'falta la regla en fuentes.css');
+
+  // Espacios: gap, margin y padding salen de la escala --esp-*; a mano solo 1px, los negativos y lo que reserva sitio (más de 40px).
+  const t4 = 'css: relleno, margen y separación salen de la escala --esp-*';
+  const sinParentesis = (v) => { let antes; do { antes = v; v = v.replace(/[\w-]*\([^()]*\)/g, ''); } while (v !== antes); return v; };
+  const sueltos = reglas.flatMap(([s, c]) => [...c.matchAll(/(?:^|[;\s])((?:(?:row-|column-)?gap|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?)\s*:\s*([^;]+))/g)]
+    .filter((m) => [...sinParentesis(m[2]).matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].some((n) => +n[1] > 1 && +n[1] <= 40)).map((m) => `${s.split('\n').pop()} { ${m[1]} }`));
+  if (!sueltos.length) ok(t4); else falla(t4, sueltos.slice(0, 8).join(' | '));
+
+  const t5 = 'css: el ejemplo de dentro de un campo se lee (::placeholder con su color y sin transparencia)';
+  const ph = reglas.filter(([s]) => s === '::placeholder').map(([, c]) => c).join(';');
+  if (/color:\s*var\(--color-text-muted\)/.test(ph) && /opacity:\s*1/.test(ph)) ok(t5); else falla(t5, ph || 'falta la regla');
+
+  const t6 = 'css: las barras fijas no tapan lo que recibe el foco (scroll-padding en base.css)';
+  if (/scroll-padding-top:[^;]*--header-h/.test(css) && /scroll-padding-top:[^;]*--cinta-h/.test(css) && /scroll-padding-bottom:[^;]*--barra-h/.test(css)) ok(t6); else falla(t6, 'falta alguna medida');
 }
 
 console.log(fallas === 0 ? '\nTODO OK' : `\n${fallas} FALLA(S)`);

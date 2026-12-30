@@ -33,6 +33,12 @@ export function enUnaLinea(texto) {
     .replace(/\s+/g, ' ').trim();
 }
 
+/** El enunciado de una pregunta en un renglón. «Completar» lo guarda en `text`, con sus espacios entre corchetes. */
+export function enunciadoDe(data) {
+  if (data?.stem) return enUnaLinea(data.stem);
+  return enUnaLinea(String(data?.text ?? '').replace(/\[[^\]]{0,2000}\]/g, '____'));
+}
+
 /** Texto corto de una sola línea, con «…» si se corta. */
 export function recortar(texto, max = LARGO_ENUNCIADO) {
   const t = enUnaLinea(texto);

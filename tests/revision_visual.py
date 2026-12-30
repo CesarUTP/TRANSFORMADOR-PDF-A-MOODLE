@@ -282,6 +282,19 @@ def cato_crea(p):
     p.mira('cato-4'); p.pulsa('/^\\s*Crear la eval/', "document.querySelector('#vista-ia')"); p.espera(vis('#panel-editor .editor-card'), 40); p.pausa(1.5)
     p.pulsa('/Más con Cato/'); p.mira('mas-con-cato'); p.js("document.querySelector('.tipo-nuevo[data-accion=abrirCatedraIA]').click()"); p.pausa(1); p.mira('cato-agrega')
 
+def esperas(p):
+    """La barra por etapas (avance.js) en sus esperas. Se manejan los mismos módulos de la app con avances inventados."""
+    p.js("const m=n=>import('/static/js/'+n);[window._g,window._n,window._s]=await Promise.all([m('progreso.js'),m('navegacion.js'),m('subida.js')]);return 1")
+    p.js("_n.showPanel('progress');_g.startProgress('images');_g.onProgressStage({key:'extract',message:'Leyendo el documento…'})"); p.pausa(1.2); p.mira('espera-leer')
+    p.js("_g.onProgressStage({key:'ai',message:'Ordenando preguntas y respuestas con IA…',expected:128});window._ahora=Date.now;Date.now=()=>_ahora()+6e4;_g.onProgressCount({done:70,expected:128})"); p.pausa(1.2); p.mira('espera-ordenar')
+    p.js("_g.onProgressStage({key:'queue',message:'Hay otras conversiones en curso: la tuya empieza en cuanto se libere un lugar…'})"); p.pausa(.3); p.mira('espera-en-cola')
+    p.js("_g.onProgressStage({key:'review',message:'Revisando respuestas y marcas del documento…'});Date.now=()=>_ahora()+4e5"); p.pausa(1.2); p.mira('espera-tarda-mucho')
+    p.js("Date.now=_ahora;_g.stopProgress(true)"); p.pausa(1.2); p.mira('espera-lista')
+    p.js("_g.progresoBreve('Generando el archivo XML','Verificando cada pregunta y armando el archivo…')"); p.pausa(1); p.mira('espera-xml'); p.js("_g.stopProgress(false)")
+    p.js("_n.showPanel('upload')"); p.archivo('#file-input', 'Evaluación con muchas imágenes.pdf', 'application/pdf', '%PDF-1.4'); p.pausa(.4)
+    p.js("window._b=_s.barraDeSubida({size:6e7});_b.progreso(2.4e7,6e7)"); p.pausa(1); p.mira('espera-subir')
+    p.js("_b.revisando()"); p.pausa(1.5); p.mira('espera-subir-revisar'); p.js("_b.fin()")
+
 def editor(p):
     p.al_editor(); p.js("document.querySelectorAll('.editor-card details').forEach(d=>d.open=true)"); p.toca('.cr-campo table td'); p.mira('editor-tabla')
     for i, t in enumerate(('letra', 'parrafo', 'insertar', 'evaluacion')):
@@ -379,7 +392,7 @@ def materias(p):
     p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
 
 
-GRUPOS = {f.__name__: f for f in (cato, cato_crea, editor, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
 
 
 def _uno(grupo, tema, carpeta):
