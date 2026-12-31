@@ -31,7 +31,7 @@ export function huellaRevision(q, clave) {
   const d = (q && q.data) || {};
   const k = clave || {};
   return hash(JSON.stringify([q && q.type, d.stem || '', d.text || '', d.contexto || '', d.options || {},
-    k.answer ?? '', k.correct_idx || [], ...(d.items ? [d.items] : [])]));
+    k.answer ?? '', k.correct_idx || [], ...(d.items ? [d.items] : []), ...(d.col_a ? [d.col_a, d.col_b, k.pairs || {}] : []), ...(k.huecos ? [k.huecos] : [])]));
 }
 
 /** Las frases de la revisión que siguen valiendo para la pregunta tal como está ahora. */
@@ -94,6 +94,23 @@ export function fraseDeExigencia(reparto) {
   return `${pct} % pide aplicar, analizar o evaluar (${altas} de ${clasificadas})`;
 }
 
+/** Lo que Cato comprobó al crear: «Cato resolvió las 30 aparte: 29 confirmadas y 1 sin marcar, para que decidas.» */
+export function fraseDeComprobadas(c) {
+  const n = (x) => (Number.isInteger(x) && x > 0 ? x : 0);
+  const total = n(c && c.total), confirmadas = n(c && c.confirmadas), sinMarcar = n(c && c.sin_marcar), cambiadas = n(c && c.cambiadas);
+  if (!total) return '';
+  const resto = Math.max(0, total - confirmadas - sinMarcar);
+  const dichas = [
+    confirmadas && `${confirmadas} ${confirmadas === 1 ? 'confirmada' : 'confirmadas'}`,
+    resto && `${resto} para revisar`,
+    sinMarcar && `${sinMarcar} sin marcar, para que decidas`,
+  ].filter(Boolean);
+  const frase = confirmadas === total
+    ? (total === 1 ? 'La resolvió otra vez aparte y confirmó su respuesta.' : `Resolvió otra vez las ${total} aparte y confirmó todas las respuestas.`)
+    : `Resolvió otra vez ${total === 1 ? 'la pregunta' : `las ${total}`} aparte: ${dichas.length > 1 ? `${dichas.slice(0, -1).join(', ')} y ${dichas.at(-1)}` : dichas[0]}.`;
+  return frase + (cambiadas ? ` Escribió de nuevo ${cambiadas} que no pudo confirmar.` : '');
+}
+
 /** Cuántas preguntas quedaron en cada estado después de «Revisar la clave». */
 export function resumenDeRevision(resultados) {
   const r = { coincide: 0, otra: 0, defendible: 0, ambigua: 0, sin_clave: 0, sin_comprobar: 0 };
@@ -109,12 +126,12 @@ export function textoDeRevision(r, otrosTipos = 0) {
   const partes = [];
   if (r.comprobadas) {
     partes.push(r.revisar
-      ? `Cato contestó ${pl(r.comprobadas, 'pregunta', 'preguntas')} sin ver tu clave: ${pl(r.revisar, 'quedó para revisar', 'quedaron para revisar')}.`
-      : `Cato contestó ${pl(r.comprobadas, 'pregunta', 'preguntas')} sin ver tu clave y ${r.comprobadas === 1 ? 'coincide' : 'todas coinciden'}.`);
+      ? `Cato contestó ${pl(r.comprobadas, 'pregunta', 'preguntas')} por su cuenta: ${pl(r.revisar, 'quedó para revisar', 'quedaron para revisar')}.`
+      : `Cato contestó ${pl(r.comprobadas, 'pregunta', 'preguntas')} por su cuenta y ${r.comprobadas === 1 ? 'coincide' : 'todas coinciden'}.`);
   }
   if (r.sin_clave) partes.push(`${pl(r.sin_clave, 'no tiene', 'no tienen')} respuesta: usa «Sugerir respuesta».`);
   if (r.sin_comprobar) partes.push(`${pl(r.sin_comprobar, 'no se pudo', 'no se pudieron')} comprobar: vuelve a intentarlo.`);
-  if (otrosTipos) partes.push(`Emparejamiento, completar y desarrollo no se comprueban así (${otrosTipos}).`);
+  if (otrosTipos) partes.push(`${otrosTipos === 1 ? 'La de desarrollo la califica' : `Las ${otrosTipos} de desarrollo las califica`} una persona: no se comprueba${otrosTipos === 1 ? '' : 'n'}.`);
   return partes.join(' ');
 }
 

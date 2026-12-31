@@ -102,7 +102,7 @@ export function revisarClave(btn) {
     const cards = tarjetas();
     const { questions, answer_key } = collectEditorData();
     const huellas = questions.map(q => huellaRevision(q, answer_key[q.num]));
-    _salida('<span class="cato-trabajando">Cato está contestando tu evaluación sin ver la clave…</span>');
+    _salida('<span class="cato-trabajando">Cato está resolviendo tu evaluación para compararla con la clave…</span>');
     const datos = await _post('/api/revisar_clave', { preguntas: questions, clave: answer_key });
     if (!siguenIgual(cards)) {
       _salida('');

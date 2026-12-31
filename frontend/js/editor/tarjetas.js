@@ -25,7 +25,7 @@ import { pintarDatosExamen } from './datos-examen.js';
 import { MAX_OPCIONES, MIN_OPCIONES, conOpcionNueva, preguntaEnBlanco, sinOpcion } from './nuevo-logica.js';
 import { showToast } from '../ui/toast.js';
 import { crearIconos, esc_html, findClozeBrackets, humanizeSkipReason, scrollBehavior, splitAnswers } from '../util.js';
-import { frasesVigentes, huellaRevision } from './revision-logica.js';
+import { fraseDeComprobadas, frasesVigentes, huellaRevision } from './revision-logica.js';
 import { avisosVigentes, copiaSinImagenes, firmaRespuesta, marcarSiCambio, motivosDeRevision, paginaHtml, respuestaCambio, revisionHtml, textosDe } from './procedencia.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 
@@ -544,6 +544,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   const catedraIaHtml = ia && ia.creadas ? `<div class="callout ia-aviso-editor"><i data-lucide="bot"></i><div>
       <p><strong>Cato creó ${ia.creadas} ${ia.creadas === 1 ? 'pregunta' : 'preguntas'}.</strong> Revísalas antes de usarlas${ia.para_revisar
     ? `: ${ia.para_revisar} ${ia.para_revisar === 1 ? 'tiene' : 'tienen'} la marca «Revisar» con el motivo` : ''}.</p>
+      ${fraseDeComprobadas(ia.comprobadas) ? `<p>${esc_html(fraseDeComprobadas(ia.comprobadas))}</p>` : ''}
       ${(ia.avisos || []).map(a => `<p>${esc_html(a)}</p>`).join('')}</div></div>` : '';
   const completenessHtml = data.completeness_notice
     ? `<div class="callout is-warning"><i data-lucide="alert-triangle"></i><p>${esc_html(data.completeness_notice)}</p></div>` : '';

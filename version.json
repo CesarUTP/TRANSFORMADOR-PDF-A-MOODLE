@@ -1,5 +1,5 @@
 {
-  "version": "3.35",
+  "version": "3.36",
   "url": "https://github.com/CesarUTP/TRANSFORMADOR-PDF-A-MOODLE/releases/latest",
-  "notas": "Versión 3.35: un tipo de pregunta nuevo, «Ordenar», que se lee de tus documentos, se crea con Cato, sale en Moodle y en papel y se califica con el celular. La Guía trae dos instrucciones para otra IA: una para convertir y otra para crear."
+  "notas": "Versión 3.36: Cato confirma cada respuesta antes de marcarla. La que no puede confirmar llega sin marcar y con el motivo, para que decidas tú. La propuesta enseña los datos de cada pregunta, y las fórmulas, tablas y códigos llegan completos."
 }

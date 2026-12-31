@@ -68,7 +68,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 <section class="portada">
   <div style="display:flex;align-items:center;gap:6mm;"><div style="width:26mm;height:26mm;"><svg style="width:100%;height:100%;"><use href="#logo-principal"/></svg></div><div><div class="t" style="font-size:34pt;">Cátedra</div><div style="font-size:11.5pt;color:#cbd5e1;max-width:105mm;line-height:1.4;">Tu espacio para gestionar tus evaluaciones.</div></div></div>
   <div><div class="ey" style="color:var(--celeste);">Manual de usuario</div><h1 class="t" style="font-size:44pt;line-height:1.08;">De tu evaluación a Moodle y al papel, paso a paso.</h1><p style="font-size:12pt;color:#cbd5e1;margin-top:6mm;max-width:130mm;">Todo lo que necesitas para convertir, crear con Cato, escribir, revisar, imprimir, calificar con el celular y ordenar tus evaluaciones, sin conocimientos técnicos.</p></div>
-  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.35 · diciembre de 2026</span><span>Windows y macOS</span></div>
+  <div style="display:flex;justify-content:space-between;font-size:9pt;color:#94a3b8;"><span>Para Cátedra 3.36 · diciembre de 2026</span><span>Windows y macOS</span></div>
 </section>
 
 <!-- CONTENIDO -->
@@ -266,7 +266,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
     <div class="tarj"><h4>Enseña a leer</h4><p>En español, un <i>catón</i> es el libro de frases cortas y graduadas con que se aprendía a leer, por los <i>Dísticos de Catón</i>, un libro escolar de la Edad Media (Diccionario de la RAE).</p></div>
   </div>
   <h3>Qué significa para Cátedra</h3>
-  <p>Una cátedra tiene a su <b>ayudante de cátedra</b>: alguien que prepara el material, propone preguntas y explica cómo se hacen las cosas, mientras el docente decide. Ese es el papel de Cato. Propone y comprueba, y como cualquier ayudante puede equivocarse: lo que no pudo comprobar llega marcado <b class="marca-ambar">Revisar</b>. <b>Tú decides</b> qué se queda, qué cambias y qué llega a tus estudiantes.</p>
+  <p>Una cátedra tiene a su <b>ayudante de cátedra</b>: alguien que prepara el material, propone preguntas y explica cómo se hacen las cosas, mientras el docente decide. Ese es el papel de Cato. Propone y comprueba, y como cualquier ayudante puede equivocarse: la respuesta que no pudo confirmar llega <b>sin marcar</b>, y lo demás que conviene mirar, en <b class="marca-ambar">Revisar</b>. <b>Tú decides</b> qué se queda, qué cambias y qué llega a tus estudiantes.</p>
   <div class="dos" style="align-items:start;">
     <div class="tarj"><h4>Qué hace Cato</h4><ul>
       <li>Te ofrece un recorrido guiado de cada pantalla.</li>
@@ -319,13 +319,14 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 
 <section>
   <h4 style="margin-top:0;">4 · Propuesta</h4>
-  <p>Antes de escribir nada ves <b>una línea por pregunta</b>, con su tipo, su tema y su idea. En cada una puedes pedir <span class="btn">Otra idea</span>, hacerla <span class="btn">Más exigente</span> o <span class="btn">Más sencilla</span>, o quitarla. Si no caben en la duración, Cato te avisa.</p>
+  <p>Antes de escribir nada ves <b>una línea por pregunta</b>, con su tipo, su tema, su idea y, si es un problema o un caso, <b>los datos</b> con los que se va a hacer. En cada una puedes pedir <span class="btn">Otra idea</span>, hacerla <span class="btn">Más exigente</span> o <span class="btn">Más sencilla</span>, o quitarla. Si no caben en la duración, Cato te avisa.</p>
   <figure class="fig estrecha"><img src="{{IMG:27-cato-propuesta.png}}" alt="Paso Propuesta de Cato"><figcaption><b>Esto voy a preguntar.</b> (1) El plan, pregunta por pregunta. (2) <i>Crear la evaluación</i>.</figcaption></figure>
   <h4>Lo que llega al editor</h4>
   <p>Cuando te guste, haz clic en <span class="btn">Crear la evaluación</span> (o <span class="btn">Agregar las preguntas</span>). Puedes cancelar mientras trabaja. Antes de entregarte las preguntas, Cátedra y Cato:</p>
   <ul>
-    <li>buscan en tu material el dato de cada respuesta, y otra lectura contesta las preguntas sin ver la clave;</li>
-    <li>recalculan las cuentas y siguen paso a paso el código sencillo en Python, para que la respuesta sea la que de verdad da;</li>
+    <li><b>confirman cada respuesta:</b> resuelven la pregunta otra vez, aparte y sin ver las opciones, y buscan un motivo para reclamarla;</li>
+    <li>recalculan las cuentas y siguen paso a paso el código (Python o pseudocódigo) tal como está escrito: ese resultado manda;</li>
+    <li>buscan en tu material el dato de cada respuesta, y cambian las preguntas repetidas o que contestan otra;</li>
     <li>reparten la correcta entre las letras y reescriben las opciones incorrectas que la delatarían;</li>
     <li>ponen las tildes que falten y escriben las fórmulas como fórmulas y los datos en tablas.</li>
   </ul>
@@ -333,7 +334,8 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
 
 <section>
   <figure class="fig estrecha" style="margin-top:0;"><img src="{{IMG:28-cato-editor.png}}" alt="Las preguntas de Cato en el editor"><figcaption>(1) Las preguntas llegan al final del editor con un aviso: revísalas antes de usarlas.</figcaption></figure>
-  <p>Lo que Cato no pudo comprobar (algo que no encontró en tu material, otra respuesta posible, una opción incorrecta que también se puede defender, un cálculo) sale en <b class="marca-ambar">Revisar</b> con el motivo. Las de desarrollo traen una <b>rúbrica para quien califica</b>, que va a Moodle.</p>
+  <p><b>Si Cato no puede confirmar una respuesta, no la marca.</b> Primero escribe la pregunta de nuevo o la cambia por otra. Si tampoco, llega <b class="marca-roja">Incompleta</b>, con el motivo y lo que había elegido, y no se genera el XML hasta que tú marques la correcta. Arriba del editor se dice cuántas confirmó.</p>
+  <p>Lo demás que conviene mirar (algo que no encontró en tu material, una opción incorrecta que también se puede defender) sale en <b class="marca-ambar">Revisar</b> con el motivo. Las de desarrollo traen una <b>rúbrica para quien califica</b>, que va a Moodle.</p>
   <p><b>Si la evaluación ya tiene preguntas</b>, Cato descuenta lo que ya hay, recomienda <b>Lo que le falta</b> (los tipos que tiene pocos o no tiene) y no repite lo que ya preguntas.</p>
   <div class="aviso importante"><span class="et">Revísala siempre</span><p>La IA puede equivocarse y nadie contestó todavía esa evaluación. Sin material, Cato usa su conocimiento: comprueba cada dato. Con la clave gratuita, Google puede usar lo que se envía: usa material tuyo o de uso permitido.</p></div>
 </section>
@@ -518,7 +520,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <div class="aviso importante"><span class="et">La regla de siempre</span><p><b>La IA propone y tú decides.</b> Nada cambia hasta que haces clic en <span class="btn">Aceptar</span>; puedes <span class="btn">Rechazar</span> o <span class="btn">Deshacer</span>, y lo que aceptas queda en <b class="marca-ambar">Revisar</b>.</p></div>
   <h4>En una pregunta</h4>
   <table><tr><th style="width:32%">Ayuda</th><th>Qué hace</th></tr>
-    <tr><td><span class="btn">Sugerir respuesta</span></td><td>En <b>todas</b> las preguntas (resaltado si falta la respuesta). La propone con su motivo. Si ya tenías otra, ves las dos y puedes <span class="btn">Aceptar y reemplazar</span>; si coincide, solo te lo dice. Un emparejamiento o un completar se resuelven enteros. En desarrollo propone la respuesta esperada para quien califica.</td></tr>
+    <tr><td><span class="btn">Sugerir respuesta</span></td><td>En <b>todas</b> las preguntas (resaltado si falta la respuesta). La propone con su motivo. Si ya tenías otra, ves las dos y puedes <span class="btn">Aceptar y reemplazar</span>; si coincide, solo te lo dice, y si no pudo confirmar lo que propone, te avisa. Un emparejamiento o un completar se resuelven enteros. En desarrollo propone la respuesta esperada para quien califica.</td></tr>
     <tr><td><span class="btn">Mejorar redacción</span></td><td>Corrige ortografía y claridad del enunciado <b>sin cambiar datos, código ni fórmulas</b>.</td></tr>
     <tr><td><span class="btn">Mejorar opciones incorrectas</span></td><td>En selección múltiple: incorrectas más creíbles y del largo de la correcta, para que la respuesta no se delate. La correcta y «todas las anteriores» no se tocan.</td></tr>
     <tr><td><span class="btn">Más con Cato</span></td><td><b>Dame otra:</b> una pregunta nueva del mismo tema y tipo; puedes pedirla con una tabla, más exigente o más corta. <b>Agregar formato:</b> pasa los datos a una tabla, la fórmula a fórmula y el código a código, sin cambiar palabras ni números. <b>Reescribir en otro tipo:</b> la misma pregunta en el tipo que elijas. La ves completa antes de cambiar nada; conserva puntos, imágenes y enunciado compartido.</td></tr>
@@ -531,7 +533,7 @@ h3.guia { margin-top: 6mm; font-size: 17pt; }
   <h4 style="margin-top:0;">En toda la evaluación: Ayuda de Cato</h4>
   <p>El botón <span class="btn">Ayuda de Cato</span>, en la pestaña <b>Evaluación</b> de la barra, hace dos cosas con toda la evaluación a la vez:</p>
   <ul>
-    <li><b>Revisar la clave:</b> Cato contesta las preguntas de selección múltiple, verdadero o falso, respuesta corta, numéricas y de ordenar <b>sin ver tu clave</b>. Las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <b class="marca-ambar">Revisar</b> con el motivo. El motivo desaparece solo si cambias esa pregunta.</li>
+    <li><b>Revisar la clave:</b> Cato resuelve cada pregunta <b>por su cuenta</b> (menos las de desarrollo) y la compara con tu clave. No cambia ninguna respuesta. Las que no coinciden, las ambiguas y las que tienen otra opción que también se puede defender quedan en <b class="marca-ambar">Revisar</b> con el motivo. El motivo desaparece solo si cambias esa pregunta.</li>
     <li><b>Escribir la retroalimentación:</b> propone la de cada pregunta que no la tiene; la aceptas o la rechazas en su pregunta.</li>
   </ul>
   <figure class="fig estrecha"><img src="{{IMG:34-ayuda-cato.png}}" alt="Panel Ayuda de Cato"><figcaption><b>Ayuda de Cato.</b> (1) El botón. (2) Las dos tareas.</figcaption></figure>

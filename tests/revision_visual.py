@@ -283,8 +283,24 @@ def cato(p):
 
 def cato_crea(p):
     p.a_cato(); p.sigue(); p.espera(vis('#ia-temas .ia-tema-nombre')); p.sigue(); p.espera(vis('#ia-cantidad')); p.sigue(); p.espera(vis('.ia-linea-idea'), 40)
-    p.mira('cato-4'); p.pulsa('/^\\s*Crear la eval/', "document.querySelector('#vista-ia')"); p.espera(vis('#panel-editor .editor-card'), 40); p.pausa(1.5)
+    p.mira('cato-4'); p.js("document.querySelector('.ia-linea-supuesto')?.scrollIntoView({block:'center'})"); p.pausa(.4); p.mira('cato-4-datos'); p.pulsa('/^\\s*Crear la eval/', "document.querySelector('#vista-ia')"); p.espera(vis('#panel-editor .editor-card'), 40); p.pausa(1.5)
     p.pulsa('/Más con Cato/'); p.mira('mas-con-cato'); p.js("document.querySelector('.tipo-nuevo[data-accion=abrirCatedraIA]').click()"); p.pausa(1); p.mira('cato-agrega')
+
+def sin_marcar(p):
+    """Lo que Cato no pudo confirmar llega sin respuesta (3.36): las siete clases salen «Incompleta», con su motivo, y no hay XML."""
+    p.toca('#inicio-cero'); p.espera(vis('#panel-editor'))
+    p.js("""const {renderEditor}=await import('/js/editor/tarjetas.js'),D='no pude confirmar la que había elegido (dos formas de resolverla dan resultados distintos: 3 y 4)';
+      const q=(num,type,data)=>({num,type,points:1,data:{creada_ia:true,avisos_ia:['Marca tú la respuesta: '+D],...data}}),o={A:'Dos pasadas',B:'Tres pasadas',C:'Cuatro pasadas',D:'Cinco pasadas'};
+      const v=t=>({type:t,answer:''});
+      renderEditor({questions:[q(1,'multichoice',{stem:'¿Cuántas pasadas hace este código con la lista [4, 3, 2, 1]?',options:o}),q(2,'truefalse',{stem:'La inserción directa es siempre más rápida.'}),
+        q(3,'shortanswer',{stem:'¿Cómo se llama el elemento que divide la lista?'}),q(4,'numerical',{stem:'¿Cuántas comparaciones hace en total?'}),
+        q(5,'matching',{stem:'Relaciona cada método con lo que hace.',col_a:{1:'Burbuja',2:'Selección'},col_b:{a:'Compara vecinos',b:'Busca el menor',c:'Divide la lista'}}),
+        q(6,'cloze',{text:'La búsqueda [A: binaria / lineal] exige una lista ordenada.'}),q(7,'ordering',{stem:'Pon en orden los pasos.',items:{a:'Elegir el pivote',b:'Partir la lista',c:'Ordenar cada parte'}})],
+        answer_key:{1:v('multichoice'),2:v('truefalse'),3:v('shortanswer'),4:v('numerical'),5:{...v('matching'),pairs:{}},6:{...v('cloze'),huecos:[{letra:'A',options:['binaria','lineal'],correct_idx:[]}]},7:v('ordering')},
+        catedra_ia:{creadas:7,para_revisar:7,comprobadas:{total:7,confirmadas:0,sin_marcar:7,cambiadas:0}}},{nuevo:true});return 1"""); p.pausa(1)
+    faltan = p.js("return [...document.querySelectorAll('.editor-card')].filter(c=>!c.querySelector('.card-issues')?.textContent.trim()||!/Marca tú la respuesta/.test(c.textContent)).map(c=>c.dataset.type||c.className)")
+    if faltan or p.js("return document.querySelectorAll('.editor-card').length") != 7: p.hallazgos.setdefault(('Sin marcar', f'no sale incompleta o sin su motivo: {faltan}'), []).append('editor')
+    p.mira('cato-sin-marcar'); p.js("document.querySelectorAll('.editor-card')[4].scrollIntoView({block:'start'})"); p.pausa(.4); p.mira('cato-sin-marcar-2')
 
 def esperas(p):
     """La barra por etapas (avance.js) en sus esperas. Se manejan los mismos módulos de la app con avances inventados."""
@@ -508,7 +524,7 @@ def materias(p):
     p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
 
 
-GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, imagenes, editor_paneles, desde_cero, ordenar, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, sin_marcar, esperas, editor, imagenes, editor_paneles, desde_cero, ordenar, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
 
 
 def _uno(grupo, tema, carpeta):

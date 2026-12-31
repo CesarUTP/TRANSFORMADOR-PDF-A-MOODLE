@@ -16,19 +16,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 5,
-  "prompt_tokens": 12637,
-  "output_tokens": 6647,
-  "cached_tokens": 0,
-  "segundos": 21.6,
-  "reloj": 21.9
+  "llamadas": 16,
+  "prompt_tokens": 44651,
+  "output_tokens": 14347,
+  "cached_tokens": 8745,
+  "segundos": 44.2,
+  "reloj": 31.2
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 8,
+   "confirmadas": 8,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "matching": 1,
@@ -62,7 +68,7 @@
    "C": 1,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 2,
+  "correcta_es_la_mas_larga": 1,
   "faltan": null
  },
  "ia": {
@@ -71,26 +77,26 @@
     "titulo": "Quiz: La imprenta de tipos móviles",
     "temas": [
      {
-      "nombre": "Contexto histórico y técnico",
-      "idea": "Comparar el proceso de copiado manual con la innovación de Gutenberg.",
+      "nombre": "Contexto pre-imprenta",
+      "idea": "Analizar las limitaciones de la copia manual de libros en la Europa medieval.",
       "trae": [],
-      "peso": "medio"
+      "peso": "bajo"
      },
      {
-      "nombre": "Innovaciones de Gutenberg",
-      "idea": "Analizar los componentes técnicos que permitieron la eficiencia de la imprenta.",
+      "nombre": "Innovación de Gutenberg",
+      "idea": "Explicar los componentes técnicos del sistema de tipos móviles de metal.",
       "trae": [],
       "peso": "alto"
      },
      {
       "nombre": "Antecedentes asiáticos",
-      "idea": "Evaluar las diferencias entre los sistemas de impresión en Asia y Europa.",
+      "idea": "Comparar las técnicas de impresión europeas con los desarrollos en Asia.",
       "trae": [],
       "peso": "medio"
      },
      {
-      "nombre": "Impacto socio-cultural",
-      "idea": "Relacionar la difusión de la imprenta con cambios en la sociedad y la ciencia.",
+      "nombre": "Impacto social y cultural",
+      "idea": "Evaluar las consecuencias de la imprenta en la alfabetización y el conocimiento.",
       "trae": [],
       "peso": "alto"
      }
@@ -103,73 +109,73 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Emparejar conceptos del proceso de copia manual y la invención de Gutenberg con sus características definitorias",
-     "razonamiento": "Identificar las características propias de cada método (copista vs tipos móviles) y asociarlas correctamente, descartando el elemento sobrante.",
-     "giro": "Incluir un elemento que no pertenece a ninguna categoría del material.",
-     "error_comun": "Confundir las características del copiado monacal con las de la imprenta mecánica.",
-     "caso": "El paso del manuscrito a la imprenta transformó radicalmente la producción de textos en Europa."
+     "idea": "Emparejar los conceptos de la producción de libros medievales (copista, monasterio, ejemplar, error, coste) con su descripción o efecto característico en la época.",
+     "razonamiento": "Relacionar cada término con su función o impacto en el proceso de copia manual descrito en el material.",
+     "giro": "Incluir un término que no corresponde a ninguna descripción para evitar la deducción por descarte.",
+     "error_comun": "Confundir el rol del copista con el del impresor o el origen de los errores.",
+     "caso": "El proceso de producción de libros antes de la invención de la imprenta en Europa."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Completar el texto sobre la composición de los tipos móviles y la adaptación de la prensa",
-     "razonamiento": "Identificar los materiales específicos (plomo, estaño, antimonio) y la fuente de inspiración técnica (prensa de vino) para completar el párrafo.",
-     "giro": "Utilizar términos técnicos similares que no corresponden a la aleación exacta mencionada.",
-     "error_comun": "Intercambiar los metales o confundir la prensa de vino con otros mecanismos industriales.",
+     "idea": "Completar el párrafo sobre la innovación de Gutenberg usando los términos: aleación, tipos móviles y tinta a base de aceite.",
+     "razonamiento": "Identificar los componentes técnicos clave que permitieron la funcionalidad del sistema de Gutenberg.",
+     "giro": "Usar términos técnicos similares pero incorrectos como 'fundición de hierro' o 'tinta al agua'.",
+     "error_comun": "Intercambiar los materiales de los tipos o la base de la tinta.",
      "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Identificar el nombre del libro impreso en Corea en 1377 con tipos de metal",
-     "razonamiento": "Recordar el dato histórico específico sobre el antecedente coreano mencionado en el material.",
-     "giro": "Confundir el nombre del libro con el nombre del inventor chino Bi Sheng.",
-     "error_comun": "Citar la Biblia de 42 líneas o el nombre de un inventor en lugar del título de la obra.",
+     "idea": "Identificar el nombre del libro impreso en Corea en 1377 utilizando tipos de metal.",
+     "razonamiento": "Recuperar el dato específico sobre el antecedente coreano mencionado en el material.",
+     "giro": "Confundir el nombre con la Biblia de 42 líneas o el sistema de Bi Sheng.",
+     "error_comun": "Citar la Biblia de Gutenberg como el primer libro de tipos metálicos.",
      "caso": ""
     },
     "4": {
      "orden": 4,
-     "datos": "Un científico en 1510 desea comparar resultados con un colega en otra ciudad; ambos tienen ejemplares de la misma obra impresa en 1505.",
-     "idea": "Determinar cómo la imprenta favoreció el avance científico según el caso planteado",
-     "razonamiento": "Relacionar la existencia de copias idénticas con la capacidad de comparar y corregir conocimientos científicos.",
-     "giro": "Distraer con la fecha de impresión (1505) que implica que es un incunable o libro posterior.",
-     "error_comun": "Pensar que la imprenta solo servía para difundir ideas religiosas y no para la precisión científica.",
-     "caso": "La imprenta no solo democratizó el saber, sino que cambió la forma en que se construye la ciencia."
+     "datos": "Un taller produce 100 libros al mes en 1460, mientras que un copista tardaba 6 meses en un ejemplar. Si la demanda sube un 500%, ¿qué impacto tuvo la imprenta en la difusión de ideas?",
+     "idea": "Seleccionar la opción que explica cómo el aumento de producción facilitó la Reforma protestante y el Renacimiento.",
+     "razonamiento": "Relacionar el aumento de la oferta de libros con la mayor accesibilidad al conocimiento y la estandarización.",
+     "giro": "La opción correcta debe vincular la eficiencia técnica con el cambio cultural, no solo con la cantidad.",
+     "error_comun": "Creer que la imprenta solo afectó a la velocidad y no al contenido o la ortografía.",
+     "caso": "La transición de la copia manual a la producción en serie en el siglo XV."
     },
     "5": {
      "orden": 5,
-     "datos": "Un taller en 1460 produce 500 libros en un mes; un monasterio cercano tarda 10 meses en copiar 5 ejemplares.",
-     "idea": "Calcular la diferencia en eficiencia y coste entre el sistema de Gutenberg y el copiado manual",
-     "razonamiento": "Contrastar la capacidad de producción masiva del taller con la lentitud del copista para deducir el impacto en el precio y disponibilidad.",
-     "giro": "El uso de los datos numéricos para forzar la comparación de eficiencia.",
-     "error_comun": "Subestimar la magnitud del cambio en la disponibilidad de los libros.",
+     "datos": "Un monasterio tiene 3 copistas que producen 6 libros al año. Si el precio de un libro es de 50 monedas y el costo de vida sube, ¿por qué los libros eran inalcanzables?",
+     "idea": "Elegir la razón económica y social por la cual los libros medievales eran escasos y costosos.",
+     "razonamiento": "Analizar la relación entre el tiempo de producción manual y el costo final del producto.",
+     "giro": "Distinguir entre escasez por falta de materiales y escasez por el tiempo de trabajo humano.",
+     "error_comun": "Atribuir la carestía a la falta de papel en lugar de al tiempo de copia.",
      "caso": ""
     },
     "6": {
      "orden": 6,
-     "datos": "Un impresor utiliza tipos de madera en lugar de la aleación de plomo, estaño y antimonio para imprimir un texto en latín.",
-     "idea": "Evaluar si la sustitución de materiales mantiene la eficiencia del sistema de Gutenberg",
-     "razonamiento": "Aplicar el conocimiento sobre la durabilidad y precisión de la aleación metálica frente a la madera para determinar la viabilidad del proceso.",
-     "giro": "La afirmación parece lógica pero ignora la necesidad de la aleación específica para la adherencia de la tinta y durabilidad.",
-     "error_comun": "Asumir que cualquier material rígido funciona igual de bien para los tipos móviles.",
+     "datos": "Gutenberg utiliza una aleación de plomo, estaño y antimonio. Si se sustituyera por madera, ¿sería igual de eficiente para reutilizar tipos?",
+     "idea": "Determinar si la afirmación sobre la durabilidad y reutilización de los tipos de metal en comparación con la madera es verdadera.",
+     "razonamiento": "Evaluar la propiedad de los materiales para soportar la presión de la prensa y el uso repetido.",
+     "giro": "La pregunta se enfoca en la reutilización, no solo en la impresión.",
+     "error_comun": "Pensar que la madera es igual de eficiente que el metal para tipos móviles.",
      "caso": ""
     },
     "7": {
      "orden": 7,
-     "datos": "El idioma A tiene 30 caracteres y el idioma B tiene 5000 caracteres; ambos usan tipos móviles de metal.",
-     "idea": "Analizar por qué el sistema de Gutenberg fue más práctico en Europa que en Asia",
-     "razonamiento": "Relacionar el número de caracteres del idioma con la complejidad de gestionar tipos móviles para concluir la ventaja del sistema alfabético.",
-     "giro": "La complejidad de la gestión de inventario de tipos según el número de caracteres.",
-     "error_comun": "Creer que la imprenta europea era superior técnicamente a la asiática en todos los aspectos.",
-     "caso": "La técnica de impresión no es independiente del sistema de escritura que procesa."
+     "datos": "El chino usa miles de caracteres y el europeo pocas letras. Si un impresor chino y uno europeo tienen 100 tipos cada uno, ¿quién puede componer más páginas?",
+     "idea": "Analizar por qué el sistema de tipos móviles fue más práctico en Europa que en Asia.",
+     "razonamiento": "Comparar la complejidad del sistema de escritura con la eficiencia de los tipos móviles.",
+     "giro": "El número de tipos disponibles es fijo, obligando a considerar la frecuencia de uso de los caracteres.",
+     "error_comun": "Pensar que la imprenta asiática era inferior técnicamente, ignorando la diferencia lingüística.",
+     "caso": "Comparativa técnica entre los sistemas de impresión oriental y occidental."
     },
     "8": {
      "orden": 8,
-     "datos": "Tras 1501, la alfabetización aumenta un 20%, la ortografía se estandariza y las ideas de la Reforma se propagan rápidamente.",
-     "idea": "Analizar la relación causa-efecto entre la imprenta y los cambios sociales del Renacimiento",
-     "razonamiento": "Vincular la accesibilidad de los libros con la alfabetización y la estandarización lingüística como consecuencias directas de la imprenta.",
-     "giro": "Atribuir los cambios a factores externos en lugar de al abaratamiento de los libros.",
-     "error_comun": "Considerar que la imprenta fue un efecto de la Reforma y no un catalizador de la misma.",
+     "datos": "Dos científicos en ciudades distintas tienen acceso a copias idénticas de un tratado. ¿Cómo afecta esto al progreso científico tras 1501?",
+     "idea": "Analizar la consecuencia de la estandarización de textos en la validación del conocimiento científico.",
+     "razonamiento": "Relacionar la identidad de las copias con la capacidad de comparar y corregir resultados.",
+     "giro": "Diferenciar entre la simple lectura y la capacidad de comparación crítica entre pares.",
+     "error_comun": "Creer que la imprenta solo sirvió para difundir textos religiosos y no científicos.",
      "caso": ""
     }
    }
@@ -179,13 +185,13 @@
     "preguntas": [
      {
       "orden": 1,
-      "tema": "Contexto histórico y técnico",
+      "tema": "Contexto pre-imprenta",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "Cada letra se fundía por separado en una aleación de plomo, estaño y antimonio, de modo que los tipos podían combinarse para formar páginas y luego reutilizarse.",
+      "fuente": "Un copista podía tardar meses en terminar un solo ejemplar, y cada copia introducía errores nuevos. Por eso los libros eran escasos, caros y estaban al alcance de muy pocas personas.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relaciona los conceptos relacionados con la historia de la imprenta con sus características definitorias correspondientes.",
+      "enunciado": "Relaciona cada concepto con su descripción o efecto en el proceso de producción de libros antes de la imprenta.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -195,61 +201,62 @@
       "opciones": [],
       "items_izquierda": [
        "Copista",
-       "Tipos móviles",
-       "Incunables",
-       "Prensa de Gutenberg",
-       "Aleación de tipos"
+       "Monasterio",
+       "Ejemplar",
+       "Error",
+       "Coste"
       ],
       "items_derecha": [
-       "Sistema adaptado de la prensa de vino",
-       "Libros impresos antes de 1501",
-       "Persona que copiaba libros a mano",
-       "Plomo, estaño y antimonio",
-       "Piezas reutilizables para formar páginas",
-       "Bloques de piedra tallada"
+       "Persona encargada de la copia manual de textos",
+       "Lugar principal donde se copiaban los libros",
+       "Unidad individual de libro producido",
+       "Imprecisión introducida durante el proceso de copia",
+       "Valor elevado debido al tiempo de trabajo",
+       "Técnica de fundición de metales"
       ],
       "parejas": [
        {
         "izquierda": 1,
-        "derecha": 3
-       },
-       {
-        "izquierda": 2,
-        "derecha": 5
-       },
-       {
-        "izquierda": 3,
-        "derecha": 2
-       },
-       {
-        "izquierda": 4,
         "derecha": 1
        },
        {
-        "izquierda": 5,
+        "izquierda": 2,
+        "derecha": 2
+       },
+       {
+        "izquierda": 3,
+        "derecha": 3
+       },
+       {
+        "izquierda": 4,
         "derecha": 4
+       },
+       {
+        "izquierda": 5,
+        "derecha": 5
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Relaciona los conceptos relacionados con la historia de la imprenta con sus características definitorias correspondientes."
+        "trozo": "Relaciona cada concepto con su descripción o efecto"
        }
       ]
      },
      {
       "orden": 2,
-      "tema": "Innovaciones de Gutenberg",
+      "tema": "Innovación de Gutenberg",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Cada letra se fundía por separado en una aleación de plomo, estaño y antimonio, de modo que los tipos podían combinarse para formar páginas y luego reutilizarse. Gutenberg también adaptó una prensa parecida a las que se usaban para el vino",
+      "fuente": "Cada letra se fundía por separado en una aleación de plomo, estaño y antimonio, de modo que los tipos podían combinarse para formar páginas y luego reutilizarse. Gutenberg también adaptó una prensa parecida a las que se usaban para el vino y preparó una tinta a base de aceite que se adhería bien al metal.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La innovación de Gutenberg se basó en la creación de tipos móviles fundidos en una aleación de [A], [B] y antimonio, además de adaptar una [C] similar a la utilizada para el vino.",
+      "enunciado": "El sistema de Gutenberg se basaba en la creación de caracteres mediante una [A], permitiendo el uso de [B] que facilitaban la composición de páginas, junto con el empleo de una [C] para asegurar la calidad de la impresión.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -265,15 +272,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "plomo",
+          "texto": "aleación",
           "correcta": true
          },
          {
-          "texto": "hierro",
+          "texto": "fundición de hierro",
           "correcta": false
          },
          {
-          "texto": "cobre",
+          "texto": "tinta al agua",
           "correcta": false
          }
         ]
@@ -282,15 +289,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "estaño",
+          "texto": "tipos móviles",
           "correcta": true
          },
          {
-          "texto": "zinc",
+          "texto": "bloques fijos",
           "correcta": false
          },
          {
-          "texto": "aluminio",
+          "texto": "moldes de arcilla",
           "correcta": false
          }
         ]
@@ -299,27 +306,36 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "prensa",
+          "texto": "tinta a base de aceite",
           "correcta": true
          },
          {
-          "texto": "maquinaria",
+          "texto": "tinta al agua",
           "correcta": false
          },
          {
-          "texto": "herramienta",
+          "texto": "pintura de plomo",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "La innovación de Gutenberg se basó en la creación de tipos móviles fundidos en una aleación de [A], [B] y antimonio"
+        "trozo": "aleación"
+       },
+       {
+        "debe": 2,
+        "trozo": "tipos móviles"
+       },
+       {
+        "debe": 3,
+        "trozo": "tinta a base de aceite"
        }
       ]
      },
@@ -331,11 +347,11 @@
       "fuente": "En Corea se imprimió en 1377 el Jikji con tipos de metal.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Indique el nombre del libro impreso en Corea en el año 1377 utilizando tipos móviles de metal.",
+      "enunciado": "Nombre del libro impreso en Corea en 1377 utilizando tipos de metal.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Nombre del libro:",
+      "pregunta": "",
       "solucion": "Jikji",
       "operacion": "",
       "opciones": [],
@@ -343,46 +359,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Jikji",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Indique el nombre del libro impreso en Corea en el año 1377"
+        "trozo": "Nombre del libro impreso en Corea en 1377"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Impacto socio-cultural",
+      "tema": "Impacto social y cultural",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "También permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos.",
+      "fuente": "El abaratamiento de los libros favoreció la alfabetización, la difusión de las ideas del Renacimiento y la Reforma protestante, y la estandarización de la ortografía de muchas lenguas.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un científico en 1510 desea comparar sus resultados experimentales con los de un colega en otra ciudad. Ambos poseen ejemplares impresos en 1505 de la misma obra técnica.",
+      "enunciado": "Un taller en 1460 produce 100 libros al mes, mientras que un copista tardaba 6 meses en un solo ejemplar. Ante un aumento del 500% en la demanda de textos, ¿cómo influyó este cambio técnico en la sociedad?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Por qué la posesión de estos libros impresos facilita su trabajo científico?",
-      "solucion": "Porque al ser copias idénticas, permite comparar y corregir los conocimientos de forma precisa.",
+      "pregunta": "¿Qué impacto principal tuvo la imprenta en la difusión de ideas?",
+      "solucion": "El abaratamiento y aumento de ejemplares permitió que más personas accedieran a la información, facilitando la alfabetización y movimientos como la Reforma protestante.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Porque la imprenta garantiza que el contenido sea exclusivamente religioso.",
-        "correcta": false
-       },
-       {
-        "texto": "Porque al ser copias idénticas, permite comparar y corregir los conocimientos de forma precisa.",
+        "texto": "Permitió que la Reforma protestante y el Renacimiento llegaran a más personas al reducir el costo y aumentar la disponibilidad de textos.",
         "correcta": true
        },
        {
-        "texto": "Porque los libros impresos antes de 1501 son más fiables que los impresos en 1505.",
+        "texto": "Incrementó la velocidad de copia manual, permitiendo a los copistas trabajar más rápido sin cambiar la estructura social.",
         "correcta": false
        },
        {
-        "texto": "Porque la estandarización de la ortografía elimina la necesidad de comparar experimentos.",
+        "texto": "Redujo la necesidad de alfabetización, ya que los libros contenían menos errores que los manuscritos.",
+        "correcta": false
+       },
+       {
+        "texto": "Estandarizó la ortografía exclusivamente para los documentos científicos, sin afectar a los textos religiosos.",
         "correcta": false
        }
       ],
@@ -390,46 +407,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Por qué la posesión de estos libros impresos facilita su trabajo científico?"
+        "trozo": "¿Qué impacto principal tuvo la imprenta en la difusión de ideas?"
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Contexto histórico y técnico",
+      "tema": "Contexto pre-imprenta",
       "nivel": "aplicar",
       "tipo": "multichoice",
       "fuente": "Un copista podía tardar meses en terminar un solo ejemplar, y cada copia introducía errores nuevos. Por eso los libros eran escasos, caros y estaban al alcance de muy pocas personas.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un taller de imprenta de 1460 produce 500 libros en un mes, mientras que un monasterio cercano tarda 10 meses en copiar manualmente 5 ejemplares.",
+      "enunciado": "Un monasterio cuenta con 3 copistas que producen 6 libros al año. Si el precio de un libro es de 50 monedas y el costo de vida aumenta, ¿por qué los libros eran inalcanzables para la mayoría?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué consecuencia directa tiene este cambio en la eficiencia de producción sobre la sociedad?",
-      "solucion": "El abaratamiento de los libros y su mayor disponibilidad para la población.",
+      "pregunta": "¿Cuál es la razón principal de la escasez y alto costo de los libros en esta época?",
+      "solucion": "El tiempo prolongado necesario para la copia manual limitaba drásticamente la oferta de libros, encareciendo su producción.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "El aumento de la exclusividad y el precio de los libros escritos a mano.",
-        "correcta": false
-       },
-       {
-        "texto": "La disminución de la necesidad de copistas en los monasterios europeos.",
-        "correcta": false
-       },
-       {
-        "texto": "El abaratamiento de los libros y su mayor disponibilidad para la población.",
+        "texto": "El tiempo de trabajo manual requerido para producir cada ejemplar limitaba la oferta y elevaba el precio.",
         "correcta": true
        },
        {
-        "texto": "La reducción de la demanda de libros debido a la rapidez de su impresión.",
+        "texto": "La falta de papel en los monasterios impedía la creación de más ejemplares, independientemente de la mano de obra.",
+        "correcta": false
+       },
+       {
+        "texto": "La alta tasa de errores en las copias hacía que los libros perdieran valor rápidamente, encareciendo los ejemplares fiables.",
+        "correcta": false
+       },
+       {
+        "texto": "La prohibición de copiar libros fuera de los monasterios reducía artificialmente la cantidad disponible en el mercado.",
         "correcta": false
        }
       ],
@@ -437,43 +455,54 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Qué consecuencia directa tiene este cambio en la eficiencia de producción sobre la sociedad?"
+        "trozo": "¿Cuál es la razón principal de la escasez y alto costo de los libros en esta época?"
        }
       ]
      },
      {
       "orden": 6,
-      "tema": "Innovaciones de Gutenberg",
+      "tema": "Innovación de Gutenberg",
       "nivel": "aplicar",
       "tipo": "truefalse",
       "fuente": "Cada letra se fundía por separado en una aleación de plomo, estaño y antimonio, de modo que los tipos podían combinarse para formar páginas y luego reutilizarse.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un impresor decide sustituir la aleación de plomo, estaño y antimonio por tipos de madera tallada para imprimir un texto en latín, argumentando que cualquier material rígido permite la misma adherencia de tinta y durabilidad en la prensa.",
+      "enunciado": "Gutenberg utilizó una aleación de plomo, estaño y antimonio para fabricar sus tipos móviles. Si se hubieran fabricado con madera, el sistema sería igual de eficiente para la reutilización prolongada en una prensa de impresión.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Esta sustitución mantiene la misma eficiencia y calidad que el sistema original de Gutenberg.",
-      "solucion": "Falso",
+      "pregunta": "La afirmación es verdadera.",
+      "solucion": "Falso. La madera no posee la misma resistencia a la presión de la prensa ni la durabilidad necesaria para la reutilización constante en comparación con la aleación metálica.",
       "operacion": "",
-      "opciones": [],
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": false
+       },
+       {
+        "texto": "Falso",
+        "correcta": true
+       }
+      ],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Esta sustitución mantiene la misma eficiencia y calidad que el sistema original de Gutenberg."
+        "trozo": "Si se hubieran fabricado con madera, el sistema sería igual de eficiente"
        }
       ]
      },
@@ -485,28 +514,28 @@
       "fuente": "Sin embargo, la escritura europea usa pocas letras, lo que hacía mucho más práctico el sistema de tipos móviles que en lenguas con miles de caracteres.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "El idioma A utiliza un alfabeto de 30 caracteres, mientras que el idioma B requiere 5000 caracteres diferentes. Ambos sistemas intentan utilizar tipos móviles de metal para su impresión.",
+      "enunciado": "El idioma chino utiliza miles de caracteres, mientras que el europeo se compone de pocas letras. Si un impresor chino y uno europeo disponen de 100 tipos cada uno para componer una página, ¿por qué el sistema de tipos móviles fue más práctico en Europa?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Por qué el sistema de tipos móviles de Gutenberg resultó comparativamente más práctico en Europa?",
-      "solucion": "Debido a que el número reducido de letras facilita la gestión y combinación de los tipos móviles.",
+      "pregunta": "¿Qué factor explica la diferencia de eficiencia?",
+      "solucion": "La baja cantidad de caracteres del alfabeto europeo permitía que un número pequeño de tipos fuera suficiente para componer cualquier texto, a diferencia de los miles necesarios para el chino.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Debido a que el número reducido de letras facilita la gestión y combinación de los tipos móviles.",
+        "texto": "La limitación de caracteres en el alfabeto europeo permitía mayor versatilidad con pocos tipos, mientras que el chino requería miles.",
         "correcta": true
        },
        {
-        "texto": "Porque el metal europeo era más resistente que el utilizado en los sistemas asiáticos.",
+        "texto": "La tecnología de fundición de tipos metálicos era inexistente en China, obligando al uso de bloques de madera.",
         "correcta": false
        },
        {
-        "texto": "Porque los idiomas asiáticos no permitían la reutilización de los tipos de metal.",
+        "texto": "El impresor europeo podía reutilizar los tipos más rápido debido a que la tinta a base de aceite secaba instantáneamente.",
         "correcta": false
        },
        {
-        "texto": "Porque la imprenta europea se inventó después y corrigió errores de los sistemas asiáticos.",
+        "texto": "La imprenta asiática solo permitía imprimir una página a la vez, mientras que la europea permitía imprimir varias simultáneamente.",
         "correcta": false
        }
       ],
@@ -514,46 +543,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Por qué el sistema de tipos móviles de Gutenberg resultó comparativamente más práctico en Europa?"
+        "trozo": "¿Qué factor explica la diferencia de eficiencia?"
        }
       ]
      },
      {
       "orden": 8,
-      "tema": "Impacto socio-cultural",
+      "tema": "Impacto social y cultural",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "El abaratamiento de los libros favoreció la alfabetización, la difusión de las ideas del Renacimiento y la Reforma protestante, y la estandarización de la ortografía de muchas lenguas.",
+      "fuente": "También permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Observamos un periodo histórico donde la alfabetización aumenta un 20%, la ortografía se estandariza y las ideas de la Reforma protestante se propagan con rapidez gracias a la mayor disponibilidad de textos.",
+      "enunciado": "Tras 1501, dos científicos en ciudades distintas acceden a copias idénticas de un mismo tratado científico. ¿Cómo facilita esta situación el progreso científico?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la relación causal entre la imprenta y estos cambios sociales?",
-      "solucion": "La imprenta, al abaratar el coste de los libros, actuó como catalizador de la alfabetización y la difusión ideológica.",
+      "pregunta": "¿Qué ventaja aporta la identidad de las copias para la comunidad científica?",
+      "solucion": "La existencia de copias idénticas permite que los científicos trabajen sobre la misma base documental, facilitando la validación, comparación y corrección de resultados entre pares.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La imprenta fue un efecto secundario de la Reforma protestante y el Renacimiento.",
-        "correcta": false
-       },
-       {
-        "texto": "La imprenta, al abaratar el coste de los libros, actuó como catalizador de la alfabetización y la difusión ideológica.",
+        "texto": "Permite una base común para comparar y corregir conocimientos, asegurando que todos trabajen con la misma información.",
         "correcta": true
        },
        {
-        "texto": "El aumento de la alfabetización fue la causa principal que permitió la invención de la imprenta.",
+        "texto": "Aumenta la velocidad de impresión de los tratados, permitiendo que los científicos publiquen sus resultados en menos tiempo.",
         "correcta": false
        },
        {
-        "texto": "La estandarización de la ortografía impidió la difusión de las ideas del Renacimiento.",
+        "texto": "Elimina la necesidad de realizar experimentos, ya que los resultados están estandarizados en los textos impresos.",
+        "correcta": false
+       },
+       {
+        "texto": "Estandariza la lengua científica, permitiendo que los científicos de diferentes países se comuniquen sin necesidad de traductores.",
         "correcta": false
        }
       ],
@@ -561,13 +591,210 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es la relación causal entre la imprenta y estos cambios sociales?"
+        "trozo": "¿Qué ventaja aporta la identidad de las copias para la comunidad científica?"
+       }
+      ]
+     }
+    ]
+   },
+   "reparar:0": {
+    "preguntas": [
+     {
+      "orden": 4,
+      "tema": "Impacto social y cultural",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "El abaratamiento de los libros favoreció la alfabetización, la difusión de las ideas del Renacimiento y la Reforma protestante, y la estandarización de la ortografía de muchas lenguas.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un taller en 1460 produce 100 libros al mes, mientras que un copista tardaba 6 meses en un solo ejemplar. Ante un aumento del 500% en la demanda de textos, ¿qué impacto principal tuvo la imprenta en la difusión de ideas?",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué impacto principal tuvo la imprenta en la difusión de ideas?",
+      "solucion": "El abaratamiento y aumento de ejemplares permitió que más personas accedieran a la información, facilitando la alfabetización y movimientos como la Reforma protestante.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Permitió que la Reforma protestante y el Renacimiento llegaran a más personas al reducir el costo y aumentar la disponibilidad de textos.",
+        "correcta": true
+       },
+       {
+        "texto": "Incrementó la velocidad de copia manual, permitiendo a los copistas trabajar más rápido sin cambiar la estructura social.",
+        "correcta": false
+       },
+       {
+        "texto": "Redujo la necesidad de alfabetización, ya que los libros contenían menos errores que los manuscritos.",
+        "correcta": false
+       },
+       {
+        "texto": "Estandarizó la ortografía exclusivamente para los documentos científicos, sin afectar a los textos religiosos.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Qué impacto principal tuvo la imprenta en la difusión de ideas?"
+       }
+      ]
+     },
+     {
+      "orden": 5,
+      "tema": "Contexto pre-imprenta",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "Un copista podía tardar meses en terminar un solo ejemplar, y cada copia introducía errores nuevos. Por eso los libros eran escasos, caros y estaban al alcance de muy pocas personas.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un monasterio cuenta con 3 copistas que producen 6 libros al año. Si el precio de un libro es de 50 monedas y el costo de vida aumenta, ¿cuál es la razón principal de la escasez y alto costo de los libros en esta época?",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la razón principal de la escasez y alto costo de los libros en esta época?",
+      "solucion": "El tiempo prolongado necesario para la copia manual limitaba drásticamente la oferta de libros, encareciendo su producción.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "El tiempo de trabajo manual requerido para producir cada ejemplar limitaba la oferta y elevaba el precio.",
+        "correcta": true
+       },
+       {
+        "texto": "La falta de papel en los monasterios impedía la creación de más ejemplares, independientemente de la mano de obra.",
+        "correcta": false
+       },
+       {
+        "texto": "La alta tasa de errores en las copias hacía que los libros perdieran valor rápidamente, encareciendo los ejemplares fiables.",
+        "correcta": false
+       },
+       {
+        "texto": "La prohibición de copiar libros fuera de los monasterios reducía artificialmente la cantidad disponible en el mercado.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Cuál es la razón principal de la escasez y alto costo de los libros en esta época?"
+       }
+      ]
+     },
+     {
+      "orden": 7,
+      "tema": "Antecedentes asiáticos",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "Sin embargo, la escritura europea usa pocas letras, lo que hacía mucho más práctico el sistema de tipos móviles que en lenguas con miles de caracteres.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "El idioma chino utiliza miles de caracteres, mientras que el europeo se compone de pocas letras. Si un impresor chino y uno europeo disponen de 100 tipos cada uno para componer una página, ¿qué factor explica la diferencia de eficiencia?",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué factor explica la diferencia de eficiencia?",
+      "solucion": "La baja cantidad de caracteres del alfabeto europeo permitía que un número pequeño de tipos fuera suficiente para componer cualquier texto, a diferencia de los miles necesarios para el chino.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "La limitación de caracteres en el alfabeto europeo permitía mayor versatilidad con pocos tipos, mientras que el chino requería miles.",
+        "correcta": true
+       },
+       {
+        "texto": "La tecnología de fundición de tipos metálicos era inexistente en China, obligando al uso de bloques de madera.",
+        "correcta": false
+       },
+       {
+        "texto": "El impresor europeo podía reutilizar los tipos más rápido debido a que la tinta a base de aceite secaba instantáneamente.",
+        "correcta": false
+       },
+       {
+        "texto": "La imprenta asiática solo permitía imprimir una página a la vez, mientras que la europea permitía imprimir varias simultáneamente.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Qué factor explica la diferencia de eficiencia?"
+       }
+      ]
+     },
+     {
+      "orden": 8,
+      "tema": "Impacto social y cultural",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "También permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Tras 1501, dos científicos en ciudades distintas acceden a copias idénticas de un mismo tratado científico. ¿Qué ventaja aporta la identidad de las copias para la comunidad científica?",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué ventaja aporta la identidad de las copias para la comunidad científica?",
+      "solucion": "La existencia de copias idénticas permite que los científicos trabajen sobre la misma base documental, facilitando la validación, comparación y corrección de resultados entre pares.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Permite una base común para comparar y corregir conocimientos, asegurando que todos trabajen con la misma información.",
+        "correcta": true
+       },
+       {
+        "texto": "Aumenta la velocidad de impresión de los tratados, permitiendo que los científicos publiquen sus resultados en menos tiempo.",
+        "correcta": false
+       },
+       {
+        "texto": "Elimina la necesidad de realizar experimentos, ya que los resultados están estandarizados en los textos impresos.",
+        "correcta": false
+       },
+       {
+        "texto": "Estandariza la lengua científica, permitiendo que los científicos de diferentes países se comuniquen sin necesidad de traductores.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Qué ventaja aporta la identidad de las copias para la comunidad científica?"
        }
       ]
      }
@@ -578,18 +805,29 @@
      {
       "orden": 4,
       "incorrectas": [
-       "Porque la imprenta facilita que el contenido de los libros impresos sea de carácter teológico.",
-       "Porque los libros impresos en 1505 presentan una mayor calidad técnica que los ejemplares manuscritos antiguos.",
-       "Porque la estandarización de la imprenta permite que los científicos ignoren las variaciones regionales al analizar los datos."
+       "Aceleró la velocidad de copia manual, facilitando que los copistas produjeran más ejemplares sin alterar la estructura social del taller.",
+       "Estandarizó la ortografía para los documentos científicos, manteniendo las convenciones previas en la producción de los textos religiosos.",
+       "Disminuyó la necesidad de alfabetización en la población, dado que los libros impresos contenían menos errores que los antiguos manuscritos."
       ]
      },
      {
-      "orden": 8,
+      "orden": 7,
       "incorrectas": [
-       "El aumento de la alfabetización fue un proceso previo que permitió el desarrollo de la imprenta y la difusión de textos.",
-       "La imprenta resultó ser un efecto derivado de la Reforma protestante, la cual exigió la creación de nuevas técnicas de impresión.",
-       "La estandarización de la ortografía en los textos impresos frenó la difusión de las ideas del Renacimiento por toda Europa occidental."
+       "La técnica de fundición de tipos metálicos era menos común en China, lo que favorecía el uso de bloques de madera para componer la página.",
+       "El impresor europeo lograba reutilizar los tipos con mayor rapidez al emplear una tinta a base de aceite que secaba con gran celeridad.",
+       "La imprenta asiática facilitaba la impresión de una página, mientras que la europea requería procesos complejos para imprimir varias páginas."
       ]
+     }
+    ]
+   },
+   "conjunto": {
+    "defectos": [
+     {
+      "tipo": "pista",
+      "lee": 1,
+      "contesta": 5,
+      "trozo": "Valor elevado debido al tiempo de trabajo",
+      "explicacion": "La pregunta 1 revela la causa del alto coste de los libros, que es la respuesta correcta de la pregunta 5."
      }
     ]
    },
@@ -597,19 +835,19 @@
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "1-f, 2-e, 3-d, 4-b, 5-c",
-      "respuesta": "1-f; 2-e; 3-d; 4-b; 5-c",
+      "pasos": "1-b, 2-c, 3-d, 4-f, 5-e",
+      "respuesta": "1-b; 2-c; 3-d; 4-f; 5-e",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "tipos podían combinarse para formar páginas y luego reutilizarse",
+      "apoyo": "copista podia tardar meses",
       "nivel": "recordar"
      },
      {
       "orden": 2,
-      "pasos": "Identificar componentes de la aleación y la máquina adaptada.",
-      "respuesta": "A: plomo; B: estaño; C: prensa",
+      "pasos": "A: aleación, B: tipos móviles, C: tinta a base de aceite",
+      "respuesta": "A: aleación; B: tipos móviles; C: tinta a base de aceite",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -619,7 +857,7 @@
      },
      {
       "orden": 3,
-      "pasos": "Buscar en el texto el libro impreso en Corea en 1377.",
+      "pasos": "Buscar en el texto el libro coreano de 1377.",
       "respuesta": "Jikji",
       "ambigua": false,
       "motivo": "",
@@ -630,58 +868,480 @@
      },
      {
       "orden": 4,
-      "pasos": "Relacionar la imprenta con la capacidad de comparar resultados científicos.",
-      "respuesta": "A) Porque al ser copias idénticas, permite comparar y corregir los conocimientos de forma precisa.",
+      "pasos": "La imprenta permitió mayor difusión de ideas al abaratar libros.",
+      "respuesta": "A) Permitió que la Reforma protestante y el Renacimiento llegaran a más personas al reducir el costo y aumentar la disponibilidad de textos.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "permitió que los científicos compartieran sus resultados con copias idénticas",
-      "nivel": "aplicar"
+      "apoyo": "abaratamiento de los libros favoreció la alfabetización, la difusión de las ideas",
+      "nivel": "analizar"
      },
      {
       "orden": 5,
-      "pasos": "Analizar el impacto del abaratamiento de libros según el texto.",
-      "respuesta": "D) El abaratamiento de los libros y su mayor disponibilidad para la población.",
+      "pasos": "El texto indica que el tiempo de copia manual era muy elevado.",
+      "respuesta": "B) El tiempo de trabajo manual requerido para producir cada ejemplar limitaba la oferta y elevaba el precio.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "El abaratamiento de los libros favoreció la alfabetización",
+      "apoyo": "copista podía tardar meses en terminar un solo ejemplar",
       "nivel": "analizar"
      },
      {
       "orden": 6,
-      "pasos": "Evaluar la afirmación sobre la madera frente a la aleación de metal y la tinta de aceite.",
+      "pasos": "La madera no es tan duradera como el metal para tipos móviles.",
       "respuesta": "Falso",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "preparó una tinta a base de aceite que se adhería bien al metal",
-      "nivel": "evaluar"
+      "apoyo": "tipos móviles de metal",
+      "nivel": "comprender"
      },
      {
       "orden": 7,
-      "pasos": "Comparar la practicidad del sistema según el número de caracteres.",
-      "respuesta": "B) Debido a que el número reducido de letras facilita la gestión y combinación de los tipos móviles.",
+      "pasos": "Comparar la cantidad de caracteres entre idiomas.",
+      "respuesta": "D) La limitación de caracteres en el alfabeto europeo permitía mayor versatilidad con pocos tipos, mientras que el chino requería miles.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "la escritura europea usa pocas letras, lo que hacía mucho más práctico el sistema",
+      "apoyo": "escritura europea usa pocas letras, lo que hacía mucho más práctico el sistema",
       "nivel": "analizar"
      },
      {
       "orden": 8,
-      "pasos": "Identificar la relación causal entre imprenta y cambios sociales.",
-      "respuesta": "C) La imprenta, al abaratar el coste de los libros, actuó como catalizador de la alfabetización y la difusión ideológica.",
+      "pasos": "El texto menciona la utilidad de copias idénticas para la ciencia.",
+      "respuesta": "C) Permite una base común para comparar y corregir conocimientos, asegurando que todos trabajen con la misma información.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "El abaratamiento de los libros favoreció la alfabetización, la difusión de las ideas",
+      "apoyo": "científicos compartieran sus resultados con copias idénticas",
+      "nivel": "comprender"
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Asociar cada término con su definición basada en el texto: 1-b (copista-persona), 2-c (monasterio-lugar), 3-d (ejemplar-unidad), 4-f (error-imprecisión), 5-e (coste-valor elevado).",
+      "respuesta": "1-b, 2-c, 3-d, 4-f, 5-e.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar los componentes del sistema de Gutenberg según el texto: aleación de metales, tipos móviles y tinta a base de aceite.",
+      "respuesta": "A: aleación, B: tipos móviles, C: tinta a base de aceite.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Localizar en el texto la mención a la impresión en Corea en 1377.",
+      "respuesta": "El Jikji.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": true,
+      "programa": [
+       "demanda_inicial = 100",
+       "aumento = 5.0",
+       "demanda_final = demanda_inicial * (1 + aumento)",
+       "print(demanda_final)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Calcular el aumento de demanda (100 * 6 = 600) y contrastar con la capacidad de la imprenta frente al copista para concluir que la imprenta permitió satisfacer la demanda masiva y difundir ideas.",
+      "respuesta": "La imprenta permitió satisfacer la alta demanda de textos, facilitando la alfabetización y la difusión masiva de ideas.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": true,
+      "programa": [
+       "copistas = 3",
+       "libros_por_copista_al_ano = 2",
+       "total_libros = copistas * libros_por_copista_al_ano",
+       "print(total_libros)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Analizar la baja productividad (2 libros/año por copista) y el tiempo requerido para copiar a mano.",
+      "respuesta": "La escasez y alto costo se debían a la baja productividad del trabajo manual, que requería meses para un solo ejemplar.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Comparar la durabilidad de la aleación de metal frente a la madera en una prensa.",
+      "respuesta": "Falso. La madera es menos duradera y resistente que la aleación de metal para la reutilización prolongada en una prensa.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "tipos_disponibles = 100",
+       "caracteres_europeos = 26",
+       "caracteres_chinos = 1000",
+       "eficiencia_europea = tipos_disponibles / caracteres_europeos",
+       "eficiencia_china = tipos_disponibles / caracteres_chinos",
+       "print(eficiencia_europea)",
+       "print(eficiencia_china)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Comparar la cantidad de tipos necesarios para cubrir el alfabeto frente a miles de caracteres.",
+      "respuesta": "El factor es la cantidad de caracteres del idioma; el sistema de tipos móviles es más eficiente en lenguas con pocas letras.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar el beneficio de la estandarización de textos para la ciencia según el texto.",
+      "respuesta": "Permitió comparar y corregir conocimientos al trabajar con copias idénticas.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 4,
+      "regla": "La salida es el resultado de multiplicar la demanda inicial por el factor de aumento (1 + 5.0).",
+      "respuesta": "El programa calcula el aumento de la demanda numérica, pero no explica el impacto cualitativo de la imprenta en la difusión de ideas, por lo que el código NO SIRVE para responder a la pregunta histórica planteada.",
+      "valor": "600.0"
+     },
+     {
+      "orden": 5,
+      "regla": "La salida es el producto de la cantidad de copistas por la cantidad de libros producidos por cada uno.",
+      "respuesta": "El programa calcula la producción total de libros, pero no explica las causas económicas o sociales de la escasez y el alto costo, por lo que el código NO SIRVE para responder a la pregunta planteada.",
+      "valor": "6"
+     },
+     {
+      "orden": 7,
+      "regla": "La salida es el cociente entre los tipos disponibles y la cantidad de caracteres necesarios para cada sistema.",
+      "respuesta": "El programa calcula la eficiencia matemática de los tipos disponibles frente a la cantidad de caracteres, demostrando que el sistema europeo es más eficiente con recursos limitados, lo cual explica la diferencia de eficiencia.",
+      "valor": "3.8461538461538463, 0.1"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "El material establece que los copistas eran personas que copiaban a mano, los monasterios eran los lugares de copia, los ejemplares eran las unidades producidas, los errores eran imprecisiones del proceso y el coste elevado se debía al tiempo de trabajo. La clave coincide exactamente con estas definiciones.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "El texto especifica que Gutenberg usó una 'aleación de plomo, estaño y antimonio', 'tipos móviles' y una 'tinta a base de aceite'. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El material indica textualmente: 'En Corea se imprimió en 1377 el Jikji con tipos de metal'. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El texto afirma que el abaratamiento de los libros favoreció la difusión de las ideas del Renacimiento y la Reforma protestante, lo cual coincide con la opción A.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El material establece que la escasez y el alto costo se debían a que 'un copista podía tardar meses en terminar un solo ejemplar', lo que valida la opción B como la causa principal.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "La aleación de metal es fundamental para la durabilidad y reutilización de los tipos. La madera, al ser un material más blando y poroso, se desgastaría rápidamente bajo la presión de una prensa, haciendo la afirmación de la clave 'Falso' correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El material explica que la escritura europea usa pocas letras, lo que hace el sistema de tipos móviles más práctico que en lenguas con miles de caracteres, validando la opción D.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "El texto dice explícitamente: 'permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos', lo que coincide con la opción C.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave relaciona correctamente los conceptos con sus definiciones según el material: Copista (b), Monasterio (c), Ejemplar (d), Error (f), Coste (e). El experto coincide plenamente.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave selecciona: [A] aleación, [B] tipos móviles, [C] tinta a base de aceite. El experto coincide con esta selección basada en el texto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave indica 'Jikji'. El experto indica 'El Jikji'. Ambos son correctos y equivalentes.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave identifica el impacto histórico (difusión de ideas, reducción de costos). El experto no aporta una respuesta histórica, pero la clave es correcta según el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave identifica la causa económica (tiempo de trabajo manual). El experto no aporta una respuesta histórica, pero la clave es correcta según el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave marca 'Falso'. El experto confirma 'Falso' y explica que la madera es menos duradera, lo cual es consistente con el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave explica la diferencia de eficiencia basada en la cantidad de caracteres (europeo pocas letras vs chino miles). El experto confirma que el sistema europeo es más eficiente con recursos limitados.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave señala que permite comparar y corregir conocimientos. El experto confirma esta ventaja.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
+   },
+   "rehacer:0": {
+    "preguntas": [
+     {
+      "orden": 6,
+      "tema": "Innovación de Gutenberg",
+      "nivel": "aplicar",
+      "tipo": "truefalse",
+      "fuente": "Cada letra se fundía por separado en una aleación de plomo, estaño y antimonio, de modo que los tipos podían combinarse para formar páginas y luego reutilizarse.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un taller de imprenta decide sustituir la aleación de plomo, estaño y antimonio por bloques de madera tallada para sus tipos móviles, manteniendo el uso de la prensa de presión. Afirmación: El sistema de tipos móviles resultará igual de eficiente y duradero para la reutilización prolongada bajo la presión de la prensa que el sistema con aleación metálica.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "",
+      "solucion": "Falso. La madera es un material orgánico con menor resistencia mecánica que la aleación de plomo, estaño y antimonio; bajo la presión constante de una prensa de impresión, los tipos de madera se deformarían o desgastarían rápidamente, impidiendo la reutilización prolongada que permite el metal.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": false
+       },
+       {
+        "texto": "Falso",
+        "correcta": true
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "Falso",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "El sistema de tipos móviles resultará igual de eficiente y duradero para la reutilización prolongada bajo la presión de la prensa que el sistema con aleación metálica."
+       }
+      ]
+     },
+     {
+      "orden": 8,
+      "tema": "Impacto social y cultural",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "También permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Imagina dos investigadores, uno en Maguncia y otro en una ciudad lejana, que estudian un fenómeno astronómico basándose en el mismo tratado impreso después de 1501. A diferencia de los manuscritos medievales, donde cada copia podía contener errores de transcripción, estos científicos poseen ejemplares idénticos.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué impacto directo tiene esta identidad de copias en el avance de la ciencia respecto al método de trabajo medieval?",
+      "solucion": "Al ser copias idénticas, los científicos pueden confiar en que los datos, tablas y observaciones presentados son los mismos para ambos. Esto elimina la variable de error de copia, permitiendo una comparación precisa de resultados y una corrección colectiva de los conocimientos, lo cual no era posible cuando cada manuscrito era único y propenso a errores.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Permite que los científicos ignoren los datos previos y se centren exclusivamente en sus propias observaciones, dado que los libros impresos ya contienen la verdad absoluta.",
+        "correcta": false
+       },
+       {
+        "texto": "Facilita la comparación y corrección de conocimientos al garantizar que ambos investigadores analizan exactamente la misma información, eliminando las variaciones introducidas por los copistas.",
+        "correcta": true
+       },
+       {
+        "texto": "Reduce el coste de producción del libro, lo que permite a los científicos comprar más ejemplares y realizar experimentos con mayor rapidez.",
+        "correcta": false
+       },
+       {
+        "texto": "Estandariza la ortografía de las lenguas, lo que evita malentendidos lingüísticos entre los científicos durante sus discusiones sobre el tratado.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Qué impacto directo tiene esta identidad de copias en el avance de la ciencia respecto al método de trabajo medieval?"
+       }
+      ]
+     }
+    ]
+   },
+   "comprobar_2:0": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "pasos": "Comparar durabilidad de aleación metálica frente a madera bajo presión.",
+      "respuesta": "Falso",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "tipos podían combinarse para formar páginas y luego reutilizarse",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 8,
+      "pasos": "Identificar el impacto de la identidad de copias en la ciencia según el texto.",
+      "respuesta": "Facilita la comparación y corrección de conocimientos al garantizar que ambos investigadores analizan exactamente la misma información, eliminando las variaciones introducidas por los copistas.",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "permitió que los científicos compartieran sus resultados con copias idénticas, lo que facilitó comparar y corregir los conocimientos",
       "nivel": "analizar"
+     }
+    ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "prueba": "El material especifica que Gutenberg desarrolló tipos móviles de metal (aleación de plomo, estaño y antimonio) porque eran reutilizables y resistentes. Los bloques de madera tallada, aunque usados en Asia, sufren mayor desgaste bajo la presión mecánica de una prensa que el metal, lo que compromete la durabilidad y la eficiencia en la reutilización prolongada.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "El enunciado de la pregunta menciona que los investigadores usan un tratado impreso 'después de 1501'. El material define a los libros impresos antes de 1501 como 'incunables', pero el impacto de la imprenta en la ciencia (copias idénticas que permiten comparar y corregir conocimientos) es una característica intrínseca de la tecnología de imprenta descrita, independientemente de si el libro es un incunable o posterior.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Comparar las propiedades de los materiales: la aleación metálica (plomo, estaño, antimonio) es resistente a la presión repetida de la prensa, mientras que la madera tallada es un material más blando y menos duradero bajo presión mecánica constante, lo que impide que sea igual de eficiente para la reutilización prolongada.",
+      "respuesta": "Falso, la madera tallada es menos resistente y duradera que la aleación metálica bajo la presión mecánica de una prensa, por lo que el sistema no resultará igual de eficiente para la reutilización prolongada.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar la diferencia clave: los manuscritos medievales tenían errores de transcripción por copia manual, mientras que los libros impresos permiten copias idénticas. Analizar el impacto: la identidad de copias permite comparar y corregir conocimientos de manera fiable.",
+      "respuesta": "La identidad de las copias permite a los científicos comparar y corregir sus conocimientos de manera fiable, eliminando la incertidumbre causada por los errores de transcripción manual presentes en los manuscritos medievales.",
+      "varias": ""
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "pasos": "La clave afirma que es falso, coincidiendo con el experto en que la madera no es igual de eficiente ni duradera que la aleación metálica bajo presión.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave identifica correctamente el impacto de la identidad de las copias en la ciencia (comparación y corrección de conocimientos), coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -690,26 +1350,26 @@
  "esperado": {
   "temas": [
    {
-    "nombre": "Contexto histórico y técnico",
-    "idea": "Comparar el proceso de copiado manual con la innovación de Gutenberg.",
-    "peso": "medio",
+    "nombre": "Contexto pre-imprenta",
+    "idea": "Analizar las limitaciones de la copia manual de libros en la Europa medieval.",
+    "peso": "bajo",
     "trae": []
    },
    {
-    "nombre": "Innovaciones de Gutenberg",
-    "idea": "Analizar los componentes técnicos que permitieron la eficiencia de la imprenta.",
+    "nombre": "Innovación de Gutenberg",
+    "idea": "Explicar los componentes técnicos del sistema de tipos móviles de metal.",
     "peso": "alto",
     "trae": []
    },
    {
     "nombre": "Antecedentes asiáticos",
-    "idea": "Evaluar las diferencias entre los sistemas de impresión en Asia y Europa.",
+    "idea": "Comparar las técnicas de impresión europeas con los desarrollos en Asia.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Impacto socio-cultural",
-    "idea": "Relacionar la difusión de la imprenta con cambios en la sociedad y la ciencia.",
+    "nombre": "Impacto social y cultural",
+    "idea": "Evaluar las consecuencias de la imprenta en la alfabetización y el conocimiento.",
     "peso": "alto",
     "trae": []
    }
@@ -721,21 +1381,21 @@
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Contexto histórico y técnico",
+    "tema": "Contexto pre-imprenta",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar conceptos del proceso de copia manual y la invención de Gutenberg con sus características definitorias",
+    "idea": "Emparejar los conceptos de la producción de libros medievales (copista, monasterio, ejemplar, error, coste) con su descripción o efecto característico en la época.",
     "reglas": []
    },
    {
     "tipo": "cloze",
     "nivel": "comprender",
-    "tema": "Innovaciones de Gutenberg",
+    "tema": "Innovación de Gutenberg",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el texto sobre la composición de los tipos móviles y la adaptación de la prensa",
+    "idea": "Completar el párrafo sobre la innovación de Gutenberg usando los términos: aleación, tipos móviles y tinta a base de aceite.",
     "reglas": []
    },
    {
@@ -745,37 +1405,37 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar el nombre del libro impreso en Corea en 1377 con tipos de metal",
+    "idea": "Identificar el nombre del libro impreso en Corea en 1377 utilizando tipos de metal.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Impacto socio-cultural",
+    "tema": "Impacto social y cultural",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar cómo la imprenta favoreció el avance científico según el caso planteado",
+    "idea": "Seleccionar la opción que explica cómo el aumento de producción facilitó la Reforma protestante y el Renacimiento.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Contexto histórico y técnico",
+    "tema": "Contexto pre-imprenta",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular la diferencia en eficiencia y coste entre el sistema de Gutenberg y el copiado manual",
+    "idea": "Elegir la razón económica y social por la cual los libros medievales eran escasos y costosos.",
     "reglas": []
    },
    {
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "tema": "Innovaciones de Gutenberg",
+    "tema": "Innovación de Gutenberg",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar si la sustitución de materiales mantiene la eficiencia del sistema de Gutenberg",
+    "idea": "Determinar si la afirmación sobre la durabilidad y reutilización de los tipos de metal en comparación con la madera es verdadera.",
     "reglas": []
    },
    {
@@ -785,17 +1445,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar por qué el sistema de Gutenberg fue más práctico en Europa que en Asia",
+    "idea": "Analizar por qué el sistema de tipos móviles fue más práctico en Europa que en Asia.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Impacto socio-cultural",
+    "tema": "Impacto social y cultural",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la relación causa-efecto entre la imprenta y los cambios sociales del Renacimiento",
+    "idea": "Analizar la consecuencia de la estandarización de textos en la validación del conocimiento científico.",
     "reglas": []
    }
   ],
@@ -803,7 +1463,13 @@
    "avisos": [],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 8,
+    "confirmadas": 8,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -812,23 +1478,23 @@
     "num": 1,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relaciona los conceptos relacionados con la historia de la imprenta con sus característica",
-    "respuesta": "1-f; 2-e; 3-d; 4-b; 5-c",
+    "enunciado": "Relaciona cada concepto con su descripción o efecto en el proceso de producción de libros ",
+    "respuesta": "1-b; 2-c; 3-d; 4-f; 5-e",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La innovación de Gutenberg se basó en la creación de tipos móviles fundidos en una aleació",
-    "respuesta": "A. plomo; B. estaño; C. prensa",
+    "enunciado": "El sistema de Gutenberg se basaba en la creación de caracteres mediante una [A: aleación /",
+    "respuesta": "A. aleación; B. tipos móviles; C. tinta a base de aceite",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Indique el nombre del libro impreso en Corea en el año 1377 utilizando tipos móviles de me",
+    "enunciado": "Nombre del libro impreso en Corea en 1377 utilizando tipos de metal.",
     "respuesta": "Jikji",
     "avisos": []
    },
@@ -836,23 +1502,23 @@
     "num": 4,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Un científico en 1510 desea comparar sus resultados experimentales con los de un colega en",
-    "respuesta": "Porque al ser copias idénticas, permite comparar y corregir los conocimientos de forma precisa.",
+    "enunciado": "Un taller en 1460 produce 100 libros al mes, mientras que un copista tardaba 6 meses en un",
+    "respuesta": "Permitió que la Reforma protestante y el Renacimiento llegaran a más personas al reducir el costo y aumentar la disponibilidad de textos.",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Un taller de imprenta de 1460 produce 500 libros en un mes, mientras que un monasterio cer",
-    "respuesta": "El abaratamiento de los libros y su mayor disponibilidad para la población.",
+    "enunciado": "Un monasterio cuenta con 3 copistas que producen 6 libros al año. Si el precio de un libro",
+    "respuesta": "El tiempo de trabajo manual requerido para producir cada ejemplar limitaba la oferta y elevaba el precio.",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "Un impresor decide sustituir la aleación de plomo, estaño y antimonio por tipos de madera ",
+    "enunciado": "Un taller de imprenta decide sustituir la aleación de plomo, estaño y antimonio por bloque",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -860,19 +1526,19 @@
     "num": 7,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "El idioma A utiliza un alfabeto de 30 caracteres, mientras que el idioma B requiere 5000 c",
-    "respuesta": "Debido a que el número reducido de letras facilita la gestión y combinación de los tipos móviles.",
+    "enunciado": "El idioma chino utiliza miles de caracteres, mientras que el europeo se compone de pocas l",
+    "respuesta": "La limitación de caracteres en el alfabeto europeo permitía mayor versatilidad con pocos tipos, mientras que el chino requería miles.",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Observamos un periodo histórico donde la alfabetización aumenta un 20%, la ortografía se e",
-    "respuesta": "La imprenta, al abaratar el coste de los libros, actuó como catalizador de la alfabetización y la difusión ideológica.",
+    "enunciado": "Imagina dos investigadores, uno en Maguncia y otro en una ciudad lejana, que estudian un f",
+    "respuesta": "Facilita la comparación y corrección de conocimientos al garantizar que ambos investigadores analizan exactamente la misma información, eliminando las variaciones introducidas por los copistas.",
     "avisos": []
    }
   ],
-  "xml_sha256": "de63a2f10cb8cd3a854766709f3df129821db430555e26416f2c064d36fd24e2"
+  "xml_sha256": "fbd411b66a1b0cedeb209d9f55eb9b8187f2e179cbc4809475c7648671c088b3"
  }
 }

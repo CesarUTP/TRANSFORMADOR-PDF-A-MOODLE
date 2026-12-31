@@ -4,9 +4,11 @@ cato_crear.py — de la propuesta aprobada a las preguntas del editor (3.30).
   1. Escribe por tandas cortas, varias a la vez, con TODO lo que pide cada línea a su lado.
   2. El código compara cada pregunta con su línea (tipo, recurso, reglas, forma, cuenta) y repite SOLO las que fallan.
   3. Quita las pistas que delatan la correcta, pone las tildes que falten y las fórmulas en LaTeX.
-  4. Otra lectura las contesta sin ver la clave. Las que no cuadran, tienen dos respuestas defendibles o quedaron más
-     fáciles de lo pedido se escriben otra vez, y la nueva se queda SOLO si pasa la misma comprobación.
-Lo que siga sin cuadrar llega al editor con su frase en «Revisar». Si una llamada falla, la evaluación llega sin ese paso.
+  4. Otras lecturas las contestan sin ver la clave (aquí y en cato_comprobar.py) y otra lee la evaluación entera. Las que no
+     cuadran, tienen dos respuestas defendibles o quedaron más fáciles de lo pedido se escriben otra vez, y la nueva se queda
+     SOLO si pasa la misma comprobación; si la respuesta sigue sin confirmarse, se cambia por otra pregunta.
+  5. Una respuesta que ni así se confirma llega SIN MARCAR, con su motivo: la decide el docente (3.36).
+Lo demás que siga sin cuadrar llega con su frase en «Revisar». Si una llamada falla, la evaluación llega sin ese paso.
 """
 
 import copy
@@ -19,13 +21,14 @@ from fastapi import HTTPException
 
 import asistente_ia as cato
 import calculo_seguro
+import cato_comprobar
 import cato_plan
 import formato_documento
 from asistente_ia import COMPROBABLES, NOMBRE_RECURSO, NOMBRE_TIPO, TIPOS, _delimitado, _entero, _norm, _texto
 from en_paralelo import en_paralelo
 from ia_cancelacion import ConversionCancelada, comprobar_cancelacion
-from ia_prompts import (COMPROBAR_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CREAR_EVALUACION,
-                        PROMPT_EQUILIBRAR_OPCIONES, PROMPT_TILDES, TILDES_SCHEMA)
+from ia_prompts import (COMPROBAR_SCHEMA, CONJUNTO_SCHEMA, CREAR_SCHEMA, EQUILIBRAR_SCHEMA, PROMPT_COMPROBAR_EVALUACION, PROMPT_CONJUNTO,
+                        PROMPT_CREAR_EVALUACION, PROMPT_EQUILIBRAR_OPCIONES, PROMPT_TILDES, RAZONAMIENTO_COMPROBAR, TILDES_SCHEMA)
 from ia_proveedor import ParteIA, parte_texto
 from ia_seleccion import contador_de_progreso
 from modelo import SIN_RESPUESTA
@@ -68,13 +71,19 @@ class _Trabajo:
     def avisar(self, mensaje: str, clave: str = "review", **mas: Any) -> None:
         cato._emitir(self.progress, type="stage", key=clave, message=mensaje, **mas)
 
-    def pedir(self, clave: str, prompt: str, texto: str, esquema: dict, temperatura: float, con_material: bool = True, on_texto=None) -> dict:
+    def pedir(self, clave: str, prompt: str, texto: str, esquema: dict, temperatura: float, con_material: bool = True, on_texto=None,
+              razonamiento: Optional[str] = None) -> dict:
         """Una llamada; si el proceso se reintenta por un fallo posterior, no se vuelve a hacer (ia_cache)."""
         if clave not in self.cache:
             extra = {"material": self.material, "cache": self.cache_mat} if con_material else {}
+            if razonamiento:
+                extra["razonamiento"] = razonamiento
             self.cache[clave] = cato._llamar(prompt, [parte_texto(texto)], esquema, temperatura, on_texto=on_texto,
                                              on_retry=cato._al_reintentar(self.progress), **extra)
         return copy.deepcopy(self.cache[clave])
+
+    def pedir_comprobacion(self, clave: str, prompt: str, texto: str, esquema: dict, con_material: bool) -> dict:
+        return self.pedir(clave, prompt, texto, esquema, 0.0, con_material, razonamiento=RAZONAMIENTO_COMPROBAR)
 
     def opcional(self, que: str, hacer: Callable[[], Any]) -> Any:
         """Un paso que mejora la evaluación pero sin el que igual llega."""
@@ -182,10 +191,21 @@ def reglas_sin_cumplir(q: Dict[str, Any], reglas: List[str]) -> List[str]:
             and not any((_entero(x.get("debe")) == i or len(reglas) == 1) and _cita(x.get("trozo"), texto) for x in cumple)]
 
 
+_ELIGE_UN_DATO = re.compile(r"\b(?:m[aá]xim|m[ií]nim|mayor|menor|m[aá]s|menos|mejor|peor|moda|mediana|primer|[uú]ltim|cu[aá]nt[ao]s)", re.I)
+
+
 def _celda_con_la_respuesta(q: Dict[str, Any]) -> bool:
-    if q.get("tipo") != "numerical":
+    """«¿Cuál es el saldo tras el segundo pago?», con ese saldo ya escrito en la tabla: se contesta leyendo."""
+    tipo, dicha = q.get("tipo"), str(q.get("respuesta_texto") or "")
+    if tipo == "multichoice":
+        correctas = [str(o.get("texto") or "") for o in q.get("opciones") or [] if o.get("correcta")]
+        solo = re.fullmatch(r"\W{0,3}(-?\d[\d.,]{0,15})(?: ?[^\W\d]{1,12}| ?[%€$])?\.?", correctas[0].strip()) if len(correctas) == 1 else None   # «475 euros»
+        dicha = solo.group(1).rstrip(".,") if solo else ""
+    elif tipo != "numerical":
         return False
-    respuesta = cato._numero(str(q.get("respuesta_texto") or ""))
+    respuesta = cato._numero(dicha)
+    if tipo == "multichoice" and (respuesta is None or abs(respuesta) < 20 or _ELIGE_UN_DATO.search(str(q.get("enunciado") or ""))):
+        return False
     return respuesta is not None and any(cato._numero(c) == respuesta for f in (q["_recursos"].get("tabla") or [])[1:] for c in f)
 
 
@@ -206,6 +226,11 @@ def defectos(q: Optional[Dict[str, Any]], ln: Dict[str, Any], enc: Dict[str, Any
         malos.append("La tabla no está bien formada: todas las filas con las mismas celdas, de 2 a 6 columnas y al menos una fila de datos.")
     if cato.codigo_roto(q):
         malos.append("El código no se puede ejecutar: revisa la sangría, los paréntesis y los dos puntos.")
+    falta = cato.codigo_cortado(q)
+    if falta:
+        malos.append(f"El código está cortado: {falta}. Escríbelo entero, con todas sus líneas.")
+    if cato.pide_dos_cosas(q):
+        malos.append("Hace dos preguntas y solo se puede contestar una: deja una sola.")
     reglas = cato_plan.reglas_de(enc, ln)
     if not reglas:                                           # lo que el docente dijo que no quería
         for r in ("tabla", "codigo"):
@@ -392,9 +417,12 @@ def _se_quedo_corta(pedido: Any, real: Any) -> bool:
     return cato.nivel_flojo(pedido, real) or (pedido in cato.NIVELES[2:] and real in cato.NIVELES[:2])
 
 
+_NO_ES_DE_LA_RESPUESTA = ("No cumple", "Se contesta", "Su enunciado dice", "Pregunta lo mismo")
+
+
 def _gravedad(malos: List[str]) -> Tuple[int, int]:
     """(problemas con la respuesta, los demás): primero que la clave sea buena."""
-    otros = sum(1 for m in malos if m.startswith(("No cumple", "Se contesta")))
+    otros = sum(1 for m in malos if m.startswith(_NO_ES_DE_LA_RESPUESTA))
     return len(malos) - otros, otros
 
 
@@ -420,40 +448,118 @@ def _una_pregunta(cruda: Dict[str, Any], num: int, posicion: Optional[int]) -> O
     return preguntas[0], claves[1], cruda
 
 
-def _rehacer(t: _Trabajo, estado: "_Estado", vistas: Dict[int, Dict[str, Any]]) -> None:
-    """Escribe otra vez las que la comprobación señaló y se queda con las que pasan la comprobación."""
+def _mirar(t: _Trabajo, ronda: str, preguntas: List[Dict[str, Any]], claves: Dict[int, Dict[str, Any]], reglas: Dict[int, List[str]],
+           entera: Optional[List[Dict[str, Any]]] = None) -> Tuple[Dict[int, Dict[str, Any]], Dict[int, Dict[str, Any]], List[Dict[str, Any]]]:
+    """Las tres lecturas a la vez: la que contesta con las opciones delante, las que comprueban la clave (cato_comprobar) y,
+    con `entera`, la que lee la evaluación completa. (lo que contestó, si la clave es cierta, defectos del conjunto)."""
+    if len(preguntas) > cato_comprobar.POR_LOTE:
+        t.cache_mat.nombre_para_usar()
+    pasos = [lambda: _contestar(t, "comprobar" + ronda, preguntas, claves, reglas),
+             lambda: cato_comprobar.comprobar(t.pedir_comprobacion, ronda, preguntas, claves),
+             lambda: _leer_entera(t, entera, claves) if entera else []]
+    errores: List[Exception] = []
+
+    def hacer(paso: Callable[[], Any]) -> Any:
+        try:
+            return paso()
+        except ConversionCancelada:
+            raise
+        except Exception as exc:  # noqa: BLE001 — una lectura que falla no tira las otras
+            logger.warning("Cato: falló una de las lecturas de comprobación: %s", exc)
+            errores.append(exc)
+            return None
+    contesto, juicio, defectos_juntas = en_paralelo(hacer, pasos)
+    if not contesto and not juicio and errores:
+        raise errores[0]
+    return contesto or {}, juicio or {}, defectos_juntas or []
+
+
+def _problemas(estado: "_Estado", q: Dict[str, Any], clave: Dict[str, Any], cruda: Dict[str, Any], r: Optional[Dict[str, Any]],
+               juicio: Optional[Dict[str, Any]]) -> List[str]:
+    """Todo lo que hay que arreglar en una pregunta, según las lecturas; primero lo de la respuesta."""
+    n = q["num"]
+    por_su_codigo = cato.resultado_del_codigo(cruda) is not None and cato.codigo_no_cuadra(cruda) is None
+    confirmada = bool(juicio) and juicio["estado"] == "confirmada"
+    malos = []
+    if juicio and not confirmada and not por_su_codigo:
+        malos.append(f"La respuesta marcada {'es falsa' if juicio['estado'] == 'mal' else 'no es segura'}: {juicio['motivo'] or 'no se pudo demostrar'}. "
+                     "Resuélvela otra vez desde los datos y deja una pregunta cuya respuesta se pueda demostrar.")
+    malos += lo_que_no_cuadra(q, clave, r, estado.reglas[n], por_su_codigo or _mas_segura_que_la_lectura(q, juicio))
+    return malos + [d["falla"] for d in estado.conjunto.get(n, []) if d["sigue"](q)]
+
+
+def _mas_segura_que_la_lectura(q: Dict[str, Any], juicio: Optional[Dict[str, Any]]) -> bool:
+    """¿La clave está confirmada de un modo que vale más que lo que contestó la lectura con opciones? Porque se ejecutó, o porque
+    es un término y el corrector ya vio que dicen lo mismo («Merge Sort» y «ordenamiento por mezcla» se quedaba sin marcar)."""
+    return bool(juicio) and juicio["estado"] == "confirmada" and (juicio["hecho"] or q["type"] == "shortanswer")
+
+
+def _sin_confirmar(estado: "_Estado", n: int, vistas: Dict[int, Dict[str, Any]], juicios: Dict[int, Dict[str, Any]]) -> Optional[str]:
+    """Por qué no se puede dar por buena la clave de la pregunta `n`; None si está confirmada; "" si no se pudo comprobar."""
+    if estado.segura(n):
+        return None
+    j, q = juicios.get(n), next(q for q in estado.preguntas if q["num"] == n)
+    if j is None:
+        return ""
+    if j["estado"] != "confirmada":
+        return j["motivo"] or "no pude demostrar que sea la correcta"
+    if _mas_segura_que_la_lectura(q, j):
+        return None
+    # Las dos lecturas nuevas la dan por buena, pero la que contestó con las opciones delante eligió otra.
+    r = vistas.get(n)
+    contesto = str((r or {}).get("respuesta") or "").strip()
+    if contesto and not cato.coincide_clave(q, estado.claves[n], contesto) and not cato.otras_defendibles(
+            q, str(estado.claves[n].get("answer") or ""), r, estado.claves[n]):
+        return f"otra lectura contestó «{cato._recorte(contesto, 80)}»"
+    return None
+
+
+OTRA_PREGUNTA = ("Dos veces seguidas no se pudo demostrar su respuesta. NO la arregles: escribe OTRA pregunta del mismo tema, tipo y nivel, "
+                 "con otra situación y otros datos, más directa, cuya respuesta se demuestre en pocos pasos y no dependa de ningún criterio que no digas.")
+
+
+def _rehacer(t: _Trabajo, estado: "_Estado", vistas: Dict[int, Dict[str, Any]], juicios: Dict[int, Dict[str, Any]], ronda: int) -> bool:
+    """Escribe otra vez las que las lecturas señalaron y se queda con las que las pasan. En la segunda ronda solo van las que
+    siguen sin una respuesta confirmada, y se cambian por otra pregunta. ¿Cambió algo?"""
     fallas: Dict[int, List[str]] = {}
     for q in estado.preguntas:
-        ln = estado.linea[q["num"]]
-        if q["type"] == "essay":
+        n = q["num"]
+        if q["type"] == "essay" and n not in estado.conjunto:
             continue
-        if ln["caso"] and ln["recurso"] != "ninguno" and estado.cruda[q["num"]].get("enunciado_compartido"):
-            continue                                         # su tabla o su código es de todo el caso
-        malos = lo_que_no_cuadra(q, estado.claves[q["num"]], vistas.get(q["num"]), estado.reglas[q["num"]], estado.segura(q["num"]))
-        if malos:
-            fallas[q["num"]] = malos
-    elegidas = sorted(fallas, key=lambda n: ("contestó" not in fallas[n][0], n))[:MAX_REHACER]
+        malos = _problemas(estado, q, estado.claves[n], estado.cruda[n], vistas.get(n), juicios.get(n))
+        if malos and (ronda == 1 or _sin_confirmar(estado, n, vistas, juicios)):
+            fallas[n] = malos
+    elegidas = sorted(fallas, key=lambda n: (-min(_gravedad(fallas[n])[0], 1), n))[:MAX_REHACER]
     if not elegidas:
-        return
-    t.avisar("Escribiendo mejor las que no me convencieron…")
+        return False
+    t.avisar("Escribiendo mejor las que no me convencieron…" if ronda == 1 else "Cambiando las que no pude confirmar…")
     todas = [estado.linea[q["num"]] for q in estado.preguntas]
     contexto = {q["num"]: q["data"].get("contexto") or "" for q in estado.preguntas}
-    # Una pregunta de un caso se escribe sola, con su situación delante: el caso no cambia para las demás.
-    suya = {n: {**estado.linea[n], "caso": 0, "en_caso": True} if contexto[n] else estado.linea[n] for n in elegidas}
+    # Una pregunta de un caso se escribe sola, con su situación (y su tabla o su código) delante: el caso no cambia para las demás.
+    suya = {}
+    for n in elegidas:
+        ln = estado.linea[n]
+        if contexto[n]:
+            del_caso = bool(estado.cruda[n].get("enunciado_compartido"))
+            ln = {**ln, "caso": 0, "en_caso": True, "recurso": "ninguno" if del_caso else ln["recurso"]}
+        if ronda == 2:
+            ln = {**ln, "idea": "", "datos": "", "razonamiento": "", "giro": "", "error_comun": ""}
+        suya[n] = ln
     lineas = [suya[n] for n in sorted(elegidas)]
     arreglos = {suya[n]["orden"]: (f"   Es de un caso YA escrito, que el estudiante lee antes: <<<{_delimitado(contexto[n])}>>>. No lo repitas ni "
                                    "escribas «enunciado_compartido»; la pregunta usa sus datos.\n" if contexto[n] else "")
-                + _como_quedo({**estado.cruda[n], "enunciado_compartido": ""}, fallas[n]) for n in elegidas}
+                + _como_quedo({**estado.cruda[n], "enunciado_compartido": ""}, ([OTRA_PREGUNTA] if ronda == 2 else []) + fallas[n]) for n in elegidas}
     nuevas: Dict[int, Dict[str, Any]] = {}
-    for x in en_paralelo(lambda par: t.opcional("rehacer una tanda", lambda: _escribir(t, f"rehacer:{par[0]}", par[1], todas, arreglos)),
+    marca = "" if ronda == 1 else f"{ronda}_"
+    for x in en_paralelo(lambda par: t.opcional("rehacer una tanda", lambda: _escribir(t, f"rehacer:{marca}{par[0]}", par[1], todas, arreglos)),
                          list(enumerate(_en_tandas(lineas)))):
         nuevas.update(x or {})
     comprobar_cancelacion()
     candidatas: Dict[int, Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]] = {}
     for n in elegidas:
-        ln = suya[n]
+        ln, vieja = suya[n], estado.cruda[n]
         cruda = nuevas.get(ln["orden"])
-        if cruda is None or len(defectos(cruda, ln, t.enc)) > len(defectos(estado.cruda[n], ln, t.enc)):
+        if cruda is None or len(defectos(cruda, ln, t.enc)) > len(defectos({**vieja, "enunciado_compartido": ""} if contexto[n] else vieja, ln, t.enc)):
             continue
         _cuentas_claras(cruda, t.enc)
         idx = estado.claves[n].get("correct_idx") or []
@@ -461,25 +567,34 @@ def _rehacer(t: _Trabajo, estado: "_Estado", vistas: Dict[int, Dict[str, Any]]) 
         if lista is not None:
             if contexto[n]:
                 lista[0]["data"]["contexto"] = contexto[n]
+                if vieja.get("enunciado_compartido"):        # sigue siendo la que trae la situación del caso, con su tabla o su código
+                    lista[2]["enunciado_compartido"] = vieja["enunciado_compartido"]
+                    lista[2]["_recursos"] = {**(vieja.get("_recursos") or {}), **(lista[2].get("_recursos") or {})}
             estado.marcar(t.enc, lista[0], lista[2])
             candidatas[n] = lista
     if not candidatas:
-        return
+        return False
     t.avisar("Comprobando las que escribí de nuevo…")
-    otra = _contestar(t, "comprobar_2", [c[0] for c in candidatas.values()], {n: c[1] for n, c in candidatas.items()}, estado.reglas)
+    con_clave = [x[0] for x in candidatas.values() if x[0]["type"] in COMPROBABLES]
+    otra, otro_juicio, _ = _mirar(t, f"_{ronda + 1}", con_clave, {n: x[1] for n, x in candidatas.items()}, estado.reglas) if con_clave else ({}, {}, [])
     hechas = 0
     for n, (q, clave, cruda) in candidatas.items():
-        r = otra.get(n)
-        if r is None:
-            continue
-        ahora = lo_que_no_cuadra(q, clave, r, estado.reglas[n], cato.resultado_del_codigo(cruda) is not None)
+        r, j = otra.get(n), otro_juicio.get(n)
+        if q["type"] in COMPROBABLES and (r is None or j is None):
+            continue                                         # sin comprobar no reemplaza a nadie
+        ahora = _problemas(estado, q, clave, cruda, r, j)
         if _gravedad(ahora) >= _gravedad(fallas[n]):
-            _lo_que_vio_de_mas(estado, vistas, n, q, r)
+            if r is not None:
+                _lo_que_vio_de_mas(estado, vistas, n, q, r)
             continue
         estado.poner(n, q, clave, cruda)
-        vistas[n] = r
+        if r is not None:
+            vistas[n], juicios[n] = r, j
+        if ronda == 2:
+            estado.cambiadas.add(n)
         hechas += 1
-    logger.info("Cato: se rehicieron %d de %d pregunta(s) señaladas.", hechas, len(elegidas))
+    logger.info("Cato: se rehicieron %d de %d pregunta(s) señaladas (ronda %d).", hechas, len(elegidas), ronda)
+    return True
 
 
 def _lo_que_vio_de_mas(estado: "_Estado", vistas: Dict[int, Dict[str, Any]], n: int, nueva: Dict[str, Any], r: Dict[str, Any]) -> None:
@@ -506,6 +621,10 @@ class _Estado:
         self.cruda = {q["num"]: c for q, c in zip(preguntas, crudas)}
         self.reglas = {n: cato_plan.reglas_de(enc, ln) for n, ln in self.linea.items()}
         self.fuentes = fuentes
+        self.conjunto: Dict[int, List[Dict[str, Any]]] = {}      # lo que se ve al leer la evaluación entera (_del_conjunto)
+        self.cambiadas: set = set()                              # las que se cambiaron por otra pregunta
+        self.sin_marcar: Dict[int, str] = {}                     # {num: por qué no se marca su respuesta}
+        self.confirmadas = 0
         for q in preguntas:
             self.marcar(enc, q, self.cruda[q["num"]])
 
@@ -519,6 +638,9 @@ class _Estado:
             avisos.append(cato.AVISO_SIN_RECURSO.format(recurso=NOMBRE_RECURSO[ln["recurso"]]))
         if cato.codigo_roto(cruda):
             avisos.append(cato.AVISO_CODIGO)
+        falta = cato.codigo_cortado(cruda)
+        if falta:
+            avisos.append(cato.AVISO_CODIGO_CORTADO.format(falta=falta))
         da = cato.codigo_no_cuadra(cruda)
         if da is not None:
             avisos.append(cato.AVISO_CODIGO_DA.format(resultado=cato._recorte(da, 60)))
@@ -549,32 +671,121 @@ def _quitar_dudas_resueltas(q: Dict[str, Any], cruda: Dict[str, Any], reglas: Li
     q["data"]["avisos_ia"] = [a for a in avisos if a not in fuera]
 
 
-def _comprobar(t: _Trabajo, estado: _Estado) -> None:
+def _comprobar(t: _Trabajo, estado: _Estado, entera: bool = False) -> None:
     preguntas = [q for q in estado.preguntas if q["type"] in COMPROBABLES]
     if not preguntas:
         return
     t.avisar("Comprobando las respuestas…")
-    vistas = _contestar(t, "comprobar", preguntas, estado.claves, estado.reglas)
+    vistas, juicios, defectos_juntas = _mirar(t, "", preguntas, estado.claves, estado.reglas, estado.preguntas if entera and len(estado.preguntas) > 1 else None)
     for q in preguntas:
         r = vistas.get(q["num"])
         if r and _corregir_cuenta(q, estado.claves[q["num"]], estado.cruda[q["num"]], r):
             estado.marcar(t.enc, q, estado.cruda[q["num"]])
-    t.opcional("rehacer las señaladas", lambda: _rehacer(t, estado, vistas))
+            juicios[q["num"]] = {"estado": "confirmada", "motivo": "", "hecho": True}     # la operación hecha aquí y la otra lectura dan lo mismo
+    _del_conjunto(estado, defectos_juntas)
+    for ronda in (1, 2):
+        if not t.opcional("rehacer las señaladas", lambda r=ronda: _rehacer(t, estado, vistas, juicios, r)):
+            break
     # Los avisos, sobre lo que quedó.
+    por_num = {q["num"]: q for q in estado.preguntas}
+    fijas = {n for n in vistas if estado.segura(n) or _mas_segura_que_la_lectura(por_num[n], juicios.get(n))}
     cato.comprobar_respuestas(estado.preguntas, estado.claves, {"respuestas": [
-        {**r, "orden": n, **({"respuesta": "", "ambigua": False} if estado.segura(n) else {})} for n, r in vistas.items()]})
+        {**r, "orden": n, **({"respuesta": "", "ambigua": False} if n in fijas else {})} for n, r in vistas.items()]})
     for q in estado.preguntas:
-        reglas, r = estado.reglas[q["num"]], vistas.get(q["num"])
+        n = q["num"]
+        reglas, r = estado.reglas[n], vistas.get(n)
         if r and estado.fuentes is not None and q["type"] != "essay":
             aviso = cato.aviso_de_fuente(t.enc)            # con lo que dijo quien la contestó con el material delante
-            q["data"]["avisos_ia"] = ([] if cato.sale_del_material(q, estado.cruda[q["num"]], estado.fuentes, r) else [aviso]) \
+            q["data"]["avisos_ia"] = ([] if cato.sale_del_material(q, estado.cruda[n], estado.fuentes, r) else [aviso]) \
                 + [a for a in q["data"]["avisos_ia"] if a != aviso]
         if r:
-            _quitar_dudas_resueltas(q, estado.cruda[q["num"]], reglas, _no_cumple(r, reglas))
+            _quitar_dudas_resueltas(q, estado.cruda[n], reglas, _no_cumple(r, reglas))
         for i in _no_cumple(r, reglas) if r else []:
             aviso = cato.AVISO_REGLA.format(regla=cato._recorte(reglas[i - 1], 120))
             if aviso not in q["data"]["avisos_ia"]:
                 q["data"]["avisos_ia"].append(aviso)
+        q["data"]["avisos_ia"] += [d["aviso"] for d in estado.conjunto.get(n, []) if d["sigue"](q) and d["aviso"]]
+        if q["type"] not in COMPROBABLES:
+            continue
+        motivo = _sin_confirmar(estado, n, vistas, juicios)
+        if motivo is None:
+            estado.confirmadas += 1
+        elif motivo:
+            estado.sin_marcar[n] = motivo
+        else:
+            q["data"]["avisos_ia"].append(cato.AVISO_NO_COMPROBADA)
+
+
+# ── La evaluación entera ────────────────────────────────────────────────────
+
+def _leer_entera(t: _Trabajo, preguntas: List[Dict[str, Any]], claves: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    texto = "EVALUACIÓN\n\n" + "\n\n".join(
+        cato.texto_para_comprobar(q) + (f"\nCLAVE: {cato_comprobar.clave_escrita(q, claves[q['num']])}" if q["type"] in COMPROBABLES else "") for q in preguntas)
+    datos = t.pedir("conjunto", PROMPT_CONJUNTO, texto, CONJUNTO_SCHEMA, 0.0, con_material=False, razonamiento=RAZONAMIENTO_COMPROBAR)
+    return [x for x in datos.get("defectos") or [] if isinstance(x, dict)]
+
+
+def _su_enunciado(q: Dict[str, Any]) -> str:
+    return str(q["data"].get("text" if q["type"] == "cloze" else "stem") or "")
+
+
+def _dice_la_respuesta(q: Dict[str, Any], respuesta: str) -> bool:
+    """¿El enunciado trae casi todas las palabras de esa respuesta, juntas en una misma frase?"""
+    buscadas = cato_plan._contenido(respuesta)
+    if not buscadas or not any(len(w) > 3 for w in buscadas):
+        return False
+    return any(len(buscadas & cato_plan._contenido(f)) >= 0.8 * len(buscadas) for f in re.split(r"[\n.;:?¿]", _su_enunciado(q)[:6000]))
+
+
+def _del_conjunto(estado: "_Estado", crudos: List[Dict[str, Any]]) -> None:
+    """Lo que se ve leyendo la evaluación entera, SOLO si el código lo comprueba (medido: la IA llama «pista» a tratar el
+    mismo tema): una pregunta que dice la respuesta de otra y dos que piden lo mismo."""
+    por_num = {q["num"]: q for q in estado.preguntas}
+    for x in crudos[:20]:
+        lee, contesta = por_num.get(_entero(x.get("lee"))), por_num.get(_entero(x.get("contesta")))
+        if lee is None or contesta is None or lee is contesta:
+            continue
+        if x.get("tipo") == "repetida":
+            otra = _su_enunciado(lee)
+            if not cato_plan.se_parecen(otra, _su_enunciado(contesta)):
+                continue
+            estado.conjunto.setdefault(contesta["num"], []).append({
+                "falla": f"Pregunta lo mismo que otra de la evaluación: «{cato._recorte(otra, 200)}». Pregunta otra cosa del mismo tema.",
+                "aviso": cato.AVISO_REPETIDA, "sigue": lambda q, otra=otra: cato_plan.se_parecen(otra, _su_enunciado(q))})
+        elif contesta["type"] in ("multichoice", "shortanswer", "numerical"):
+            respuesta = cato_comprobar.clave_escrita(contesta, estado.claves[contesta["num"]])
+            if not _dice_la_respuesta(lee, respuesta) or respuesta and _norm(respuesta) in _norm(contesta["data"].get("contexto")):
+                continue
+            estado.conjunto.setdefault(lee["num"], []).append({
+                "falla": f"Su enunciado dice la respuesta de otra pregunta («{cato._recorte(respuesta, 120)}»). Escríbelo sin decirla.",
+                "aviso": cato.AVISO_PISTA.format(respuesta=cato._recorte(respuesta, 60)), "sigue": lambda q, a=respuesta: _dice_la_respuesta(q, a)})
+
+
+# ── Sin marcar ──────────────────────────────────────────────────────────────
+
+def quitar_la_clave(q: Dict[str, Any], clave: Dict[str, Any], motivo: str) -> Dict[str, Any]:
+    """La clave vacía de una pregunta cuya respuesta no se confirmó: el editor la muestra «Incompleta» hasta que el docente
+    la decida. Delante de los avisos queda qué había elegido Cato y por qué no lo marcó."""
+    tipo, data = q["type"], q["data"]
+    puesta = " y ".join(cato_comprobar.clave_escrita(q, clave).split(" | "))
+    motivo = motivo[:1].lower() + motivo[1:].rstrip(". ") if not re.match(r"[A-ZÁÉÍÓÚ]{2}", motivo) else motivo.rstrip(". ")
+    frase = (cato.AVISO_SIN_MARCAR.format(respuesta=cato._recorte(puesta, 90), motivo=motivo) if tipo in ("multichoice", "truefalse", "shortanswer", "numerical") and puesta
+             else cato.AVISO_SIN_MARCAR_VARIAS.format(motivo=motivo))
+    data["avisos_ia"] = [frase] + [a for a in data.get("avisos_ia") or [] if a not in (cato.AVISO_OTRA_RESPUESTA, cato.AVISO_AMBIGUA)]
+    if data.get("feedback"):                                 # explicaba la respuesta que se quitó
+        data["feedback"] = ""
+        (data.get("rico") or {}).pop("feedback", None)
+    if tipo == "cloze":
+        return {"type": tipo, "answer": "", "huecos": [{**h, "correct_idx": []} for h in clave.get("huecos") or []]}
+    return {"type": tipo, "answer": "", **({"pairs": {}} if tipo == "matching" else {})}
+
+
+def _resumen_de_la_comprobacion(estado: "_Estado", nums: set) -> Optional[Dict[str, Any]]:
+    con_clave = [q["num"] for q in estado.preguntas if q["type"] in COMPROBABLES and q["num"] in nums]
+    if not con_clave or not estado.confirmadas and not estado.sin_marcar:
+        return None
+    return {"total": len(con_clave), "confirmadas": min(estado.confirmadas, len(con_clave)), "sin_marcar": sum(1 for n in estado.sin_marcar if n in nums),
+            "cambiadas": sum(1 for n in estado.cambiadas if n in nums)}
 
 
 # ── Todo junto ──────────────────────────────────────────────────────────────
@@ -674,11 +885,15 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress=None, ia_cache: Optional[D
         estado = _Estado(questions, answer_key, payload["preguntas"], utiles, enc, fuentes)
         avisos = _avisos_generales(enc, mats, lineas, cuerpo)
         sin_comprobar = object()
-        if t.opcional("comprobar las respuestas", lambda: _comprobar(t, estado) or sin_comprobar) is not sin_comprobar:
+        if t.opcional("comprobar las respuestas", lambda: _comprobar(t, estado, entera=True) or sin_comprobar) is not sin_comprobar:
             avisos.append(cato.AVISO_SIN_COMPROBACION)
         validas, omitidas = partition_questions(estado.preguntas, estado.claves)
         _con_formato(validas, estado.claves)
         nums = {q["num"] for q in validas}
+        comprobadas = _resumen_de_la_comprobacion(estado, nums)
+        for q in validas:                                    # después de partition_questions: sin clave, la daría por incompleta
+            if q["num"] in estado.sin_marcar:
+                estado.claves[q["num"]] = quitar_la_clave(q, estado.claves[q["num"]], estado.sin_marcar[q["num"]])
         return {
             "filename": _texto(cuerpo.get("titulo"), 70) or enc["evaluacion"],
             "questions": validas,
@@ -689,7 +904,8 @@ def crear_evaluacion(cuerpo: Dict[str, Any], progress=None, ia_cache: Optional[D
             "color_marks_notice": None,
             "escaneado": False,
             "catedra_ia": {"avisos": avisos, "pedidas": total, "creadas": len(validas),
-                           "para_revisar": sum(1 for q in validas if q["data"].get("avisos_ia"))},
+                           "para_revisar": sum(1 for q in validas if q["data"].get("avisos_ia")),
+                           **({"comprobadas": comprobadas} if comprobadas else {})},
         }
     finally:
         t.cache_mat.cerrar()
@@ -750,4 +966,6 @@ def _crear_una(t: _Trabajo, linea: Dict[str, Any], mats: List["cato.Material"], 
         estado.preguntas[0]["data"]["avisos_ia"].append(cato.AVISO_SIN_COMPROBACION)
     _con_formato(estado.preguntas, estado.claves)
     q = estado.preguntas[0]
+    if 1 in estado.sin_marcar:
+        estado.claves[1] = quitar_la_clave(q, estado.claves[1], estado.sin_marcar[1])
     return {"pregunta": {"type": q["type"], "data": q["data"]}, "respuesta": estado.claves[1]}

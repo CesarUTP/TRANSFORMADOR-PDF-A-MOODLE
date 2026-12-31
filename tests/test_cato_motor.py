@@ -226,7 +226,7 @@ ok(con_codigo and all(T.es_lo_mismo(T.lo_que_da([ln["text"] if isinstance(ln, di
 nueva(comprobar=lambda d, t: {"respuestas": [{**r, "respuesta": "Proceso inventado"} for r in d["respuestas"]]})
 _, sal = hacer(**SOLO_MC)
 ok(len(sal["questions"]) == 4 and all(q["data"]["avisos_ia"] for q in sal["questions"]), "si otra lectura contesta distinto, sale en «Revisar»")
-nueva(comprobar=lambda d, t: RuntimeError("se cayó"))
+nueva(**{p: lambda d, t: RuntimeError("se cayó") for p in ("comprobar", "resolver", "reclamar")})
 _, sal = hacer(**SOLO_MC)
 ok(len(sal["questions"]) == 4 and A.AVISO_SIN_COMPROBACION in sal["catedra_ia"]["avisos"], "si la comprobación falla, la evaluación llega y se dice")
 nueva(comprobar=lambda d, t: {"respuestas": [{**r, "nivel": "recordar"} for r in d["respuestas"]]})

@@ -50,6 +50,7 @@ import formula_ia
 import ordenar
 import schema_adapter
 import texto_rico
+import pseudocodigo
 import traza_codigo
 from formulas_sueltas import envolver, expresion
 from ia_prompts import PREAMBULO_CATO
@@ -124,6 +125,13 @@ AVISO_CODIGO_DA = "Al seguir el código da «{resultado}»: revisa la respuesta"
 AVISO_SIN_RECURSO = "Pediste {recurso} en esta pregunta y no la trae"
 AVISO_REGLA = "Puede que no cumpla lo que pediste: «{regla}»"
 AVISO_CODIGO = "El código tiene un error de escritura: revísalo antes de usarlo"
+# 3.36: solo llega marcada una respuesta confirmada (cato_comprobar.py)
+AVISO_SIN_MARCAR = "Marca tú la respuesta: había elegido «{respuesta}», pero no pude confirmarla ({motivo})"
+AVISO_SIN_MARCAR_VARIAS = "Marca tú la respuesta: no pude confirmar la que había elegido ({motivo})"
+AVISO_NO_COMPROBADA = "No pude comprobar esta respuesta: revísala"
+AVISO_REPETIDA = "Se parece mucho a otra pregunta de la evaluación"
+AVISO_PISTA = "Su enunciado dice la respuesta de otra pregunta («{respuesta}»)"
+AVISO_CODIGO_CORTADO = "Al código le falta un trozo: {falta}"
 AVISO_SIN_MATERIAL = "Sin material, Cato usó su conocimiento: comprueba los datos de cada pregunta."
 AVISO_ESCANEADO = "Tu material es un PDF escaneado: no se pudo comprobar cada dato contra el texto."
 AVISO_IMAGENES = "Cato leyó {n} {imagenes} de tu material: comprueba lo que salió de ellas, no se puede verificar con el texto."
@@ -687,7 +695,7 @@ class CacheDelMaterial:
 
 def _llamar(instruccion: str, partes: List[ParteIA], esquema: dict, temperatura: float,
             on_texto=None, on_retry=None, material: Optional[List[ParteIA]] = None,
-            cache: Optional[CacheDelMaterial] = None) -> dict:
+            cache: Optional[CacheDelMaterial] = None, razonamiento: Optional[str] = None) -> dict:
     """Con `material`, la petición empieza siempre igual (PREAMBULO_CATO y el material) y la tarea va al final. Con
     `cache` (material largo), el material ya está guardado en el proveedor y solo se manda la tarea: medido con
     Gemini real, cada llamada lee del caché el material entero (cuesta un 90 % menos). El caché implícito de Gemini
@@ -698,7 +706,8 @@ def _llamar(instruccion: str, partes: List[ParteIA], esquema: dict, temperatura:
         if nombre:
             try:
                 return _llamar_solicitud(SolicitudIA(instruccion=PREAMBULO_CATO, partes=tarea, temperatura=temperatura,
-                                                     esquema=esquema, max_tokens=GEMINI_MAX_OUTPUT_TOKENS, cache=nombre),
+                                                     esquema=esquema, max_tokens=GEMINI_MAX_OUTPUT_TOKENS, cache=nombre,
+                                                     razonamiento=razonamiento),
                                          tokens_aprox(material) * 4, on_texto, on_retry)
             except HTTPException as exc:
                 # 502 = la IA rechazó la petición (p. ej. el caché venció o se borró): se repite sin él. Con el
@@ -710,7 +719,7 @@ def _llamar(instruccion: str, partes: List[ParteIA], esquema: dict, temperatura:
         partes = list(material) + tarea
         instruccion = PREAMBULO_CATO
     solicitud = SolicitudIA(instruccion=instruccion, partes=partes, temperatura=temperatura,
-                            esquema=esquema, max_tokens=GEMINI_MAX_OUTPUT_TOKENS)
+                            esquema=esquema, max_tokens=GEMINI_MAX_OUTPUT_TOKENS, razonamiento=razonamiento)
     return _llamar_solicitud(solicitud, sum(len(p.texto or "") for p in partes), on_texto, on_retry)
 
 
@@ -731,6 +740,14 @@ def _latex_entero(x: Any, campo: str = "") -> Any:
     return schema_adapter._latex(x)
 
 
+def _espera(solicitud: SolicitudIA) -> int:
+    """Segundos antes de dar una llamada por colgada y repetirla. Medido: las de Cato tardan como mucho 12 s, pero en una de
+    cada treinta Google deja la petición abierta sin contestar (77 y 100 s esperando nada). Con imágenes hay que subirlas."""
+    if any(p.texto is None for p in solicitud.partes):
+        return GEMINI_REQUEST_TIMEOUT_SECONDS_JSON
+    return 45 if solicitud.razonamiento else 120
+
+
 def _llamar_solicitud(solicitud: SolicitudIA, largo: int, on_texto=None, on_retry=None) -> dict:
 
     def leer(resultado) -> dict:
@@ -744,8 +761,7 @@ def _llamar_solicitud(solicitud: SolicitudIA, largo: int, on_texto=None, on_retr
         # Un solo dato con el tipo equivocado (un número donde va un texto) hacía perder la evaluación entera.
         return con_la_forma(datos, solicitud.esquema) if solicitud.esquema else datos
 
-    return ia_reintentos.generar_con_reintentos(solicitud, largo, leer, GEMINI_REQUEST_TIMEOUT_SECONDS_JSON,
-                                                on_texto, on_retry)
+    return ia_reintentos.generar_con_reintentos(solicitud, largo, leer, _espera(solicitud), on_texto, on_retry)
 
 
 def _comprobar_clave() -> None:
@@ -1335,6 +1351,12 @@ def armar_partes(q: Dict[str, Any]) -> Dict[str, Any]:
         piezas.append("```\n" + "\n".join(codigo) + "\n```")
     if pregunta and _norm(pregunta) in _norm(enunciado):
         pregunta = ""
+    # «¿Cuál es la máscara necesaria?» al final del enunciado y «¿Cuál es la máscara correcta?» en la pregunta: queda una.
+    final = re.search(r"(?<=[.:\n])\s{0,3}¿[^?¿\n]{8,300}\?$", enunciado[-400:]) if pregunta.endswith("?") else None
+    if final:
+        suyas, otras = set(_norm(final.group(0)).split()), set(_norm(pregunta).split())
+        if len(suyas & otras) >= 0.7 * len(suyas | otras):
+            enunciado = enunciado[:len(enunciado) - len(final.group(0))].rstrip()
     if q.get("tipo") == "ordering" and pregunta and enunciado and not piezas and _ORDENA.match(_norm(enunciado)) and _ORDENA.match(_norm(pregunta)):
         # La instrucción dos veces: queda la que dice con qué criterio, y si las dos lo dicen, la primera.
         enunciado, pregunta = (pregunta if _CRITERIO.search(_norm(pregunta)) and not _CRITERIO.search(_norm(enunciado)) else enunciado), ""
@@ -1375,6 +1397,34 @@ def codigo_roto(q: Dict[str, Any]) -> bool:
         return False
     fuera = re.sub(r"```.*?```", " ", f"{q.get('enunciado_compartido') or ''}\n{q.get('enunciado') or ''}"[:12000], flags=re.S)
     return not _PIDE_EL_ERROR.search(fuera)
+
+
+_ES_SU_TEMA = re.compile(r"infinit|no termina|nunca termina|se detien|sin fin|qu[eé] (?:hace falta|instrucci|l[ií]nea|condici|debe ir)", re.I)
+
+
+# «Tras completar esta inserción» o «una pasada completa» no piden completar el código (así se colaron dos a medias).
+_PIDE_ARREGLARLO = re.compile(r"\berror(?:es)?\b|\bfallas?\b|\bfallos?\b|corrig|corregi|arregl|\bfaltan?\b|sintaxis|indenta|sangr[ií]a|\bbug|"
+                              r"no (?:funciona|corre|compila|se ejecuta)|\bfix|c[oó]digo (?:es )?incorrect|"
+                              r"\bcomplet(?:a|e|ar) (?:el|la|este|esta|los|las) (?:siguiente )?(?:c[oó]digo|programa|pseudoc|algoritmo|funci|instrucci|l[ií]nea|espacio|ciclo|bucle)", re.I)
+
+
+def codigo_cortado(q: Dict[str, Any]) -> Optional[str]:
+    """Al código de la pregunta le falta un trozo (un ciclo sin cuerpo, un «mientras» que nunca termina) y no es eso lo que se
+    pregunta: qué le falta. Medido con Gemini real: pasa sobre todo con pseudocódigo, que `codigo_roto` no lee."""
+    codigo = (q.get("_recursos") or {}).get("codigo") or []
+    falta = pseudocodigo.cortado(codigo) if codigo else None
+    if falta is None:
+        return None
+    fuera = re.sub(r"```.*?```", " ", f"{q.get('enunciado_compartido') or ''}\n{q.get('enunciado') or ''}"[:12000], flags=re.S)
+    return None if _PIDE_ARREGLARLO.search(fuera) or _ES_SU_TEMA.search(fuera) else falta
+
+
+def pide_dos_cosas(q: Dict[str, Any]) -> bool:
+    """«¿Qué hace en esta vuelta? ¿Cómo queda la lista?»: dos preguntas seguidas y una sola respuesta que marcar."""
+    if q.get("tipo") not in ("multichoice", "shortanswer", "numerical"):
+        return False
+    texto = re.sub(r"```.*?```", " ", str(q.get("enunciado") or "")[-6000:], flags=re.S)
+    return bool(re.search(r"¿[^?¿]{12,300}\?\s{0,5}(?:[YyEe],? )?¿[^?¿]{8,300}\?", texto))
 
 
 def codigo_mal_escrito(codigo: List[str]) -> bool:
@@ -1466,13 +1516,15 @@ def limpiar_numero(q: Dict[str, Any]) -> None:
 
 
 def resultado_del_codigo(q: Dict[str, Any]) -> Optional[str]:
-    """Lo que de verdad da el código de la pregunta, si es Python, se puede seguir y se pregunta eso; si no, None."""
+    """Lo que de verdad da el código de la pregunta (Python o pseudocódigo), si se puede seguir y se pregunta eso; si no, None."""
     codigo = (q.get("_recursos") or {}).get("codigo")
     if not codigo or q.get("tipo") not in ("multichoice", "shortanswer", "numerical"):
         return None
     ultimo = re.sub(r"```.*?```", " ", str(q.get("enunciado") or "")[-6000:], flags=re.S).strip()
     preguntas = re.findall(r"¿[^?]{1,400}\?", ultimo)
-    return traza_codigo.lo_que_da(codigo, preguntas[-1] if preguntas else ultimo[-300:])
+    pregunta = preguntas[-1] if preguntas else ultimo[-300:]
+    da = traza_codigo.lo_que_da(codigo, pregunta)
+    return da if da is not None else traza_codigo.lo_que_da(codigo, pregunta, pseudocodigo.seguir)
 
 
 def codigo_no_cuadra(q: Dict[str, Any]) -> Optional[str]:
@@ -1680,6 +1732,8 @@ def envolver_formulas(preguntas: List[Dict[str, Any]]) -> int:
     hace. Devuelve cuántos textos cambiaron."""
     cambiados = 0
     for q in preguntas:
+        for i, c, k in _textos_de(q):
+            c[k] = formula_ia.ordenes_sueltas(c[k], not _SIN_LATEX.search(i))
         formula_ia.quimica(q, [x for x in _textos_de(q) if not _SIN_LATEX.search(x[0])])
         for i, contenedor, clave in _textos_de(q):
             if _SIN_LATEX.search(i):

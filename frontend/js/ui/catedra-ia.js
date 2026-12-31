@@ -735,7 +735,7 @@ function lineaHtml(ln, i, lineas) {
   const primeraDelCaso = ln.caso && (i === 0 || lineas[i - 1].caso !== ln.caso);
   const nCaso = ln.caso ? lineas.filter(x => x.caso === ln.caso).length : 0;
   const datos = [L.NOMBRE_TIPO[ln.tipo], `pide ${ln.nivel}`, ln.tema, L.NOMBRE_RECURSO[ln.recurso], ln.varias && 'varias correctas'].filter(Boolean);
-  const detalle = [['Datos', ln.datos], ['Para contestarla', ln.razonamiento], ['Lo que la hace pensar', ln.giro], ['Error común', ln.error_comun],
+  const detalle = [['Para contestarla', ln.razonamiento], ['Lo que la hace pensar', ln.giro], ['Error común', ln.error_comun],
     ['Cumple', (ln.reglas || []).join('; ')]].filter(([, t]) => t);
   const accion = (que, icono, texto, extra = '') => `<button type="button" class="ia-linea-accion${que === 'quitar' ? ' es-quitar' : ''}" data-linea="${ln.clave}" data-que="${que}"${extra}><i data-lucide="${icono}" aria-hidden="true"></i> ${texto}<span class="sr-only">: pregunta ${i + 1}</span></button>`;
   const cambio = (que, icono, texto) => accion(que, icono, texto, ln.ocupada ? ' disabled' : L.nivelVecino(ln.tipo, ln.nivel, que) ? '' : ` disabled title="${esc_html(`${L.NOMBRE_TIPO[ln.tipo]}: no da para ${que === 'mas' ? 'más' : 'menos'}`)}"`);
@@ -745,6 +745,7 @@ function lineaHtml(ln, i, lineas) {
       <span class="ia-linea-n">${i + 1}</span>${iconoDeTipo(ln.tipo, 'q-tipo-icono')}
       <div class="ia-linea-texto">
         <p class="ia-linea-idea">${esc_html(ln.idea)}</p>
+        ${ln.datos ? `<p class="ia-linea-supuesto"><strong>Con estos datos:</strong> ${esc_html(ln.datos)}</p>` : ''}
         <p class="ia-linea-datos">${datos.map(esc_html).join(' · ')}</p>
         ${ln.error ? `<p class="ia-linea-error" role="alert">${esc_html(ln.error)}</p>` : ''}
         <div class="ia-linea-acciones">${ln.ocupada ? '<span class="ia-ayuda ia-idea-leyendo"><i data-lucide="loader-2" class="ico-14" aria-hidden="true"></i> Pensando otra…</span>' : `
@@ -771,7 +772,7 @@ function pintarPropuesta() {
     ${S.avisos.map(a => `<div class="callout is-warning"><i data-lucide="alert-triangle" aria-hidden="true"></i><p>${esc_html(a)}</p></div>`).join('')}
     <ol class="ia-lineas">${lineas.map(lineaHtml).join('')}</ol>
     ${lineas.length ? '' : '<p class="ia-ayuda">No queda ninguna pregunta. Con «Atrás» puedes pedir otra propuesta.</p>'}
-    <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Lo que no pude comprobar sale marcado como «Revisar», con el motivo.</p>`;
+    <p class="ia-ayuda">Las preguntas llegan al final del editor para que las revises. Resuelvo cada una aparte para comprobar su respuesta; si no la puedo confirmar, te la dejo sin marcar y con el motivo.</p>`;
   abiertos.forEach(id => $(id)?.querySelector('.ia-linea-detalle')?.setAttribute('open', ''));
   pintarBoton();
   crearIconos($('ia-propuesta'));

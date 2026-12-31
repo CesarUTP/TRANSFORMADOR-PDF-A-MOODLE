@@ -135,10 +135,15 @@ def _respuesta(valor: Any) -> Any:
     return valor if not isinstance(valor, str) else valor[:200]
 
 
+def con_respuesta(salida: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Las que ya pueden ir a Moodle: las que Cato no confirmó llegan sin marcar y esperan al docente (el XML no sale con ellas)."""
+    return [q for q in salida["questions"] if not any(a.startswith("Marca tú la respuesta") for a in q["data"].get("avisos_ia", []))]
+
+
 def huella(propuesta: Dict[str, Any], salida: Dict[str, Any], build_xml) -> Dict[str, Any]:
     """Lo que el código hizo con las respuestas de la IA: si cambia sin querer, la prueba sin red lo dice."""
     clave = {int(k): v for k, v in salida["answer_key"].items()}
-    xml, _ = build_xml(salida["questions"], clave)
+    xml, _ = build_xml(con_respuesta(salida), clave)
     return {
         "temas": propuesta["temas"], "advertencia": propuesta["advertencia"], "avisos_propuesta": propuesta["avisos"],
         "toque": [{k: i[k] for k in ("estado", "regla", "alcance")} for i in propuesta["toque"]],
@@ -178,7 +183,7 @@ def metricas(propuesta: Dict[str, Any], salida: Dict[str, Any]) -> Dict[str, Any
             larga += len(opciones[buenas[0]]) > max(otras)
     return {
         "pedidas": salida["catedra_ia"]["pedidas"], "creadas": salida["catedra_ia"]["creadas"],
-        "para_revisar": salida["catedra_ia"]["para_revisar"], "omitidas": len(salida["skipped_questions"]),
+        "para_revisar": salida["catedra_ia"]["para_revisar"], "comprobadas": salida["catedra_ia"].get("comprobadas"), "omitidas": len(salida["skipped_questions"]),
         "tipos_pedidos": _cuenta(ln["tipo"] for ln in propuesta["lineas"]), "tipos_creados": tipos,
         "recursos_pedidos": _cuenta(ln["recurso"] for ln in propuesta["lineas"] if ln["recurso"] != "ninguno"),
         "recursos_que_faltan": sum(1 for q in qs for a in q["data"].get("avisos_ia", []) if a.startswith("Pediste u") or a.startswith("Pediste c")),

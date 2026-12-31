@@ -109,6 +109,53 @@ def _reacciones_en(texto: str) -> Tuple[str, List[str]]:
     return "".join(salida), vistas
 
 
+# ── Órdenes de LaTeX sueltas (3.36) ─────────────────────────────────────────
+# «2H_2 + O_2 \rightarrow 2H_2O», «3 \times 10^5»: sin \( … \) el estudiante lee la orden tal cual. Un símbolo se escribe con
+# su carácter, que se ve bien en todas partes; una fracción o una raíz se envuelve.
+_SIMBOLOS = {"rightarrow": "→", "longrightarrow": "→", "to": "→", "Rightarrow": "⇒", "rightleftharpoons": "⇌", "leftrightarrow": "↔", "leftarrow": "←",
+             "times": "×", "cdot": "·", "div": "÷", "pm": "±", "neq": "≠", "ne": "≠", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "approx": "≈",
+             "infty": "∞", "degree": "°", "circ": "°", "Delta": "Δ", "Omega": "Ω", "Sigma": "Σ", "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ",
+             "epsilon": "ε", "theta": "θ", "lambda": "λ", "mu": "μ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "phi": "φ", "omega": "ω",
+             "land": "∧", "lor": "∨", "neg": "¬", "forall": "∀", "exists": "∃", "in": "∈", "notin": "∉", "cup": "∪", "cap": "∩", "subset": "⊂"}
+_SIMBOLO = re.compile(r"\\(" + "|".join(sorted(_SIMBOLOS, key=len, reverse=True)) + r")(?![A-Za-z{_^])")
+_CON_LLAVES = re.compile(r"(?<![\\\w])\\(?:[dt]?frac\{[^{}\n]{1,60}\}|sqrt(?:\[\d{1,2}\])?)\{[^{}\n]{1,60}\}")
+_SUBINDICE_QUIMICO = re.compile(rf"(?<=[A-Za-z)])_\{{?(\d{{1,3}})\}}?")
+_CON_GUION = re.compile(rf"(?<![\w\\{{_])\d{{0,3}}(?:{_EL}(?:_\{{?\d{{1,3}}\}}?|\d{{1,3}})?|\((?:{_EL}(?:_\{{?\d{{1,3}}\}}?|\d{{1,3}})?){{1,6}}\)(?:_\{{?\d{{1,3}}\}}?|\d{{1,3}})?){{1,10}}(?![\w{{^])")
+
+
+def _con_simbolos(texto: str) -> str:
+    t = _SIMBOLO.sub(lambda m: _SIMBOLOS[m.group(1)], texto)
+    return re.sub(r"(?<=\S)([→⇌⇒↔←≠≤≥≈])", r" \1", re.sub(r"([→⇌⇒↔←≠≤≥≈])(?=\w)", r"\1 ", t)) if t != texto else t
+
+
+def _quimica_sin_guion(renglon: str) -> str:
+    """«NH_3» y «2H_{2}O» son sustancias, no variables con subíndice; un solo elemento («H_2», «S_1»), solo junto a una flecha."""
+    en_reaccion = "→" in renglon or "⇌" in renglon
+    return _CON_GUION.sub(lambda m: _SUBINDICE_QUIMICO.sub(r"\1", m.group(0))
+                          if en_reaccion or len(set(_ELEMENTO.findall(m.group(0)))) > 1 else m.group(0), renglon)
+
+
+def ordenes_sueltas(texto: Any, envolver: bool = True) -> Any:
+    """El texto sin órdenes de LaTeX a la vista fuera de \\( … \\). El código y lo que ya está en LaTeX no se tocan."""
+    if not isinstance(texto, str) or "\\" not in texto and "_" not in texto:
+        return texto
+    if (envolver and re.search(r"\\[A-Za-z]", texto) and len(texto) <= 160 and not re.search(r"\\[(\[]|[\n`$]", texto)
+            and not re.search(rf"[{_L}]{{3,}}|(?i:\b(?:es|si|de|la|el|en|un|al|se|su|no|lo|da|ni)\b)", re.sub(r"\\text\{[^{}]{0,80}\}|\\[A-Za-z]+", " ", texto))):
+        return f"\\({texto.strip()}\\)"               # todo él es una expresión: «4.2 \times 10^{-4}»
+    trozos = _CON_CODIGO.split(texto)
+    for i in range(0, len(trozos), 2):
+        t = trozos[i]
+        if "\\" in t:
+            if envolver:
+                t = _CON_LLAVES.sub(lambda m: f"\\({m.group(0)}\\)", t)
+            partes = _CON_CODIGO.split(t)
+            t = "".join(x if k % 2 else _con_simbolos(x) for k, x in enumerate(partes))
+        if "_" in t:
+            t = "\n".join(_quimica_sin_guion(r) if "_" in r else r for r in t.split("\n"))
+        trozos[i] = t
+    return "".join(trozos)
+
+
 def reacciones(texto: Any) -> Tuple[Any, List[str]]:
     """El texto con sus reacciones químicas en LaTeX, y las sustancias que salen en ellas. El código y lo que ya está en
     LaTeX no se tocan."""

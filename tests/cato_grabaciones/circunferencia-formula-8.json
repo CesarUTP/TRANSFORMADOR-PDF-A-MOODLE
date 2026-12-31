@@ -28,19 +28,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 6,
-  "prompt_tokens": 15803,
-  "output_tokens": 6500,
-  "cached_tokens": 4913,
-  "segundos": 22.0,
-  "reloj": 22.0
+  "llamadas": 10,
+  "prompt_tokens": 18926,
+  "output_tokens": 9832,
+  "cached_tokens": 4990,
+  "segundos": 24.7,
+  "reloj": 19.1
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 7,
+   "confirmadas": 7,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "multichoice": 3,
@@ -72,9 +78,9 @@
   "correcta_por_letra": {
    "A": 1,
    "B": 1,
-   "C": 1
+   "D": 1
   },
-  "correcta_es_la_mas_larga": 1,
+  "correcta_es_la_mas_larga": 0,
   "faltan": null
  },
  "ia": {
@@ -83,16 +89,16 @@
     "titulo": "Quiz: Geometría de la circunferencia",
     "temas": [
      {
-      "nombre": "Ecuación canónica y general",
-      "idea": "Transformar la ecuación de la circunferencia entre sus formas canónica y general.",
+      "nombre": "Ecuación canónica",
+      "idea": "Determinar la ecuación de la circunferencia a partir de su centro y radio.",
       "trae": [
        "formula"
       ],
       "peso": "alto"
      },
      {
-      "nombre": "Determinación de centro y radio",
-      "idea": "Identificar el centro y el radio a partir de una ecuación dada mediante completación.",
+      "nombre": "Forma general",
+      "idea": "Convertir la ecuación general a la forma canónica completando cuadrados.",
       "trae": [
        "formula"
       ],
@@ -100,18 +106,17 @@
      },
      {
       "nombre": "Rectas tangentes",
-      "idea": "Calcular la ecuación de una recta tangente a la circunferencia en un punto dado.",
+      "idea": "Calcular la ecuación de la recta tangente en un punto dado de la circunferencia.",
       "trae": [
        "formula"
       ],
       "peso": "alto"
      },
      {
-      "nombre": "Posición relativa",
-      "idea": "Analizar la intersección entre una recta y una circunferencia mediante sistemas.",
+      "nombre": "Posiciones relativas",
+      "idea": "Analizar la intersección entre una recta y una circunferencia mediante el discriminante.",
       "trae": [
-       "formula",
-       "tabla"
+       "formula"
       ],
       "peso": "medio"
      }
@@ -140,74 +145,74 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Identificar la relación entre los coeficientes de la ecuación general x²+y²+Dx+Ey+F=0 y las coordenadas del centro (-D/2, -E/2).",
-     "razonamiento": "Reconocer que la forma general se deriva de expandir la forma canónica (x-h)²+(y-k)²=r² y aplicar la correspondencia de términos.",
-     "giro": "Confundir el signo de los coeficientes D y E al extraer las coordenadas del centro.",
-     "error_comun": "Cambiar el signo del centro o no dividir los coeficientes por dos.",
-     "caso": "El estudiante debe demostrar comprensión de la estructura algebraica de la circunferencia en sus distintas representaciones."
+     "idea": "Identificar la forma canónica (x-h)^2 + (y-k)^2 = r^2 que corresponde a la ecuación general x^2 + y^2 + Dx + Ey + F = 0 tras completar cuadrados",
+     "razonamiento": "El estudiante debe reconocer que completar cuadrados permite agrupar los términos en x y en y para obtener los binomios al cuadrado y el radio al cuadrado.",
+     "giro": "Confundir el signo de las coordenadas del centro (h, k) con el de los términos de la ecuación general.",
+     "error_comun": "Elegir la opción con los signos de h y k invertidos.",
+     "caso": "Un estudiante analiza la estructura algebraica de la circunferencia en sus distintas representaciones."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Distinguir la condición de perpendicularidad entre el radio que une el centro con el punto de tangencia y la recta tangente.",
-     "razonamiento": "Explicar que la pendiente de la recta tangente es el negativo del recíproco de la pendiente del radio en el punto de contacto.",
-     "giro": "Creer que la recta tangente es paralela al radio en lugar de perpendicular.",
-     "error_comun": "Usar la misma pendiente del radio en lugar de su recíproco negativo.",
+     "idea": "Distinguir la propiedad geométrica de la recta tangente a una circunferencia en un punto dado respecto al radio",
+     "razonamiento": "El estudiante debe comprender que la recta tangente es perpendicular al radio trazado hacia el punto de tangencia.",
+     "giro": "Creer que la pendiente de la tangente es igual a la pendiente del radio en lugar de ser su recíproco negativo.",
+     "error_comun": "Seleccionar la pendiente del radio en lugar de la pendiente perpendicular.",
      "caso": ""
     },
     "3": {
      "orden": 3,
-     "datos": "Dada la ecuación general x²+y²-6x+8y+9=0, transformar a la forma (x-h)²+(y-k)²=r² usando la fórmula (x-h)²=x²-2xh+h².",
-     "idea": "Calcular el valor del radio al cuadrado (r²) tras completar los trinomios cuadrados perfectos.",
-     "razonamiento": "Agrupar términos en x e y, completar cuadrados sumando (D/2)² y (E/2)² a ambos lados, y simplificar para hallar r².",
-     "giro": "Olvidar sumar los términos constantes añadidos al lado derecho de la igualdad.",
-     "error_comun": "Obtener un radio incorrecto por no equilibrar la ecuación al completar cuadrados.",
-     "caso": "Se analiza una circunferencia específica para determinar sus propiedades métricas fundamentales."
+     "datos": "Centro (2, -3) y radio 5. Fórmula: (x-h)^2 + (y-k)^2 = r^2",
+     "idea": "Calcular el valor del término independiente F al desarrollar la ecuación canónica (x-2)^2 + (y+3)^2 = 25",
+     "razonamiento": "Desarrollar los binomios, sumar los términos constantes y obtener la forma general x^2 + y^2 - 4x + 6y + F = 0 para hallar F.",
+     "giro": "Olvidar elevar el radio al cuadrado o cometer error de signo al pasar el radio al lado izquierdo.",
+     "error_comun": "Obtener F = -12 en lugar de -12.",
+     "caso": ""
     },
     "4": {
      "orden": 4,
-     "datos": "Ecuación x²+y²+4x-10y+13=0. Calcular la suma de las coordenadas del centro (h+k).",
-     "idea": "Determinar el centro (h, k) completando cuadrados y sumar sus componentes.",
-     "razonamiento": "Reescribir la ecuación como (x+2)² + (y-5)² = -13+4+25, identificar h=-2 y k=5, y realizar la suma.",
-     "giro": "El término independiente 13 es positivo, lo que afecta el valor final del radio y la estructura del centro.",
-     "error_comun": "Sumar valores absolutos sin considerar los signos negativos del centro.",
+     "datos": "Ecuación x^2 + y^2 - 6x + 8y = 0",
+     "idea": "Determinar el valor del radio al completar cuadrados en la ecuación dada",
+     "razonamiento": "Agrupar términos, sumar (6/2)^2 y (8/2)^2 en ambos lados, y extraer la raíz cuadrada del término constante resultante.",
+     "giro": "No sumar los términos necesarios en el lado derecho de la igualdad al completar el trinomio cuadrado perfecto.",
+     "error_comun": "Calcular un radio de 5 en lugar de raíz de 25.",
      "caso": ""
     },
     "5": {
      "orden": 5,
-     "datos": "Circunferencia x²+y²=25 y punto P(3, 4). Calcular la pendiente de la recta tangente en P.",
-     "idea": "Hallar la pendiente de la recta tangente en el punto dado.",
-     "razonamiento": "Calcular la pendiente del radio (m=4/3) y aplicar la condición de perpendicularidad m_t = -1/m.",
-     "giro": "El punto P(3,4) está sobre la circunferencia, lo que permite usar la pendiente del radio directamente.",
-     "error_comun": "Calcular la pendiente de la recta secante en lugar de la tangente.",
+     "datos": "Circunferencia x^2 + y^2 = 25, punto de tangencia (3, 4)",
+     "idea": "Calcular la pendiente de la recta tangente en el punto (3, 4)",
+     "razonamiento": "Calcular la pendiente del radio (m = 4/3) y hallar la pendiente perpendicular (m' = -3/4).",
+     "giro": "Utilizar la pendiente del radio directamente como la pendiente de la tangente.",
+     "error_comun": "Responder 4/3 en lugar de -3/4.",
      "caso": ""
     },
     "6": {
      "orden": 6,
-     "datos": "Circunferencia x²+y²=16 y recta y=x+k. Hallar el valor positivo de k para que la recta sea tangente.",
-     "idea": "Determinar el valor de k mediante la condición de tangencia (distancia del centro a la recta igual al radio).",
-     "razonamiento": "Sustituir y=x+k en la ecuación, igualar el discriminante de la ecuación cuadrática resultante a cero y despejar k.",
-     "giro": "La recta tiene pendiente 1, lo que simplifica la ecuación cuadrática pero requiere cuidado con el signo de k.",
-     "error_comun": "No considerar ambos valores posibles de k (positivo y negativo) al resolver la raíz cuadrada.",
+     "datos": "Circunferencia x^2 + y^2 = 10, recta y = x + k. Discriminante D = b^2 - 4ac",
+     "idea": "Hallar el valor positivo de k para el cual la recta es tangente a la circunferencia",
+     "razonamiento": "Sustituir y en la ecuación, obtener una ecuación cuadrática en x, igualar el discriminante a cero y despejar k.",
+     "giro": "Error en el signo al calcular el discriminante o al despejar k^2.",
+     "error_comun": "Obtener k = 5 en lugar de k = raíz de 20.",
      "caso": ""
     },
     "7": {
      "orden": 7,
-     "datos": "Dada la fórmula general x²+y²+Dx+Ey+F=0, comparar dos ecuaciones con distintos coeficientes F.",
-     "idea": "Evaluar cómo cambia el radio r = sqrt((D/2)² + (E/2)² - F) al variar el término independiente F.",
-     "razonamiento": "Relacionar el aumento de F con la disminución del radio y determinar si la circunferencia se contrae o expande.",
-     "giro": "Un valor de F muy grande puede hacer que el radio sea imaginario, indicando que no existe circunferencia.",
-     "error_comun": "Asumir que un F mayor implica un radio mayor sin aplicar la fórmula.",
-     "caso": "Se comparan dos escenarios de ecuaciones generales para deducir el comportamiento geométrico."
+     "datos": "Circunferencia (x-1)^2 + (y+2)^2 = 9. Fórmula: (x-h)^2 + (y-k)^2 = r^2",
+     "idea": "Comparar la distancia del centro (1, -2) a un punto P(4, -2) con el radio para determinar si el punto es interior, exterior o está en la circunferencia",
+     "razonamiento": "Calcular la distancia entre el centro y el punto P y comparar con r=3.",
+     "giro": "Confundir la distancia al centro con la posición respecto a la circunferencia.",
+     "error_comun": "Afirmar que el punto es interior cuando la distancia es igual al radio.",
+     "caso": ""
     },
     "8": {
      "orden": 8,
-     "datos": "Circunferencia x²+y²=20 y recta y=2x+b. Analizar si la recta es secante, tangente o exterior según el valor de b.",
-     "idea": "Justificar la posición relativa de la recta respecto a la circunferencia para distintos valores de b.",
-     "razonamiento": "Calcular el discriminante de la ecuación sustituida y comparar con cero para clasificar la intersección.",
-     "giro": "El valor de b determina si la recta corta, toca o no toca la circunferencia.",
-     "error_comun": "Confundir la condición de tangencia (D=0) con la de secante (D>0).",
-     "caso": "Se evalúa la relación geométrica entre una recta variable y una circunferencia fija."
+     "datos": "Circunferencia x^2 + y^2 = 16 y recta y = 5. Justificar la posición relativa",
+     "idea": "Evaluar si la recta y = 5 intersecta, es tangente o es exterior a la circunferencia x^2 + y^2 = 16",
+     "razonamiento": "Comparar la distancia del centro (0,0) a la recta (d=5) con el radio (r=4). Como d > r, la recta es exterior.",
+     "giro": "No considerar que la distancia del centro a la recta y=c es simplemente el valor absoluto de c.",
+     "error_comun": "Concluir que hay intersección por no comparar correctamente la distancia con el radio.",
+     "caso": ""
     }
    }
   },
@@ -216,34 +221,34 @@
     "preguntas": [
      {
       "orden": 1,
-      "tema": "Determinación de centro y radio",
+      "tema": "Forma general",
       "nivel": "comprender",
       "tipo": "multichoice",
-      "fuente": "",
+      "fuente": "La ecuación de una circunferencia en forma canónica es (x-h)^2 + (y-k)^2 = r^2, donde (h, k) es el centro y r es el radio.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La ecuación general de una circunferencia es x²+y²+Dx+Ey+F=0. Si se desea identificar las coordenadas del centro (h, k) a partir de los coeficientes D y E, se debe aplicar la relación correspondiente.",
+      "enunciado": "La ecuación general de una circunferencia es x^2 + y^2 - 4x + 6y - 12 = 0.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la expresión correcta para las coordenadas del centro (h, k)?",
-      "solucion": "h = -D/2 y k = -E/2",
+      "pregunta": "¿Cuál es su forma canónica tras completar los cuadrados?",
+      "solucion": "x^2 - 4x + y^2 + 6y = 12; (x^2 - 4x + 4) + (y^2 + 6y + 9) = 12 + 4 + 9; (x-2)^2 + (y+3)^2 = 25",
       "operacion": "",
       "opciones": [
        {
-        "texto": "h = D/2, k = E/2",
-        "correcta": false
-       },
-       {
-        "texto": "h = -D/2, k = -E/2",
+        "texto": "(x-2)^2 + (y+3)^2 = 25",
         "correcta": true
        },
        {
-        "texto": "h = -D, k = -E",
+        "texto": "(x+2)^2 + (y-3)^2 = 25",
         "correcta": false
        },
        {
-        "texto": "h = 2D, k = 2E",
+        "texto": "(x-4)^2 + (y+6)^2 = 12",
+        "correcta": false
+       },
+       {
+        "texto": "(x+4)^2 + (y-6)^2 = 12",
         "correcta": false
        }
       ],
@@ -251,13 +256,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es la expresión correcta para las coordenadas del centro (h, k)?"
+        "trozo": "completar cuadrados"
        }
       ]
      },
@@ -266,31 +272,31 @@
       "tema": "Rectas tangentes",
       "nivel": "comprender",
       "tipo": "multichoice",
-      "fuente": "",
+      "fuente": "La recta tangente a una circunferencia en un punto dado es perpendicular al radio trazado desde el centro hasta dicho punto.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Sea una circunferencia y una recta tangente a ella en un punto específico P. El radio que une el centro de la circunferencia con el punto P tiene una pendiente determinada.",
+      "enunciado": "Sea una circunferencia con centro en el origen y un punto P sobre ella. Se traza el radio desde el centro hacia P.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué relación existe entre la pendiente de la recta tangente (m_t) y la pendiente del radio (m_r)?",
-      "solucion": "La recta tangente es perpendicular al radio, por lo que m_t = -1/m_r.",
+      "pregunta": "¿Qué relación geométrica existe entre la recta tangente en P y el radio trazado?",
+      "solucion": "La tangente es perpendicular al radio, por lo que sus pendientes son recíprocas negativas.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Son paralelas, por lo que m_t = m_r",
+        "texto": "Son paralelas",
         "correcta": false
        },
        {
-        "texto": "La tangente es perpendicular, por lo que m_t = -1/m_r",
+        "texto": "Son perpendiculares",
         "correcta": true
        },
        {
-        "texto": "La tangente es el doble de la pendiente del radio, m_t = 2m_r",
+        "texto": "Tienen la misma pendiente",
         "correcta": false
        },
        {
-        "texto": "La tangente es la mitad de la pendiente del radio, m_t = m_r/2",
+        "texto": "Forman un ángulo de 45 grados",
         "correcta": false
        }
       ],
@@ -298,73 +304,76 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Qué relación existe entre la pendiente de la recta tangente (m_t) y la pendiente del radio (m_r)?"
+        "trozo": "recta tangente es perpendicular al radio"
        }
       ]
      },
      {
       "orden": 3,
-      "tema": "Ecuación canónica y general",
+      "tema": "Ecuación canónica",
       "nivel": "aplicar",
       "tipo": "numerical",
-      "fuente": "",
+      "fuente": "La ecuación de una circunferencia es (x-h)^2 + (y-k)^2 = r^2, donde (h, k) es el centro y r es el radio.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dada la ecuación general x²+y²-6x+8y+9=0, se transforma a la forma canónica (x-h)²+(y-k)²=r².",
-      "formula": "\\text{(x-h)}^2 = x^2 - 2xh + h^2",
+      "enunciado": "Una circunferencia tiene centro en (2, -3) y radio 5.",
+      "formula": "(x-h)^2 + (y-k)^2 = r^2",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el valor de r² tras completar los trinomios cuadrados perfectos?",
-      "solucion": "x²-6x+9 + y²+8y+16 = -9+9+16; (x-3)² + (y+4)² = 16. r² = 16.",
-      "operacion": "9 + 16 - 9",
+      "pregunta": "Al desarrollar la ecuación canónica a la forma general x^2 + y^2 - 4x + 6y + F = 0, ¿cuál es el valor de F?",
+      "solucion": "(x-2)^2 + (y+3)^2 = 5^2; (x^2 - 4x + 4) + (y^2 + 6y + 9) = 25; x^2 + y^2 - 4x + 6y + 13 - 25 = 0; x^2 + y^2 - 4x + 6y - 12 = 0; F = -12",
+      "operacion": "4 + 9 - 25",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "16",
+      "elementos": [],
+      "respuesta_texto": "-12",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "\\text{(x-h)}^2 = x^2 - 2xh + h^2"
+        "trozo": "F"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Determinación de centro y radio",
+      "tema": "Forma general",
       "nivel": "aplicar",
       "tipo": "numerical",
-      "fuente": "",
+      "fuente": "La ecuación general x^2 + y^2 + Dx + Ey + F = 0 puede transformarse a la forma canónica completando cuadrados para identificar el radio.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dada la ecuación x²+y²+4x-10y+13=0, se debe determinar el centro (h, k) completando cuadrados.",
+      "enunciado": "Dada la ecuación de la circunferencia x^2 + y^2 - 6x + 8y = 0.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la suma de las coordenadas del centro (h+k)?",
-      "solucion": "(x²+4x+4) + (y²-10y+25) = -13+4+25; (x+2)² + (y-5)² = 16. h=-2, k=5. h+k = 3.",
-      "operacion": "-2 + 5",
+      "pregunta": "¿Cuál es el valor del radio de esta circunferencia?",
+      "solucion": "(x^2 - 6x + 9) + (y^2 + 8y + 16) = 9 + 16; (x-3)^2 + (y+4)^2 = 25; r^2 = 25; r = 5",
+      "operacion": "sqrt(9 + 16)",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "3",
+      "elementos": [],
+      "respuesta_texto": "5",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es la suma de las coordenadas del centro (h+k)?"
+        "trozo": "valor del radio"
        }
       ]
      },
@@ -373,91 +382,93 @@
       "tema": "Rectas tangentes",
       "nivel": "aplicar",
       "tipo": "numerical",
-      "fuente": "",
+      "fuente": "La pendiente de la recta tangente en un punto de la circunferencia es el recíproco negativo de la pendiente del radio en ese mismo punto.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Considera la circunferencia x²+y²=25 y el punto P(3, 4) que pertenece a ella.",
+      "enunciado": "Sea la circunferencia x^2 + y^2 = 25 y el punto de tangencia (3, 4).",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la pendiente de la recta tangente en P?",
-      "solucion": "Pendiente radio m_r = 4/3. Pendiente tangente m_t = -1/(4/3) = -0.75.",
+      "pregunta": "¿Cuál es la pendiente de la recta tangente en dicho punto?",
+      "solucion": "Pendiente del radio m = (4-0)/(3-0) = 4/3. Pendiente tangente m' = -1/m = -3/4 = -0.75",
       "operacion": "-1 / (4/3)",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "-0.75",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es la pendiente de la recta tangente en P?"
+        "trozo": "pendiente de la recta tangente"
        }
       ]
      },
      {
       "orden": 6,
-      "tema": "Posición relativa",
+      "tema": "Posiciones relativas",
       "nivel": "aplicar",
       "tipo": "numerical",
-      "fuente": "",
+      "fuente": "Una recta es tangente a una circunferencia si el discriminante de la ecuación cuadrática resultante de su intersección es igual a cero.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dada la circunferencia x²+y²=16 y la recta y=x+k.",
-      "formula": "",
+      "enunciado": "Dada la circunferencia x^2 + y^2 = 10 y la recta y = x + k.",
+      "formula": "D = b^2 - 4ac",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el valor positivo de k para que la recta sea tangente?",
-      "solucion": "x²+(x+k)²=16; x²+x²+2xk+k²-16=0; 2x²+2xk+(k²-16)=0. Discriminante D = (2k)² - 4(2)(k²-16) = 0; 4k² - 8k² + 128 = 0; -4k² = -128; k² = 32; k = sqrt(32) = 5.6568.",
-      "operacion": "sqrt(32)",
+      "pregunta": "Para que la recta sea tangente, ¿cuál es el valor positivo de k?",
+      "solucion": "x^2 + (x+k)^2 = 10; x^2 + x^2 + 2kx + k^2 - 10 = 0; 2x^2 + 2kx + (k^2 - 10) = 0; D = (2k)^2 - 4(2)(k^2-10) = 0; 4k^2 - 8k^2 + 80 = 0; -4k^2 = -80; k^2 = 20; k = sqrt(20) = 4.47",
+      "operacion": "sqrt(20)",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "5.6568",
+      "elementos": [],
+      "respuesta_texto": "4.47",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es el valor positivo de k para que la recta sea tangente?"
+        "trozo": "valor positivo de k"
        }
       ]
      },
      {
       "orden": 7,
-      "tema": "Ecuación canónica y general",
+      "tema": "Ecuación canónica",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "",
+      "fuente": "La posición de un punto respecto a una circunferencia se determina comparando la distancia del punto al centro con el radio.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dada la ecuación general x²+y²+Dx+Ey+F=0, el radio se calcula mediante la fórmula r = sqrt((D/2)² + (E/2)² - F).",
-      "formula": "r = \\sqrt{(\\frac{D}{2})^2 + (\\frac{E}{2})^2 - F}",
+      "enunciado": "Dada la circunferencia (x-1)^2 + (y+2)^2 = 9.",
+      "formula": "(x-h)^2 + (y-k)^2 = r^2",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué ocurre con el radio si el valor de F aumenta?",
-      "solucion": "Al aumentar F, el término restado bajo la raíz crece, por lo tanto el radio disminuye.",
-      "operacion": "",
+      "pregunta": "¿Cuál es la posición del punto P(4, -2) respecto a la circunferencia?",
+      "solucion": "Centro (1, -2), radio r=3. Distancia al centro d = sqrt((4-1)^2 + (-2 - (-2))^2) = sqrt(3^2 + 0^2) = 3. Como d = r, el punto está en la circunferencia.",
+      "operacion": "sqrt((4-1)**2 + (-2 - (-2))**2)",
       "opciones": [
        {
-        "texto": "El radio aumenta porque F es positivo",
+        "texto": "Es un punto interior",
         "correcta": false
        },
        {
-        "texto": "El radio disminuye porque F se resta bajo la raíz",
+        "texto": "Es un punto exterior",
+        "correcta": false
+       },
+       {
+        "texto": "Está en la circunferencia",
         "correcta": true
        },
        {
-        "texto": "El radio no cambia porque F es independiente",
-        "correcta": false
-       },
-       {
-        "texto": "El radio aumenta proporcionalmente al cuadrado de F",
+        "texto": "Es el centro de la circunferencia",
         "correcta": false
        }
       ],
@@ -465,29 +476,30 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "r = \\sqrt{(\\frac{D}{2})^2 + (\\frac{E}{2})^2 - F}"
+        "trozo": "determinar si el punto es interior, exterior o está en la circunferencia"
        }
       ]
      },
      {
       "orden": 8,
-      "tema": "Posición relativa",
+      "tema": "Posiciones relativas",
       "nivel": "evaluar",
       "tipo": "essay",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dada la circunferencia x²+y²=20 y la familia de rectas y=2x+b, analiza cómo varía la posición relativa de la recta respecto a la circunferencia en función del valor de b.",
+      "enunciado": "Analiza la posición relativa de la circunferencia x^2 + y^2 = 16 respecto a la recta y = 5.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Justifica matemáticamente para qué valores de b la recta es secante, tangente o exterior, calculando el discriminante de la ecuación resultante.",
+      "pregunta": "Justifica si la recta es exterior, tangente o secante a la circunferencia comparando la distancia del centro a la recta con el radio.",
       "solucion": "",
       "operacion": "",
       "opciones": [],
@@ -495,58 +507,36 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [
        {
-        "criterio": "Razonamiento matemático",
-        "descripcion": "El estudiante calcula correctamente el discriminante y lo relaciona con la posición relativa (secante, tangente, exterior)."
+        "criterio": "Razonamiento",
+        "descripcion": "El estudiante identifica correctamente el centro (0,0) y el radio (4), y calcula la distancia de la recta al centro (5)."
        },
        {
-        "criterio": "Análisis de casos",
-        "descripcion": "El estudiante identifica claramente los intervalos de b para cada posición."
+        "criterio": "Conclusión",
+        "descripcion": "El estudiante compara la distancia (5) con el radio (4) y concluye correctamente que la recta es exterior por ser 5 > 4."
        }
       ],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Justifica matemáticamente para qué valores de b la recta es secante, tangente o exterior"
+        "trozo": "Justificar la posición relativa"
        }
       ]
      }
     ]
    },
-   "reparar:0": {
-    "preguntas": [
+   "conjunto": {
+    "defectos": [
      {
-      "orden": 6,
-      "tema": "Posición relativa",
-      "nivel": "aplicar",
-      "tipo": "numerical",
-      "fuente": "",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "La circunferencia tiene por ecuación \\(x^2 + y^2 = 16\\) y la recta tiene por ecuación \\(y = x + k\\). La distancia del centro de la circunferencia a la recta debe ser igual al radio para que esta sea tangente, utilizando la fórmula de distancia de un punto \\((x_0, y_0)\\) a la recta \\(Ax + By + C = 0\\): \\(d = \\frac{|Ax_0 + By_0 + C|}{\\sqrt{A^2 + B^2}}\\).",
-      "formula": "\\text{d} = \\frac{|Ax_0 + By_0 + C|}{\\sqrt{A^2 + B^2}}",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Cuál es el valor positivo de k para que la recta sea tangente? Redondea a cuatro decimales.",
-      "solucion": "El centro es (0,0) y el radio es r=4. La recta es x - y + k = 0. La distancia es 4 = |1(0) - 1(0) + k| / sqrt(1^2 + (-1)^2); 4 = |k| / sqrt(2); |k| = 4 * sqrt(2); k = 5.656854. Redondeado a cuatro decimales: 5.6569.",
-      "operacion": "4 * sqrt(2)",
-      "opciones": [],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "5.6569",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 6,
-        "trozo": "el enunciado incluye la fórmula necesaria para resolverlo"
-       }
-      ]
+      "tipo": "pista",
+      "lee": 1,
+      "contesta": 3,
+      "trozo": "x^{2} + y^{2} - 4x + 6y - 12 = 0",
+      "explicacion": "El enunciado de la pregunta 1 contiene la ecuación completa, revelando el valor de F que se pide calcular en la pregunta 3."
      }
     ]
    },
@@ -554,8 +544,8 @@
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "Completar cuadrados en x^2+Dx y y^2+Ey: (x+D/2)^2 + (y+E/2)^2 = ...",
-      "respuesta": "h = -D/2, k = -E/2",
+      "pasos": "x^2-4x+4 + y^2+6y+9 = 12+4+9; (x-2)^2 + (y+3)^2 = 25",
+      "respuesta": "(x-2)^{2} + (y+3)^{2} = 25",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -565,30 +555,30 @@
      },
      {
       "orden": 2,
-      "pasos": "El radio es perpendicular a la tangente en el punto de tangencia.",
-      "respuesta": "La tangente es perpendicular, por lo que m_{t} = -1/m_{r}",
+      "pasos": "",
+      "respuesta": "Son perpendiculares",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "",
-      "nivel": "comprender"
+      "nivel": "recordar"
      },
      {
       "orden": 3,
-      "pasos": "(x^2-6x+9) + (y^2+8y+16) = -9+9+16; (x-3)^2 + (y+4)^2 = 16",
-      "respuesta": "16",
+      "pasos": "(x-2)^2 + (y+3)^2 = 25; x^2-4x+4 + y^2+6y+9 = 25; x^2+y^2-4x+6y+13-25=0; x^2+y^2-4x+6y-12=0",
+      "respuesta": "-12",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "",
+      "apoyo": "(x-h)^{2} + (y-k)^{2} = r^{2}",
       "nivel": "aplicar"
      },
      {
       "orden": 4,
-      "pasos": "(x^2+4x+4) + (y^2-10y+25) = -13+4+25; (x+2)^2 + (y-5)^2 = 16; h=-2, k=5; h+k=3",
-      "respuesta": "3",
+      "pasos": "x^2-6x+9 + y^2+8y+16 = 0+9+16; (x-3)^2 + (y+4)^2 = 25; r^2=25; r=5",
+      "respuesta": "5",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -598,7 +588,7 @@
      },
      {
       "orden": 5,
-      "pasos": "Pendiente radio m_r = (4-0)/(3-0) = 4/3. Pendiente tangente m_t = -1/m_r = -3/4 = -0.75",
+      "pasos": "Pendiente radio (0,0) a (3,4) es 4/3. Tangente perpendicular: -3/4 = -0.75",
       "respuesta": "-0.75",
       "ambigua": false,
       "motivo": "",
@@ -609,25 +599,289 @@
      },
      {
       "orden": 6,
-      "pasos": "x-y+k=0; d=4; |k|/sqrt(1^2+(-1)^2)=4; |k|=4*sqrt(2); k=5.656854",
-      "respuesta": "5.6569",
+      "pasos": "x^2 + (x+k)^2 = 10; x^2 + x^2 + 2kx + k^2 - 10 = 0; 2x^2 + 2kx + (k^2-10) = 0; D = (2k)^2 - 4(2)(k^2-10) = 0; 4k^2 - 8k^2 + 80 = 0; -4k^2 = -80; k^2 = 20; k = sqrt(20) = 4.47",
+      "respuesta": "4.47",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "d = |Ax0 + By0 + C| / sqrt(A^2 + B^2)",
+      "apoyo": "D = b^{2} - 4ac",
       "nivel": "aplicar"
      },
      {
       "orden": 7,
-      "pasos": "r = sqrt(constante - F). Si F aumenta, el valor dentro de la raíz disminuye.",
-      "respuesta": "El radio disminuye porque F se resta bajo la raíz",
+      "pasos": "(4-1)^2 + (-2+2)^2 = 3^2 + 0^2 = 9. Como 9=9, está en la circunferencia.",
+      "respuesta": "Está en la circunferencia",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "r = sqrt((D/2)^2 + (E/2)^2 - F)",
-      "nivel": "analizar"
+      "apoyo": "(x-h)^{2} + (y-k)^{2} = r^{2}",
+      "nivel": "aplicar"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "La ecuación es x^2 - 4x + y^2 + 6y = 12. Completando cuadrados: (x^2 - 4x + 4) + (y^2 + 6y + 9) = 12 + 4 + 9. Esto resulta en (x-2)^2 + (y+3)^2 = 25.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "Por definición geométrica, la recta tangente a una circunferencia en un punto P es perpendicular al radio trazado hacia dicho punto.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "La ecuación canónica es (x-2)^2 + (y+3)^2 = 5^2, es decir, (x-2)^2 + (y+3)^2 = 25. Desarrollando: (x^2 - 4x + 4) + (y^2 + 6y + 9) = 25. x^2 + y^2 - 4x + 6y + 13 = 25. x^2 + y^2 - 4x + 6y - 12 = 0. El valor de F es -12.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "Completando cuadrados: (x^2 - 6x + 9) + (y^2 + 8y + 16) = 0 + 9 + 16. (x-3)^2 + (y+4)^2 = 25. r^2 = 25, por lo tanto r = 5.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El radio al punto (3,4) tiene pendiente m_radio = (4-0)/(3-0) = 4/3. La tangente es perpendicular, por lo que su pendiente m_tangente = -1 / (4/3) = -3/4 = -0.75.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "Sustituyendo y = x + k en x^2 + y^2 = 10: x^2 + (x+k)^2 = 10 => x^2 + x^2 + 2kx + k^2 - 10 = 0 => 2x^2 + 2kx + (k^2 - 10) = 0. Para tangencia, discriminante D = (2k)^2 - 4(2)(k^2 - 10) = 0. 4k^2 - 8k^2 + 80 = 0 => -4k^2 = -80 => k^2 = 20 => k = sqrt(20) ≈ 4.4721.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "Sustituyendo P(4, -2) en la ecuación: (4-1)^2 + (-2+2)^2 = 3^2 + 0^2 = 9. Como 9 = 9, el punto satisface la ecuación y está sobre la circunferencia.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": true,
+      "programa": [
+       "x2 = 1",
+       "y2 = 1",
+       "dx = -4",
+       "dy = 6",
+       "f = -12",
+       "h = -dx / (2 * x2)",
+       "k = -dy / (2 * y2)",
+       "r2 = (h**2) + (k**2) - f",
+       "print(h, k, r2)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Agrupar términos en x (x^2 - 4x) y en y (y^2 + 6y). Completar cuadrados: (x^2 - 4x + 4) + (y^2 + 6y + 9) = 12 + 4 + 9. Simplificar: (x-2)^2 + (y+3)^2 = 25.",
+      "respuesta": "La forma canónica es (x-2)^2 + (y+3)^2 = 25.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Por definición geométrica, el radio trazado al punto de tangencia es perpendicular a la recta tangente en ese punto.",
+      "respuesta": "La recta tangente es perpendicular al radio trazado en el punto de tangencia.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": true,
+      "programa": [
+       "h = 2",
+       "k = -3",
+       "r = 5",
+       "f = h**2 + k**2 - r**2",
+       "print(f)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Expandir (x-2)^2 + (y+3)^2 = 5^2. Esto es (x^2 - 4x + 4) + (y^2 + 6y + 9) = 25. Sumar constantes: x^2 + y^2 - 4x + 6y + 13 = 25. Restar 25: x^2 + y^2 - 4x + 6y - 12 = 0. F es -12.",
+      "respuesta": "El valor de F es -12.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": true,
+      "programa": [
+       "d = -6",
+       "e = 8",
+       "f = 0",
+       "r = ((d/2)**2 + (e/2)**2 - f)**0.5",
+       "print(r)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Completar cuadrados: (x^2 - 6x + 9) + (y^2 + 8y + 16) = 0 + 9 + 16. (x-3)^2 + (y+4)^2 = 25. El radio al cuadrado es 25, por tanto el radio es 5.",
+      "respuesta": "El radio es 5.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": true,
+      "programa": [
+       "x = 3",
+       "y = 4",
+       "m_radio = y / x",
+       "m_tangente = -1 / m_radio",
+       "print(m_tangente)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "La pendiente del radio es m = y/x = 4/3. La pendiente de la tangente es la negativa recíproca: -1 / (4/3) = -3/4.",
+      "respuesta": "La pendiente de la recta tangente es -0.75.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": true,
+      "programa": [
+       "r2 = 10",
+       "a = 1",
+       "b = 1",
+       "c = 0",
+       "k = 1",
+       "discriminante = (2*a*c - 2*b*k)**2 - 4*(a**2 + b**2)*(c**2 - r2 + k**2)",
+       "print(discriminante)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Sustituir y=x+k en x^2+y^2=10: x^2+(x+k)^2=10 -> 2x^2+2kx+k^2-10=0. Para tangencia, discriminante = 0: (2k)^2 - 4(2)(k^2-10) = 0 -> 4k^2 - 8k^2 + 80 = 0 -> -4k^2 = -80 -> k^2 = 20 -> k = sqrt(20) = 4.47.",
+      "respuesta": "El valor positivo de k es 4.47.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "h = 1",
+       "k = -2",
+       "r2 = 9",
+       "px = 4",
+       "py = -2",
+       "distancia_sq = (px - h)**2 + (py - k)**2",
+       "print(distancia_sq)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Calcular la distancia al cuadrado del punto al centro: (4-1)^2 + (-2 - (-2))^2 = 3^2 + 0^2 = 9. Como la distancia al cuadrado es igual al radio al cuadrado (9), el punto está sobre la circunferencia.",
+      "respuesta": "El punto P está sobre la circunferencia.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "regla": "La salida proporciona el centro (h, k) y el radio al cuadrado (r^2) calculados mediante la fórmula de completar cuadrados, donde h = -dx/2, k = -dy/2 y r^2 = h^2 + k^2 - f.",
+      "respuesta": "(x - 2)^2 + (y + 3)^2 = 25",
+      "valor": "(x - 2)^2 + (y + 3)^2 = 25"
+     },
+     {
+      "orden": 3,
+      "regla": "El valor de F se obtiene mediante la fórmula F = h^2 + k^2 - r^2.",
+      "respuesta": "-12",
+      "valor": "-12"
+     },
+     {
+      "orden": 4,
+      "regla": "El radio se calcula mediante la fórmula r = sqrt((d/2)^2 + (e/2)^2 - f).",
+      "respuesta": "5.0",
+      "valor": "5.0"
+     },
+     {
+      "orden": 5,
+      "regla": "La pendiente de la tangente es el negativo del recíproco de la pendiente del radio (m_tangente = -1 / (y/x)).",
+      "respuesta": "-0.75",
+      "valor": "-0.75"
+     },
+     {
+      "orden": 6,
+      "regla": "El programa calcula el discriminante de la ecuación cuadrática resultante de la intersección, pero no resuelve para k; el valor de k no se obtiene del programa.",
+      "respuesta": "NO SIRVE: El programa calcula el discriminante para un valor fijo de k=1, no resuelve la ecuación para encontrar el valor de k que hace que el discriminante sea cero.",
+      "valor": ""
+     },
+     {
+      "orden": 7,
+      "regla": "Si la distancia al cuadrado del punto al centro es igual al radio al cuadrado, el punto está sobre la circunferencia.",
+      "respuesta": "El punto está sobre la circunferencia",
+      "valor": "Sobre la circunferencia"
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave y el experto coinciden en que la forma canónica es (x-2)^2 + (y+3)^2 = 25.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave y el experto coinciden en que la recta tangente y el radio son perpendiculares.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave y el experto coinciden en que el valor de F es -12.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave y el experto coinciden en que el radio es 5.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave y el experto coinciden en que la pendiente es -0.75.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave y el experto coinciden en que el valor positivo de k es 4.47.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave indica que el punto está en la circunferencia, lo cual coincide con el experto (distancia al centro igual al radio).",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -636,16 +890,16 @@
  "esperado": {
   "temas": [
    {
-    "nombre": "Ecuación canónica y general",
-    "idea": "Transformar la ecuación de la circunferencia entre sus formas canónica y general.",
+    "nombre": "Ecuación canónica",
+    "idea": "Determinar la ecuación de la circunferencia a partir de su centro y radio.",
     "peso": "alto",
     "trae": [
      "formula"
     ]
    },
    {
-    "nombre": "Determinación de centro y radio",
-    "idea": "Identificar el centro y el radio a partir de una ecuación dada mediante completación.",
+    "nombre": "Forma general",
+    "idea": "Convertir la ecuación general a la forma canónica completando cuadrados.",
     "peso": "alto",
     "trae": [
      "formula"
@@ -653,18 +907,17 @@
    },
    {
     "nombre": "Rectas tangentes",
-    "idea": "Calcular la ecuación de una recta tangente a la circunferencia en un punto dado.",
+    "idea": "Calcular la ecuación de la recta tangente en un punto dado de la circunferencia.",
     "peso": "alto",
     "trae": [
      "formula"
     ]
    },
    {
-    "nombre": "Posición relativa",
-    "idea": "Analizar la intersección entre una recta y una circunferencia mediante sistemas.",
+    "nombre": "Posiciones relativas",
+    "idea": "Analizar la intersección entre una recta y una circunferencia mediante el discriminante.",
     "peso": "medio",
     "trae": [
-     "tabla",
      "formula"
     ]
    }
@@ -684,11 +937,11 @@
    {
     "tipo": "multichoice",
     "nivel": "comprender",
-    "tema": "Determinación de centro y radio",
+    "tema": "Forma general",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar la relación entre los coeficientes de la ecuación general x²+y²+Dx+Ey+F=0 y las coordenadas del centro (-D/2, -E/2).",
+    "idea": "Identificar la forma canónica (x-h)^2 + (y-k)^2 = r^2 que corresponde a la ecuación general x^2 + y^2 + Dx + Ey + F = 0 tras completar cuadrados",
     "reglas": []
    },
    {
@@ -698,17 +951,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Distinguir la condición de perpendicularidad entre el radio que une el centro con el punto de tangencia y la recta tangente.",
+    "idea": "Distinguir la propiedad geométrica de la recta tangente a una circunferencia en un punto dado respecto al radio",
     "reglas": []
    },
    {
     "tipo": "numerical",
     "nivel": "aplicar",
-    "tema": "Ecuación canónica y general",
+    "tema": "Ecuación canónica",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular el valor del radio al cuadrado (r²) tras completar los trinomios cuadrados perfectos.",
+    "idea": "Calcular el valor del término independiente F al desarrollar la ecuación canónica (x-2)^2 + (y+3)^2 = 25",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -716,11 +969,11 @@
    {
     "tipo": "numerical",
     "nivel": "aplicar",
-    "tema": "Determinación de centro y radio",
+    "tema": "Forma general",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar el centro (h, k) completando cuadrados y sumar sus componentes.",
+    "idea": "Determinar el valor del radio al completar cuadrados en la ecuación dada",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -732,7 +985,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Hallar la pendiente de la recta tangente en el punto dado.",
+    "idea": "Calcular la pendiente de la recta tangente en el punto (3, 4)",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -740,11 +993,11 @@
    {
     "tipo": "numerical",
     "nivel": "aplicar",
-    "tema": "Posición relativa",
+    "tema": "Posiciones relativas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar el valor de k mediante la condición de tangencia (distancia del centro a la recta igual al radio).",
+    "idea": "Hallar el valor positivo de k para el cual la recta es tangente a la circunferencia",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -752,11 +1005,11 @@
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Ecuación canónica y general",
+    "tema": "Ecuación canónica",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar cómo cambia el radio r = sqrt((D/2)² + (E/2)² - F) al variar el término independiente F.",
+    "idea": "Comparar la distancia del centro (1, -2) a un punto P(4, -2) con el radio para determinar si el punto es interior, exterior o está en la circunferencia",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -764,11 +1017,11 @@
    {
     "tipo": "essay",
     "nivel": "evaluar",
-    "tema": "Posición relativa",
+    "tema": "Posiciones relativas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Justificar la posición relativa de la recta respecto a la circunferencia para distintos valores de b.",
+    "idea": "Evaluar si la recta y = 5 intersecta, es tangente o es exterior a la circunferencia x^2 + y^2 = 16",
     "reglas": [
      "Si la pregunta es un problema, el enunciado incluye la fórmula necesaria para resolverlo"
     ]
@@ -780,7 +1033,13 @@
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 7,
+    "confirmadas": 7,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -789,39 +1048,39 @@
     "num": 1,
     "tipo": "multichoice",
     "nivel": "comprender",
-    "enunciado": "La ecuación general de una circunferencia es \\(x^{2}+y^{2}+Dx+Ey+F=0\\). Si se desea identi",
-    "respuesta": "h = -D/2, k = -E/2",
+    "enunciado": "La ecuación general de una circunferencia es \\(x^{2} + y^{2} - 4x + 6y - 12 = 0\\).\n¿Cuál e",
+    "respuesta": "\\((x-2)^{2} + (y+3)^{2} = 25\\)",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "multichoice",
     "nivel": "comprender",
-    "enunciado": "Sea una circunferencia y una recta tangente a ella en un punto específico P. El radio que ",
-    "respuesta": "La tangente es perpendicular, por lo que \\(m_{t} = -1/m_{r}\\)",
+    "enunciado": "Sea una circunferencia con centro en el origen y un punto P sobre ella. Se traza el radio ",
+    "respuesta": "Son perpendiculares",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "Dada la ecuación general \\(x^{2}+y^{2}-6x+8y+9=0\\), se transforma a la forma canónica \\((x",
-    "respuesta": "16",
+    "enunciado": "Una circunferencia tiene centro en (2, -3) y radio 5.\n\\((x-h)^{2} + (y-k)^{2} = r^{2}\\)\nAl",
+    "respuesta": "-12",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "Dada la ecuación \\(x^{2}+y^{2}+4x-10y+13=0\\), se debe determinar el centro (h, k) completa",
-    "respuesta": "3",
+    "enunciado": "Dada la ecuación de la circunferencia \\(x^{2} + y^{2} - 6x + 8y = 0\\).\n¿Cuál es el valor d",
+    "respuesta": "5",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "Considera la circunferencia \\(x^{2}+y^{2}=25\\) y el punto P(3, 4) que pertenece a ella.\n¿C",
+    "enunciado": "Sea la circunferencia \\(x^{2} + y^{2} = 25\\) y el punto de tangencia (3, 4).\n¿Cuál es la p",
     "respuesta": "-0.75",
     "avisos": []
    },
@@ -829,27 +1088,27 @@
     "num": 6,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "La circunferencia tiene por ecuación \\(x^2 + y^2 = 16\\) y la recta tiene por ecuación \\(y ",
-    "respuesta": "5.6569",
+    "enunciado": "Dada la circunferencia \\(x^{2} + y^{2} = 10\\) y la recta y = x + k.\n\\(D = b^{2} - 4ac\\)\nPa",
+    "respuesta": "4.47",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Dada la ecuación general \\(x^{2}+y^{2}+Dx+Ey+F=0\\), el radio se calcula mediante la fórmul",
-    "respuesta": "El radio disminuye porque F se resta bajo la raíz",
+    "enunciado": "Dada la circunferencia \\((x-1)^{2} + (y+2)^{2} = 9\\).\n\\((x-h)^{2} + (y-k)^{2} = r^{2}\\)\n¿C",
+    "respuesta": "Está en la circunferencia",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "Dada la circunferencia \\(x^{2}+y^{2}=20\\) y la familia de rectas y=2x+b, analiza cómo varí",
+    "enunciado": "Analiza la posición relativa de la circunferencia \\(x^{2} + y^{2} = 16\\) respecto a la rec",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "dec3015f02a59c7bff22e2626ba5f5449643b19e60abfd6bd91ae68218dad432"
+  "xml_sha256": "2adb84e1578c04b535cb5600dea3ce065a9df999530b959801e66aa091b22c10"
  }
 }

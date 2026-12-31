@@ -228,6 +228,8 @@ class SolicitudIA:
     #: nombre de un caché del proveedor (crear_cache) que ya tiene la instrucción y el comienzo de las partes;
     #: entonces `partes` lleva solo lo que sigue a ese comienzo.
     cache: Optional[str] = None
+    #: cuánto piensa la IA antes de contestar («low», «medium»…). None = lo de siempre del modelo.
+    razonamiento: Optional[str] = None
 
 
 # Motivos de fin normalizados. Cualquier otro (SAFETY, RECITATION, OTHER…) se

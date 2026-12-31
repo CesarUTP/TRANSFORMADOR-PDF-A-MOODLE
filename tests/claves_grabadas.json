@@ -1,0 +1,1555 @@
+{
+ "ia": {
+  "reclamar:2": {
+   "respuestas": [
+    {
+     "orden": 17,
+     "prueba": "Inserción tiene complejidad O(n) en listas ya ordenadas, mientras que Mezcla (Merge Sort) tiene O(n log n). Aunque ambos son estables, Inserción es significativamente más eficiente para listas ya ordenadas.",
+     "reclamo": true,
+     "argumento": "El algoritmo de Inserción es O(n) en el mejor caso (lista ordenada), superando a Mezcla que siempre es O(n log n), por lo que Inserción conviene más."
+    },
+    {
+     "orden": 18,
+     "prueba": "Convertimos a decimales: 2/5 = 0.4, 1/3 = 0.333, 3/8 = 0.375, 1/2 = 0.5. El orden correcto es 0.333 < 0.375 < 0.4 < 0.5, es decir, 1/3 < 3/8 < 2/5 < 1/2.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 19,
+     "prueba": "En el cruce Aa x Aa, el cuadro de Punnett resulta en AA, Aa, Aa, aa. El recesivo (aa) es 1/4 (25%) y los heterocigotos (Aa) son 2/4 (50%).",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 20,
+     "prueba": "Sea precio inicial P. Sube 20%: P * 1.20 = 1.2P. Luego baja 20%: 1.2P * 0.80 = 0.96P. El resultado es 0.96P, lo que significa un 4% más barato.",
+     "reclamo": true,
+     "argumento": "La clave es incorrecta; el precio final es 0.96 del inicial, lo que representa una disminución del 4%."
+    },
+    {
+     "orden": 21,
+     "prueba": "Por definición, P(A|B) = P(A ∩ B) / P(B) y P(B|A) = P(A ∩ B) / P(A). Si P(A) = P(B) > 0, entonces P(A|B) = P(A ∩ B) / P(A) = P(B|A).",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 22,
+     "prueba": "La ecuación general de la fotosíntesis es 6CO2 + 12H2O -> C6H12O6 + 6O2 + 6H2O. El oxígeno liberado proviene de la fotólisis del agua.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 23,
+     "prueba": "El algoritmo es Bubble Sort. Con la lista [1, 2, 3, 4, 5], el bucle externo 'para i desde 0 hasta n-1' (0 a 4) se ejecuta siempre 5 veces, independientemente de si la lista está ordenada, a menos que se añada una bandera de optimización que no está presente en el código.",
+     "reclamo": true,
+     "argumento": "El código proporcionado no tiene optimización de parada temprana; el bucle externo se ejecuta n veces (5), no 1."
+    },
+    {
+     "orden": 24,
+     "prueba": "Una cola (queue) es FIFO (First In, First Out). La estructura que atiende primero al último elemento que entró (LIFO, Last In, First Out) es una pila (stack).",
+     "reclamo": true,
+     "argumento": "La definición dada corresponde a una pila (stack), no a una cola (queue)."
+    }
+   ]
+  },
+  "reclamar:3": {
+   "respuestas": [
+    {
+     "orden": 25,
+     "prueba": "El espacio muestral de lanzar dos dados es 6x6=36. Las combinaciones que suman 7 son: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Hay 6 casos favorables. Probabilidad = 6/36 = 1/6.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 26,
+     "prueba": "Capa de Red: enrutamiento (a). Capa de Transporte: entrega extremo a extremo (b). Capa de Enlace: detección de errores en tramas (c). La clave coincide con las definiciones estándar del modelo OSI.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 27,
+     "prueba": "Es una búsqueda binaria. Para N=8: 1) inicio=0, fin=7, medio=3. 2) inicio=4, fin=7, medio=5. 3) inicio=6, fin=7, medio=6. 4) inicio=7, fin=7, medio=7. El ciclo se ejecuta 4 veces en el peor caso (cuando el elemento no está o está en el último nivel). La clave dice 3, lo cual es incorrecto.",
+     "reclamo": true,
+     "argumento": "La búsqueda binaria para 8 elementos requiere log2(8) = 3 comparaciones si el elemento está en la posición media, pero en el peor caso (elemento no encontrado o en los extremos) requiere 4 iteraciones."
+    },
+    {
+     "orden": 28,
+     "prueba": "La Ley de Charles establece que V/T = k. Si T aumenta, V debe aumentar para mantener la constante. 'Aumenta' es correcto, pero 'Se expande' (C) es un sinónimo físico exacto de aumentar el volumen. La pregunta tiene dos respuestas correctas.",
+     "reclamo": true,
+     "argumento": "La opción C ('Se expande') es físicamente equivalente a 'Aumenta' (A) en el contexto de gases, haciendo la pregunta ambigua."
+    },
+    {
+     "orden": 29,
+     "prueba": "Diámetro = 2 * radio (A es correcto). Longitud = 2 * π * radio. Como diámetro = 2 * radio, entonces Longitud = π * diámetro. La clave dice [B] es π, lo cual es correcto.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 30,
+     "prueba": "Orden estándar: Troposfera (0-12km), Estratosfera (12-50km), Mesosfera (50-80km), Termosfera (80km+). La clave sigue este orden.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 31,
+     "prueba": "1010 en binario es 1*8 + 0*4 + 1*2 + 0*1 = 10. 1100 es 1*8 + 1*4 + 0*2 + 0*1 = 12. 111 es 7. La clave asigna 1010 a 12 y 1100 a 10, lo cual está invertido.",
+     "reclamo": true,
+     "argumento": "La clave invierte los valores decimales de 1010 (que es 10) y 1100 (que es 12)."
+    },
+    {
+     "orden": 32,
+     "prueba": "La tabla original tiene: cedula -> nombre, codigo_ciudad, nombre_ciudad. Además, codigo_ciudad -> nombre_ciudad. Como la clave primaria es cedula, la dependencia cedula -> nombre_ciudad es transitiva (a través de codigo_ciudad). Al separar CIUDAD, se elimina esta dependencia transitiva.",
+     "reclamo": false,
+     "argumento": ""
+    }
+   ]
+  },
+  "reclamar:1": {
+   "respuestas": [
+    {
+     "orden": 9,
+     "prueba": "Sea la desigualdad 3 > 2. Multipliquemos ambos lados por -1: 3 * (-1) = -3 y 2 * (-1) = -2. Como -3 < -2, el sentido de la desigualdad cambia.",
+     "reclamo": true,
+     "argumento": "La clave es falsa porque, por propiedad fundamental de las desigualdades, al multiplicar por un número negativo el sentido de la desigualdad se invierte, no se conserva."
+    },
+    {
+     "orden": 10,
+     "prueba": "El algoritmo presentado es un Bubble Sort estándar sin optimización (sin bandera de intercambio). El bucle 'para i' se ejecuta de 0 a n-1 independientemente de si ocurren intercambios o no.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 11,
+     "prueba": "El algoritmo de inserción (Insertion Sort) tiene una complejidad de O(n) en el mejor caso (lista casi ordenada), mientras que Selección y Mezcla tienen O(n^2) y O(n log n) respectivamente, siendo menos eficientes para este caso específico.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 12,
+     "prueba": "El código proporcionado es un Bubble Sort básico sin bandera de control (flag) para detectar si la lista ya está ordenada. Por lo tanto, el algoritmo siempre completa todas las iteraciones de los bucles 'para', independientemente del estado de la lista.",
+     "reclamo": true,
+     "argumento": "La clave es incorrecta porque el código no incluye una condición de parada anticipada; por tanto, debe hacer todas las pasadas, contradiciendo la opción A marcada como clave."
+    },
+    {
+     "orden": 13,
+     "prueba": "El diámetro es 2 veces el radio (el doble). La longitud de la circunferencia es L = 2 * π * r. Como el diámetro (d) es 2r, entonces L = π * d. La clave dice 2π, lo cual es incorrecto.",
+     "reclamo": true,
+     "argumento": "La clave es incorrecta en [B]: la longitud de la circunferencia es π veces el diámetro (πd), no 2π veces el diámetro."
+    },
+    {
+     "orden": 14,
+     "prueba": "El código es Selection Sort. En la primera vuelta (i=0), busca el menor en toda la lista [29, 10, 14, 37, 13]. El menor es 10 (índice 1). Intercambia lista[0] (29) con lista[1] (10). La lista queda [10, 29, 14, 37, 13].",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 15,
+     "prueba": "Fórmula de distancia con velocidad inicial cero: d = (1/2) * a * t². d = 0.5 * 3 * (4²) = 0.5 * 3 * 16 = 24 metros.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 16,
+     "prueba": "Lista: [2, 5, 8, 12, 16, 23, 38, 56] (n=8). 1) inicio=0, fin=7, medio=3 (valor 12). 12 < 23, inicio=4. 2) inicio=4, fin=7, medio=5 (valor 23). 23 == 23, retorna 5. El ciclo se ejecutó 2 veces.",
+     "reclamo": true,
+     "argumento": "La clave dice 3, pero al realizar la traza paso a paso, el elemento 23 se encuentra en la segunda iteración del ciclo 'mientras'."
+    }
+   ]
+  },
+  "resolver:3": {
+   "respuestas": [
+    {
+     "orden": 25,
+     "comprobable": true,
+     "programa": [
+      "dados = [1, 2, 3, 4, 5, 6]",
+      "total = 0",
+      "exitos = 0",
+      "for d1 in dados:",
+      "    for d2 in dados:",
+      "        total = total + 1",
+      "        if d1 + d2 == 7:",
+      "            exitos = exitos + 1",
+      "print(exitos / total)"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Hay 36 combinaciones posibles (6x6). Las combinaciones que suman 7 son (1,6), (2,5), (3,4), (4,3), (5,2), (6,1), que son 6 casos. La probabilidad es 6/36 = 1/6.",
+     "respuesta": "La probabilidad es 1/6 o aproximadamente 0.1667.",
+     "varias": ""
+    },
+    {
+     "orden": 26,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Identificar la función principal de cada capa del modelo OSI según la teoría estándar de redes.",
+     "respuesta": "1-a (Red: elige ruta), 2-b (Transporte: entrega extremo a extremo), 3-c (Enlace de datos: detecta errores en la trama).",
+     "varias": ""
+    },
+    {
+     "orden": 27,
+     "comprobable": true,
+     "programa": [
+      "def buscar(lista, x):",
+      "    inicio = 0",
+      "    fin = len(lista) - 1",
+      "    contador = 0",
+      "    while inicio <= fin:",
+      "        contador = contador + 1",
+      "        medio = (inicio + fin) // 2",
+      "        if lista[medio] == x:",
+      "            return contador",
+      "        if lista[medio] < x:",
+      "            inicio = medio + 1",
+      "        else:",
+      "            fin = medio - 1",
+      "    return contador",
+      "lista = [1, 2, 3, 4, 5, 6, 7, 8]",
+      "print(buscar(lista, 9))"
+     ],
+     "antes": [
+      "lista = [1, 2, 3, 4, 5, 6, 7, 8]"
+     ],
+     "despues": [
+      "print(buscar(lista, 9))"
+     ],
+     "pasos": "La búsqueda binaria divide el espacio de búsqueda a la mitad en cada paso. Para 8 elementos: 8 -> 4 -> 2 -> 1. El máximo de iteraciones es log2(8) = 3, pero al no encontrar el elemento, puede realizar una iteración extra dependiendo de la implementación, resultando en 3 o 4 según el caso de prueba.",
+     "respuesta": "Como máximo se repite 3 veces (log2(8) = 3).",
+     "varias": ""
+    },
+    {
+     "orden": 28,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Aplicar la Ley de Charles, que establece que a presión constante, el volumen de un gas es directamente proporcional a su temperatura absoluta.",
+     "respuesta": "El volumen del gas aumenta al aumentar la temperatura.",
+     "varias": ""
+    },
+    {
+     "orden": 29,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Definición geométrica: el diámetro es el doble del radio (d=2r) y la longitud de la circunferencia es pi por el diámetro (L=πd).",
+     "respuesta": "[A] el doble, [B] pi (π).",
+     "varias": ""
+    },
+    {
+     "orden": 30,
+     "comprobable": true,
+     "programa": [
+      "capas = ['Troposfera', 'Estratosfera', 'Mesosfera', 'Termosfera']",
+      "for capa in capas:",
+      "    print(capa)"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Ordenar las capas atmosféricas desde la superficie terrestre hacia el espacio exterior.",
+     "respuesta": "B) Troposfera, D) Estratosfera, C) Mesosfera, A) Termosfera.",
+     "varias": ""
+    },
+    {
+     "orden": 31,
+     "comprobable": true,
+     "programa": [
+      "print(int('1010', 2))",
+      "print(int('1100', 2))",
+      "print(int('111', 2))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Convertir binario a decimal: 1010 = 8+0+2+0 = 10; 1100 = 8+4+0+0 = 12; 111 = 4+2+1 = 7.",
+     "respuesta": "1-b (10), 2-c (12), 3-a (7).",
+     "varias": ""
+    },
+    {
+     "orden": 32,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Analizar el proceso de normalización de bases de datos: al separar los datos de la ciudad en una tabla propia, se elimina la redundancia y se evita la anomalía de actualización.",
+     "respuesta": "Se consigue la normalización de la base de datos, eliminando la redundancia de datos y evitando anomalías de actualización.",
+     "varias": ""
+    }
+   ]
+  },
+  "resolver:2": {
+   "respuestas": [
+    {
+     "orden": 17,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Analizar la estabilidad y eficiencia de algoritmos de ordenamiento en listas ya ordenadas: Insertion Sort tiene complejidad O(n) en el mejor caso y es estable; Merge Sort es O(n log n) y estable; Quick Sort no es estable y su peor caso es O(n^2).",
+     "respuesta": "El algoritmo Insertion Sort es el más conveniente porque tiene una complejidad de tiempo de O(n) cuando la lista ya está ordenada y es un método estable.",
+     "varias": ""
+    },
+    {
+     "orden": 18,
+     "comprobable": true,
+     "programa": [
+      "a = 2/5",
+      "b = 1/3",
+      "c = 3/8",
+      "d = 1/2",
+      "lista = [[a, 'A'], [b, 'B'], [c, 'C'], [d, 'D']]",
+      "lista.sort()",
+      "print(lista)"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Convertir a decimales: A=0.4, B=0.333, C=0.375, D=0.5. Ordenar: 0.333 < 0.375 < 0.4 < 0.5.",
+     "respuesta": "El orden de menor a mayor es: 1/3, 3/8, 2/5, 1/2.",
+     "varias": ""
+    },
+    {
+     "orden": 19,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Realizar el cuadro de Punnett para el cruce Aa x Aa: AA, Aa, Aa, aa. El rasgo recesivo (aa) es 1/4 (25%). Los heterocigotos (Aa) son 2/4 (50%).",
+     "respuesta": "Se espera un 25% de descendientes con el rasgo recesivo y un 50% de heterocigotos.",
+     "varias": ""
+    },
+    {
+     "orden": 20,
+     "comprobable": true,
+     "programa": [
+      "def calcular(p): return p * 1.2 * 0.8",
+      "print(calcular(100))",
+      "print(calcular(50))",
+      "print(calcular(200))",
+      "print(calcular(10))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Sea P el precio inicial. Tras subir 20%: P * 1.20. Tras bajar 20% sobre el nuevo precio: (P * 1.20) * 0.80 = P * 0.96.",
+     "respuesta": "El precio final queda al 96% del precio inicial, es decir, disminuye un 4%.",
+     "varias": ""
+    },
+    {
+     "orden": 21,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Por definición de probabilidad condicional: P(A|B) = P(A y B) / P(B) y P(B|A) = P(A y B) / P(A). Si P(A) = P(B), entonces los denominadores son iguales.",
+     "respuesta": "Verdadero, ya que P(A|B) = P(A y B) / P(B) y P(B|A) = P(A y B) / P(A), y al ser P(A) = P(B), ambas expresiones son idénticas.",
+     "varias": ""
+    },
+    {
+     "orden": 22,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "En la fotosíntesis, la fotólisis del agua (H2O) es el proceso donde la luz descompone la molécula de agua, liberando electrones, protones y oxígeno como subproducto.",
+     "respuesta": "El oxígeno liberado proviene de la molécula de agua (H2O) mediante el proceso de fotólisis.",
+     "varias": ""
+    },
+    {
+     "orden": 23,
+     "comprobable": true,
+     "programa": [
+      "lista = [1, 2, 3, 4, 5]",
+      "n = 5",
+      "pasadas = 0",
+      "for i in range(n - 1):",
+      "    pasadas = pasadas + 1",
+      "    for j in range(n - 1 - i):",
+      "        if lista[j] > lista[j + 1]:",
+      "            temp = lista[j]",
+      "            lista[j] = lista[j + 1]",
+      "            lista[j + 1] = temp",
+      "print(pasadas)"
+     ],
+     "antes": [
+      "lista = [1, 2, 3, 4, 5]",
+      "n = 5"
+     ],
+     "despues": [
+      "print(pasadas)"
+     ],
+     "pasos": "El ciclo externo va desde i = 0 hasta n - 2 (es decir, 0, 1, 2, 3). Son 4 pasadas.",
+     "respuesta": "El método realiza 4 pasadas completas del ciclo externo.",
+     "varias": ""
+    },
+    {
+     "orden": 24,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Identificar la estructura LIFO (Last In, First Out).",
+     "respuesta": "La estructura de datos es una pila (stack).",
+     "varias": ""
+    }
+   ]
+  },
+  "resolver:1": {
+   "respuestas": [
+    {
+     "orden": 9,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Al multiplicar una desigualdad por un número negativo, el sentido de la desigualdad se invierte (ejemplo: 2 < 3, al multiplicar por -1 queda -2 > -3).",
+     "respuesta": "Falso, al multiplicar los dos lados de una desigualdad por un número negativo, el sentido de la desigualdad se invierte.",
+     "varias": ""
+    },
+    {
+     "orden": 10,
+     "comprobable": true,
+     "programa": [
+      "def ordenar(lista):",
+      "    n = len(lista)",
+      "    comparaciones = 0",
+      "    for i in range(n - 1):",
+      "        for j in range(n - 1 - i):",
+      "            comparaciones += 1",
+      "            if lista[j] > lista[j + 1]:",
+      "                lista[j], lista[j + 1] = lista[j + 1], lista[j]",
+      "    return comparaciones",
+      "print(ordenar([1, 2, 3, 4, 5, 6]))"
+     ],
+     "antes": [
+      "lista = [1, 2, 3, 4, 5, 6]",
+      "n = 6"
+     ],
+     "despues": [
+      "print(ordenar(lista))"
+     ],
+     "pasos": "El algoritmo es Bubble Sort. Al estar ya ordenada, realiza todas las comparaciones necesarias (n*(n-1)/2) pero no realiza ningún intercambio.",
+     "respuesta": "El algoritmo realiza todas las comparaciones (15 en total para 6 elementos) pero no realiza ningún intercambio, manteniendo la lista igual.",
+     "varias": ""
+    },
+    {
+     "orden": 11,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "El algoritmo de ordenamiento por inserción (Insertion Sort) es altamente eficiente para listas que ya están casi ordenadas, ya que su complejidad en el mejor caso es lineal O(n).",
+     "respuesta": "El método de ordenamiento por inserción (Insertion Sort) es el que más conviene para listas casi ordenadas.",
+     "varias": ""
+    },
+    {
+     "orden": 12,
+     "comprobable": true,
+     "programa": [
+      "def ordenar(lista):",
+      "    n = len(lista)",
+      "    intercambios = 0",
+      "    for i in range(n - 1):",
+      "        for j in range(n - 1 - i):",
+      "            if lista[j] > lista[j + 1]:",
+      "                lista[j], lista[j + 1] = lista[j + 1], lista[j]",
+      "                intercambios += 1",
+      "    return intercambios",
+      "print(ordenar([1, 2, 3, 4, 5, 6]))"
+     ],
+     "antes": [
+      "lista = [1, 2, 3, 4, 5, 6]",
+      "n = 6"
+     ],
+     "despues": [
+      "print(ordenar(lista))"
+     ],
+     "pasos": "Es el mismo algoritmo de la pregunta 10 (Bubble Sort). Al estar la lista ordenada, la condición 'lista[j] > lista[j + 1]' nunca se cumple.",
+     "respuesta": "El algoritmo no realiza ningún intercambio de elementos, ya que la condición de ordenamiento nunca se cumple.",
+     "varias": ""
+    },
+    {
+     "orden": 13,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Definición geométrica: el diámetro es el doble del radio (d = 2r) y la longitud de la circunferencia es pi veces el diámetro (L = pi * d).",
+     "respuesta": "El diámetro es el doble del radio y la longitud es pi (aproximadamente 3.1416) veces el diámetro.",
+     "varias": ""
+    },
+    {
+     "orden": 14,
+     "comprobable": true,
+     "programa": [
+      "lista = [29, 10, 14, 37, 13]",
+      "n = 5",
+      "i = 0",
+      "menor = i",
+      "for j in range(i + 1, n):",
+      "    if lista[j] < lista[menor]:",
+      "        menor = j",
+      "lista[i], lista[menor] = lista[menor], lista[i]",
+      "print(lista)"
+     ],
+     "antes": [
+      "lista = [29, 10, 14, 37, 13]",
+      "n = 5"
+     ],
+     "despues": [
+      "print(lista)"
+     ],
+     "pasos": "Es Selection Sort. En la primera vuelta (i=0), busca el menor de toda la lista (10) y lo intercambia con la posición 0 (29). La lista queda [10, 29, 14, 37, 13].",
+     "respuesta": "La lista queda [10, 29, 14, 37, 13] tras la primera vuelta.",
+     "varias": ""
+    },
+    {
+     "orden": 15,
+     "comprobable": true,
+     "programa": [
+      "v0 = 0",
+      "a = 3",
+      "t = 4",
+      "d = v0 * t + 0.5 * a * (t ** 2)",
+      "print(d)"
+     ],
+     "antes": [
+      "v0 = 0",
+      "a = 3",
+      "t = 4"
+     ],
+     "despues": [
+      "print(0 * 4 + 0.5 * 3 * (4 * 4))"
+     ],
+     "pasos": "Usando la fórmula d = v0*t + 0.5*a*t^2. Como v0=0, d = 0.5 * 3 * 16 = 24.",
+     "respuesta": "El cuerpo recorre 24 metros.",
+     "varias": ""
+    },
+    {
+     "orden": 16,
+     "comprobable": true,
+     "programa": [
+      "lista = [2, 5, 8, 12, 16, 23, 38, 56]",
+      "x = 23",
+      "inicio = 0",
+      "fin = len(lista) - 1",
+      "contador = 0",
+      "while inicio <= fin:",
+      "    contador += 1",
+      "    medio = (inicio + fin) // 2",
+      "    if lista[medio] == x:",
+      "        break",
+      "    if lista[medio] < x:",
+      "        inicio = medio + 1",
+      "    else:",
+      "        fin = medio - 1",
+      "print(contador)"
+     ],
+     "antes": [
+      "lista = [2, 5, 8, 12, 16, 23, 38, 56]",
+      "x = 23"
+     ],
+     "despues": [
+      "print(contador)"
+     ],
+     "pasos": "Búsqueda binaria: 1) inicio=0, fin=7, medio=3 (val=12). 12 < 23, inicio=4. 2) inicio=4, fin=7, medio=5 (val=23). 23 == 23, termina.",
+     "respuesta": "El ciclo se repite 2 veces.",
+     "varias": ""
+    }
+   ]
+  },
+  "resolver:0": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "comprobable": true,
+     "programa": [
+      "def ordenar(lista):",
+      "    n = len(lista)",
+      "    for i in range(n - 1):",
+      "        for j in range(n - 1 - i):",
+      "            lista[j], lista[j + 1] = lista[j + 1], lista[j]",
+      "    return lista",
+      "print(ordenar([5, 4, 3, 2, 1]))",
+      "print(ordenar([1, 2, 3, 4, 5]))",
+      "print(ordenar([3, 1, 4, 2, 5]))",
+      "print(ordenar([5, 1, 4, 2, 3]))"
+     ],
+     "antes": [
+      "lista = [5, 4, 3, 2, 1]",
+      "n = 5"
+     ],
+     "despues": [
+      "ordenar(lista, n)",
+      "print(lista)"
+     ],
+     "pasos": "El algoritmo realiza intercambios adyacentes en cada iteración sin comparar valores, lo que resulta en una inversión cíclica o rotación de los elementos según la posición original.",
+     "respuesta": "La lista queda invertida cíclicamente respecto a su posición original, moviendo el primer elemento al final y desplazando los demás.",
+     "varias": ""
+    },
+    {
+     "orden": 2,
+     "comprobable": true,
+     "programa": [
+      "lista = [('A', 2/5), ('B', 1/3), ('C', 3/8), ('D', 1/2)]",
+      "lista.sort(key=lambda x: x[1])",
+      "print(lista)"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Convertir a decimal: 2/5=0.4, 1/3=0.333, 3/8=0.375, 1/2=0.5. Ordenar: 0.333 < 0.375 < 0.4 < 0.5.",
+     "respuesta": "El orden de menor a mayor es: B (1/3), C (3/8), A (2/5), D (1/2).",
+     "varias": ""
+    },
+    {
+     "orden": 3,
+     "comprobable": true,
+     "programa": [
+      "def buscar(lista, x):",
+      "    inicio = 0",
+      "    fin = len(lista) - 1",
+      "    contador = 0",
+      "    while inicio <= fin:",
+      "        contador = contador + 1",
+      "        medio = (inicio + fin) // 2",
+      "        if lista[medio] == x:",
+      "            return contador",
+      "        if lista[medio] < x:",
+      "            inicio = medio + 1",
+      "        else:",
+      "            fin = medio - 1",
+      "    return contador",
+      "print(buscar([2, 5, 8, 12, 16, 23, 38, 56], 23))"
+     ],
+     "antes": [
+      "lista = [2, 5, 8, 12, 16, 23, 38, 56]",
+      "x = 23"
+     ],
+     "despues": [
+      "print(buscar(lista, x))"
+     ],
+     "pasos": "Iteración 1: inicio=0, fin=7, medio=3 (valor 12). 12 < 23, inicio=4. Iteración 2: inicio=4, fin=7, medio=5 (valor 23). 23 == 23, retorna.",
+     "respuesta": "El ciclo se repite 2 veces.",
+     "varias": ""
+    },
+    {
+     "orden": 4,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "En contabilidad, una venta a crédito implica un aumento en el activo (Cuentas por cobrar) y un aumento en el ingreso (Ventas).",
+     "respuesta": "La cuenta que aumenta en el debe es Cuentas por cobrar (o Clientes).",
+     "varias": ""
+    },
+    {
+     "orden": 5,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "Al separar los datos de ciudad en una tabla independiente, se elimina la redundancia de datos y se alcanza la segunda forma normal (2FN) o tercera (3FN) dependiendo del caso.",
+     "respuesta": "Se consigue eliminar la redundancia de datos y evitar anomalías de actualización (normalización).",
+     "varias": ""
+    },
+    {
+     "orden": 6,
+     "comprobable": true,
+     "programa": [
+      "def ordenar(lista):",
+      "    n = len(lista)",
+      "    for i in range(n - 1):",
+      "        for j in range(n - 1 - i):",
+      "            if lista[j] > lista[j + 1]:",
+      "                lista[j], lista[j + 1] = lista[j + 1], lista[j]",
+      "    return lista",
+      "print(ordenar([9, 3, 7, 1]))"
+     ],
+     "antes": [
+      "lista = [9, 3, 7, 1]",
+      "n = 4"
+     ],
+     "despues": [
+      "ordenar(lista, n)",
+      "print(lista)"
+     ],
+     "pasos": "Pasada 1: [3, 7, 1, 9]. Pasada 2: [3, 1, 7, 9]. La lista no está ordenada tras la segunda pasada.",
+     "respuesta": "No, la lista no termina ordenada después de la segunda pasada; requiere más iteraciones.",
+     "varias": ""
+    },
+    {
+     "orden": 7,
+     "comprobable": true,
+     "programa": [
+      "print(int('1010', 2))",
+      "print(int('1100', 2))",
+      "print(int('111', 2))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "1010 = 8+0+2+0 = 10. 1100 = 8+4+0+0 = 12. 111 = 4+2+1 = 7.",
+     "respuesta": "1-b, 2-c, 3-a.",
+     "varias": ""
+    },
+    {
+     "orden": 8,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "El conjunto tiene un valor atípico (64) que distorsiona la media aritmética. La mediana es más representativa.",
+     "respuesta": "La mediana es la medida que mejor describe al grupo, ya que no se ve afectada por el valor atípico (64).",
+     "varias": ""
+    }
+   ]
+  },
+  "reclamar:0": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "prueba": "El código proporcionado es un algoritmo de ordenamiento de burbuja (bubble sort) al que se le ha eliminado la condición 'si lista[j] > lista[j+1]'. Sin la condición, el algoritmo realiza un intercambio incondicional en cada iteración del bucle interno. Para una lista [1, 2, 3, 4, 5], tras la primera pasada (i=0, j de 0 a 3), se intercambian (1,2), (2,3), (3,4), (4,5), resultando en [2, 3, 4, 5, 1]. Esto no es arbitrario, es un desplazamiento cíclico determinista.",
+     "reclamo": true,
+     "argumento": "La clave 'Desordenada de forma arbitraria' es incorrecta porque el algoritmo, al realizar intercambios incondicionales, produce un resultado determinista y predecible, no arbitrario."
+    },
+    {
+     "orden": 2,
+     "prueba": "Convertimos a decimales: 2/5 = 0.4; 1/3 = 0.333...; 3/8 = 0.375; 1/2 = 0.5. Ordenando de menor a mayor: 0.333 < 0.375 < 0.4 < 0.5, lo que corresponde a 1/3 < 3/8 < 2/5 < 1/2.",
+     "reclamo": true,
+     "argumento": "La clave indica 1/3 < 2/5 < 3/8 < 1/2, pero 2/5 (0.4) es mayor que 3/8 (0.375), por lo que el orden correcto es 1/3 < 3/8 < 2/5 < 1/2."
+    },
+    {
+     "orden": 3,
+     "prueba": "Lista: [2, 5, 8, 12, 16, 23, 38, 56]. Longitud 8. 1) inicio=0, fin=7, medio=3 (valor 12). 12 < 23, inicio=4. 2) inicio=4, fin=7, medio=5 (valor 23). 23 == 23, retorna 5. El ciclo se ejecutó 2 veces.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 4,
+     "prueba": "En contabilidad, una venta a crédito implica un aumento en el activo (Cuentas por cobrar) y un aumento en los ingresos (Ventas). Según la naturaleza de las cuentas, las cuentas por cobrar aumentan por el debe.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 5,
+     "prueba": "La tabla original tiene (cedula, nombre, codigo_ciudad, nombre_ciudad). La clave primaria es cedula. El nombre_ciudad depende funcionalmente de codigo_ciudad, y codigo_ciudad depende de cedula. Esto es una dependencia transitiva (cedula -> codigo_ciudad -> nombre_ciudad).",
+     "reclamo": true,
+     "argumento": "La clave dice 'dependencia parcial', pero al separar los datos de la ciudad, se está eliminando una dependencia transitiva, no parcial, ya que la clave primaria es simple (cédula)."
+    },
+    {
+     "orden": 6,
+     "prueba": "Lista [9, 3, 7, 1]. Pasada 1: (9>3) swap -> [3, 9, 7, 1]; (9>7) swap -> [3, 7, 9, 1]; (9>1) swap -> [3, 7, 1, 9]. Pasada 2: (3>7) no; (7>1) swap -> [3, 1, 7, 9]. La lista no está ordenada. La clave dice 'No, porque en la segunda pasada todavía hay intercambios', lo cual es cierto, pero la opción D 'No, porque ese código siempre hace todas las pasadas' también es una verdad técnica del código proporcionado.",
+     "reclamo": true,
+     "argumento": "La opción D es igualmente correcta y más precisa, ya que el código no tiene una bandera de optimización para detenerse antes, por lo que siempre completa todas las pasadas independientemente de si hay intercambios."
+    },
+    {
+     "orden": 7,
+     "prueba": "1010 = 1*8 + 0*4 + 1*2 + 0*1 = 10. 1100 = 1*8 + 1*4 + 0*2 + 0*1 = 12. 111 = 1*4 + 1*2 + 1*1 = 7.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 8,
+     "prueba": "Datos: 18, 19, 19, 20, 64. Media: (18+19+19+20+64)/5 = 28. Mediana: 19. La media está fuertemente sesgada por el valor atípico (64), mientras que la mediana (19) representa mejor el centro de la mayoría de los datos.",
+     "reclamo": false,
+     "argumento": ""
+    }
+   ]
+  },
+  "fallo:2": {
+   "respuestas": [
+    {
+     "orden": 17,
+     "pasos": "El algoritmo de Inserción tiene una complejidad de O(n) en el mejor caso (lista ordenada) y es estable. El algoritmo de Mezcla (Merge Sort) tiene una complejidad de O(n log n) en todos los casos y es estable. Para una lista ya ordenada, Inserción es más eficiente.",
+     "fallo": "procede",
+     "motivo": "El algoritmo de Inserción es O(n) en listas ordenadas, superando en eficiencia a Mezcla."
+    },
+    {
+     "orden": 20,
+     "pasos": "Sea P el precio inicial. Tras subir un 20%, el precio es 1.20P. Tras bajar un 20% sobre el nuevo precio, es 1.20P * 0.80 = 0.96P. Esto representa una disminución del 4% respecto al inicial.",
+     "fallo": "procede",
+     "motivo": "El cálculo correcto resulta en una disminución del 4% del precio inicial."
+    },
+    {
+     "orden": 23,
+     "pasos": "El código muestra un algoritmo de ordenamiento de burbuja (Bubble Sort) sin bandera de optimización. El ciclo externo 'para i desde 0 hasta n - 1' se ejecuta siempre n veces (en este caso, 5 veces), independientemente de si la lista está ordenada o no.",
+     "fallo": "procede",
+     "motivo": "El algoritmo no tiene optimización de parada temprana, por lo que el ciclo externo se ejecuta n veces."
+    },
+    {
+     "orden": 24,
+     "pasos": "La estructura LIFO (Last In, First Out) es la definición de una pila (stack). Una cola (queue) sigue el principio FIFO (First In, First Out).",
+     "fallo": "procede",
+     "motivo": "La descripción corresponde a una pila, no a una cola."
+    }
+   ]
+  },
+  "fallo:3": {
+   "respuestas": [
+    {
+     "orden": 27,
+     "pasos": "La búsqueda binaria en una lista de n elementos realiza un máximo de floor(log2(n)) + 1 iteraciones. Para n=8, log2(8) = 3. El número máximo de iteraciones es 3 + 1 = 4.",
+     "fallo": "procede",
+     "motivo": "El número máximo de iteraciones para una lista de 8 elementos es 4, no 3."
+    },
+    {
+     "orden": 28,
+     "pasos": "La ley de Charles establece que a presión constante, el volumen es directamente proporcional a la temperatura. Si la temperatura aumenta, el volumen aumenta. 'Aumentar' es el término técnico estándar; 'expandirse' es un sinónimo coloquial, pero la ambigüedad entre dos opciones correctas invalida la pregunta.",
+     "fallo": "procede",
+     "motivo": "La opción C es semánticamente equivalente a la opción A, generando ambigüedad."
+    },
+    {
+     "orden": 31,
+     "pasos": "1010 en binario es 1*8 + 0*4 + 1*2 + 0*1 = 10. 1100 en binario es 1*8 + 1*4 + 0*2 + 0*1 = 12. 111 en binario es 1*4 + 1*2 + 1*1 = 7. La clave asigna 12 a 1010 y 10 a 1100, lo cual es incorrecto.",
+     "fallo": "procede",
+     "motivo": "La clave de respuestas tiene invertidos los valores decimales para los binarios 1010 y 1100."
+    }
+   ]
+  },
+  "fallo:1": {
+   "respuestas": [
+    {
+     "orden": 9,
+     "pasos": "La propiedad fundamental de las desigualdades establece que si a < b y c < 0, entonces ac > bc. El sentido de la desigualdad se invierte al multiplicar por un número negativo.",
+     "fallo": "procede",
+     "motivo": "Al multiplicar por un número negativo, el sentido de la desigualdad se invierte, no se conserva."
+    },
+    {
+     "orden": 12,
+     "pasos": "El algoritmo presentado es el método de ordenamiento de burbuja (Bubble Sort) estándar. El código proporcionado no contiene ninguna bandera (flag) ni instrucción de ruptura (break) para detener el ciclo si no se realizan intercambios. Por lo tanto, el algoritmo ejecutará todas las iteraciones definidas por los ciclos 'para'.",
+     "fallo": "procede",
+     "motivo": "El código no incluye una condición de parada anticipada, por lo que debe completar todas las pasadas."
+    },
+    {
+     "orden": 13,
+     "pasos": "La longitud de una circunferencia (L) se define como L = 2 * π * r. Dado que el diámetro (d) es 2 * r, entonces L = π * d. Por lo tanto, la longitud es π veces el diámetro.",
+     "fallo": "procede",
+     "motivo": "La longitud de la circunferencia es π veces el diámetro, no 2π veces."
+    },
+    {
+     "orden": 16,
+     "pasos": "Lista: [2, 5, 8, 12, 16, 23, 38, 56] (n=8). Iteración 1: inicio=0, fin=7, medio=3 (valor 12). 12 < 23, inicio=4. Iteración 2: inicio=4, fin=7, medio=5 (valor 23). 23 == 23, retorna 5. El ciclo se ejecuta 2 veces.",
+     "fallo": "procede",
+     "motivo": "El elemento 23 se encuentra en la segunda iteración del ciclo."
+    }
+   ]
+  },
+  "leer:3": {
+   "respuestas": [
+    {
+     "orden": 25,
+     "regla": "la salida es el cociente entre el número de combinaciones que suman 7 y el total de combinaciones posibles de dos dados",
+     "respuesta": "0.16666666666666666",
+     "valor": "0.16666666666666666"
+    },
+    {
+     "orden": 27,
+     "regla": "el número máximo de iteraciones en una búsqueda binaria es log2(n) redondeado hacia arriba",
+     "respuesta": "4",
+     "valor": "4"
+    },
+    {
+     "orden": 30,
+     "regla": "la salida es la lista de capas en orden ascendente desde la superficie",
+     "respuesta": "Troposfera, Estratosfera, Mesosfera, Termosfera",
+     "valor": "Troposfera, Estratosfera, Mesosfera, Termosfera"
+    },
+    {
+     "orden": 31,
+     "regla": "la salida es la conversión directa de cada cadena binaria a su valor decimal entero",
+     "respuesta": "1) 10, 2) 12, 3) 7",
+     "valor": "10, 12, 7"
+    }
+   ]
+  },
+  "leer:2": {
+   "respuestas": [
+    {
+     "orden": 18,
+     "regla": "La salida es la lista de elementos ordenados de menor a mayor valor decimal",
+     "respuesta": "B, C, A, D",
+     "valor": "[1/3, 3/8, 2/5, 1/2]"
+    },
+    {
+     "orden": 20,
+     "regla": "El resultado es siempre el 96% del valor inicial (precio * 0.96)",
+     "respuesta": "El precio final es un 4% menor que el precio inicial",
+     "valor": "96%"
+    },
+    {
+     "orden": 23,
+     "regla": "PROBADO",
+     "respuesta": "El ciclo externo se ejecuta n-1 veces, independientemente de si la lista ya está ordenada",
+     "valor": "4"
+    }
+   ]
+  },
+  "leer:1": {
+   "respuestas": [
+    {
+     "orden": 10,
+     "regla": "la salida es la suma de los primeros n-1 enteros, es decir, n*(n-1)/2",
+     "respuesta": "El algoritmo realiza 15 comparaciones, que es el número de comparaciones necesarias para una lista de 6 elementos en el método de ordenamiento de burbuja.",
+     "valor": "15"
+    },
+    {
+     "orden": 12,
+     "regla": "si la lista ya está ordenada, el número de intercambios es siempre 0",
+     "respuesta": "El algoritmo realiza 0 intercambios porque la condición de intercambio nunca se cumple al estar la lista ya ordenada.",
+     "valor": "0"
+    },
+    {
+     "orden": 14,
+     "regla": "la salida es el estado de la lista tras la primera iteración del bucle externo",
+     "respuesta": "Tras la primera vuelta del ciclo de fuera, el elemento menor (10) se intercambia con el primer elemento (29), resultando en [10, 29, 14, 37, 13].",
+     "valor": "[10, 29, 14, 37, 13]"
+    },
+    {
+     "orden": 15,
+     "regla": "la salida es el resultado de la fórmula d = v0*t + 0.5*a*t^2",
+     "respuesta": "La distancia recorrida es 24 metros.",
+     "valor": "24.0"
+    },
+    {
+     "orden": 16,
+     "regla": "la salida es el número de iteraciones necesarias para encontrar el elemento en una búsqueda binaria",
+     "respuesta": "El ciclo se repite 2 veces hasta encontrar el valor 23.",
+     "valor": "2"
+    }
+   ]
+  },
+  "leer:0": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "regla": "PROBADO con 4 listas de 5 elementos en distinto orden: `lista` SIEMPRE queda EXACTAMENTE AL REVÉS de como entró.",
+     "respuesta": "La lista queda invertida.",
+     "valor": "[1, 2, 3, 4, 5]"
+    },
+    {
+     "orden": 3,
+     "regla": "El programa ejecutado contradice el enunciado de la pregunta (el enunciado pide el número de iteraciones, el programa ejecutado imprime un resultado distinto al esperado por la lógica de búsqueda binaria estándar).",
+     "respuesta": "NO SIRVE: El código ejecutado imprime 5, pero la lógica de búsqueda binaria para encontrar 23 en esa lista requiere 3 iteraciones (medio=3, medio=5, encontrado).",
+     "valor": "5"
+    },
+    {
+     "orden": 6,
+     "regla": "PROBADO con 4 listas de 4 elementos en distinto orden: `lista` SIEMPRE queda ordenada de menor a mayor.",
+     "respuesta": "No, el algoritmo de ordenamiento de burbuja requiere completar todas las pasadas (n-1) para garantizar que la lista esté ordenada.",
+     "valor": "[1, 3, 7, 9]"
+    },
+    {
+     "orden": 7,
+     "regla": "La salida es la conversión directa de binario a decimal.",
+     "respuesta": "1-b, 2-c, 3-a",
+     "valor": "10, 12, 7"
+    }
+   ]
+  },
+  "fallo:0": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "pasos": "El algoritmo realiza intercambios incondicionales en cada iteración. Para una lista de tamaño n, el número total de intercambios es fijo (n*(n-1)/2). El resultado final es una permutación específica y determinista de la lista original, no un resultado arbitrario o aleatorio.",
+     "fallo": "procede",
+     "motivo": "El resultado es determinista y predecible, no arbitrario."
+    },
+    {
+     "orden": 2,
+     "pasos": "Convertimos a decimales: 1/3 ≈ 0.333, 2/5 = 0.4, 3/8 = 0.375, 1/2 = 0.5. Ordenando: 0.333 < 0.375 < 0.4 < 0.5. Por tanto: 1/3 < 3/8 < 2/5 < 1/2.",
+     "fallo": "procede",
+     "motivo": "La clave es incorrecta; 3/8 es menor que 2/5."
+    },
+    {
+     "orden": 5,
+     "pasos": "La tabla original tiene (cedula -> nombre, codigo_ciudad) y (codigo_ciudad -> nombre_ciudad). Como la clave primaria es 'cedula' (simple), no puede haber dependencias parciales. La dependencia 'cedula -> codigo_ciudad -> nombre_ciudad' es transitiva.",
+     "fallo": "procede",
+     "motivo": "La normalización elimina una dependencia transitiva, no parcial."
+    },
+    {
+     "orden": 6,
+     "pasos": "El código proporcionado es un Bubble Sort estándar sin bandera de optimización. Realiza siempre n-1 pasadas. La opción A es correcta porque describe el estado del algoritmo, pero la opción D es una afirmación verdadera sobre la estructura del código que justifica el comportamiento.",
+     "fallo": "procede",
+     "motivo": "La opción D es una descripción técnica correcta y más precisa del funcionamiento del algoritmo."
+    }
+   ]
+  },
+  "juzgar:3": {
+   "respuestas": [
+    {
+     "orden": 25,
+     "pasos": "La clave indica 1/6, que equivale a 0.1666... El experto confirma que el resultado es 0.1666... y que corresponde al cociente de combinaciones favorables (6) entre totales (36).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 26,
+     "pasos": "La clave relaciona Red con ruta, Transporte con extremo a extremo y Enlace con errores. El experto confirma estas mismas relaciones.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 27,
+     "pasos": "La clave dice 3 iteraciones. El experto, mediante ejecución, confirma que el máximo de iteraciones para una lista de 8 elementos es 4 (log2(8) = 3, pero el ciclo se ejecuta una vez más para verificar la condición de salida o encontrar el elemento en el peor caso).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "El número máximo de iteraciones para una búsqueda binaria con 8 elementos es 4, no 3."
+    },
+    {
+     "orden": 28,
+     "pasos": "La clave dice 'Aumenta'. El experto confirma que el volumen aumenta al calentar a presión constante.",
+     "otra": "Se expande",
+     "cambia_de_pais": false,
+     "veredicto": "dudosa",
+     "motivo": "La opción «Se expande» también es cierta: un gas que aumenta su volumen se está expandiendo."
+    },
+    {
+     "orden": 29,
+     "pasos": "La clave dice [A] el doble y [B] π. El experto confirma que el diámetro es el doble del radio y la longitud es π veces el diámetro.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 30,
+     "pasos": "La clave ordena Troposfera, Estratosfera, Mesosfera, Termosfera. El experto confirma este orden ascendente.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 31,
+     "pasos": "La clave relaciona 1010 con 12 y 1100 con 10. El experto indica que 1010 es 10 y 1100 es 12.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La clave invierte los valores decimales de los binarios 1010 y 1100."
+    },
+    {
+     "orden": 32,
+     "pasos": "La clave dice eliminar dependencia transitiva. El experto confirma que se elimina redundancia y anomalías, lo cual es el efecto de eliminar la dependencia transitiva (pasar de 2FN a 3FN).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    }
+   ]
+  },
+  "reclamar:4": {
+   "respuestas": [
+    {
+     "orden": 33,
+     "prueba": "La Ley de Conservación de la Masa (Lavoisier) establece que en una reacción química cerrada, la masa de los reactivos es igual a la de los productos. Es un principio fundamental de la química.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 34,
+     "prueba": "Por definición de probabilidad condicionada: P(A|B) = P(A ∩ B) / P(B) y P(B|A) = P(A ∩ B) / P(A). Si P(A) = P(B) > 0, entonces P(A|B) = P(A ∩ B) / P(B) = P(A ∩ B) / P(A) = P(B|A). La clave dice Falso, pero matemáticamente es Verdadero.",
+     "reclamo": true,
+     "argumento": "La clave es incorrecta porque, si P(A) = P(B), los denominadores en la fórmula de probabilidad condicionada son idénticos, resultando en la misma probabilidad para ambos casos."
+    },
+    {
+     "orden": 35,
+     "prueba": "La 2FN requiere que no existan dependencias parciales. La clave primaria es (ID_Factura, ID_Articulo). Nombre_Articulo depende solo de ID_Articulo (parte de la clave). La opción A y la B describen lo mismo (dependencia parcial).",
+     "reclamo": true,
+     "argumento": "La opción A y la clave (que es idéntica a la A) son correctas, pero la opción B también es técnicamente correcta al describir el mismo fenómeno de dependencia parcial. La pregunta es ambigua al tener dos opciones correctas."
+    },
+    {
+     "orden": 36,
+     "prueba": "Sea precio inicial P. Tras subir 20%: P * 1.20. Tras bajar 20% sobre el nuevo precio: (P * 1.20) * 0.80 = P * 0.96. El resultado es 0.96P, lo que representa una disminución del 4% respecto al original.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 37,
+     "prueba": "El cambio de estado de líquido a gas en la superficie de un cuerpo de agua se denomina evaporación.",
+     "reclamo": false,
+     "argumento": ""
+    },
+    {
+     "orden": 38,
+     "prueba": "Casos totales con dos dados: 6 * 6 = 36. Casos donde la suma es 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Total = 6 casos. Probabilidad = 6/36 = 1/6. La clave dice 7/36, lo cual es incorrecto.",
+     "reclamo": true,
+     "argumento": "La probabilidad correcta es 6/36, que simplifica a 1/6. La clave 7/36 es un error de cálculo común al confundir el número de casos favorables."
+    },
+    {
+     "orden": 39,
+     "prueba": "El algoritmo realiza intercambios constantes sin comparar valores. En cada pasada, el elemento en la posición j se intercambia con j+1. Esto no ordena la lista, simplemente permuta los elementos de forma dependiente de la posición inicial, no invierte el orden.",
+     "reclamo": true,
+     "argumento": "El algoritmo no invierte la lista; simplemente realiza intercambios ciegos. El resultado final depende de la permutación inicial y no garantiza un orden inverso."
+    },
+    {
+     "orden": 40,
+     "prueba": "Una pila (stack) sigue el principio LIFO (Last In, First Out), lo que significa que el último elemento en entrar es el primero en salir.",
+     "reclamo": false,
+     "argumento": ""
+    }
+   ]
+  },
+  "juzgar:2": {
+   "respuestas": [
+    {
+     "orden": 17,
+     "pasos": "La clave sugiere Mezcla (Merge Sort), mientras que el experto indica Inserción (Insertion Sort). Para una lista de 100 000 elementos, Insertion Sort tiene una complejidad de O(n^2) en el peor caso, lo cual es ineficiente, aunque sea O(n) si ya está ordenada. Sin embargo, Merge Sort es O(n log n) y es estable. La clave es técnicamente más eficiente para grandes volúmenes de datos.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 18,
+     "pasos": "La clave indica 1/3 < 3/8 < 2/5 < 1/2. El experto indica B, C, A, D (1/3, 3/8, 2/5, 1/2). Los valores decimales son: 1/3 ≈ 0.333, 3/8 = 0.375, 2/5 = 0.4, 1/2 = 0.5. La clave y el experto coinciden.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 19,
+     "pasos": "La clave y el experto coinciden en los porcentajes: 25% recesivos y 50% heterocigotos.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 20,
+     "pasos": "La clave dice 'Igual', el experto dice 'Un 4% más barato'. Matemáticamente, (1.20 * 0.80) = 0.96, lo que representa una disminución del 4%.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La opción correcta es 'Un 4 % más barato', no 'Igual'."
+    },
+    {
+     "orden": 21,
+     "pasos": "La clave y el experto coinciden en que es verdadero.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 22,
+     "pasos": "La clave y el experto coinciden en que el oxígeno proviene del agua.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 23,
+     "pasos": "La clave dice 1, el experto dice 4 (n-1). El código muestra un bucle 'para i desde 0 hasta n - 1', lo que implica que el ciclo externo se ejecuta 4 veces (para i=0, 1, 2, 3) independientemente de si la lista está ordenada.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "El ciclo externo se ejecuta n-1 veces (4 veces), no 1."
+    },
+    {
+     "orden": 24,
+     "pasos": "La clave dice 'Cola', el experto dice 'Pila'. Una cola es FIFO (primero en entrar, primero en salir), una pila es LIFO (último en entrar, primero en salir).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La estructura que atiende primero al último elemento que entró es una pila, no una cola."
+    }
+   ]
+  },
+  "juzgar:1": {
+   "respuestas": [
+    {
+     "orden": 9,
+     "pasos": "La clave afirma que la desigualdad conserva su sentido al multiplicar por un negativo, mientras que el experto indica que el sentido se invierte.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "Al multiplicar una desigualdad por un número negativo, el sentido de la desigualdad siempre se invierte."
+    },
+    {
+     "orden": 10,
+     "pasos": "La clave afirma que el algoritmo hace todas las pasadas, mientras que el experto confirma que el algoritmo realiza todas las comparaciones necesarias (n*(n-1)/2) independientemente de si la lista está ordenada o no.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 11,
+     "pasos": "La clave y el experto coinciden en que el método de inserción es el más eficiente para listas casi ordenadas.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 12,
+     "pasos": "La clave afirma que el algoritmo se detiene tras la primera pasada, pero el código proporcionado no tiene ninguna instrucción de parada (como un flag de intercambio) para optimizar el caso de una lista ya ordenada.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "El código proporcionado no incluye una optimización para detenerse si no hay intercambios; realizará todas las pasadas."
+    },
+    {
+     "orden": 13,
+     "pasos": "La clave afirma que la longitud es 2π veces el diámetro, mientras que el experto indica que es π veces el diámetro.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La longitud de una circunferencia es π veces el diámetro (o 2π veces el radio)."
+    },
+    {
+     "orden": 14,
+     "pasos": "La clave y el experto coinciden en el estado de la lista tras la primera iteración del algoritmo de selección.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 15,
+     "pasos": "La clave y el experto coinciden en el resultado del cálculo de distancia.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 16,
+     "pasos": "La clave indica 3 iteraciones, mientras que el experto (comprobado) indica que son 2 iteraciones.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "El número de iteraciones para encontrar el 23 en la lista dada es 2, no 3."
+    }
+   ]
+  },
+  "resolver:4": {
+   "respuestas": [
+    {
+     "orden": 33,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "La Ley de Conservación de la Masa (Ley de Lavoisier) establece que la materia no se crea ni se destruye en una reacción química, por lo que la masa de los reactivos debe ser igual a la de los productos.",
+     "respuesta": "Verdadero.",
+     "varias": ""
+    },
+    {
+     "orden": 34,
+     "comprobable": true,
+     "programa": [
+      "def verificar(pA, pB, pAyB):",
+      "    pAB = pAyB / pB",
+      "    pBA = pAyB / pA",
+      "    return pAB == pBA",
+      "print(verificar(0.5, 0.5, 0.25))",
+      "print(verificar(0.1, 0.1, 0.05))",
+      "print(verificar(0.2, 0.2, 0.01))",
+      "print(verificar(0.8, 0.8, 0.64))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Por definición, P(A|B) = P(A y B) / P(B) y P(B|A) = P(A y B) / P(A). Si P(A) = P(B), entonces los denominadores son iguales, por lo que las probabilidades condicionales son iguales.",
+     "respuesta": "Verdadero.",
+     "varias": ""
+    },
+    {
+     "orden": 35,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "La Segunda Forma Normal (2FN) requiere que no existan dependencias parciales. Si la clave primaria es compuesta (ID_Factura, ID_Articulo) y Nombre_Articulo depende solo de una parte de la clave (ID_Articulo), existe una dependencia parcial.",
+     "respuesta": "Porque existe una dependencia parcial: Nombre_Articulo depende solo de una parte de la clave primaria (ID_Articulo) y no de toda la clave.",
+     "varias": ""
+    },
+    {
+     "orden": 36,
+     "comprobable": true,
+     "programa": [
+      "def calcular(precio):",
+      "    sube = precio * 1.20",
+      "    baja = sube * 0.80",
+      "    return baja",
+      "print(calcular(100))",
+      "print(calcular(50))",
+      "print(calcular(200))",
+      "print(calcular(10))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Sea P el precio inicial. Tras subir un 20%, el precio es 1.20P. Tras bajar un 20% sobre el nuevo precio, es 1.20P * 0.80 = 0.96P.",
+     "respuesta": "El precio final es un 4% menor que el inicial.",
+     "varias": ""
+    },
+    {
+     "orden": 37,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "El cambio de estado de líquido a gas en la superficie de un cuerpo de agua se denomina evaporación.",
+     "respuesta": "Evaporación.",
+     "varias": ""
+    },
+    {
+     "orden": 38,
+     "comprobable": true,
+     "programa": [
+      "def probabilidad_siete():",
+      "    casos = 0",
+      "    total = 0",
+      "    for d1 in range(1, 7):",
+      "        for d2 in range(1, 7):",
+      "            total += 1",
+      "            if d1 + d2 == 7:",
+      "                casos += 1",
+      "    return casos / total",
+      "print(probabilidad_siete())"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "Hay 36 combinaciones posibles (6x6). Las combinaciones que suman 7 son (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Son 6 casos favorables. 6/36 = 1/6.",
+     "respuesta": "La probabilidad es 1/6 (aproximadamente 0.1667).",
+     "varias": ""
+    },
+    {
+     "orden": 39,
+     "comprobable": true,
+     "programa": [
+      "def ordenar(lista):",
+      "    n = len(lista)",
+      "    for i in range(n - 1):",
+      "        for j in range(n - 1 - i):",
+      "            lista[j], lista[j + 1] = lista[j + 1], lista[j]",
+      "    return lista",
+      "print(ordenar([1, 2, 3, 4, 5]))",
+      "print(ordenar([5, 4, 3, 2, 1]))",
+      "print(ordenar([1, 5, 2, 4, 3]))",
+      "print(ordenar([3, 1, 4, 5, 2]))"
+     ],
+     "antes": [],
+     "despues": [],
+     "pasos": "El código realiza intercambios constantes sin comparar. En cada pasada, el elemento en la posición j se intercambia con j+1. Esto invierte el orden de la lista original.",
+     "respuesta": "La lista queda invertida respecto a su orden original.",
+     "varias": ""
+    },
+    {
+     "orden": 40,
+     "comprobable": false,
+     "programa": [],
+     "antes": [],
+     "despues": [],
+     "pasos": "La estructura LIFO (Last In, First Out) es la definición de una pila.",
+     "respuesta": "Pila (o Stack).",
+     "varias": ""
+    }
+   ]
+  },
+  "fallo:4": {
+   "respuestas": [
+    {
+     "orden": 34,
+     "pasos": "La fórmula de probabilidad condicionada es P(A|B) = P(A ∩ B) / P(B) y P(B|A) = P(A ∩ B) / P(A). Si P(A) = P(B) > 0, entonces P(A|B) = P(A ∩ B) / P(A) y P(B|A) = P(A ∩ B) / P(B). Dado que los denominadores son iguales, P(A|B) = P(B|A).",
+     "fallo": "procede",
+     "motivo": "La igualdad P(A|B) = P(B|A) es verdadera cuando P(A) = P(B)."
+    },
+    {
+     "orden": 35,
+     "pasos": "La opción A y la opción B describen exactamente el mismo concepto técnico: dependencia parcial de la clave primaria compuesta. Tener dos opciones que dicen lo mismo hace que la pregunta sea ambigua y técnicamente incorrecta como ítem de selección múltiple.",
+     "fallo": "procede",
+     "motivo": "La pregunta presenta dos opciones correctas y equivalentes, lo que invalida el ítem."
+    },
+    {
+     "orden": 38,
+     "pasos": "El espacio muestral de lanzar dos dados es 36. Los casos favorables para suma 7 son: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Hay 6 casos favorables. La probabilidad es 6/36 = 1/6.",
+     "fallo": "procede",
+     "motivo": "La probabilidad correcta es 1/6 (6/36), no 7/36."
+    },
+    {
+     "orden": 39,
+     "pasos": "El algoritmo realiza intercambios adyacentes en cada iteración sin ninguna condición de comparación. Esto es una permutación específica basada en el número de intercambios, no una inversión de la lista. Por ejemplo, con [1, 2, 3], el algoritmo realiza intercambios que no resultan en [3, 2, 1].",
+     "fallo": "procede",
+     "motivo": "El algoritmo no invierte la lista; el resultado es una permutación dependiente de la entrada."
+    }
+   ]
+  },
+  "leer:4": {
+   "respuestas": [
+    {
+     "orden": 34,
+     "regla": "Si P(A) = P(B), entonces P(A|B) = P(B|A) es verdadero porque la fórmula de probabilidad condicional P(A|B) = P(A y B) / P(B) se vuelve idéntica a P(B|A) = P(A y B) / P(A) al ser los denominadores iguales.",
+     "respuesta": "Verdadero",
+     "valor": "Verdadero"
+    },
+    {
+     "orden": 36,
+     "regla": "El precio final es siempre el 96% del precio inicial (una pérdida del 4%).",
+     "respuesta": "El precio queda al 96% del valor inicial, es decir, disminuye un 4%.",
+     "valor": "96.0"
+    },
+    {
+     "orden": 38,
+     "regla": "La probabilidad es el número de casos favorables (6 combinaciones: 1+6, 2+5, 3+4, 4+3, 5+2, 6+1) dividido por el total de casos posibles (36).",
+     "respuesta": "1/6",
+     "valor": "0.16666666666666666"
+    },
+    {
+     "orden": 39,
+     "regla": "PROBADO",
+     "respuesta": "La lista resultante es la lista original invertida.",
+     "valor": "lista invertida"
+    }
+   ]
+  },
+  "juzgar:0": {
+   "respuestas": [
+    {
+     "orden": 1,
+     "pasos": "La clave afirma que la lista queda desordenada de forma arbitraria, mientras que el experto demuestra que la lista queda invertida.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La clave es incorrecta; el código realiza una inversión de la lista, no un desorden arbitrario."
+    },
+    {
+     "orden": 2,
+     "pasos": "La clave ordena 2/5 antes que 3/8, mientras que el experto indica que 3/8 (0.375) es menor que 2/5 (0.4).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La clave ordena incorrectamente 2/5 y 3/8; 3/8 es menor que 2/5."
+    },
+    {
+     "orden": 3,
+     "pasos": "La clave y el experto coinciden en que el ciclo se repite 2 veces.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 4,
+     "pasos": "La clave y el experto coinciden en que la cuenta es Cuentas por cobrar.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 5,
+     "pasos": "La clave indica dependencia parcial, mientras que el experto describe la eliminación de redundancia (dependencia transitiva).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La clave es incorrecta; separar atributos dependientes de una clave foránea elimina una dependencia transitiva, no parcial."
+    },
+    {
+     "orden": 6,
+     "pasos": "La clave y el experto coinciden en que el algoritmo no puede terminar antes de completar las pasadas.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 7,
+     "pasos": "La clave y el experto coinciden en las conversiones de binario a decimal.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 8,
+     "pasos": "La clave y el experto coinciden en que la mediana es la medida adecuada.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    }
+   ]
+  },
+  "juzgar:4": {
+   "respuestas": [
+    {
+     "orden": 33,
+     "pasos": "La clave afirma que es verdadero, al igual que el experto.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 34,
+     "pasos": "La clave dice falso, pero el experto demuestra matemáticamente que es verdadero.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La afirmación es verdadera: si P(A) = P(B), entonces P(A|B) = P(B|A) por la definición de probabilidad condicional."
+    },
+    {
+     "orden": 35,
+     "pasos": "La clave identifica la dependencia parcial, al igual que el experto, pero la opción B describe exactamente lo mismo.",
+     "otra": "Porque la clave es compuesta y Nombre_Articulo depende de una parte de ella; hay que separar la tabla",
+     "cambia_de_pais": false,
+     "veredicto": "dudosa",
+     "motivo": "La opción B también es correcta y prácticamente idéntica a la clave: ambas describen la dependencia parcial."
+    },
+    {
+     "orden": 36,
+     "pasos": "La clave indica una disminución del 4%, coincidiendo con el cálculo del experto.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 37,
+     "pasos": "La clave y el experto coinciden en el término.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 38,
+     "pasos": "La clave indica 7/36, mientras que el experto demuestra que la probabilidad es 1/6 (6/36).",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "mal",
+     "motivo": "La probabilidad correcta es 1/6 (6 casos favorables de 36 posibles), no 7/36."
+    },
+    {
+     "orden": 39,
+     "pasos": "La clave afirma que la lista queda invertida, lo cual coincide con el resultado del experto.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    },
+    {
+     "orden": 40,
+     "pasos": "La clave responde Pila, que es el término correcto según el experto.",
+     "otra": "",
+     "cambia_de_pais": false,
+     "veredicto": "bien",
+     "motivo": ""
+    }
+   ]
+  }
+ },
+ "esperado": {
+  "detectadas": 17,
+  "pasan": 1,
+  "de_mas": 0,
+  "sin_comprobar": 0
+ }
+}

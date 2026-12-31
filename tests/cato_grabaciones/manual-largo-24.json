@@ -16,19 +16,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 10,
-  "prompt_tokens": 132949,
-  "output_tokens": 20602,
-  "cached_tokens": 89984,
-  "segundos": 56.7,
-  "reloj": 41.7
+  "llamadas": 27,
+  "prompt_tokens": 308373,
+  "output_tokens": 29259,
+  "cached_tokens": 236208,
+  "segundos": 110.0,
+  "reloj": 97.1
  },
  "metricas": {
   "pedidas": 24,
   "creadas": 24,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 23,
+   "confirmadas": 23,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "truefalse": 4,
@@ -60,56 +66,56 @@
   "avisos": {},
   "avisos_generales": [],
   "correcta_por_letra": {
-   "A": 3,
+   "A": 2,
    "B": 3,
    "C": 3,
-   "D": 2
+   "D": 3
   },
-  "correcta_es_la_mas_larga": 1,
+  "correcta_es_la_mas_larga": 5,
   "faltan": null
  },
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Gestión de evaluaciones con Cátedra",
+    "titulo": "Quiz: Uso de Cátedra para evaluaciones",
     "temas": [
      {
       "nombre": "Primeros pasos e instalación",
-      "idea": "Identificar los requisitos técnicos y el proceso de instalación de Cátedra.",
+      "idea": "Identificar los requisitos técnicos y el proceso de instalación de la aplicación.",
       "trae": [],
       "peso": "bajo"
      },
      {
       "nombre": "Configuración de la clave Gemini",
-      "idea": "Explicar el uso, obtención y seguridad de la clave de API para la IA.",
+      "idea": "Explicar el propósito, obtención y gestión de la clave de API de Gemini.",
       "trae": [],
       "peso": "medio"
      },
      {
-      "nombre": "Conversión y edición de documentos",
-      "idea": "Aplicar el proceso de carga, revisión y corrección de preguntas en el editor.",
+      "nombre": "Conversión de documentos",
+      "idea": "Aplicar el flujo de trabajo para convertir archivos PDF, Word o TXT a Moodle.",
+      "trae": [],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Edición y revisión de preguntas",
+      "idea": "Analizar y corregir preguntas, puntos y marcas de revisión en el editor.",
       "trae": [
        "tabla"
       ],
       "peso": "alto"
      },
      {
-      "nombre": "Gestión de puntos y tipos de pregunta",
-      "idea": "Calcular y distribuir puntajes según el tipo de pregunta y formato de salida.",
+      "nombre": "Gestión de puntos y versiones",
+      "idea": "Calcular y distribuir puntajes y generar versiones para el papel.",
       "trae": [
        "formula"
       ],
-      "peso": "alto"
+      "peso": "medio"
      },
      {
-      "nombre": "Exportación a Moodle y papel",
-      "idea": "Diferenciar los flujos de trabajo para importar en Moodle o imprimir en papel.",
-      "trae": [],
-      "peso": "alto"
-     },
-     {
-      "nombre": "Uso de versiones y perfiles",
-      "idea": "Configurar múltiples versiones de una evaluación y personalizar encabezados.",
+      "nombre": "Exportación y Moodle",
+      "idea": "Ejecutar el proceso de importación del archivo XML en un curso de Moodle.",
       "trae": [],
       "peso": "medio"
      }
@@ -122,218 +128,229 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Distinguir si Cátedra requiere conexión a internet para realizar la exportación de evaluaciones a PDF.",
-     "razonamiento": "Identificar que la exportación es una función local que no depende de internet, a diferencia de la IA.",
-     "giro": "Confundir las funciones que usan IA con las funciones básicas de edición y exportación.",
-     "error_comun": "Creer que todo el proceso de Cátedra necesita conexión constante.",
+     "idea": "Afirmar que la versión de Cátedra para macOS es compatible con procesadores Intel.",
+     "razonamiento": "Identificar el requisito técnico de hardware especificado en el manual.",
+     "giro": "La confusión común entre procesadores Apple Silicon y arquitectura Intel.",
+     "error_comun": "Creer que funciona en cualquier Mac.",
      "caso": ""
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Determinar si la clave de API de Gemini es obligatoria para abrir y editar un archivo Moodle XML existente.",
-     "razonamiento": "Reconocer que la edición de XML es una función que no utiliza IA y, por tanto, no requiere clave.",
-     "giro": "Asumir que cualquier tarea en Cátedra exige la clave de Gemini.",
-     "error_comun": "Pensar que la clave es necesaria para todas las operaciones de la aplicación.",
+     "idea": "Afirmar que la clave de Gemini es obligatoria para todas las funciones de la aplicación, incluyendo crear desde cero.",
+     "razonamiento": "Distinguir entre funciones que requieren IA y las que no.",
+     "giro": "La creencia de que la clave es un requisito de acceso general.",
+     "error_comun": "Pensar que sin clave no se puede usar Cátedra.",
      "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Relacionar los estados de las preguntas en el editor con su significado técnico.",
-     "razonamiento": "Asociar 'Incompleta' con falta de datos, 'Revisar' con sugerencias de IA, y otros estados con su función.",
-     "giro": "Intercambiar los motivos de las marcas de revisión con los de las preguntas incompletas.",
-     "error_comun": "Confundir el estado de revisión automática con el de error de formato.",
+     "idea": "Emparejar los formatos de archivo PDF, DOCX, TXT, XML y el límite de 40MB con sus características de carga.",
+     "razonamiento": "Relacionar los tipos de archivo soportados con sus restricciones técnicas.",
+     "giro": "Incluir un formato no soportado o un límite erróneo como distractor.",
+     "error_comun": "Confundir el límite de peso con el número de páginas.",
      "caso": ""
     },
     "4": {
      "orden": 4,
      "datos": "",
-     "idea": "Vincular cada tipo de pregunta con su característica de configuración de puntaje.",
-     "razonamiento": "Identificar que 'Completar' requiere puntos enteros, 'Selección múltiple' permite penalización, etc.",
-     "giro": "Asignar reglas de Moodle (como la falta de decimales en completar) a tipos de pregunta que sí los admiten.",
-     "error_comun": "Atribuir restricciones de un tipo de pregunta a otro diferente.",
+     "idea": "Emparejar las marcas de revisión (Incompleta, Revisar, Pág. N, Sin marca, Plegar) con su significado en el editor.",
+     "razonamiento": "Diferenciar el estado de una pregunta según la señalización del sistema.",
+     "giro": "Confundir el significado de una marca de advertencia con una de error crítico.",
+     "error_comun": "Asumir que 'Revisar' significa que la pregunta es inválida para el XML.",
      "caso": ""
     },
     "5": {
      "orden": 5,
      "datos": "",
-     "idea": "Emparejar el formato de salida con su flujo de trabajo específico.",
-     "razonamiento": "Distinguir entre el uso de XML para Moodle y el uso de PDF/Word para el papel.",
-     "giro": "Confundir el propósito de la exportación a XML con la exportación a documentos de apoyo.",
-     "error_comun": "Pensar que el PDF se puede importar directamente al banco de preguntas de Moodle.",
+     "idea": "Emparejar las funciones de gestión de puntos (Igual para todas, Según tipo, Puntos enteros, Ajustar versión, Total) con su efecto.",
+     "razonamiento": "Asociar la herramienta de cálculo de puntajes con el resultado en la evaluación.",
+     "giro": "Confundir la lógica de reparto automático con la manual.",
+     "error_comun": "Pensar que los puntos enteros alteran el XML de Moodle.",
      "caso": ""
     },
     "6": {
      "orden": 6,
      "datos": "",
-     "idea": "Completar el proceso de personalización de perfiles y versiones.",
-     "razonamiento": "Identificar que los perfiles guardan logos, que las versiones se sortean y que el encabezado es personalizable.",
-     "giro": "Confundir la configuración de perfiles con la lógica de sorteo de versiones.",
-     "error_comun": "Creer que el sorteo de versiones modifica el encabezado del perfil.",
+     "idea": "Completar el proceso de importación: crear el cuestionario, importar el archivo {XML} en el {banco} de preguntas y finalmente {agregar} las preguntas al cuestionario.",
+     "razonamiento": "Secuenciar los pasos lógicos dentro de la plataforma Moodle.",
+     "giro": "Invertir el orden de las acciones en el flujo de trabajo.",
+     "error_comun": "Intentar importar antes de crear el cuestionario.",
      "caso": ""
     },
     "7": {
      "orden": 7,
      "datos": "",
-     "idea": "Completar los requisitos técnicos para la instalación de Cátedra.",
-     "razonamiento": "Recordar que se requiere Windows o macOS (chip Apple), y que el formato de archivo puede ser PDF, Word o TXT.",
-     "giro": "Incluir procesadores Intel como compatibles en macOS.",
-     "error_comun": "Olvidar la restricción del chip Apple en macOS.",
+     "idea": "Completar: La instalación en {macOS} requiere arrastrar la aplicación a la carpeta {Aplicaciones}, mientras que en {Windows} se ejecuta el asistente de configuración.",
+     "razonamiento": "Recordar el procedimiento de instalación según el sistema operativo.",
+     "giro": "Confundir las rutas de instalación entre sistemas.",
+     "error_comun": "Intentar ejecutar un .dmg en Windows.",
      "caso": ""
     },
     "8": {
      "orden": 8,
      "datos": "",
-     "idea": "Completar los pasos para la gestión de la clave de API.",
-     "razonamiento": "Identificar que la clave se obtiene en Google AI Studio, se pega en la aplicación y se almacena cifrada.",
-     "giro": "Pensar que la clave se solicita al abrir la aplicación por primera vez.",
-     "error_comun": "Creer que la clave se guarda en texto plano en el equipo.",
+     "idea": "Completar: La clave de Gemini se obtiene en {Google AI Studio}, se pega en la ventana de {configuración} y queda {cifrada} en el equipo del docente.",
+     "razonamiento": "Describir el ciclo de vida de la API Key en la aplicación.",
+     "giro": "Confundir el lugar de origen de la clave.",
+     "error_comun": "Creer que la clave se guarda en la nube de Cátedra.",
      "caso": ""
     },
     "9": {
      "orden": 9,
      "datos": "",
-     "idea": "Identificar el nombre del archivo generado tras editar un Moodle XML.",
-     "razonamiento": "Reconocer el sufijo '_editado.xml' que Cátedra asigna automáticamente.",
-     "giro": "Confundir el nombre del archivo con el del original.",
-     "error_comun": "Suponer que el archivo original se sobrescribe sin cambio de nombre.",
+     "idea": "Identificar el formato de archivo necesario para subir una evaluación procesada previamente por otra IA.",
+     "razonamiento": "Reconocer el requisito de formato de entrada para la conversión.",
+     "giro": "Confundir el formato de salida con el de entrada.",
+     "error_comun": "Intentar subir un archivo .docx sin procesar como .txt.",
      "caso": ""
     },
     "10": {
      "orden": 10,
      "datos": "",
-     "idea": "Identificar el tipo de pregunta que no admite decimales en Moodle.",
-     "razonamiento": "Recordar que las preguntas de tipo 'Completar' requieren puntos enteros por espacio.",
-     "giro": "Confundir esta restricción con otros tipos de pregunta.",
-     "error_comun": "Pensar que todos los tipos de pregunta admiten decimales por igual.",
+     "idea": "Identificar la acción necesaria para que una pregunta marcada en rojo como incompleta pueda ser incluida en el XML.",
+     "razonamiento": "Entender la validación de datos del editor.",
+     "giro": "Pensar que se puede ignorar la marca.",
+     "error_comun": "Intentar generar el XML sin completar los campos obligatorios.",
      "caso": ""
     },
     "11": {
      "orden": 11,
-     "datos": "Tienes una evaluación de 100 puntos totales. Decides exportar en modo folleto para ahorrar papel.",
-     "idea": "Determinar la configuración necesaria para imprimir un folleto correctamente.",
-     "razonamiento": "Saber que el folleto requiere impresión a doble cara volteando por el borde corto sin activar el folleto de la impresora.",
-     "giro": "Activar el modo folleto de la impresora, lo cual duplica la configuración y arruina el orden.",
-     "error_comun": "Imprimir a doble cara normal sin considerar el orden de las páginas para doblar.",
-     "caso": "Configuración de impresión y exportación de evaluaciones para el papel."
+     "datos": "Evaluación de 100 puntos con 5 preguntas de selección múltiple y 5 de completar.",
+     "idea": "Calcular el valor de cada pregunta si se usa la función 'Igual para todas'.",
+     "razonamiento": "Dividir el total de puntos entre el número total de preguntas.",
+     "giro": "La distinción entre tipos de pregunta que no afecta la repartición igualitaria.",
+     "error_comun": "Asignar puntos diferentes según el tipo de pregunta.",
+     "caso": "Un docente desea estandarizar el puntaje de una evaluación de 100 puntos que contiene 10 preguntas en total."
     },
     "12": {
      "orden": 12,
-     "datos": "La evaluación tiene 50 preguntas. Quieres que la clave de respuestas sea distinta para cada estudiante.",
-     "idea": "Seleccionar la opción correcta para generar múltiples versiones de papel.",
-     "razonamiento": "Elegir la función 'Sacar varias versiones' en la pestaña Evaluación y sortear las preguntas.",
-     "giro": "Intentar crear versiones manualmente editando cada archivo exportado.",
-     "error_comun": "Creer que el XML de Moodle genera automáticamente las versiones de papel.",
+     "datos": "Evaluación con 10 preguntas, se desea que las de selección valgan 5 puntos y las de completar 10 puntos.",
+     "idea": "Determinar el puntaje total resultante al aplicar la configuración según el tipo.",
+     "razonamiento": "Multiplicar la cantidad de cada tipo por su valor asignado y sumar los resultados.",
+     "giro": "El uso de la configuración 'Según el tipo' que altera el total original.",
+     "error_comun": "Mantener el total de 100 puntos ignorando la suma real.",
      "caso": ""
     },
     "13": {
      "orden": 13,
-     "datos": "El documento original tiene 20 preguntas. Necesitas que en el papel aparezcan agrupadas por tipo.",
-     "idea": "Configurar la exportación para que las preguntas se agrupen por categorías.",
-     "razonamiento": "Activar 'Dividir en partes' en la pestaña Preguntas para agrupar por tipo de actividad.",
-     "giro": "Crear secciones manualmente en el documento Word exportado en lugar de usar la función de Cátedra.",
-     "error_comun": "Pensar que el orden de las preguntas en el editor se mantiene igual en el papel sin configurar las partes.",
+     "datos": "Se tienen 3 preguntas de completar con valores de 3.33 puntos cada una.",
+     "idea": "Decidir qué sucede al activar 'Puntos enteros' en la pestaña Preguntas.",
+     "razonamiento": "Aplicar la regla de redondeo de Cátedra para evitar decimales en papel.",
+     "giro": "La diferencia entre el valor en el XML (decimal) y en el papel (entero).",
+     "error_comun": "Creer que el XML también se redondea.",
      "caso": ""
     },
     "14": {
      "orden": 14,
-     "datos": "Tienes una evaluación de 40 preguntas. Quieres crear 4 versiones distintas sin que se repitan preguntas.",
-     "idea": "Configurar el sorteo de versiones para maximizar la variedad.",
-     "razonamiento": "Marcar 'No repetir preguntas entre versiones' y 'Barajar el orden' antes de sortear.",
-     "giro": "Olvidar marcar la casilla de no repetición, permitiendo que las versiones compartan preguntas.",
-     "error_comun": "Asumir que el sorteo por defecto garantiza la no repetición.",
-     "caso": "Gestión de versiones y personalización de encabezados."
+     "datos": "El docente intenta importar un XML y Moodle reporta error de formato.",
+     "idea": "Identificar el paso correcto para solucionar la importación en Moodle.",
+     "razonamiento": "Verificar la selección del formato 'Formato XML de Moodle' en la pestaña de importación.",
+     "giro": "La selección del formato de archivo incorrecto en la interfaz de Moodle.",
+     "error_comun": "Elegir formato GIFT o Aiken.",
+     "caso": "Un docente intenta subir su evaluación a Moodle pero el sistema rechaza el archivo."
     },
     "15": {
      "orden": 15,
-     "datos": "Un docente quiere que sus evaluaciones lleven el logo de su facultad y sus datos personales.",
-     "idea": "Configurar el perfil de encabezado para su uso recurrente.",
-     "razonamiento": "Crear un perfil en 'Mi perfil', cargar logos, datos y marcarlo como predeterminado.",
-     "giro": "Editar manualmente cada evaluación en lugar de usar el perfil predeterminado.",
-     "error_comun": "Pensar que los datos del encabezado se deben escribir en cada exportación.",
+     "datos": "Se requiere que cada estudiante reciba preguntas distintas en un cuestionario de Moodle.",
+     "idea": "Determinar la configuración necesaria en Moodle tras importar el XML.",
+     "razonamiento": "Aplicar el concepto de preguntas aleatorias desde una categoría del banco.",
+     "giro": "La confusión entre generar versiones en Cátedra y usar aleatoriedad en Moodle.",
+     "error_comun": "Intentar subir 30 archivos XML distintos.",
      "caso": ""
     },
     "16": {
      "orden": 16,
-     "datos": "El docente tiene un perfil predeterminado con su nombre, pero la materia actual tiene un docente distinto.",
-     "idea": "Decidir si los datos del perfil se pueden sobrescribir al exportar.",
-     "razonamiento": "Confirmar que los datos de la materia prevalecen sobre el perfil, pero se pueden editar en la exportación.",
-     "giro": "Creer que el perfil predeterminado bloquea la edición de datos en la pantalla de exportación.",
-     "error_comun": "Pensar que no se pueden cambiar los datos del docente una vez guardado el perfil.",
+     "datos": "El docente exportó un PDF con 'Modo folleto' y las páginas salen desordenadas al imprimir.",
+     "idea": "Afirmar que el modo folleto requiere impresión a doble cara volteando por el borde corto.",
+     "razonamiento": "Aplicar las instrucciones técnicas de impresión para folletos.",
+     "giro": "La configuración de la impresora que anula el formato del PDF.",
+     "error_comun": "Imprimir a una sola cara.",
      "caso": ""
     },
     "17": {
      "orden": 17,
-     "datos": "El usuario tiene un Mac con procesador Intel y quiere instalar Cátedra.",
-     "idea": "Determinar si la instalación es viable en su equipo.",
-     "razonamiento": "Verificar que la versión de Mac solo funciona con chips Apple (M1 o posterior), por lo que no es viable.",
-     "giro": "Intentar usar la versión de Windows en Mac o ignorar la advertencia del chip.",
-     "error_comun": "Creer que cualquier Mac es compatible con la aplicación.",
-     "caso": "Verificación de requisitos técnicos de instalación."
+     "datos": "El docente usa un Mac con procesador Intel de 2018.",
+     "idea": "Afirmar que el docente no podrá instalar la versión actual de Cátedra.",
+     "razonamiento": "Verificar la incompatibilidad del hardware con el requisito de chip Apple.",
+     "giro": "La mención de un modelo antiguo que parece funcional pero no cumple el requisito.",
+     "error_comun": "Pensar que cualquier Mac reciente es compatible.",
+     "caso": "Un docente intenta instalar Cátedra en su equipo de trabajo."
     },
     "18": {
      "orden": 18,
-     "datos": "El usuario tiene un archivo PDF de 50 MB con 200 páginas que quiere convertir.",
-     "idea": "Analizar si el archivo es procesable por Cátedra.",
-     "razonamiento": "Comparar los límites: 40 MB y 150 páginas; el archivo excede ambos, por lo tanto, no se puede procesar.",
-     "giro": "Intentar procesar el archivo ignorando los límites de tamaño y páginas.",
-     "error_comun": "Pensar que Cátedra puede procesar cualquier tamaño de archivo.",
+     "datos": "El docente tiene un PDF escaneado de 20 páginas.",
+     "idea": "Analizar por qué Cátedra no procesará el documento completo.",
+     "razonamiento": "Relacionar el límite de 15 páginas para escaneos con la carga del archivo.",
+     "giro": "El límite específico para documentos que no son texto digital.",
+     "error_comun": "Pensar que el límite de 40MB es el único factor.",
      "caso": ""
     },
     "19": {
      "orden": 19,
-     "datos": "El usuario sube un PDF escaneado de 20 páginas como imagen.",
-     "idea": "Analizar si Cátedra puede procesar el documento completo.",
-     "razonamiento": "Cátedra lee hasta 15 páginas escaneadas; el archivo tiene 20, por lo que 5 páginas quedarán fuera.",
-     "giro": "Confundir el límite de 150 páginas (PDF digital) con el de 15 páginas (escaneado).",
-     "error_comun": "Asumir que el límite de 150 páginas aplica a todos los archivos.",
+     "datos": "El docente recibe un aviso de 'archivo protegido' al intentar convertir un PDF.",
+     "idea": "Analizar la acción necesaria para que Cátedra pueda leer el contenido.",
+     "razonamiento": "Determinar que la protección impide la lectura y requiere una copia sin restricciones.",
+     "giro": "La necesidad de imprimir a PDF para eliminar la contraseña.",
+     "error_comun": "Intentar forzar la apertura sin quitar la protección.",
      "caso": ""
     },
     "20": {
      "orden": 20,
-     "datos": "El docente usa el plan gratuito de Gemini y recibe un mensaje de error por exceso de solicitudes.",
-     "idea": "Analizar la causa del error y la solución adecuada.",
-     "razonamiento": "Entender que el plan gratuito tiene límites de uso y la solución es esperar unos minutos.",
-     "giro": "Creer que la clave de API ha caducado o que la conexión a internet falló.",
-     "error_comun": "Intentar generar una nueva clave de API innecesariamente.",
+     "datos": "El docente usa el plan gratuito de Google y recibe un error de 'demasiadas solicitudes'.",
+     "idea": "Analizar la causa del error en el uso de la API de Gemini.",
+     "razonamiento": "Relacionar los límites de uso del plan gratuito con la demanda actual.",
+     "giro": "La naturaleza temporal del error frente a un fallo del sistema.",
+     "error_comun": "Creer que la clave ha sido revocada.",
      "caso": ""
     },
     "21": {
      "orden": 21,
-     "datos": "Cátedra marca una pregunta como 'Revisar' porque la IA dedujo la respuesta de un cuadro.",
-     "idea": "Analizar la acción correcta del docente ante esta marca.",
-     "razonamiento": "Comparar la sugerencia de la IA con el documento original para confirmar o corregir la respuesta.",
-     "giro": "Aceptar la sugerencia sin verificar, confiando ciegamente en la IA.",
-     "error_comun": "Borrar la marca de revisión sin comprobar la exactitud de la respuesta.",
+     "datos": "Una pregunta de selección múltiple tiene una marca de revisión por 'opciones iguales'.",
+     "idea": "Analizar por qué el sistema marca esta pregunta para revisión.",
+     "razonamiento": "Identificar el problema de lógica en las opciones que detecta la IA.",
+     "giro": "La distinción entre un error de formato y un error de contenido.",
+     "error_comun": "Ignorar la marca pensando que es un error del sistema.",
      "caso": ""
     },
     "22": {
      "orden": 22,
-     "datos": "Una evaluación tiene 10 preguntas de selección múltiple y 5 de completar, con un total de 100 puntos.",
-     "idea": "Analizar cómo se reparten los puntos si se elige 'Según el tipo'.",
-     "razonamiento": "Si se asignan 2 puntos a selección múltiple (20 total) y 5 a completar (25 total), el nuevo total será 45.",
-     "giro": "Pensar que el total de 100 se mantiene fijo al cambiar la distribución por tipo.",
-     "error_comun": "Creer que Cátedra ajusta automáticamente los puntos para sumar siempre 100.",
+     "datos": "El docente edita un XML y nota que la retroalimentación de las opciones ha desaparecido.",
+     "idea": "Analizar por qué Cátedra no conserva ciertos campos del XML original.",
+     "razonamiento": "Relacionar las limitaciones de edición del XML con la estructura del editor.",
+     "giro": "La diferencia entre lo que Moodle permite y lo que el editor de Cátedra guarda.",
+     "error_comun": "Pensar que el editor es un lector de XML completo.",
      "caso": ""
     },
     "23": {
      "orden": 23,
-     "datos": "El docente usa el plan de pago de Gemini y le preocupa la privacidad de sus evaluaciones.",
-     "idea": "Analizar la política de privacidad según el plan contratado.",
-     "razonamiento": "Con el plan de pago, Google no utiliza los datos enviados para mejorar sus productos.",
-     "giro": "Creer que la privacidad es la misma en el plan gratuito y en el de pago.",
-     "error_comun": "Asumir que Google siempre revisa los datos independientemente del plan.",
+     "datos": "El docente trabaja con datos confidenciales y usa el plan gratuito de Gemini.",
+     "idea": "Analizar el riesgo de privacidad según los términos de uso de la API.",
+     "razonamiento": "Evaluar la política de Google sobre el uso de datos en el plan gratuito.",
+     "giro": "La diferencia entre el plan gratuito y el de pago en cuanto a la revisión humana.",
+     "error_comun": "Asumir que toda API es privada por defecto.",
      "caso": ""
     },
     "24": {
      "orden": 24,
-     "datos": "Una evaluación convertida tiene varias preguntas marcadas como 'Revisar' por la IA tras leer un PDF escaneado.",
-     "idea": "Evaluar la fiabilidad del proceso de conversión y la necesidad de intervención humana.",
-     "razonamiento": "Justificar por qué es indispensable la revisión manual: la IA puede interpretar erróneamente marcas en imágenes, y el docente debe garantizar la precisión pedagógica comparando con el original.",
-     "giro": "Confiar en la automatización total sin validar el contenido, lo que podría llevar a errores en la clave de respuestas.",
-     "error_comun": "Considerar que la IA es infalible y no requiere supervisión en documentos escaneados.",
+     "datos": "El docente tiene un documento con preguntas de opción múltiple, verdadero/falso y desarrollo.",
+     "idea": "Evaluar el flujo de trabajo para convertir este documento complejo a Moodle usando Cátedra.",
+     "razonamiento": "Justificar el proceso: carga, revisión de marcas, corrección de puntos y generación de XML.",
+     "giro": "La necesidad de revisar manualmente las preguntas marcadas por la IA.",
+     "error_comun": "Creer que la conversión es automática y sin errores.",
      "caso": ""
+    }
+   },
+   "ideas_2": {
+    "24": {
+     "orden": 24,
+     "datos": "Un docente tiene una evaluación con 150 páginas de PDF escaneado, fórmulas complejas en LaTeX, tablas de respuestas y requiere exportar en modo folleto con varias versiones aleatorias.",
+     "idea": "Evaluar la viabilidad y el flujo de trabajo en Cátedra para procesar un documento extenso con imágenes, fórmulas y requisitos de exportación, justificando las limitaciones de la IA y el formato.",
+     "razonamiento": "El docente debe primero verificar que el PDF no exceda las 150 páginas, identificar que el escaneo requiere revisión manual de todas las preguntas, gestionar la conversión de fórmulas a LaTeX, configurar los puntos enteros para el papel y finalmente sortear las versiones.",
+     "giro": "La limitación de 15 páginas para lectura de escaneos como imagen obliga a procesar el archivo en partes o reconsiderar la fuente original si no es texto editable.",
+     "error_comun": "Suponer que Cátedra procesará automáticamente las 150 páginas como imagen sin errores ni intervención humana.",
+     "caso": "Un docente universitario necesita digitalizar un examen final voluminoso que combina escaneos, fórmulas matemáticas y requiere diversos formatos de impresión para sus alumnos."
     }
    }
   },
@@ -342,89 +359,96 @@
     "preguntas": [
      {
       "orden": 9,
-      "tema": "Conversión y edición de documentos",
+      "tema": "Conversión de documentos",
       "nivel": "comprender",
       "tipo": "shortanswer",
-      "fuente": "Haz clic en Generar XML. El archivo nuevo se llama <nombre>_editado.xml.",
+      "fuente": "Guarda su respuesta como archivo .txt y súbela con Convertir un documento.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Al editar un archivo Moodle XML existente en Cátedra, el sistema genera automáticamente un nuevo archivo con un nombre específico para diferenciarlo del original.",
+      "enunciado": "Un docente ha utilizado una inteligencia artificial externa para procesar sus preguntas y desea importarlas a Cátedra para su revisión final.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el sufijo que Cátedra añade al nombre del archivo original al guardar el XML editado?",
-      "solucion": "El nombre del archivo resultante tras la edición es <nombre>_editado.xml, por lo tanto el sufijo es _editado.",
+      "pregunta": "¿Qué extensión debe tener el archivo resultante para ser subido correctamente a la aplicación?",
+      "solucion": "txt",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "_editado",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": []
-     },
-     {
-      "orden": 10,
-      "tema": "Gestión de puntos y tipos de pregunta",
-      "nivel": "comprender",
-      "tipo": "shortanswer",
-      "fuente": "Las preguntas de Completar valen puntos enteros, al menos uno por espacio, porque Moodle no admite decimales en sus espacios.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "En la configuración de evaluaciones para Moodle, algunos tipos de preguntas tienen restricciones específicas sobre el formato de los puntajes asignados por la plataforma.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Qué tipo de pregunta requiere obligatoriamente el uso de puntos enteros por cada espacio?",
-      "solucion": "La pregunta de tipo Completar es la que requiere puntos enteros, ya que Moodle no admite decimales en sus espacios.",
-      "operacion": "",
-      "opciones": [],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "Completar",
+      "elementos": [],
+      "respuesta_texto": "txt",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Las preguntas de Completar valen puntos enteros"
+        "trozo": "¿Qué extensión debe tener el archivo resultante?"
+       }
+      ]
+     },
+     {
+      "orden": 10,
+      "tema": "Edición y revisión de preguntas",
+      "nivel": "comprender",
+      "tipo": "shortanswer",
+      "fuente": "Las preguntas en rojo están incompletas: Generar XML no avanza hasta que las completes.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Al revisar una evaluación en el editor, el docente observa que una pregunta aparece con el número en color rojo, lo que impide finalizar el proceso de exportación.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué acción debe realizar el docente para que la pregunta sea incluida en el archivo XML?",
+      "solucion": "completar",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "completar",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Qué acción debe realizar el docente para que la pregunta sea incluida?"
        }
       ]
      },
      {
       "orden": 11,
-      "tema": "Exportación a Moodle y papel",
+      "tema": "Gestión de puntos y versiones",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "Imprime a doble cara, volteando por el borde corto, a tamaño real (100 %) y sin activar el folleto de la impresora.",
-      "enunciado_compartido": "Tienes una evaluación de 100 puntos totales. Decides exportar en modo folleto para ahorrar papel.",
+      "fuente": "Igual para todas: divide el total entre todas las preguntas.",
+      "enunciado_compartido": "Un docente desea estandarizar el puntaje de una evaluación de 100 puntos que contiene 10 preguntas en total, distribuidas en 5 preguntas de selección múltiple y 5 de completar.",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Para obtener un folleto correctamente impreso y ordenado, el proceso requiere una configuración específica de la impresora.",
+      "enunciado": "El docente decide utilizar la función 'Igual para todas' en el panel de puntos.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el procedimiento correcto para imprimir el documento en modo folleto?",
-      "solucion": "Se debe imprimir a doble cara, volteando por el borde corto, a tamaño real y sin activar el modo folleto de la propia impresora, ya que Cátedra ya prepara el orden.",
-      "operacion": "",
+      "pregunta": "¿Cuántos puntos tendrá asignada cada pregunta individualmente?",
+      "solucion": "100 / 10 = 10",
+      "operacion": "100 / 10",
       "opciones": [
        {
-        "texto": "Activar el modo folleto en la configuración de la impresora y usar impresión a una cara.",
-        "correcta": false
-       },
-       {
-        "texto": "Imprimir a doble cara volteando por el borde corto sin activar el modo folleto de la impresora.",
+        "texto": "10 puntos",
         "correcta": true
        },
        {
-        "texto": "Imprimir a doble cara volteando por el borde largo usando el modo folleto de la impresora.",
+        "texto": "20 puntos para las de selección y 0 para completar",
         "correcta": false
        },
        {
-        "texto": "Imprimir solo las páginas impares en modo normal y luego las pares en modo folleto.",
+        "texto": "5 puntos por cada una sin importar el total",
+        "correcta": false
+       },
+       {
+        "texto": "12.5 puntos para las de completar y 7.5 para selección",
         "correcta": false
        }
       ],
@@ -432,46 +456,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "volteando por el borde corto"
+        "trozo": "utilizar la función 'Igual para todas'"
        }
       ]
      },
      {
       "orden": 12,
-      "tema": "Exportación a Moodle y papel",
+      "tema": "Gestión de puntos y versiones",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "En Exportar evaluación, pestaña Evaluación, marca Sacar varias versiones de esta evaluación.",
-      "enunciado_compartido": "Tienes una evaluación de 100 puntos totales. Decides exportar en modo folleto para ahorrar papel.",
+      "fuente": "Según el tipo: escribes cuánto vale cada pregunta de cada tipo y el total pasa a ser la suma: 10 de selección múltiple a 2 puntos y 5 de completar a 5 valen 45.",
+      "enunciado_compartido": "Un docente desea estandarizar el puntaje de una evaluación de 100 puntos que contiene 10 preguntas en total, distribuidas en 5 preguntas de selección múltiple y 5 de completar.",
       "sigue_enunciado_compartido": true,
-      "enunciado": "La evaluación consta de 50 preguntas y deseas que cada estudiante reciba una clave de respuestas distinta.",
+      "enunciado": "Para esta nueva configuración, el docente decide que cada pregunta de selección múltiple valga 5 puntos y cada pregunta de completar valga 10 puntos.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué acción permite generar versiones distintas de la evaluación para el papel?",
-      "solucion": "Se debe marcar la opción 'Sacar varias versiones de esta evaluación' en la pestaña Evaluación antes de sortear.",
-      "operacion": "",
+      "pregunta": "¿Cuál será el puntaje total de la evaluación tras aplicar esta configuración 'Según el tipo'?",
+      "solucion": "(5 * 5) + (5 * 10) = 25 + 50 = 75",
+      "operacion": "(5 * 5) + (5 * 10)",
       "opciones": [
        {
-        "texto": "Editar manualmente cada archivo exportado para cambiar el orden de las preguntas.",
-        "correcta": false
-       },
-       {
-        "texto": "Configurar el sorteo en el cuestionario de Moodle para generar el PDF.",
-        "correcta": false
-       },
-       {
-        "texto": "Marcar 'Sacar varias versiones de esta evaluación' en la pestaña Evaluación y sortear.",
+        "texto": "75 puntos",
         "correcta": true
        },
        {
-        "texto": "Exportar el archivo XML varias veces cambiando la categoría de Moodle.",
+        "texto": "100 puntos",
+        "correcta": false
+       },
+       {
+        "texto": "150 puntos",
+        "correcta": false
+       },
+       {
+        "texto": "50 puntos",
         "correcta": false
        }
       ],
@@ -479,46 +504,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Sacar varias versiones de esta evaluación"
+        "trozo": "configuración 'Según el tipo'"
        }
       ]
      },
      {
       "orden": 13,
-      "tema": "Exportación a Moodle y papel",
+      "tema": "Gestión de puntos y versiones",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "Dividir en partes: agrupa por tipo («I PARTE: SELECCIÓN MÚLTIPLE…»).",
-      "enunciado_compartido": "Tienes una evaluación de 100 puntos totales. Decides exportar en modo folleto para ahorrar papel.",
+      "fuente": "Con Puntos enteros (pestaña Preguntas, activada de fábrica) el PDF y el Word llevan su propia copia de los puntos, en enteros y con el mismo total. El Moodle XML no cambia.",
+      "enunciado_compartido": "Un docente desea estandarizar el puntaje de una evaluación de 100 puntos que contiene 10 preguntas en total, distribuidas en 5 preguntas de selección múltiple y 5 de completar.",
       "sigue_enunciado_compartido": true,
-      "enunciado": "El documento original cuenta con 20 preguntas y es necesario que en la versión impresa estas aparezcan agrupadas según su categoría o tipo.",
+      "enunciado": "El docente tiene 3 preguntas de completar con valores de 3.33 puntos cada una y decide activar la opción 'Puntos enteros' en la pestaña Preguntas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué función debe activarse para agrupar las preguntas por tipo en la exportación?",
-      "solucion": "Se debe activar 'Dividir en partes' en la pestaña Preguntas para que la exportación agrupe automáticamente por tipo.",
+      "pregunta": "¿Qué ocurre con el valor de estas preguntas en el archivo Moodle XML generado?",
+      "solucion": "El valor permanece como decimal",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Ordenar las preguntas manualmente en el editor antes de generar el XML.",
-        "correcta": false
-       },
-       {
-        "texto": "Activar 'Dividir en partes' en la pestaña Preguntas.",
+        "texto": "El valor permanece como decimal en el archivo XML",
         "correcta": true
        },
        {
-        "texto": "Configurar el encabezado con los nombres de las secciones.",
+        "texto": "El valor se redondea automáticamente en el archivo XML",
         "correcta": false
        },
        {
-        "texto": "Exportar en formato Word y crear las secciones manualmente.",
+        "texto": "El valor se elimina del archivo XML",
+        "correcta": false
+       },
+       {
+        "texto": "El valor se convierte a cero en el archivo XML",
         "correcta": false
        }
       ],
@@ -526,46 +552,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Dividir en partes"
+        "trozo": "activar la opción 'Puntos enteros'"
        }
       ]
      },
      {
       "orden": 14,
-      "tema": "Uso de versiones y perfiles",
+      "tema": "Exportación y Moodle",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "Marca No repetir preguntas entre versiones y Barajar el orden si los quieres, y haz clic en Sortear las versiones.",
-      "enunciado_compartido": "Gestión de versiones y personalización de encabezados.",
+      "fuente": "En la pestaña Importar, elige «Formato XML de Moodle», selecciona tu archivo y haz clic en Importar.",
+      "enunciado_compartido": "Un docente intenta subir su evaluación a Moodle, pero al intentar realizar la carga en el banco de preguntas, el sistema reporta un error de formato y rechaza el archivo XML generado por Cátedra.",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Tienes una evaluación con 40 preguntas y deseas crear 4 versiones distintas asegurando la máxima variedad posible.",
+      "enunciado": "El docente ha verificado que el archivo es un .xml válido.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la configuración correcta para garantizar que no se repitan preguntas entre las versiones?",
-      "solucion": "Es necesario marcar 'No repetir preguntas entre versiones' y 'Barajar el orden' antes de ejecutar el sorteo.",
+      "pregunta": "¿Qué paso debe asegurar el docente en la interfaz de Moodle para que la importación sea exitosa?",
+      "solucion": "Seleccionar el formato XML de Moodle en la pestaña de importación",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Sortear las versiones directamente sin marcar opciones adicionales.",
-        "correcta": false
-       },
-       {
-        "texto": "Marcar 'No repetir preguntas entre versiones' y 'Barajar el orden' antes de sortear.",
+        "texto": "Seleccionar el formato XML de Moodle en la pestaña de importación",
         "correcta": true
        },
        {
-        "texto": "Ajustar manualmente los puntos de cada versión tras el sorteo.",
+        "texto": "Seleccionar el formato GIFT en la configuración de importación",
         "correcta": false
        },
        {
-        "texto": "Exportar 4 versiones diferentes y editarlas manualmente para eliminar coincidencias.",
+        "texto": "Seleccionar el formato Aiken en la configuración de importación",
+        "correcta": false
+       },
+       {
+        "texto": "Cambiar la extensión del archivo a .txt antes de importar",
         "correcta": false
        }
       ],
@@ -573,46 +600,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "No repetir preguntas entre versiones"
+        "trozo": "solucionar la importación en Moodle"
        }
       ]
      },
      {
       "orden": 15,
-      "tema": "Uso de versiones y perfiles",
+      "tema": "Exportación y Moodle",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "Crea un perfil por cada institución donde das clase; puedes Editar, Duplicar, marcar uno como predeterminado (la estrella) o borrarlo.",
-      "enunciado_compartido": "Gestión de versiones y personalización de encabezados.",
+      "fuente": "Si tu evaluación es un banco grande, una pregunta aleatoria de la categoría le da a cada estudiante preguntas distintas.",
+      "enunciado_compartido": "Un docente intenta subir su evaluación a Moodle, pero al intentar realizar la carga en el banco de preguntas, el sistema reporta un error de formato y rechaza el archivo XML generado por Cátedra.",
       "sigue_enunciado_compartido": true,
-      "enunciado": "Un docente requiere que todas sus evaluaciones incluyan automáticamente los logos de su facultad y sus datos personales.",
+      "enunciado": "Tras importar correctamente el archivo, el docente desea que cada estudiante reciba preguntas distintas al realizar el cuestionario.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cómo debe proceder el docente para automatizar esta configuración?",
-      "solucion": "Debe crear un perfil en 'Mi perfil', incluir la información y marcarlo como predeterminado mediante la estrella.",
+      "pregunta": "¿Qué configuración debe implementar en Moodle para lograr este objetivo?",
+      "solucion": "Agregar una pregunta aleatoria desde la categoría del banco",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Editar el encabezado en cada exportación de forma individual.",
-        "correcta": false
-       },
-       {
-        "texto": "Crear un perfil en 'Mi perfil', cargar los datos y marcarlo como predeterminado.",
+        "texto": "Agregar una pregunta aleatoria desde la categoría del banco",
         "correcta": true
        },
        {
-        "texto": "Configurar los datos de la institución en la pantalla de carga inicial de Cátedra.",
+        "texto": "Generar 30 archivos XML distintos en Cátedra",
         "correcta": false
        },
        {
-        "texto": "Guardar el archivo de exportación como una plantilla de Word personalizada.",
+        "texto": "Configurar el cuestionario para que sea de respuesta corta",
+        "correcta": false
+       },
+       {
+        "texto": "Desactivar la opción de puntos enteros en Moodle",
         "correcta": false
        }
       ],
@@ -620,420 +648,45 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "marcar uno como predeterminado"
+        "trozo": "cada estudiante reciba preguntas distintas"
        }
       ]
      },
      {
       "orden": 16,
-      "tema": "Uso de versiones y perfiles",
+      "tema": "Exportación y Moodle",
       "nivel": "aplicar",
       "tipo": "truefalse",
-      "fuente": "Primero los datos de la materia; si no tiene, tu perfil predeterminado y tus datos; y si no, lo último que escribiste. Siempre puedes cambiarlo en esa evaluación.",
-      "enunciado_compartido": "Gestión de versiones y personalización de encabezados.",
+      "fuente": "Imprime a doble cara, volteando por el borde corto, a tamaño real (100 %) y sin activar el folleto de la impresora.",
+      "enunciado_compartido": "Un docente intenta subir su evaluación a Moodle, pero al intentar realizar la carga en el banco de preguntas, el sistema reporta un error de formato y rechaza el archivo XML generado por Cátedra.",
       "sigue_enunciado_compartido": true,
-      "enunciado": "El docente tiene configurado un perfil predeterminado, pero la evaluación actual corresponde a una materia con un profesor distinto.",
+      "enunciado": "El docente ha exportado un PDF utilizando el 'Modo folleto' para ahorrar papel. Al imprimirlo, las páginas aparecen desordenadas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Es posible modificar los datos del docente en la pantalla de exportación aunque exista un perfil predeterminado.",
-      "solucion": "Verdadero, ya que aunque el perfil predeterminado se aplique automáticamente, es posible cambiar los datos directamente en la evaluación antes de exportar.",
+      "pregunta": "Para que el folleto se imprima correctamente, es necesario configurarlo a doble cara volteando por el borde corto.",
+      "solucion": "Verdadero",
       "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": true
-       },
-       {
-        "texto": "Falso",
-        "correcta": false
-       }
-      ],
+      "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Verdadero",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Siempre puedes cambiarlo en esa evaluación"
-       }
-      ]
-     }
-    ]
-   },
-   "crear:2": {
-    "preguntas": [
-     {
-      "orden": 17,
-      "tema": "Primeros pasos e instalación",
-      "nivel": "aplicar",
-      "tipo": "truefalse",
-      "fuente": "La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».",
-      "enunciado_compartido": "Un docente que posee un equipo Mac con procesador Intel desea instalar la aplicación Cátedra para gestionar sus evaluaciones.",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "La instalación de la aplicación es viable en el equipo mencionado.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "La afirmación es:",
-      "solucion": "La aplicación Cátedra para macOS solo funciona en equipos con chip Apple (M1 o posterior), por lo tanto, no es posible instalarla en un Mac con procesador Intel. La afirmación es Falso.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": false
-       },
-       {
-        "texto": "Falso",
-        "correcta": true
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "Falso",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "instalación es viable en el equipo"
-       }
-      ]
-     },
-     {
-      "orden": 18,
-      "tema": "Primeros pasos e instalación",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "El archivo: .PDF .DOCX o .TXT , de hasta 40 MB.",
-      "enunciado_compartido": "Un docente intenta convertir un archivo PDF de 50 MB con 200 páginas utilizando la herramienta de conversión de Cátedra.",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Ante esta situación, ¿cuál es el resultado del proceso de conversión?",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "",
-      "solucion": "El material establece que el límite máximo para los archivos es de 40 MB y, específicamente para los PDF, se indica un límite de 150 páginas. Dado que el archivo tiene 50 MB y 200 páginas, excede ambos límites permitidos.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "El archivo se procesa correctamente porque Cátedra gestiona automáticamente documentos grandes.",
-        "correcta": false
-       },
-       {
-        "texto": "La conversión se realiza pero solo se incluyen las primeras 150 páginas del documento.",
-        "correcta": false
-       },
-       {
-        "texto": "El proceso no es viable debido a que el archivo supera tanto el límite de tamaño de 40 MB como el de 150 páginas.",
-        "correcta": true
-       },
-       {
-        "texto": "Cátedra permite el procesamiento pero solicita una clave de pago adicional para archivos mayores a 40 MB.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "excede ambos"
-       }
-      ]
-     },
-     {
-      "orden": 19,
-      "tema": "Primeros pasos e instalación",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "Cátedra lo avisa y ofrece Leer el PDF con IA, que lee hasta 15 páginas como imagen.",
-      "enunciado_compartido": "Un docente sube un archivo PDF escaneado de 20 páginas que no contiene texto seleccionable para procesar en Cátedra.",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Considerando las limitaciones técnicas de Cátedra para archivos escaneados, ¿qué sucede con el contenido del documento?",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "",
-      "solucion": "El manual especifica que para los PDF escaneados, Cátedra puede procesar hasta 15 páginas como imagen. Al tener el archivo 20 páginas, 5 de ellas no serán procesadas.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Cátedra procesa las 20 páginas completas sin restricciones adicionales.",
-        "correcta": false
-       },
-       {
-        "texto": "El sistema rechaza el archivo por completo al superar el límite de 15 páginas para escaneos.",
-        "correcta": false
-       },
-       {
-        "texto": "Se procesan únicamente las primeras 15 páginas, dejando fuera las 5 restantes.",
-        "correcta": true
-       },
-       {
-        "texto": "El docente debe dividir el archivo en dos partes de 10 páginas para que el sistema las acepte.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "lee hasta 15 páginas"
-       }
-      ]
-     },
-     {
-      "orden": 20,
-      "tema": "Configuración de la clave Gemini",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "Es gratis, con límites de uso que alcanzan para el trabajo normal de un docente. En horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Un docente que utiliza el plan gratuito de la API de Gemini recibe un mensaje de error indicando que se han superado las solicitudes permitidas.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Qué acción debe realizar el docente para solucionar este inconveniente?",
-      "solucion": "El material indica que ante límites de uso en el plan gratuito, el docente debe esperar unos minutos, ya que el servicio suele restablecerse tras periodos de alta demanda.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Generar inmediatamente una nueva clave de API en Google AI Studio.",
-        "correcta": false
-       },
-       {
-        "texto": "Esperar unos minutos antes de intentar realizar la operación nuevamente.",
-        "correcta": true
-       },
-       {
-        "texto": "Reinstalar la aplicación Cátedra para limpiar la caché de solicitudes.",
-        "correcta": false
-       },
-       {
-        "texto": "Configurar una conexión a internet más estable para evitar el bloqueo de la API.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "esperar unos minutos"
-       }
-      ]
-     },
-     {
-      "orden": 21,
-      "tema": "Conversión y edición de documentos",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "Revisa las preguntas. (1) Mostrar. (2) Puntos. (3) Abrir todas. (4) Una pregunta marcada «Revisar», con su motivo.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Durante la edición, una pregunta aparece marcada como 'Revisar' porque la IA dedujo la respuesta a partir de un cuadro incluido en el documento original.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Cuál es la forma correcta de proceder ante esta marca?",
-      "solucion": "El manual subraya que las preguntas marcadas como 'Revisar' deben ser confirmadas por el docente comparándolas con el documento original para garantizar la exactitud.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Aceptar automáticamente la sugerencia de la IA sin realizar ninguna comprobación adicional.",
-        "correcta": false
-       },
-       {
-        "texto": "Eliminar la pregunta y redactarla nuevamente desde cero para evitar errores de la IA.",
-        "correcta": false
-       },
-       {
-        "texto": "Comparar la respuesta sugerida con el documento original antes de confirmar o corregir la pregunta.",
-        "correcta": true
-       },
-       {
-        "texto": "Ignorar la marca de revisión, ya que la IA es capaz de interpretar cuadros sin errores.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "comparar la sugerencia"
-       }
-      ]
-     },
-     {
-      "orden": 22,
-      "tema": "Gestión de puntos y tipos de pregunta",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "escribes cuánto vale cada pregunta de cada tipo y el total pasa a ser la suma: 10 de selección múltiple a 2 puntos y 5 de completar a 5 valen 45.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Una evaluación cuenta con 10 preguntas de selección múltiple y 5 de completar. Si el docente decide configurar los puntos 'Según el tipo' asignando 2 puntos a cada selección múltiple y 5 puntos a cada completar.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Cuál será el puntaje total de la evaluación tras este cambio?",
-      "solucion": "El cálculo es: (10 preguntas * 2 puntos) + (5 preguntas * 5 puntos) = 20 + 25 = 45 puntos.",
-      "operacion": "(10 * 2) + (5 * 5)",
-      "opciones": [
-       {
-        "texto": "45 puntos.",
-        "correcta": true
-       },
-       {
-        "texto": "100 puntos, ya que el sistema ajusta automáticamente los valores para mantener el total.",
-        "correcta": false
-       },
-       {
-        "texto": "7 puntos, sumando los valores unitarios asignados.",
-        "correcta": false
-       },
-       {
-        "texto": "25 puntos, priorizando el tipo de pregunta con mayor valor unitario.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "el total pasa a ser la suma"
-       }
-      ]
-     },
-     {
-      "orden": 23,
-      "tema": "Configuración de la clave Gemini",
-      "nivel": "analizar",
-      "tipo": "multichoice",
-      "fuente": "Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Un docente, preocupado por la confidencialidad de sus evaluaciones, utiliza el plan de pago de la API de Gemini.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Qué impacto tiene esta elección en la privacidad de sus datos?",
-      "solucion": "Bajo los términos de la API de Gemini, el uso del plan de pago garantiza que Google no utiliza la información enviada para mejorar sus productos ni permite su revisión por parte de su personal.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Google puede revisar los datos para mejorar la calidad de sus servicios.",
-        "correcta": false
-       },
-       {
-        "texto": "La confidencialidad es idéntica a la del plan gratuito, ya que los términos de privacidad no cambian.",
-        "correcta": false
-       },
-       {
-        "texto": "Google no utiliza los datos enviados para mejorar sus productos ni permite su revisión por personas.",
-        "correcta": true
-       },
-       {
-        "texto": "Los datos se almacenan localmente en los servidores de Google, excluyendo el procesamiento en la nube.",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Google no utiliza los datos"
-       }
-      ]
-     },
-     {
-      "orden": 24,
-      "tema": "Conversión y edición de documentos",
-      "nivel": "evaluar",
-      "tipo": "essay",
-      "fuente": "",
-      "enunciado_compartido": "Un docente ha convertido un PDF escaneado complejo a través de Cátedra, resultando en múltiples preguntas marcadas como 'Revisar' por la IA.",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Justifica por qué es indispensable la intervención manual del docente en este escenario y qué riesgos pedagógicos conlleva omitir la revisión.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "",
-      "solucion": "",
-      "operacion": "",
-      "opciones": [],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [
-       {
-        "criterio": "Análisis del proceso",
-        "descripcion": "Explica correctamente que la IA puede interpretar erróneamente marcas en documentos escaneados y que la supervisión humana es necesaria."
-       },
-       {
-        "criterio": "Justificación pedagógica",
-        "descripcion": "Argumenta la importancia de garantizar la precisión de la clave de respuestas para evitar errores en la evaluación de los estudiantes."
-       },
-       {
-        "criterio": "Claridad",
-        "descripcion": "La respuesta es coherente, utiliza terminología adecuada y aborda los riesgos de la automatización sin supervisión."
-       }
-      ],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "indispensable la revisión manual"
+        "trozo": "requiere impresión a doble cara volteando por el borde corto"
        }
       ]
      }
@@ -1046,14 +699,14 @@
       "tema": "Primeros pasos e instalación",
       "nivel": "comprender",
       "tipo": "truefalse",
-      "fuente": "Escribir, revisar, exportar y ordenar funciona sin conexión.",
+      "fuente": "La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La exportación de evaluaciones a formato PDF es una función que requiere una conexión a internet activa para completar el proceso de generación del documento.",
+      "enunciado": "La versión de Cátedra para macOS es compatible con los equipos que utilizan procesadores Intel.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Falso",
+      "pregunta": "",
       "solucion": "Falso",
       "operacion": "",
       "opciones": [
@@ -1070,13 +723,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Escribir, revisar, exportar y ordenar funciona sin conexión."
+        "trozo": "La versión de Cátedra para macOS es compatible con los equipos que utilizan procesadores Intel."
        }
       ]
      },
@@ -1085,14 +739,14 @@
       "tema": "Configuración de la clave Gemini",
       "nivel": "comprender",
       "tipo": "truefalse",
-      "fuente": "Crear desde cero y Editar un Moodle XML no la necesitan.",
+      "fuente": "Crear desde cero y Editar un Moodle XML no la necesitan. Si todavía no la guardaste, la tarjeta «Convertir un documento» dice Necesita tu clave de Gemini.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Para abrir y realizar modificaciones en un archivo Moodle XML existente dentro de Cátedra, es obligatorio ingresar una clave de API de Gemini válida.",
+      "enunciado": "La clave de Gemini es obligatoria para todas las funciones de Cátedra, incluyendo la creación de evaluaciones desde cero.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "Falso",
+      "pregunta": "",
       "solucion": "Falso",
       "operacion": "",
       "opciones": [
@@ -1109,25 +763,26 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Crear desde cero y Editar un Moodle XML no la necesitan."
+        "trozo": "La clave de Gemini es obligatoria para todas las funciones de Cátedra, incluyendo la creación de evaluaciones desde cero."
        }
       ]
      },
      {
       "orden": 3,
-      "tema": "Conversión y edición de documentos",
+      "tema": "Conversión de documentos",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "Incompleta (rojo) Falta algo (enunciado, opciones, respuesta, una pareja o puntos válidos). Revisar (ámbar) Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta.",
+      "fuente": "El archivo: .PDF .DOCX o .TXT , de hasta 40 MB.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relacione el estado de la pregunta en el editor con su descripción técnica correspondiente.",
+      "enunciado": "Relacione los formatos y límites técnicos con sus características de carga en la aplicación.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1136,19 +791,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
-       "Estado Incompleta",
-       "Estado Revisar",
-       "Pregunta sin marca",
-       "Pág. N",
-       "Panel de navegación"
+       "PDF",
+       "DOCX",
+       "TXT",
+       "XML",
+       "Límite de peso"
       ],
       "items_derecha": [
-       "Falta información esencial como enunciado o respuesta",
-       "Requiere confirmación tras sugerencia de la IA",
-       "Pregunta lista para generar XML",
-       "Indica la página del documento original",
-       "Permite filtrar preguntas por tipo",
-       "Error de conexión al servidor"
+       "Formato digital o escaneado",
+       "Documento de Word",
+       "Texto plano",
+       "Formato de Moodle",
+       "40 MB",
+       "100 MB"
       ],
       "parejas": [
        {
@@ -1173,29 +828,26 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Incompleta (rojo) Falta algo"
-       },
-       {
-        "debe": 2,
-        "trozo": "Revisar (ámbar) Está completa, pero conviene confirmarla"
+        "trozo": "Relacione los formatos y límites técnicos con sus características de carga"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Gestión de puntos y tipos de pregunta",
+      "tema": "Edición y revisión de preguntas",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "Las preguntas de Completar valen puntos enteros, al menos uno por espacio, porque Moodle no admite decimales en sus espacios.",
+      "fuente": "Una pregunta sin marcas está lista. Solo hay dos marcas, y las dos dicen por qué: Incompleta (rojo) Falta algo... Revisar (ámbar) Está completa, pero conviene confirmarla",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Identifique la característica de configuración de puntaje para cada tipo de pregunta mencionado.",
+      "enunciado": "Identifique el significado de los estados y marcas en el editor de preguntas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1204,19 +856,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
-       "Completar",
-       "Selección múltiple",
-       "Numérica",
-       "Respuesta corta",
-       "Desarrollo"
+       "Incompleta",
+       "Revisar",
+       "Pág. N",
+       "Sin marca",
+       "Plegar"
       ],
       "items_derecha": [
-       "Requiere puntos enteros por espacio",
-       "Cada incorrecta marcada resta puntos",
-       "Compara el número exacto con tolerancia cero",
-       "No distingue mayúsculas",
-       "Calificada manualmente por el docente",
-       "Admite decimales en cualquier configuración"
+       "Falta información, impide generar XML",
+       "Pregunta completa, pero requiere confirmación",
+       "Referencia a la página del documento original",
+       "Pregunta lista para exportar",
+       "Ocultar el contenido de la pregunta",
+       "Pregunta borrada"
       ],
       "parejas": [
        {
@@ -1241,25 +893,26 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Las preguntas de Completar valen puntos enteros"
+        "trozo": "Identifique el significado de los estados y marcas en el editor de preguntas."
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Exportación a Moodle y papel",
+      "tema": "Gestión de puntos y versiones",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "Para Moodle: Descargar Moodle XML te deja elegir dónde guardar el archivo .xml. Para imprimir: Exportar evaluación abre la pantalla del PDF y el Word.",
+      "fuente": "Igual para todas: divide el total entre todas las preguntas. Según el tipo: escribes cuánto vale cada pregunta de cada tipo y el total pasa a ser la suma",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Asocie el formato de archivo resultante con el flujo de trabajo docente adecuado.",
+      "enunciado": "Asocie las funciones de gestión de puntaje con su efecto en la evaluación.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1268,19 +921,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
-       "Moodle XML",
-       "PDF",
-       "Word",
-       "ZIP de versiones",
-       "errores.log"
+       "Igual para todas",
+       "Según tipo",
+       "Puntos enteros",
+       "Ajustar versión",
+       "Total"
       ],
       "items_derecha": [
-       "Importación al banco de preguntas",
-       "Impresión de evaluaciones en papel",
-       "Documento editable de apoyo",
-       "Conjunto de evaluaciones para sorteo",
-       "Registro de fallos técnicos",
-       "Formato nativo de Moodle para importar directamente"
+       "Divide el total entre todas las preguntas",
+       "Asigna valores específicos por categoría de pregunta",
+       "Convierte decimales a valores sin fracciones en papel",
+       "Modifica el puntaje de una versión sorteada",
+       "Suma de los valores de todas las preguntas",
+       "Cambia el formato del XML"
       ],
       "parejas": [
        {
@@ -1305,25 +958,26 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Para Moodle: Descargar Moodle XML"
+        "trozo": "Asocie las funciones de gestión de puntaje con su efecto en la evaluación."
        }
       ]
      },
      {
       "orden": 6,
-      "tema": "Uso de versiones y perfiles",
+      "tema": "Exportación y Moodle",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Crea uno por cada institución donde das clase; puedes Editar, Duplicar, marcar uno como predeterminado (la estrella) o borrarlo.",
+      "fuente": "1 Crea el cuestionario en tu curso. 2 Entra al Banco de preguntas... 3 Importa el archivo... 4 Agrega las preguntas al cuestionario: en Editar cuestionario, agrégalas desde el banco.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Para personalizar la entrega, el docente crea un [A] por cada institución, mientras que para generar variantes de una evaluación se utiliza el sorteo de [B], asegurando que el [C] de la evaluación sea coherente con la configuración del perfil.",
+      "enunciado": "Para integrar la evaluación en Moodle, primero se debe crear el cuestionario, luego importar el archivo [A] en el [B] de preguntas y finalmente [C] las preguntas al cuestionario.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1339,15 +993,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "perfil",
+          "texto": "XML",
           "correcta": true
          },
          {
-          "texto": "banco",
+          "texto": "PDF",
           "correcta": false
          },
          {
-          "texto": "formato",
+          "texto": "DOCX",
           "correcta": false
          }
         ]
@@ -1356,15 +1010,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "versiones",
+          "texto": "banco",
           "correcta": true
          },
          {
-          "texto": "materias",
+          "texto": "archivo",
           "correcta": false
          },
          {
-          "texto": "logos",
+          "texto": "curso",
           "correcta": false
          }
         ]
@@ -1373,27 +1027,28 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "encabezado",
+          "texto": "agregar",
           "correcta": true
          },
          {
-          "texto": "puntaje",
+          "texto": "eliminar",
           "correcta": false
          },
          {
-          "texto": "código",
+          "texto": "modificar",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Crea uno por cada institución donde das clase"
+        "trozo": "primero se debe crear el cuestionario, luego importar el archivo [A] en el [B] de preguntas y finalmente [C] las preguntas al cuestionario."
        }
       ]
      },
@@ -1402,10 +1057,10 @@
       "tema": "Primeros pasos e instalación",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Una computadora con Windows o con macOS con chip Apple (M1 o posterior). Para convertir: tus evaluaciones en PDF, Word (.docx) o TXT.",
+      "fuente": "En macOS (chip Apple) 1 Descarga Catedra.dmg... 3 Arrastra la aplicación a Aplicaciones. En Windows 1 Descarga Catedra_Setup.exe... 2 Ejecútalo y sigue el asistente",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La instalación de Cátedra requiere un equipo con sistema operativo Windows o macOS con chip [A], permitiendo procesar archivos en formatos [B] o [C] para generar las evaluaciones.",
+      "enunciado": "La instalación en [A] requiere arrastrar la aplicación a la carpeta [B], mientras que en [C] se ejecuta el asistente de configuración.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1421,11 +1076,11 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "Apple",
+          "texto": "macOS",
           "correcta": true
          },
          {
-          "texto": "Intel",
+          "texto": "Windows",
           "correcta": false
          },
          {
@@ -1438,15 +1093,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "PDF",
+          "texto": "Aplicaciones",
           "correcta": true
          },
          {
-          "texto": "XML",
+          "texto": "Escritorio",
           "correcta": false
          },
          {
-          "texto": "PNG",
+          "texto": "Documentos",
           "correcta": false
          }
         ]
@@ -1455,27 +1110,28 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "Word",
+          "texto": "Windows",
           "correcta": true
          },
          {
-          "texto": "JSON",
+          "texto": "macOS",
           "correcta": false
          },
          {
-          "texto": "HTML",
+          "texto": "iOS",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "macOS con chip Apple (M1 o posterior)"
+        "trozo": "La instalación en [A] requiere arrastrar la aplicación a la carpeta [B], mientras que en [C] se ejecuta el asistente de configuración."
        }
       ]
      },
@@ -1484,10 +1140,10 @@
       "tema": "Configuración de la clave Gemini",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Queda cifrada en tu equipo y solo se usa para hablar con Google.",
+      "fuente": "1 En la ventana Conecta tu clave de Gemini, haz clic en Abrir Google AI Studio... 3 Copia la clave y pégala en el cuadro de la ventana. Queda cifrada en tu equipo",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La clave de API se obtiene mediante [A], posteriormente se ingresa en la ventana de configuración de la aplicación y finalmente se almacena [B] en el equipo para asegurar que solo se utilice al comunicarse con [C].",
+      "enunciado": "La clave de Gemini se obtiene en [A], se pega en la ventana de [B] y queda [C] en el equipo del docente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -1507,11 +1163,11 @@
           "correcta": true
          },
          {
-          "texto": "la configuración de Moodle",
+          "texto": "Moodle",
           "correcta": false
          },
          {
-          "texto": "el panel de Mis materias",
+          "texto": "Cátedra",
           "correcta": false
          }
         ]
@@ -1520,15 +1176,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "cifrada",
+          "texto": "configuración",
           "correcta": true
          },
          {
-          "texto": "en texto plano",
+          "texto": "exportación",
           "correcta": false
          },
          {
-          "texto": "en la nube",
+          "texto": "edición",
           "correcta": false
          }
         ]
@@ -1537,27 +1193,404 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "Google",
+          "texto": "cifrada",
           "correcta": true
          },
          {
-          "texto": "Moodle",
+          "texto": "pública",
           "correcta": false
          },
          {
-          "texto": "GitHub",
+          "texto": "visible",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Queda cifrada en tu equipo y solo se usa para hablar con Google."
+        "trozo": "La clave de Gemini se obtiene en [A], se pega en la ventana de [B] y queda [C] en el equipo del docente."
+       }
+      ]
+     }
+    ]
+   },
+   "crear:2": {
+    "preguntas": [
+     {
+      "orden": 17,
+      "tema": "Primeros pasos e instalación",
+      "nivel": "aplicar",
+      "tipo": "truefalse",
+      "fuente": "La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».",
+      "enunciado_compartido": "Un docente intenta instalar Cátedra en su equipo de trabajo. El docente usa un Mac con procesador Intel de 2018.",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "La versión actual de Cátedra no podrá ser instalada en el equipo del docente.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "Verdadero o Falso.",
+      "solucion": "El docente usa un Mac con procesador Intel. El manual indica que la versión para Mac solo funciona en chips Apple (M1 o posterior), por lo tanto, la instalación no es posible.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": true
+       },
+       {
+        "texto": "Falso",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "Verdadero",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "La versión actual de Cátedra no podrá ser instalada en el equipo del docente."
+       }
+      ]
+     },
+     {
+      "orden": 18,
+      "tema": "Primeros pasos e instalación",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "Cátedra lo avisa y ofrece Leer el PDF con IA, que lee hasta 15 páginas como imagen. Como la IA puede cambiar una marca por lo que ella cree correcto, todas sus respuestas quedan marcadas «Revisar».",
+      "enunciado_compartido": "Un docente intenta instalar Cátedra en su equipo de trabajo. El docente tiene un PDF escaneado de 20 páginas.",
+      "sigue_enunciado_compartido": true,
+      "enunciado": "El docente intenta procesar un PDF escaneado de 20 páginas.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Por qué Cátedra no procesará el documento completo de forma automática?",
+      "solucion": "El manual establece que el límite para leer páginas escaneadas como imagen es de 15 páginas, por lo que un documento de 20 páginas supera este límite.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "El archivo excede el límite de 15 páginas para lectura de escaneos como imagen.",
+        "correcta": true
+       },
+       {
+        "texto": "El archivo supera el tamaño máximo permitido de 40MB.",
+        "correcta": false
+       },
+       {
+        "texto": "La IA solo puede procesar archivos de texto digital y no escaneos.",
+        "correcta": false
+       },
+       {
+        "texto": "El sistema requiere que cada página sea un archivo individual.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "El archivo excede el límite de 15 páginas para lectura de escaneos como imagen."
+       }
+      ]
+     },
+     {
+      "orden": 19,
+      "tema": "Primeros pasos e instalación",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "El PDF «está protegido con contraseña» Ábrelo con la contraseña, quita la protección (Imprimir → Guardar como PDF) y súbelo de nuevo.",
+      "enunciado_compartido": "Un docente intenta instalar Cátedra en su equipo de trabajo. El docente recibe un aviso de 'archivo protegido' al intentar convertir un PDF.",
+      "sigue_enunciado_compartido": true,
+      "enunciado": "El docente recibe un aviso de que su archivo PDF está protegido.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué acción debe realizar para que Cátedra pueda leer el contenido?",
+      "solucion": "La protección impide el acceso a los datos; el docente debe abrir el archivo con la contraseña y guardarlo de nuevo como PDF sin restricciones.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Abrir el archivo con su contraseña y guardarlo nuevamente como PDF para eliminar la protección.",
+        "correcta": true
+       },
+       {
+        "texto": "Cambiar el nombre del archivo a uno que no contenga caracteres especiales.",
+        "correcta": false
+       },
+       {
+        "texto": "Convertir el archivo a formato .docx antes de subirlo.",
+        "correcta": false
+       },
+       {
+        "texto": "Forzar la lectura del archivo desde la configuración avanzada de Cátedra.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Abrir el archivo con su contraseña y guardarlo nuevamente como PDF para eliminar la protección."
+       }
+      ]
+     },
+     {
+      "orden": 20,
+      "tema": "Configuración de la clave Gemini",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "En horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos. Con el plan de pago de tu cuenta de Google se quitan esos límites.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un docente que utiliza la versión gratuita de la API de Gemini recibe un error indicando que hay 'demasiadas solicitudes'.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la causa más probable de este error?",
+      "solucion": "El plan gratuito tiene límites de uso y en momentos de alta demanda Google impone restricciones temporales.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "El docente ha alcanzado los límites de uso temporales impuestos al plan gratuito.",
+        "correcta": true
+       },
+       {
+        "texto": "La clave API ha caducado y debe ser renovada inmediatamente.",
+        "correcta": false
+       },
+       {
+        "texto": "La conexión a internet del equipo es insuficiente para la comunicación con Google.",
+        "correcta": false
+       },
+       {
+        "texto": "El archivo que intenta procesar es demasiado grande para la API.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "El docente ha alcanzado los límites de uso temporales impuestos al plan gratuito."
+       }
+      ]
+     },
+     {
+      "orden": 21,
+      "tema": "Conversión de documentos",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "La IA también rechaza lo que no es una evaluación. (La IA) puede devolver lo que ella cree correcto en lugar de lo que tú marcaste. Por eso todas sus respuestas quedan para revisar.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Una pregunta de selección múltiple convertida aparece en el editor con una marca de revisión debido a 'opciones iguales'.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Por qué el sistema marca esta pregunta para revisión?",
+      "solucion": "La IA detecta inconsistencias lógicas en las opciones, como duplicados, que requieren la intervención del docente para asegurar la calidad de la evaluación.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Se ha detectado un problema de lógica en las opciones que requiere validación humana.",
+        "correcta": true
+       },
+       {
+        "texto": "La pregunta ha sido procesada por una IA externa y no por Cátedra.",
+        "correcta": false
+       },
+       {
+        "texto": "El sistema ha detectado que la pregunta es demasiado corta.",
+        "correcta": false
+       },
+       {
+        "texto": "Las opciones no siguen un orden alfabético estricto.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Se ha detectado un problema de lógica en las opciones que requiere validación humana."
+       }
+      ]
+     },
+     {
+      "orden": 22,
+      "tema": "Edición y revisión de preguntas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "Si tu XML trae algo que el editor no guarda (crédito parcial a una opción, respuestas alternativas en una respuesta corta, tolerancia en una numérica o retroalimentación propia de cada opción), Cátedra te avisa.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Al editar un archivo XML existente en Cátedra, el docente observa que cierta información de retroalimentación ha desaparecido.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es la razón técnica de este comportamiento?",
+      "solucion": "El editor de Cátedra tiene limitaciones específicas y no conserva todos los campos avanzados que Moodle permite, como la retroalimentación propia de cada opción.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción.",
+        "correcta": true
+       },
+       {
+        "texto": "El archivo XML estaba dañado antes de ser abierto en Cátedra.",
+        "correcta": false
+       },
+       {
+        "texto": "La versión de Moodle del docente es incompatible con el editor.",
+        "correcta": false
+       },
+       {
+        "texto": "El editor borra automáticamente los campos que no fueron generados por la IA.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción."
+       }
+      ]
+     },
+     {
+      "orden": 23,
+      "tema": "Configuración de la clave Gemini",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un docente que maneja datos confidenciales utiliza el plan gratuito de la API de Gemini para procesar sus evaluaciones.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué riesgo implica esta configuración?",
+      "solucion": "El plan gratuito permite que Google utilice los datos enviados para mejorar sus productos, incluyendo la posibilidad de que personas revisen el contenido.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana.",
+        "correcta": true
+       },
+       {
+        "texto": "Los datos confidenciales son eliminados automáticamente de los servidores de Google tras el procesamiento.",
+        "correcta": false
+       },
+       {
+        "texto": "La privacidad está garantizada por el cifrado de la clave API.",
+        "correcta": false
+       },
+       {
+        "texto": "Google prohíbe el uso de su API gratuita para datos confidenciales, bloqueando el acceso.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana."
+       }
+      ]
+     },
+     {
+      "orden": 24,
+      "tema": "Conversión de documentos",
+      "nivel": "evaluar",
+      "tipo": "essay",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un docente tiene una evaluación con 150 páginas de PDF escaneado, fórmulas complejas en LaTeX, tablas de respuestas y requiere exportar en modo folleto con varias versiones aleatorias. Evalúe la viabilidad de este flujo de trabajo en Cátedra, considerando las limitaciones de la IA y el formato.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "Justifique el proceso necesario para este requerimiento.",
+      "solucion": "",
+      "operacion": "",
+      "opciones": [],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [
+       {
+        "criterio": "Viabilidad técnica",
+        "descripcion": "Identifica correctamente que el límite de 15 páginas para escaneos obliga a una segmentación o cambio de formato."
+       },
+       {
+        "criterio": "Gestión de elementos",
+        "descripcion": "Explica la necesidad de verificar las fórmulas LaTeX y la configuración de puntos enteros para la exportación."
+       },
+       {
+        "criterio": "Flujo de trabajo",
+        "descripcion": "Propone un orden lógico: conversión, revisión manual exhaustiva, configuración de folleto y sorteo de versiones."
+       }
+      ],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "Evalúe la viabilidad y el flujo de trabajo en Cátedra"
        }
       ]
      }
@@ -1568,33 +1601,33 @@
      {
       "orden": 11,
       "incorrectas": [
-       "Imprimir a doble cara volteando por el borde largo configurando el modo folleto de la impresora.",
-       "Imprimir las páginas impares en modo normal y posteriormente las páginas pares en modo folleto.",
-       "Configurar el modo folleto en la impresora seleccionando la opción de impresión a una cara simple."
+       "8 puntos",
+       "12 puntos",
+       "15 puntos"
       ]
      },
      {
       "orden": 18,
       "incorrectas": [
-       "El archivo se procesa correctamente ya que el sistema de Cátedra gestiona de forma automática los documentos de gran extensión.",
-       "La conversión se realiza integrando las primeras 150 páginas del documento original ignorando el resto del contenido.",
-       "Cátedra permite el procesamiento del archivo pero solicita una clave de pago adicional para los archivos que superan los 40 MB."
+       "La IA procesa archivos de texto digital y también escaneos con limitaciones.",
+       "El archivo supera el tamaño máximo permitido de 40MB para el procesamiento total.",
+       "El sistema requiere que cada página sea un archivo individual para su lectura."
+      ]
+     },
+     {
+      "orden": 19,
+      "incorrectas": [
+       "Convertir el archivo a formato .docx antes de subirlo para que el sistema pueda leer el contenido del PDF.",
+       "Forzar la lectura del archivo desde la configuración avanzada de Cátedra mediante el uso de herramientas externas.",
+       "Cambiar el nombre del archivo a uno que no contenga caracteres especiales para que Cátedra pueda leer el contenido."
       ]
      },
      {
       "orden": 21,
       "incorrectas": [
-       "Pasar por alto la marca de revisión, dado que la IA interpreta cuadros del documento original con precisión.",
-       "Validar la sugerencia de la IA sin realizar una comparación con el documento original de la pregunta.",
-       "Borrar la pregunta marcada y redactar una nueva desde cero para evitar posibles errores de la IA."
-      ]
-     },
-     {
-      "orden": 22,
-      "incorrectas": [
-       "9 puntos.",
-       "15 puntos.",
-       "50 puntos."
+       "La pregunta ha sido procesada por una IA externa y no por Cátedra, lo cual requiere validación humana.",
+       "Las opciones no siguen un orden alfabético estricto dentro de la pregunta de selección múltiple convertida.",
+       "El sistema ha detectado que la pregunta es demasiado corta para ser procesada correctamente en el editor."
       ]
      }
     ]
@@ -1604,35 +1637,87 @@
      {
       "orden": 21,
       "pasos": "",
-      "respuesta": "Comparar la respuesta sugerida con el documento original antes de confirmar o corregir la pregunta.",
+      "respuesta": "Se ha detectado un problema de lógica en las opciones que requiere validación humana.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "conviene confirmarlas; la propia pregunta dice por qué",
-      "nivel": "comprender"
+      "apoyo": "Posibles problemas Sin IA: preguntas repetidas, opciones iguales",
+      "nivel": "recordar"
      },
      {
       "orden": 22,
-      "pasos": "10 preguntas * 2 puntos = 20 puntos. 5 preguntas * 5 puntos = 25 puntos. 20 + 25 = 45 puntos.",
-      "respuesta": "45 puntos.",
+      "pasos": "",
+      "respuesta": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "10 de selección múltiple a 2 puntos y 5 de completar a 5 valen 45",
-      "nivel": "aplicar"
+      "apoyo": "retroalimentación propia de cada opción, Cátedra te avisa",
+      "nivel": "recordar"
      },
      {
       "orden": 23,
       "pasos": "",
-      "respuesta": "Google no utiliza los datos enviados para mejorar sus productos ni permite su revisión por personas.",
+      "respuesta": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "con el plan de pago (facturación activada) no",
+      "apoyo": "con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos",
       "nivel": "recordar"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "El manual en la sección '1 · PRIMEROS PASOS' indica explícitamente: 'La versión para Mac no funciona en un Mac con procesador Intel'. Por lo tanto, la afirmación de que es compatible es falsa.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "El manual en la sección '2 · PRIMEROS PASOS' especifica: 'Crear desde cero y Editar un Moodle XML no la necesitan'. Por lo tanto, la afirmación de que es obligatoria para todas las funciones es falsa.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El manual en la sección '5 · REFERENCIA' indica que el límite de archivo que se puede procesar es de 40 MB. La clave asigna 'Límite de peso' a '40 MB', lo cual es correcto según el texto.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El manual en la sección '4 · GUÍAS POR TAREA' (Revisar las preguntas) define claramente cada marca. La clave asigna correctamente cada estado a su descripción.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El manual en la sección '4 · GUÍAS POR TAREA' (Los puntos) y 'Varias versiones' describe estas funciones. La clave asigna correctamente cada función a su efecto.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "El manual en la sección '4 · GUÍAS POR TAREA' (Importar el XML en Moodle) dice: 'Entra al Banco de preguntas... Importa el archivo... Agrega las preguntas al cuestionario'. La clave coincide con este procedimiento.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El manual en la sección '1 · PRIMEROS PASOS' (Instalar Cátedra) detalla: 'En macOS... Arrastra la aplicación a Aplicaciones' y 'En Windows... Ejecútalo y sigue el asistente'. La clave coincide con esta información.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "El manual en la sección '2 · PRIMEROS PASOS' (Cómo conseguirla) indica que se obtiene en 'Google AI Studio', se pega en la ventana de 'Conecta tu clave de Gemini' (que actúa como configuración) y queda 'cifrada en tu equipo'. La clave coincide con estos datos.",
+      "reclamo": false,
+      "argumento": ""
      }
     ]
    },
@@ -1646,7 +1731,7 @@
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Escribir, revisar, exportar y ordenar funciona sin conexión.",
+      "apoyo": "La versión para Mac no funciona en un Mac con procesador Intel",
       "nivel": "recordar"
      },
      {
@@ -1657,150 +1742,150 @@
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Crear desde cero y Editar un Moodle XML no la necesitan.",
-      "nivel": "recordar"
+      "apoyo": "Crear desde cero y Editar un Moodle XML no la necesitan",
+      "nivel": "comprender"
      },
      {
       "orden": 3,
       "pasos": "",
-      "respuesta": "1-d; 2-f; 3-a; 4-b; 5-e",
+      "respuesta": "1-a; 2-c; 3-f; 4-d; 5-e",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Incompleta (rojo) Falta algo. Revisar (ámbar) Está completa, pero conviene confirmarla. Pág. N no es una marca: es la página del documento original.",
-      "nivel": "comprender"
+      "apoyo": "PDF: Formato digital o escaneado; DOCX: Documento de Word; TXT: Texto plano; XML: Formato de Moodle; Límite de peso: 40 MB",
+      "nivel": "recordar"
      },
      {
       "orden": 4,
       "pasos": "",
-      "respuesta": "1-f; 2-e; 3-d; 4-a; 5-b",
+      "respuesta": "1-a; 2-d; 3-c; 4-b; 5-e",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Completar: cada espacio necesita al menos dos opciones. Selección múltiple con varias correctas, cada incorrecta marcada resta puntos. Numérica: Moodle compara el número exacto (tolerancia 0). Respuesta corta: Moodle no distingue mayúsculas.",
+      "apoyo": "Incompleta: Falta algo; Revisar: Está completa, pero conviene confirmarla; Pág. N: página del documento original; Plegar: solo oculta",
       "nivel": "comprender"
      },
      {
       "orden": 5,
       "pasos": "",
-      "respuesta": "1-e; 2-c; 3-b; 4-f; 5-a",
+      "respuesta": "1-b; 2-e; 3-c; 4-f; 5-a",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Moodle XML: Importar el XML en Moodle. PDF: Exportar en PDF o Word. ZIP de versiones: Sortear las versiones.",
+      "apoyo": "Igual para todas: divide el total entre todas las preguntas; Según el tipo: escribes cuánto vale cada pregunta de cada tipo; Puntos enteros: el PDF y el Word llevan su propia copia de los puntos, en enteros",
       "nivel": "comprender"
      },
      {
       "orden": 6,
       "pasos": "",
-      "respuesta": "A: perfil; B: versiones; C: encabezado",
+      "respuesta": "A: XML; B: banco; C: agregar",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Crea un perfil por cada institución. Sortear las versiones. El encabezado de tu institución.",
-      "nivel": "comprender"
+      "apoyo": "Importa el archivo. En la pestaña Importar, elige «Formato XML de Moodle»; Entra al Banco de preguntas; Agrega las preguntas al cuestionario",
+      "nivel": "aplicar"
      },
      {
       "orden": 7,
       "pasos": "",
-      "respuesta": "A: Apple; B: PDF; C: Word",
+      "respuesta": "A: macOS; B: Aplicaciones; C: Windows",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Windows o con macOS con chip Apple. tus evaluaciones en PDF, Word (.docx) o TXT.",
+      "apoyo": "En macOS: Arrastra la aplicación a Aplicaciones; En Windows: Ejecútalo y sigue el asistente",
       "nivel": "recordar"
      },
      {
       "orden": 8,
       "pasos": "",
-      "respuesta": "A: Google AI Studio; B: cifrada; C: Google",
+      "respuesta": "A: Google AI Studio; B: configuración; C: cifrada",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "haz clic en Abrir Google AI Studio. Queda cifrada en tu equipo y solo se usa para hablar con Google.",
+      "apoyo": "haz clic en Abrir Google AI Studio; Pega la clave en el cuadro de la ventana; Queda cifrada en tu equipo",
       "nivel": "recordar"
      },
      {
       "orden": 9,
       "pasos": "",
-      "respuesta": "_editado",
+      "respuesta": "txt",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "El archivo nuevo se llama <nombre>_editado.xml.",
-      "nivel": "recordar"
+      "apoyo": "Guarda su respuesta como archivo .txt y súbela con Convertir un documento",
+      "nivel": "aplicar"
      },
      {
       "orden": 10,
       "pasos": "",
-      "respuesta": "Completar",
+      "respuesta": "Completar la información faltante",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Las preguntas de Completar valen puntos enteros, al menos uno por espacio, porque Moodle no admite decimales en sus espacios.",
-      "nivel": "recordar"
+      "apoyo": "Las preguntas en rojo están incompletas: Generar XML no avanza hasta que las completes",
+      "nivel": "aplicar"
      },
      {
       "orden": 11,
-      "pasos": "",
-      "respuesta": "D) Imprimir a doble cara volteando por el borde corto sin activar el modo folleto de la impresora.",
+      "pasos": "100 puntos / 10 preguntas = 10",
+      "respuesta": "10 puntos",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Imprime a doble cara, volteando por el borde corto, a tamaño real (100 %) y sin activar el folleto de la impresora.",
+      "apoyo": "Igual para todas: divide el total entre todas las preguntas",
       "nivel": "aplicar"
      },
      {
       "orden": 12,
-      "pasos": "",
-      "respuesta": "A) Marcar 'Sacar varias versiones de esta evaluación' en la pestaña Evaluación y sortear.",
+      "pasos": "(5 preguntas * 5 puntos) + (5 preguntas * 10 puntos) = 25 + 50 = 75",
+      "respuesta": "75 puntos",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "En Exportar evaluación, pestaña Evaluación, marca Sacar varias versiones de esta evaluación.",
+      "apoyo": "escribes cuánto vale cada pregunta de cada tipo y el total pasa a ser la suma",
       "nivel": "aplicar"
      },
      {
       "orden": 13,
       "pasos": "",
-      "respuesta": "B) Activar 'Dividir en partes' en la pestaña Preguntas.",
+      "respuesta": "El valor permanece como decimal en el archivo XML",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Dividir en partes: agrupa por tipo.",
-      "nivel": "aplicar"
+      "apoyo": "Con Puntos enteros (pestaña Preguntas, activada de fábrica) el PDF y el Word llevan su propia copia de los puntos, en enteros y con el mismo total. El Moodle XML no cambia.",
+      "nivel": "analizar"
      },
      {
       "orden": 14,
       "pasos": "",
-      "respuesta": "C) Marcar 'No repetir preguntas entre versiones' y 'Barajar el orden' antes de sortear.",
+      "respuesta": "Seleccionar el formato XML de Moodle en la pestaña de importación",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Marca No repetir preguntas entre versiones y Barajar el orden si los quieres, y haz clic en Sortear las versiones.",
+      "apoyo": "En la pestaña Importar, elige «Formato XML de Moodle»",
       "nivel": "aplicar"
      },
      {
       "orden": 15,
       "pasos": "",
-      "respuesta": "B) Crear un perfil en 'Mi perfil', cargar los datos y marcarlo como predeterminado.",
+      "respuesta": "Agregar una pregunta aleatoria desde la categoría del banco",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Crea uno por cada institución donde das clase; puedes Editar, Duplicar, marcar uno como predeterminado (la estrella) o borrarlo.",
+      "apoyo": "una pregunta aleatoria de la categoría del banco le da a cada estudiante preguntas distintas",
       "nivel": "aplicar"
      },
      {
@@ -1811,35 +1896,24 @@
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Siempre puedes cambiarlo en esa evaluación.",
-      "nivel": "comprender"
+      "apoyo": "Imprime a doble cara, volteando por el borde corto",
+      "nivel": "aplicar"
      },
      {
       "orden": 17,
       "pasos": "",
-      "respuesta": "Falso",
+      "respuesta": "Verdadero",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "La versión para Mac no funciona en un Mac con procesador Intel.",
-      "nivel": "recordar"
+      "apoyo": "La versión para Mac no funciona en un Mac con procesador Intel",
+      "nivel": "aplicar"
      },
      {
       "orden": 18,
       "pasos": "",
-      "respuesta": "C) El proceso no es viable debido a que el archivo supera tanto el límite de tamaño de 40 MB como el de 150 páginas.",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "Archivo que se puede procesar 40 MB; PDF de hasta 150 páginas.",
-      "nivel": "analizar"
-     },
-     {
-      "orden": 19,
-      "pasos": "",
-      "respuesta": "A) Se procesan únicamente las primeras 15 páginas, dejando fuera las 5 restantes.",
+      "respuesta": "El archivo excede el límite de 15 páginas para lectura de escaneos como imagen.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -1848,128 +1922,725 @@
       "nivel": "analizar"
      },
      {
-      "orden": 20,
+      "orden": 19,
       "pasos": "",
-      "respuesta": "D) Esperar unos minutos antes de intentar realizar la operación nuevamente.",
+      "respuesta": "Abrir el archivo con su contraseña y guardarlo nuevamente como PDF para eliminar la protección.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "En horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos.",
+      "apoyo": "Ábrelo con la contraseña, quita la protección (Imprimir → Guardar como PDF) y súbelo de nuevo.",
       "nivel": "aplicar"
+     },
+     {
+      "orden": 20,
+      "pasos": "",
+      "respuesta": "El docente ha alcanzado los límites de uso temporales impuestos al plan gratuito.",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "El plan gratuito tiene límites. En horas de mucha demanda Google puede tardar más o pedirte esperar unos minutos.",
+      "nivel": "analizar"
+     }
+    ]
+   },
+   "conjunto": {
+    "defectos": [
+     {
+      "tipo": "repetida",
+      "lee": 1,
+      "contesta": 17,
+      "trozo": "",
+      "explicacion": "Ambas preguntas evalúan el mismo conocimiento técnico sobre la compatibilidad de Cátedra con procesadores Intel."
+     }
+    ]
+   },
+   "reclamar:2": {
+    "respuestas": [
+     {
+      "orden": 17,
+      "prueba": "El manual de usuario, en la sección 1 (Primeros pasos), especifica explícitamente que la versión para Mac no funciona en un Mac con procesador Intel.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 18,
+      "prueba": "La sección 5 (Límites) y la sección 3 (PDF escaneado) confirman que el límite para la lectura de escaneos como imagen es de 15 páginas, por lo que un archivo de 20 páginas excede esta capacidad.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 19,
+      "prueba": "La sección 7 (Si algo sale mal) indica textualmente que para un PDF protegido se debe abrir con la contraseña y guardarlo nuevamente como PDF para quitar la protección.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 20,
+      "prueba": "La sección 7 (Si algo sale mal) confirma que el error de 'demasiadas solicitudes' se debe a los límites de uso del plan gratuito de la API de Gemini.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 21,
+      "prueba": "La sección 4 (Revisar las preguntas) lista explícitamente 'opciones iguales' como un motivo de marca ámbar por posible problema de lógica que requiere validación humana.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 22,
+      "prueba": "La sección 4 (Editar un Moodle XML) advierte explícitamente en el apartado 'LO QUE NO SE CONSERVA' que la retroalimentación propia de cada opción no se guarda.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 23,
+      "prueba": "La sección 2 (Si tus evaluaciones son confidenciales) establece claramente que con el plan gratuito Google puede usar los datos enviados para mejorar sus productos y que personas de Google pueden revisarlos.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 1 del manual: 'La versión para Mac no funciona en un Mac con procesador Intel'.",
+      "respuesta": "Falso, la versión para macOS solo funciona en equipos con chip Apple (M1 o posterior), no en procesadores Intel.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 2 del manual: 'Crear desde cero y Editar un Moodle XML no la necesitan'.",
+      "respuesta": "Falso, la clave de Gemini no es necesaria para crear evaluaciones desde cero ni para editar un Moodle XML.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": true,
+      "programa": [
+       "formatos = {'1': 'a', '2': 'c', '3': 'f', '4': 'd', '5': 'e'}",
+       "print(formatos)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Asociar cada elemento según la sección 5 y 3 del manual: PDF es digital/escaneado, DOCX es Word, TXT es texto plano, XML es formato Moodle, y el límite es 40 MB.",
+      "respuesta": "1-a, 2-c, 3-f, 4-d, 5-e.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": true,
+      "programa": [
+       "estados = {'1': 'a', '2': 'd', '3': 'c', '4': 'b', '5': 'e'}",
+       "print(estados)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Relacionar cada marca con su definición en la sección 4 del manual.",
+      "respuesta": "1-a, 2-d, 3-c, 4-b, 5-e.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": true,
+      "programa": [
+       "puntaje = {'1': 'b', '2': 'e', '3': 'c', '4': 'f', '5': 'a'}",
+       "print(puntaje)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Relacionar cada función de puntaje con su descripción en la sección 4.",
+      "respuesta": "1-b, 2-e, 3-c, 4-f, 5-a.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": true,
+      "programa": [
+       "pasos = ['XML', 'banco', 'agregar']",
+       "print(pasos)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Seguir el procedimiento de la sección 4: Importar el XML en el banco de preguntas y luego agregar las preguntas al cuestionario.",
+      "respuesta": "A: XML, B: banco, C: agregar.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "instalacion = {'macOS': 'Aplicaciones', 'Windows': 'asistente'}",
+       "print(instalacion)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 1: macOS requiere arrastrar a Aplicaciones, Windows requiere ejecutar el asistente.",
+      "respuesta": "A: macOS, B: Aplicaciones, C: Windows.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": true,
+      "programa": [
+       "clave = ['Google AI Studio', 'conexión', 'cifrada']",
+       "print(clave)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 2: se obtiene en Google AI Studio, se pega en la ventana de conexión y queda cifrada.",
+      "respuesta": "A: Google AI Studio, B: conexión, C: cifrada.",
+      "varias": ""
+     }
+    ]
+   },
+   "resolver:1": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 'Preparar un documento con otra IA' del manual de usuario.",
+      "respuesta": "El archivo resultante debe tener la extensión .txt para ser subido correctamente a la aplicación.",
+      "varias": ""
+     },
+     {
+      "orden": 10,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar el motivo de la marca roja (falta de enunciado, opciones, respuesta, pareja o puntos) y completar la información faltante en la pregunta.",
+      "respuesta": "El docente debe completar la información faltante (enunciado, opciones, respuesta, pareja o puntos válidos) en la pregunta marcada para que el proceso de exportación pueda continuar.",
+      "varias": ""
+     },
+     {
+      "orden": 11,
+      "comprobable": true,
+      "programa": [
+       "total = 100",
+       "preguntas = 10",
+       "print(total / preguntas)"
+      ],
+      "antes": [
+       "total = 100",
+       "preguntas = 10"
+      ],
+      "despues": [
+       "print(total / preguntas)"
+      ],
+      "pasos": "Dividir el puntaje total de la evaluación (100) entre el número total de preguntas (10).",
+      "respuesta": "Cada pregunta tendrá asignada 10 puntos.",
+      "varias": ""
+     },
+     {
+      "orden": 12,
+      "comprobable": true,
+      "programa": [
+       "sel = 5",
+       "sel_pts = 5",
+       "comp = 5",
+       "comp_pts = 10",
+       "print((sel * sel_pts) + (comp * comp_pts))"
+      ],
+      "antes": [
+       "sel = 5",
+       "sel_pts = 5",
+       "comp = 5",
+       "comp_pts = 10"
+      ],
+      "despues": [
+       "print((sel * sel_pts) + (comp * comp_pts))"
+      ],
+      "pasos": "Multiplicar el número de preguntas de selección múltiple (5) por sus puntos (5) y sumar el resultado de multiplicar el número de preguntas de completar (5) por sus puntos (10).",
+      "respuesta": "El puntaje total de la evaluación será 75 puntos.",
+      "varias": ""
+     },
+     {
+      "orden": 13,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Verificar la sección 'Puntos enteros en el papel' del manual, que especifica el alcance de la función.",
+      "respuesta": "El archivo Moodle XML no cambia, ya que la opción de puntos enteros solo afecta al PDF y al Word generado.",
+      "varias": ""
+     },
+     {
+      "orden": 14,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 'Importar el XML en Moodle' del manual.",
+      "respuesta": "El docente debe asegurarse de elegir la opción «Formato XML de Moodle» en la pestaña de importación de Moodle.",
+      "varias": ""
+     },
+     {
+      "orden": 15,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 'Importar el XML en Moodle' del manual.",
+      "respuesta": "Debe configurar el cuestionario en Moodle para incluir una pregunta aleatoria de la categoría correspondiente.",
+      "varias": ""
+     },
+     {
+      "orden": 16,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección 'Imprimir y modo folleto' del manual.",
+      "respuesta": "Verdadero, es necesario configurar la impresión a doble cara volteando por el borde corto para que el folleto se imprima correctamente.",
+      "varias": ""
+     }
+    ]
+   },
+   "resolver:2": {
+    "respuestas": [
+     {
+      "orden": 17,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Verificar los requisitos del sistema en el manual: la versión para Mac requiere chip Apple (M1 o posterior) y no funciona en procesadores Intel.",
+      "respuesta": "Es verdadero, ya que el manual especifica explícitamente que la versión para Mac no funciona en equipos con procesador Intel.",
+      "varias": ""
+     },
+     {
+      "orden": 18,
+      "comprobable": true,
+      "programa": [
+       "paginas_documento = 20",
+       "limite_escaneado = 15",
+       "if paginas_documento > limite_escaneado:",
+       "    print('El documento excede el límite de 15 páginas para escaneos')"
+      ],
+      "antes": [
+       "paginas_documento = 20",
+       "limite_escaneado = 15"
+      ],
+      "despues": [
+       "if paginas_documento > limite_escaneado:",
+       "    print('El documento excede el límite de 15 páginas para escaneos')"
+      ],
+      "pasos": "Comparar el número de páginas del documento (20) con el límite establecido en la sección de límites del manual (15).",
+      "respuesta": "Cátedra no procesará el documento automáticamente porque el límite máximo para archivos escaneados leídos como imagen es de 15 páginas.",
+      "varias": ""
+     },
+     {
+      "orden": 19,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección de problemas frecuentes: abrir el archivo con la contraseña, imprimirlo o guardarlo como PDF para eliminar la protección y subir el nuevo archivo.",
+      "respuesta": "El docente debe abrir el archivo con la contraseña, quitar la protección mediante la opción 'Imprimir' y 'Guardar como PDF', y luego subir el nuevo archivo resultante.",
+      "varias": ""
+     },
+     {
+      "orden": 20,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección de problemas frecuentes: el error indica que se han alcanzado los límites de uso del plan gratuito de la API de Gemini.",
+      "respuesta": "La causa es que el plan gratuito de la API de Gemini tiene límites de uso que, al ser superados, generan este error.",
+      "varias": ""
+     },
+     {
+      "orden": 21,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección de revisión de preguntas: el sistema detecta automáticamente posibles problemas como opciones iguales y marca la pregunta para que el docente la verifique.",
+      "respuesta": "El sistema marca la pregunta para revisión porque detecta automáticamente posibles errores lógicos, como opciones iguales, que requieren la verificación humana.",
+      "varias": ""
+     },
+     {
+      "orden": 22,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección de editar Moodle XML: el editor no guarda ciertas características avanzadas del XML, como la retroalimentación propia de cada opción.",
+      "respuesta": "La información desaparece porque el editor de Cátedra no guarda retroalimentación propia de cada opción, una característica que el sistema no conserva al editar un XML.",
+      "varias": ""
+     },
+     {
+      "orden": 23,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar la sección de la clave de Gemini: los términos del plan gratuito permiten que Google use los datos enviados para mejorar sus productos y que personas de Google los revisen.",
+      "respuesta": "El riesgo es que, bajo los términos del plan gratuito, Google puede utilizar la información enviada para mejorar sus productos y personas de Google pueden revisar dicho contenido.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:1": {
+    "respuestas": [
+     {
+      "orden": 11,
+      "regla": "la salida es el cociente entre el total de puntos y el número total de preguntas",
+      "respuesta": "Cada pregunta tendrá asignada 10.0 puntos.",
+      "valor": "10.0"
+     },
+     {
+      "orden": 12,
+      "regla": "la salida es la suma del producto de las preguntas de selección por su valor y las preguntas de completar por su valor",
+      "respuesta": "El puntaje total de la evaluación será 75.",
+      "valor": "75"
+     }
+    ]
+   },
+   "leer:2": {
+    "respuestas": [
+     {
+      "orden": 18,
+      "regla": "Si el número de páginas del documento es mayor que el límite de 15 páginas, el programa imprime un mensaje indicando que se excede el límite.",
+      "respuesta": "El documento excede el límite de 15 páginas para escaneos",
+      "valor": "El documento excede el límite de 15 páginas para escaneos"
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 3,
+      "regla": "la salida es un diccionario que mapea cada elemento numérico con su pareja alfabética correspondiente según el programa ejecutado",
+      "respuesta": "1-a, 2-c, 3-f, 4-d, 5-e",
+      "valor": "{'1': 'a', '2': 'c', '3': 'f', '4': 'd', '5': 'e'}"
+     },
+     {
+      "orden": 4,
+      "regla": "la salida es un diccionario que mapea cada elemento numérico con su pareja alfabética correspondiente según el programa ejecutado",
+      "respuesta": "1-a, 2-d, 3-c, 4-b, 5-e",
+      "valor": "{'1': 'a', '2': 'd', '3': 'c', '4': 'b', '5': 'e'}"
+     },
+     {
+      "orden": 5,
+      "regla": "la salida es un diccionario que mapea cada elemento numérico con su pareja alfabética correspondiente según el programa ejecutado",
+      "respuesta": "1-b, 2-e, 3-c, 4-f, 5-a",
+      "valor": "{'1': 'b', '2': 'e', '3': 'c', '4': 'f', '5': 'a'}"
+     },
+     {
+      "orden": 6,
+      "regla": "la salida es una lista con los términos exactos que completan los espacios A, B y C",
+      "respuesta": "A: XML, B: banco, C: agregar",
+      "valor": "['XML', 'banco', 'agregar']"
+     },
+     {
+      "orden": 7,
+      "regla": "la salida es un diccionario que mapea el sistema operativo con su acción o ubicación correspondiente, omitiendo el tercer espacio solicitado en el enunciado",
+      "respuesta": "NO SIRVE: El programa solo define la instalación en macOS y Windows, pero no proporciona el valor para el espacio C (iOS/macOS/Windows) ni la estructura completa para responder al enunciado.",
+      "valor": ""
+     },
+     {
+      "orden": 8,
+      "regla": "la salida es una lista con los términos exactos que completan los espacios A, B y C",
+      "respuesta": "A: Google AI Studio, B: conexión, C: cifrada",
+      "valor": "['Google AI Studio', 'conexión', 'cifrada']"
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave afirma que es Falso. El experto afirma que es Falso, explicando que solo funciona en chip Apple (M1 o posterior) y no en Intel. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave afirma que es Falso. El experto afirma que es Falso, aclarando que no es necesaria para crear desde cero ni editar XML. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave asocia correctamente los formatos y el límite de peso (40 MB). El experto confirma la misma relación. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave asocia correctamente los estados y marcas. El experto confirma la misma relación. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave asocia correctamente las funciones de puntaje. El experto confirma la misma relación. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave indica XML, banco y agregar. El experto confirma estos términos exactos. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave indica macOS, Aplicaciones y Windows. El experto confirma estos términos exactos. Ambos coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave indica Google AI Studio, configuración y cifrada. El experto indica Google AI Studio, conexión y cifrada. La clave usa 'configuración' mientras el experto usa 'conexión' (refiriéndose a la ventana 'Conecta tu clave de Gemini').",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
+   },
+   "juzgar:2": {
+    "respuestas": [
+     {
+      "orden": 17,
+      "pasos": "El manual indica que la versión para Mac no funciona en procesadores Intel. El experto confirma que es verdadero.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 18,
+      "pasos": "El manual establece un límite de 15 páginas para escaneos. El experto confirma que el documento excede este límite.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 19,
+      "pasos": "El manual indica abrir con contraseña y guardar como PDF para quitar la protección. El experto coincide.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 20,
+      "pasos": "El manual menciona que el plan gratuito tiene límites de uso. El experto confirma que superar estos límites causa el error.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 21,
+      "pasos": "El manual lista 'opciones iguales' como un posible problema lógico. El experto confirma que el sistema marca errores lógicos.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 22,
+      "pasos": "El manual especifica que el editor no guarda retroalimentación propia de cada opción. El experto confirma esta limitación técnica.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 23,
+      "pasos": "El manual advierte explícitamente que con el plan gratuito Google puede usar los datos para mejorar productos y revisarlos. El experto coincide.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
+   },
+   "juzgar:1": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "pasos": "La clave indica 'txt' y el experto confirma que el archivo debe tener la extensión .txt para ser subido correctamente.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 10,
+      "pasos": "La clave indica 'completar' y el experto detalla que se debe completar la información faltante en la pregunta marcada.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 11,
+      "pasos": "La clave indica 10 puntos y el experto confirma el cálculo de 100 puntos totales divididos entre 10 preguntas.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 12,
+      "pasos": "La clave indica 75 puntos y el experto confirma el cálculo de 5*5 + 5*10.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 13,
+      "pasos": "La clave afirma que el valor permanece como decimal en el XML y el experto confirma que el XML no cambia, ya que la opción de puntos enteros solo afecta al PDF y Word.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 14,
+      "pasos": "La clave y el experto coinciden en seleccionar el formato XML de Moodle en la pestaña de importación.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 15,
+      "pasos": "La clave y el experto coinciden en que se debe agregar una pregunta aleatoria desde la categoría del banco en Moodle.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 16,
+      "pasos": "La clave y el experto coinciden en que es verdadero y se debe configurar la impresión a doble cara volteando por el borde corto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
+   },
+   "reclamar:1": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "prueba": "El manual indica en la sección 'Preparar un documento con otra IA' que la respuesta de la IA debe guardarse como archivo .txt para ser procesada por Cátedra.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 10,
+      "prueba": "El manual especifica en 'Revisar las preguntas' que las preguntas en rojo están incompletas y que 'Generar XML no avanza hasta que las completes'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 11,
+      "prueba": "El manual indica en 'Los puntos' que la opción 'Igual para todas' divide el total entre todas las preguntas. 100 puntos / 10 preguntas = 10 puntos por pregunta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 12,
+      "prueba": "El manual explica en 'Los puntos' que 'Según el tipo' suma los valores. 5 preguntas de selección múltiple * 5 puntos + 5 preguntas de completar * 10 puntos = 25 + 50 = 75 puntos.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 13,
+      "prueba": "El manual aclara en 'Puntos enteros en el papel' que la opción de puntos enteros afecta al PDF y Word, pero explícitamente dice: 'El Moodle XML no cambia'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 14,
+      "prueba": "El manual indica en 'Importar el XML en Moodle' que en la pestaña Importar se debe elegir 'Formato XML de Moodle'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 15,
+      "prueba": "El manual menciona en el consejo de 'Importar el XML en Moodle' que 'una pregunta aleatoria de la categoría le da a cada estudiante preguntas distintas'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 16,
+      "prueba": "El manual indica en 'Imprimir y modo folleto' que se debe imprimir 'a doble cara, volteando por el borde corto'.",
+      "reclamo": false,
+      "argumento": ""
      }
     ]
    },
    "rehacer:0": {
     "preguntas": [
      {
-      "orden": 16,
-      "tema": "Uso de versiones y perfiles",
-      "nivel": "aplicar",
-      "tipo": "truefalse",
-      "fuente": "Primero los datos de la materia; si no tiene, tu perfil predeterminado y tus datos; y si no, lo último que escribiste. Siempre puedes cambiarlo en esa evaluación.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "El docente tiene configurado un perfil predeterminado, pero la evaluación actual corresponde a una materia que tiene definidos sus propios datos de docente y grupo. Al realizar la exportación, el sistema aplica automáticamente los datos del perfil predeterminado.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Es posible modificar manualmente los datos del docente en la pantalla de exportación para que reflejen los de la materia y no los del perfil predeterminado?",
-      "solucion": "El docente puede cambiar los datos en la pantalla de exportación, ya que los datos de la materia prevalecen o pueden ser editados manualmente si el perfil predeterminado se aplica automáticamente. Por tanto, es posible realizar la modificación. La respuesta es Verdadero.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": true
-       },
-       {
-        "texto": "Falso",
-        "correcta": false
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "Verdadero",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Es posible modificar manualmente los datos del docente"
-       }
-      ]
-     },
-     {
-      "orden": 17,
-      "tema": "Primeros pasos e instalación",
-      "nivel": "aplicar",
-      "tipo": "truefalse",
-      "fuente": "La versión para Mac no funciona en un Mac con procesador Intel: si no sabes cuál tienes, abre el menú Apple → «Acerca de este Mac» y mira «Chip».",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Un docente posee un equipo Mac con procesador Intel y descarga el archivo Catedra.dmg desde la página oficial del proyecto con el objetivo de instalar la aplicación para gestionar sus evaluaciones.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "¿Podrá el docente ejecutar la aplicación en su equipo tras completar el proceso de instalación?",
-      "solucion": "La aplicación Catedra para macOS requiere un procesador con chip Apple (M1 o posterior). Al tener un procesador Intel, el software no es compatible y no podrá ejecutarse. La respuesta es Falso.",
-      "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": false
-       },
-       {
-        "texto": "Falso",
-        "correcta": true
-       }
-      ],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [],
-      "respuesta_texto": "Falso",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Podrá el docente ejecutar la aplicación en su equipo"
-       }
-      ]
-     },
-     {
       "orden": 21,
-      "tema": "Conversión y edición de documentos",
+      "tema": "Conversión de documentos",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "Está completa, pero conviene confirmarla: la IA dedujo o sugirió la respuesta; una marca o una imagen se leyó con dificultad; se armó a partir de un cuadro; la IA la había omitido.",
+      "fuente": "Posibles problemas Sin IA: preguntas repetidas, opciones iguales o que dependen de otras. Aparecen como motivo de «Revisar».",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un docente está editando una evaluación y encuentra una pregunta marcada como 'Revisar' porque la IA dedujo la respuesta a partir de un cuadro incluido en el documento original. El docente dispone de una copia digital del documento original donde aparece dicho cuadro.",
+      "enunciado": "Un docente está revisando una pregunta de selección múltiple convertida desde un documento PDF. En el editor, la pregunta aparece con una marca ámbar y el motivo 'opciones iguales'. Al observar el contenido, nota que la opción A es '3,14' y la opción C es '3,14'.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué acción debe tomar el docente para garantizar la integridad de la evaluación antes de generar el XML?",
-      "solucion": "El docente debe abrir el documento original, localizar el cuadro mencionado y comparar los datos allí presentes con la respuesta sugerida por la IA para confirmar su exactitud o corregirla. La opción correcta es la que implica la comparación directa con el original.",
+      "pregunta": "¿Por qué esta marca de revisión es necesaria para la calidad de la evaluación?",
+      "solucion": "El sistema detecta una inconsistencia lógica (duplicidad) en las opciones; al ser iguales, el docente debe intervenir para eliminar la ambigüedad y asegurar que solo una opción sea válida, corrigiendo el error de contenido que la IA no puede resolver por sí misma.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Aceptar la sugerencia de la IA directamente, ya que las marcas de revisión son solo informativas y no requieren validación.",
+        "texto": "La pregunta ha sido procesada por una IA externa y no por Cátedra, lo cual requiere validación humana.",
         "correcta": false
        },
        {
-        "texto": "Comparar la respuesta sugerida con el documento original antes de confirmar o corregir la pregunta.",
+        "texto": "Las opciones no siguen un orden alfabético estricto dentro de la pregunta de selección múltiple convertida.",
+        "correcta": false
+       },
+       {
+        "texto": "Se ha detectado un problema de lógica en las opciones que requiere validación humana.",
         "correcta": true
        },
        {
-        "texto": "Eliminar la marca de revisión sin verificar, asumiendo que la IA ha procesado correctamente el cuadro del documento original.",
-        "correcta": false
-       },
-       {
-        "texto": "Reemplazar la pregunta por una nueva de otro tipo, evitando así la necesidad de revisar la interpretación de cuadros de la IA.",
+        "texto": "El sistema ha detectado que la pregunta es demasiado corta para ser procesada correctamente en el editor.",
         "correcta": false
        }
       ],
@@ -1977,13 +2648,62 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Comparar la respuesta sugerida con el documento original"
+        "trozo": "marca de revisión por 'opciones iguales'"
+       }
+      ]
+     },
+     {
+      "orden": 22,
+      "tema": "Edición y revisión de preguntas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "Si tu XML trae algo que el editor no guarda (crédito parcial a una opción, respuestas alternativas en una respuesta corta, tolerancia en una numérica o retroalimentación propia de cada opción), Cátedra te avisa.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un docente importa un archivo XML desde su banco de preguntas antiguo para corregir un enunciado. Tras abrirlo en el editor de Cátedra, verifica que la estructura de las preguntas se mantiene, pero nota que la retroalimentación detallada que había configurado para cada opción incorrecta ha desaparecido al generar el nuevo archivo XML.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué causa esta pérdida de información en el proceso de edición?",
+      "solucion": "El editor de Cátedra no soporta la conservación de retroalimentaciones individuales por opción, por lo que al procesar el archivo XML original y reconstruirlo, dicha información no es incluida en el nuevo formato.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "El archivo XML original estaba corrupto o dañado antes de ser abierto en Cátedra.",
+        "correcta": false
+       },
+       {
+        "texto": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción.",
+        "correcta": true
+       },
+       {
+        "texto": "El editor borra automáticamente los campos que no fueron generados por la IA al guardar.",
+        "correcta": false
+       },
+       {
+        "texto": "La versión de Moodle del docente es incompatible con el editor de Cátedra.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "retroalimentación de las opciones ha desaparecido"
        }
       ]
      },
@@ -1992,45 +2712,46 @@
       "tema": "Configuración de la clave Gemini",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos; con el plan de pago (facturación activada) no.",
+      "fuente": "Según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un docente maneja evaluaciones con datos sensibles de sus estudiantes y ha decidido contratar el plan de pago (facturación activada) de la API de Gemini para utilizarlas en Cátedra.",
+      "enunciado": "Un docente trabaja en una institución con políticas estrictas de privacidad y maneja evaluaciones finales. Para procesar sus documentos, utiliza el plan gratuito de la API de Gemini en Cátedra, enviando el texto de las preguntas que contienen datos específicos de la institución.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cómo cambia su situación de privacidad respecto al uso de la IA en comparación con el plan gratuito?",
-      "solucion": "Al activar el plan de pago, los términos de la API de Gemini cambian, impidiendo que Google utilice los datos enviados para mejorar sus productos o que personal de Google los revise. La opción correcta refleja este cambio de política de privacidad.",
+      "pregunta": "¿Qué implicación tiene esta elección sobre la confidencialidad de los datos enviados?",
+      "solucion": "Al usar el plan gratuito, los términos de la API permiten que Google utilice el contenido enviado para mejorar sus productos, lo que incluye la posibilidad de revisión humana, exponiendo así la información confidencial de la institución.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La privacidad es la misma, ya que Google mantiene los datos para mejorar sus modelos independientemente del plan contratado.",
+        "texto": "Los datos confidenciales son eliminados automáticamente de los servidores de Google tras el procesamiento.",
         "correcta": false
        },
        {
-        "texto": "Google no utiliza los datos enviados para mejorar sus productos ni permite su revisión por personas.",
+        "texto": "La privacidad está garantizada por el cifrado de la clave API en el equipo del docente.",
+        "correcta": false
+       },
+       {
+        "texto": "Google prohíbe el uso de su API gratuita para datos confidenciales, bloqueando el acceso.",
+        "correcta": false
+       },
+       {
+        "texto": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana.",
         "correcta": true
-       },
-       {
-        "texto": "Se garantiza la eliminación inmediata de los datos en los servidores de Google tras cada consulta, sin importar el plan.",
-        "correcta": false
-       },
-       {
-        "texto": "El docente ahora puede compartir su clave de API con otros colegas sin riesgo, ya que el plan de pago incluye protección de identidad.",
-        "correcta": false
        }
       ],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Google no utiliza los datos enviados para mejorar sus productos"
+        "trozo": "maneja datos confidenciales y usa el plan gratuito de Gemini"
        }
       ]
      }
@@ -2039,48 +2760,121 @@
    "comprobar_2:0": {
     "respuestas": [
      {
-      "orden": 16,
+      "orden": 21,
       "pasos": "",
-      "respuesta": "Verdadero",
+      "respuesta": "Se ha detectado un problema de lógica en las opciones que requiere validación humana.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Siempre puedes cambiarlo en esa evaluación",
+      "apoyo": "Posibles problemas Sin IA: preguntas repetidas, opciones iguales",
       "nivel": "comprender"
      },
      {
-      "orden": 17,
-      "pasos": "Verificar requisitos de hardware: Cátedra para Mac requiere chip Apple (M1 o posterior). El procesador Intel no es compatible.",
-      "respuesta": "Falso",
+      "orden": 22,
+      "pasos": "",
+      "respuesta": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "La versión para Mac no funciona en un Mac con procesador Intel",
+      "apoyo": "retroalimentación propia de cada opción, Cátedra te avisa",
       "nivel": "recordar"
-     },
-     {
-      "orden": 21,
-      "pasos": "Identificar el propósito de la marca 'Revisar' en el editor: confirmar la deducción de la IA comparándola con el original.",
-      "respuesta": "Comparar la respuesta sugerida con el documento original antes de confirmar o corregir la pregunta.",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "compara cada una con el original",
-      "nivel": "aplicar"
      },
      {
       "orden": 23,
-      "pasos": "Consultar la sección de privacidad: el plan gratuito permite a Google usar datos para mejorar productos; el plan de pago no.",
-      "respuesta": "Google no utiliza los datos enviados para mejorar sus productos ni permite su revisión por personas.",
+      "pasos": "",
+      "respuesta": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "con el plan de pago (facturación activada) no",
+      "apoyo": "Google puede usar lo que se le envía para mejorar sus productos",
       "nivel": "recordar"
+     }
+    ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 21,
+      "prueba": "El manual en la sección 4, bajo 'Revisar las preguntas', indica explícitamente que la marca ámbar de 'Revisar' aparece ante 'posibles problemas' como 'opciones iguales', lo cual constituye un error de lógica en la construcción de la pregunta que requiere intervención humana.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 22,
+      "prueba": "El manual en la sección 4, bajo 'Editar un Moodle XML que ya tienes', en el apartado 'LO QUE NO SE CONSERVA', especifica claramente que el editor no guarda la 'retroalimentación propia de cada opción', confirmando la causa de la pérdida de información.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 23,
+      "prueba": "El manual en la sección 2, bajo el recuadro 'SI TUS EVALUACIONES SON CONFIDENCIALES', establece textualmente que con el plan gratuito de la API de Gemini, Google puede usar la información enviada para mejorar sus productos y que personas de Google pueden revisarlo.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 21,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El sistema identifica opciones duplicadas como un error de diseño, marcando la pregunta como 'Revisar' para que el docente elimine la ambigüedad antes de exportar.",
+      "respuesta": "La marca es necesaria porque la presencia de opciones idénticas invalida la estructura de la pregunta de selección múltiple, creando ambigüedad que el sistema detecta automáticamente para asegurar la calidad de la evaluación.",
+      "varias": ""
+     },
+     {
+      "orden": 22,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El editor de Cátedra tiene limitaciones predefinidas sobre qué elementos de un XML conserva; la retroalimentación por opción no está incluida en su capacidad de guardado.",
+      "respuesta": "La pérdida de información ocurre porque el editor de Cátedra no está diseñado para conservar la retroalimentación propia de cada opción, una limitación que el sistema notifica explícitamente al usuario al editar un archivo XML.",
+      "varias": ""
+     },
+     {
+      "orden": 23,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Los términos de servicio de la API de Gemini establecen una distinción clara: el plan gratuito permite el uso de datos para entrenamiento y revisión humana, mientras que el plan de pago no.",
+      "respuesta": "La implicación es que, bajo el plan gratuito, Google puede utilizar el contenido enviado para mejorar sus productos y permitir que personas de Google revisen la información, lo cual contraviene políticas estrictas de confidencialidad.",
+      "varias": ""
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 21,
+      "pasos": "La clave identifica correctamente que la marca de 'opciones iguales' responde a un problema de lógica que requiere intervención humana, tal como indica el material en la sección de 'Posibles problemas'.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 22,
+      "pasos": "La clave explica correctamente que la pérdida de retroalimentación se debe a una limitación del editor, lo cual está explícitamente mencionado en la sección 'Editar un Moodle XML' del manual.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 23,
+      "pasos": "La clave refleja con precisión la advertencia del manual sobre el uso de la API gratuita, donde se especifica que Google puede utilizar los datos para mejorar sus productos y permitir revisión humana.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -2090,41 +2884,41 @@
   "temas": [
    {
     "nombre": "Primeros pasos e instalación",
-    "idea": "Identificar los requisitos técnicos y el proceso de instalación de Cátedra.",
+    "idea": "Identificar los requisitos técnicos y el proceso de instalación de la aplicación.",
     "peso": "bajo",
     "trae": []
    },
    {
     "nombre": "Configuración de la clave Gemini",
-    "idea": "Explicar el uso, obtención y seguridad de la clave de API para la IA.",
+    "idea": "Explicar el propósito, obtención y gestión de la clave de API de Gemini.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Conversión y edición de documentos",
-    "idea": "Aplicar el proceso de carga, revisión y corrección de preguntas en el editor.",
+    "nombre": "Conversión de documentos",
+    "idea": "Aplicar el flujo de trabajo para convertir archivos PDF, Word o TXT a Moodle.",
+    "peso": "alto",
+    "trae": []
+   },
+   {
+    "nombre": "Edición y revisión de preguntas",
+    "idea": "Analizar y corregir preguntas, puntos y marcas de revisión en el editor.",
     "peso": "alto",
     "trae": [
      "tabla"
     ]
    },
    {
-    "nombre": "Gestión de puntos y tipos de pregunta",
-    "idea": "Calcular y distribuir puntajes según el tipo de pregunta y formato de salida.",
-    "peso": "alto",
+    "nombre": "Gestión de puntos y versiones",
+    "idea": "Calcular y distribuir puntajes y generar versiones para el papel.",
+    "peso": "medio",
     "trae": [
      "formula"
     ]
    },
    {
-    "nombre": "Exportación a Moodle y papel",
-    "idea": "Diferenciar los flujos de trabajo para importar en Moodle o imprimir en papel.",
-    "peso": "alto",
-    "trae": []
-   },
-   {
-    "nombre": "Uso de versiones y perfiles",
-    "idea": "Configurar múltiples versiones de una evaluación y personalizar encabezados.",
+    "nombre": "Exportación y Moodle",
+    "idea": "Ejecutar el proceso de importación del archivo XML en un curso de Moodle.",
     "peso": "medio",
     "trae": []
    }
@@ -2140,7 +2934,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Distinguir si Cátedra requiere conexión a internet para realizar la exportación de evaluaciones a PDF.",
+    "idea": "Afirmar que la versión de Cátedra para macOS es compatible con procesadores Intel.",
     "reglas": []
    },
    {
@@ -2150,47 +2944,47 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar si la clave de API de Gemini es obligatoria para abrir y editar un archivo Moodle XML existente.",
+    "idea": "Afirmar que la clave de Gemini es obligatoria para todas las funciones de la aplicación, incluyendo crear desde cero.",
     "reglas": []
    },
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Conversión y edición de documentos",
+    "tema": "Conversión de documentos",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Relacionar los estados de las preguntas en el editor con su significado técnico.",
+    "idea": "Emparejar los formatos de archivo PDF, DOCX, TXT, XML y el límite de 40MB con sus características de carga.",
     "reglas": []
    },
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Gestión de puntos y tipos de pregunta",
+    "tema": "Edición y revisión de preguntas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Vincular cada tipo de pregunta con su característica de configuración de puntaje.",
+    "idea": "Emparejar las marcas de revisión (Incompleta, Revisar, Pág. N, Sin marca, Plegar) con su significado en el editor.",
     "reglas": []
    },
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Exportación a Moodle y papel",
+    "tema": "Gestión de puntos y versiones",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar el formato de salida con su flujo de trabajo específico.",
+    "idea": "Emparejar las funciones de gestión de puntos (Igual para todas, Según tipo, Puntos enteros, Ajustar versión, Total) con su efecto.",
     "reglas": []
    },
    {
     "tipo": "cloze",
     "nivel": "comprender",
-    "tema": "Uso de versiones y perfiles",
+    "tema": "Exportación y Moodle",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el proceso de personalización de perfiles y versiones.",
+    "idea": "Completar el proceso de importación: crear el cuestionario, importar el archivo {XML} en el {banco} de preguntas y finalmente {agregar} las preguntas al cuestionario.",
     "reglas": []
    },
    {
@@ -2200,7 +2994,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar los requisitos técnicos para la instalación de Cátedra.",
+    "idea": "Completar: La instalación en {macOS} requiere arrastrar la aplicación a la carpeta {Aplicaciones}, mientras que en {Windows} se ejecuta el asistente de configuración.",
     "reglas": []
    },
    {
@@ -2210,87 +3004,87 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar los pasos para la gestión de la clave de API.",
+    "idea": "Completar: La clave de Gemini se obtiene en {Google AI Studio}, se pega en la ventana de {configuración} y queda {cifrada} en el equipo del docente.",
     "reglas": []
    },
    {
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "tema": "Conversión y edición de documentos",
+    "tema": "Conversión de documentos",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar el nombre del archivo generado tras editar un Moodle XML.",
+    "idea": "Identificar el formato de archivo necesario para subir una evaluación procesada previamente por otra IA.",
     "reglas": []
    },
    {
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "tema": "Gestión de puntos y tipos de pregunta",
+    "tema": "Edición y revisión de preguntas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar el tipo de pregunta que no admite decimales en Moodle.",
+    "idea": "Identificar la acción necesaria para que una pregunta marcada en rojo como incompleta pueda ser incluida en el XML.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Exportación a Moodle y papel",
+    "tema": "Gestión de puntos y versiones",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Determinar la configuración necesaria para imprimir un folleto correctamente.",
+    "idea": "Calcular el valor de cada pregunta si se usa la función 'Igual para todas'.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Exportación a Moodle y papel",
+    "tema": "Gestión de puntos y versiones",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Seleccionar la opción correcta para generar múltiples versiones de papel.",
+    "idea": "Determinar el puntaje total resultante al aplicar la configuración según el tipo.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Exportación a Moodle y papel",
+    "tema": "Gestión de puntos y versiones",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Configurar la exportación para que las preguntas se agrupen por categorías.",
+    "idea": "Decidir qué sucede al activar 'Puntos enteros' en la pestaña Preguntas.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Uso de versiones y perfiles",
+    "tema": "Exportación y Moodle",
     "recurso": "ninguno",
     "caso": 2,
     "varias": false,
-    "idea": "Configurar el sorteo de versiones para maximizar la variedad.",
+    "idea": "Identificar el paso correcto para solucionar la importación en Moodle.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Uso de versiones y perfiles",
+    "tema": "Exportación y Moodle",
     "recurso": "ninguno",
     "caso": 2,
     "varias": false,
-    "idea": "Configurar el perfil de encabezado para su uso recurrente.",
+    "idea": "Determinar la configuración necesaria en Moodle tras importar el XML.",
     "reglas": []
    },
    {
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "tema": "Uso de versiones y perfiles",
+    "tema": "Exportación y Moodle",
     "recurso": "ninguno",
     "caso": 2,
     "varias": false,
-    "idea": "Decidir si los datos del perfil se pueden sobrescribir al exportar.",
+    "idea": "Afirmar que el modo folleto requiere impresión a doble cara volteando por el borde corto.",
     "reglas": []
    },
    {
@@ -2300,7 +3094,7 @@
     "recurso": "ninguno",
     "caso": 3,
     "varias": false,
-    "idea": "Determinar si la instalación es viable en su equipo.",
+    "idea": "Afirmar que el docente no podrá instalar la versión actual de Cátedra.",
     "reglas": []
    },
    {
@@ -2310,7 +3104,7 @@
     "recurso": "ninguno",
     "caso": 3,
     "varias": false,
-    "idea": "Analizar si el archivo es procesable por Cátedra.",
+    "idea": "Analizar por qué Cátedra no procesará el documento completo.",
     "reglas": []
    },
    {
@@ -2320,7 +3114,7 @@
     "recurso": "ninguno",
     "caso": 3,
     "varias": false,
-    "idea": "Analizar si Cátedra puede procesar el documento completo.",
+    "idea": "Analizar la acción necesaria para que Cátedra pueda leer el contenido.",
     "reglas": []
    },
    {
@@ -2330,27 +3124,27 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la causa del error y la solución adecuada.",
+    "idea": "Analizar la causa del error en el uso de la API de Gemini.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Conversión y edición de documentos",
+    "tema": "Conversión de documentos",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la acción correcta del docente ante esta marca.",
+    "idea": "Analizar por qué el sistema marca esta pregunta para revisión.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Gestión de puntos y tipos de pregunta",
+    "tema": "Edición y revisión de preguntas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar cómo se reparten los puntos si se elige 'Según el tipo'.",
+    "idea": "Analizar por qué Cátedra no conserva ciertos campos del XML original.",
     "reglas": []
    },
    {
@@ -2360,17 +3154,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la política de privacidad según el plan contratado.",
+    "idea": "Analizar el riesgo de privacidad según los términos de uso de la API.",
     "reglas": []
    },
    {
     "tipo": "essay",
     "nivel": "evaluar",
-    "tema": "Conversión y edición de documentos",
+    "tema": "Conversión de documentos",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar la fiabilidad del proceso de conversión y la necesidad de intervención humana.",
+    "idea": "Evaluar la viabilidad y el flujo de trabajo en Cátedra para procesar un documento extenso con imágenes, fórmulas y requisitos de exportación, justificando las limitaciones de la IA y el formato.",
     "reglas": []
    }
   ],
@@ -2378,7 +3172,13 @@
    "avisos": [],
    "pedidas": 24,
    "creadas": 24,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 23,
+    "confirmadas": 23,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -2387,7 +3187,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "La exportación de evaluaciones a formato PDF es una función que requiere una conexión a in",
+    "enunciado": "La versión de Cátedra para macOS es compatible con los equipos que utilizan procesadores I",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -2395,7 +3195,7 @@
     "num": 2,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "Para abrir y realizar modificaciones en un archivo Moodle XML existente dentro de Cátedra,",
+    "enunciado": "La clave de Gemini es obligatoria para todas las funciones de Cátedra, incluyendo la creac",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -2403,111 +3203,111 @@
     "num": 3,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relacione el estado de la pregunta en el editor con su descripción técnica correspondiente",
-    "respuesta": "1-d; 2-f; 3-a; 4-b; 5-e",
+    "enunciado": "Relacione los formatos y límites técnicos con sus características de carga en la aplicació",
+    "respuesta": "1-a; 2-c; 3-f; 4-d; 5-e",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Identifique la característica de configuración de puntaje para cada tipo de pregunta menci",
-    "respuesta": "1-f; 2-e; 3-d; 4-a; 5-b",
+    "enunciado": "Identifique el significado de los estados y marcas en el editor de preguntas.",
+    "respuesta": "1-a; 2-d; 3-c; 4-b; 5-e",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Asocie el formato de archivo resultante con el flujo de trabajo docente adecuado.",
-    "respuesta": "1-e; 2-c; 3-b; 4-f; 5-a",
+    "enunciado": "Asocie las funciones de gestión de puntaje con su efecto en la evaluación.",
+    "respuesta": "1-b; 2-e; 3-c; 4-f; 5-a",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "Para personalizar la entrega, el docente crea un [A: perfil / formato / banco] por cada in",
-    "respuesta": "A. perfil; B. versiones; C. encabezado",
+    "enunciado": "Para integrar la evaluación en Moodle, primero se debe crear el cuestionario, luego import",
+    "respuesta": "A. XML; B. banco; C. agregar",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La instalación de Cátedra requiere un equipo con sistema operativo Windows o macOS con chi",
-    "respuesta": "A. Apple; B. PDF; C. Word",
+    "enunciado": "La instalación en [A: Linux / Windows / macOS] requiere arrastrar la aplicación a la carpe",
+    "respuesta": "A. macOS; B. Aplicaciones; C. Windows",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La clave de API se obtiene mediante [A: el panel de Mis materias / Google AI Studio / la c",
-    "respuesta": "A. Google AI Studio; B. cifrada; C. Google",
+    "enunciado": "La clave de Gemini se obtiene en [A: Moodle / Google AI Studio / Cátedra], se pega en la v",
+    "respuesta": "A. Google AI Studio; B. configuración; C. cifrada",
     "avisos": []
    },
    {
     "num": 9,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Al editar un archivo Moodle XML existente en Cátedra, el sistema genera automáticamente un",
-    "respuesta": "_editado",
+    "enunciado": "Un docente ha utilizado una inteligencia artificial externa para procesar sus preguntas y ",
+    "respuesta": "txt",
     "avisos": []
    },
    {
     "num": 10,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "En la configuración de evaluaciones para Moodle, algunos tipos de preguntas tienen restric",
-    "respuesta": "Completar",
+    "enunciado": "Al revisar una evaluación en el editor, el docente observa que una pregunta aparece con el",
+    "respuesta": "completar",
     "avisos": []
    },
    {
     "num": 11,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Para obtener un folleto correctamente impreso y ordenado, el proceso requiere una configur",
-    "respuesta": "Imprimir a doble cara volteando por el borde corto sin activar el modo folleto de la impresora.",
+    "enunciado": "El docente decide utilizar la función 'Igual para todas' en el panel de puntos.\n¿Cuántos p",
+    "respuesta": "10 puntos",
     "avisos": []
    },
    {
     "num": 12,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "La evaluación consta de 50 preguntas y deseas que cada estudiante reciba una clave de resp",
-    "respuesta": "Marcar 'Sacar varias versiones de esta evaluación' en la pestaña Evaluación y sortear.",
+    "enunciado": "Para esta nueva configuración, el docente decide que cada pregunta de selección múltiple v",
+    "respuesta": "75 puntos",
     "avisos": []
    },
    {
     "num": 13,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "El documento original cuenta con 20 preguntas y es necesario que en la versión impresa est",
-    "respuesta": "Activar 'Dividir en partes' en la pestaña Preguntas.",
+    "enunciado": "El docente tiene 3 preguntas de completar con valores de 3.33 puntos cada una y decide act",
+    "respuesta": "El valor permanece como decimal en el archivo XML",
     "avisos": []
    },
    {
     "num": 14,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Tienes una evaluación con 40 preguntas y deseas crear 4 versiones distintas asegurando la ",
-    "respuesta": "Marcar 'No repetir preguntas entre versiones' y 'Barajar el orden' antes de sortear.",
+    "enunciado": "El docente ha verificado que el archivo es un .xml válido.\n¿Qué paso debe asegurar el doce",
+    "respuesta": "Seleccionar el formato XML de Moodle en la pestaña de importación",
     "avisos": []
    },
    {
     "num": 15,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Un docente requiere que todas sus evaluaciones incluyan automáticamente los logos de su fa",
-    "respuesta": "Crear un perfil en 'Mi perfil', cargar los datos y marcarlo como predeterminado.",
+    "enunciado": "Tras importar correctamente el archivo, el docente desea que cada estudiante reciba pregun",
+    "respuesta": "Agregar una pregunta aleatoria desde la categoría del banco",
     "avisos": []
    },
    {
     "num": 16,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "El docente tiene configurado un perfil predeterminado, pero la evaluación actual correspon",
+    "enunciado": "El docente ha exportado un PDF utilizando el 'Modo folleto' para ahorrar papel. Al imprimi",
     "respuesta": "Verdadero",
     "avisos": []
    },
@@ -2515,67 +3315,67 @@
     "num": 17,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "La instalación de la aplicación es viable en el equipo mencionado.",
-    "respuesta": "Falso",
+    "enunciado": "La versión actual de Cátedra no podrá ser instalada en el equipo del docente.",
+    "respuesta": "Verdadero",
     "avisos": []
    },
    {
     "num": 18,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Ante esta situación, ¿cuál es el resultado del proceso de conversión?",
-    "respuesta": "El proceso no es viable debido a que el archivo supera tanto el límite de tamaño de 40 MB como el de 150 páginas.",
+    "enunciado": "El docente intenta procesar un PDF escaneado de 20 páginas.\n¿Por qué Cátedra no procesará ",
+    "respuesta": "El archivo excede el límite de 15 páginas para lectura de escaneos como imagen.",
     "avisos": []
    },
    {
     "num": 19,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Considerando las limitaciones técnicas de Cátedra para archivos escaneados, ¿qué sucede co",
-    "respuesta": "Se procesan únicamente las primeras 15 páginas, dejando fuera las 5 restantes.",
+    "enunciado": "El docente recibe un aviso de que su archivo PDF está protegido.\n¿Qué acción debe realizar",
+    "respuesta": "Abrir el archivo con su contraseña y guardarlo nuevamente como PDF para eliminar la protección.",
     "avisos": []
    },
    {
     "num": 20,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un docente que utiliza el plan gratuito de la API de Gemini recibe un mensaje de error ind",
-    "respuesta": "Esperar unos minutos antes de intentar realizar la operación nuevamente.",
+    "enunciado": "Un docente que utiliza la versión gratuita de la API de Gemini recibe un error indicando q",
+    "respuesta": "El docente ha alcanzado los límites de uso temporales impuestos al plan gratuito.",
     "avisos": []
    },
    {
     "num": 21,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un docente está editando una evaluación y encuentra una pregunta marcada como 'Revisar' po",
-    "respuesta": "Comparar la respuesta sugerida con el documento original antes de confirmar o corregir la pregunta.",
+    "enunciado": "Una pregunta de selección múltiple convertida aparece en el editor con una marca de revisi",
+    "respuesta": "Se ha detectado un problema de lógica en las opciones que requiere validación humana.",
     "avisos": []
    },
    {
     "num": 22,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Una evaluación cuenta con 10 preguntas de selección múltiple y 5 de completar. Si el docen",
-    "respuesta": "45 puntos.",
+    "enunciado": "Al editar un archivo XML existente en Cátedra, el docente observa que cierta información d",
+    "respuesta": "El editor no es compatible con la conservación de retroalimentaciones individuales por opción.",
     "avisos": []
    },
    {
     "num": 23,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un docente, preocupado por la confidencialidad de sus evaluaciones, utiliza el plan de pag",
-    "respuesta": "Google no utiliza los datos enviados para mejorar sus productos ni permite su revisión por personas.",
+    "enunciado": "Un docente que maneja datos confidenciales utiliza el plan gratuito de la API de Gemini pa",
+    "respuesta": "Google puede utilizar los datos enviados para mejorar sus servicios, potencialmente mediante revisión humana.",
     "avisos": []
    },
    {
     "num": 24,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "Un docente ha convertido un PDF escaneado complejo a través de Cátedra, resultando en múlt",
+    "enunciado": "Un docente tiene una evaluación con 150 páginas de PDF escaneado, fórmulas complejas en La",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "384c700dacb4c1d03d6b7615d8fad53347e5be0e23cf0fce4b29230ac0958d61"
+  "xml_sha256": "7bf7c0f530dcd3727d857edad31fbdc2097fc7d3ecd850e8a7050c1ecc6f7a25"
  }
 }

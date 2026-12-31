@@ -2435,10 +2435,26 @@ prueba('conversión: «Tiene palabras que no están así…» se va cuando el do
 prueba('Ayuda de Cato: el resumen de la revisión de la clave', () => {
   const r = rev.resumenDeRevision([{ estado: 'coincide' }, { estado: 'otra' }, { estado: 'defendible' }, { estado: 'sin_clave' }, { estado: 'raro' }]);
   igual([r.comprobadas, r.revisar, r.sin_clave], [3, 2, 1]);
-  igual(rev.textoDeRevision(r, 2), 'Cato contestó 3 preguntas sin ver tu clave: 2 quedaron para revisar. 1 no tiene respuesta: usa «Sugerir respuesta». Emparejamiento, completar y desarrollo no se comprueban así (2).');
-  igual(rev.textoDeRevision(rev.resumenDeRevision([{ estado: 'coincide' }])), 'Cato contestó 1 pregunta sin ver tu clave y coincide.');
+  igual(rev.textoDeRevision(r, 2), 'Cato contestó 3 preguntas por su cuenta: 2 quedaron para revisar. 1 no tiene respuesta: usa «Sugerir respuesta». Las 2 de desarrollo las califica una persona: no se comprueban.');
+  igual(rev.textoDeRevision(rev.resumenDeRevision([{ estado: 'coincide' }])), 'Cato contestó 1 pregunta por su cuenta y coincide.');
   igual(rev.textoDeRevision(rev.resumenDeRevision([{ estado: 'coincide' }, { estado: 'coincide' }, { estado: 'sin_comprobar' }])),
-    'Cato contestó 2 preguntas sin ver tu clave y todas coinciden. 1 no se pudo comprobar: vuelve a intentarlo.');
+    'Cato contestó 2 preguntas por su cuenta y todas coinciden. 1 no se pudo comprobar: vuelve a intentarlo.');
+});
+
+prueba('Cato, al crear: qué respuestas comprobó', () => {
+  const f = (total, confirmadas, sin_marcar = 0, cambiadas = 0) => rev.fraseDeComprobadas({ total, confirmadas, sin_marcar, cambiadas });
+  igual(f(30, 29, 1), 'Resolvió otra vez las 30 aparte: 29 confirmadas y 1 sin marcar, para que decidas.');
+  igual(f(30, 30, 0, 2), 'Resolvió otra vez las 30 aparte y confirmó todas las respuestas. Escribió de nuevo 2 que no pudo confirmar.');
+  igual(f(12, 9, 1), 'Resolvió otra vez las 12 aparte: 9 confirmadas, 2 para revisar y 1 sin marcar, para que decidas.');
+  igual(f(1, 1), 'La resolvió otra vez aparte y confirmó su respuesta.');
+  igual(f(1, 0, 1), 'Resolvió otra vez la pregunta aparte: 1 sin marcar, para que decidas.');
+  [undefined, null, {}, { total: 'x' }, { total: -1 }].forEach(x => igual(rev.fraseDeComprobadas(x), ''));
+});
+
+prueba('La revisión de la clave deja de valer si cambia una pareja o un espacio', () => {
+  const par = (l) => rev.huellaRevision({ type: 'matching', data: { col_a: { 1: 'x' }, col_b: { a: 'y', b: 'z' } } }, { pairs: { 1: l } });
+  const hueco = (i) => rev.huellaRevision({ type: 'cloze', data: { text: '[A: x / y]' } }, { huecos: [{ letra: 'A', options: ['x', 'y'], correct_idx: [i] }] });
+  if (par('a') === par('b') || hueco(0) === hueco(1)) throw new Error('la huella no mira la respuesta');
 });
 
 prueba('Tiempo para contestar: las mismas cifras que Cato (y completar o emparejamiento según su tamaño)', () => {

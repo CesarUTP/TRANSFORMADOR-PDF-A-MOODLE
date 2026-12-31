@@ -156,7 +156,7 @@ H = {"X-Conversor-Token": seguridad.TOKEN}
 try:
     falso.respuestas = ["RESPUESTA: B\nMOTIVO: Júpiter es el planeta mayor."]
     r = c.post("/api/sugerir_respuesta", json={"pregunta": {**MC, "num": 1}, "respuesta": {"type": "multichoice", "answer": ""}}, headers=H)
-    ok(r.status_code == 200 and r.json() == {"tipo": "multichoice", "sugerencia": {"letras": ["B"]}, "motivo": "Júpiter es el planeta mayor."}, f"200 con la propuesta ({r.status_code})")
+    ok(r.status_code == 200 and r.json() == {"tipo": "multichoice", "sugerencia": {"letras": ["B"]}, "motivo": "Júpiter es el planeta mayor.", "aviso": "No pude comprobarla: verifícala con cuidado."}, f"200 con la propuesta ({r.status_code})")
     ok(falso.recibido[0][2] == 0.0 and falso.recibido[0][0] == ia_prompts.PROMPT_SUGERIR, "temperatura 0 y el texto de la ayuda")
     ok("¿Cuál es el planeta más grande?" in falso.recibido[0][1][0], "la IA recibe la pregunta")
 

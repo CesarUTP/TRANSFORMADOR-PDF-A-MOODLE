@@ -14,6 +14,7 @@ import warnings
 from typing import Any, Dict, List, Optional
 
 MAX_PASOS, MAX_TEXTO, MAX_LARGO, MAX_NUMERO, MAX_LLAMADAS = 5_000, 6_000, 2_000, 10 ** 30, 40
+MAX_VUELTAS = 12
 
 
 class NoSeSigue(Exception):
@@ -111,10 +112,18 @@ def _sin_vista(x: Any) -> Any:
 
 
 class _Programa:
-    def __init__(self) -> None:
+    def __init__(self, por_vueltas: bool = False, indices_negativos: bool = True) -> None:
         self.globales: Dict[str, Any] = {}
         self.salida: List[str] = []
-        self.pasos = self.hondo = 0
+        self.pasos = self.hondo = self.ciclos = 0
+        # Para seguir el código impreso de una pregunta: el estado tras cada vuelta del ciclo de fuera, y «lista[-1]» no
+        # vale en pseudocódigo (ahí es salirse de la lista, no el último).
+        self.vueltas: Optional[List[Dict[str, str]]] = [] if por_vueltas else None
+        self.indices_negativos = indices_negativos
+
+    def anotar_vuelta(self, v: Dict[str, Any]) -> None:
+        if self.vueltas is not None and self.ciclos == 1 and self.hondo <= 1 and len(self.vueltas) < MAX_VUELTAS:
+            self.vueltas.append({k: str(x)[:200] for k, x in v.items() if not isinstance(x, (_Funcion, _Vista, range))})
 
     def paso(self) -> None:
         self.pasos += 1
@@ -176,12 +185,22 @@ class _Programa:
                     self.asignar(n.target, next(cosas), v)
                 except StopIteration:
                     break
+            self.ciclos += 1
             try:
                 self.cuerpo(n.body, v)
             except _Corta:
+                self.anotar_vuelta(v)
                 return
             except _Sigue:
+                pass
+            else:
+                self.anotar_vuelta(v)
                 continue
+            finally:
+                self.ciclos -= 1
+            self.ciclos += 1
+            self.anotar_vuelta(v)
+            self.ciclos -= 1
         self.cuerpo(n.orelse, v)
 
     def recorrible(self, x: Any) -> Any:
@@ -223,7 +242,10 @@ class _Programa:
             caja = self.valor(destino.value, v)
             if not isinstance(caja, (list, dict)) or isinstance(destino.slice, ast.Slice):
                 raise NoSeSigue("asignar")
-            caja[self.valor(destino.slice, v)] = _medir(valor)
+            i = self.valor(destino.slice, v)
+            if not self.indices_negativos and isinstance(caja, list) and isinstance(i, int) and i < 0:
+                raise NoSeSigue("fuera de la lista")
+            caja[i] = _medir(valor)
             _medir(caja)
         else:
             raise NoSeSigue("asignar")
@@ -289,7 +311,10 @@ class _Programa:
             if isinstance(n.slice, ast.Slice):
                 corte = slice(*(self.valor(x, v) if x else None for x in (n.slice.lower, n.slice.upper, n.slice.step)))
                 return _medir(caja[corte])
-            return caja[self.valor(n.slice, v)]
+            i = self.valor(n.slice, v)
+            if not self.indices_negativos and isinstance(i, int) and i < 0 and not isinstance(n.slice, ast.UnaryOp):
+                raise NoSeSigue("fuera de la lista")
+            return caja[i]
         if isinstance(n, ast.JoinedStr):
             texto = ""
             for p in n.values:
@@ -384,11 +409,12 @@ class _Programa:
             self.hondo -= 1
 
 
-def seguir(codigo: str) -> Optional[Dict[str, Any]]:
-    """{salida: lo que imprime, variables: {nombre: valor final}}, o None si no se puede seguir."""
+def seguir(codigo: str, por_vueltas: bool = False, indices_negativos: bool = True) -> Optional[Dict[str, Any]]:
+    """{salida: lo que imprime, variables: {nombre: valor final}}, o None si no se puede seguir. Con `por_vueltas`, además
+    `vueltas`: las variables tras cada vuelta del ciclo de fuera."""
     if not codigo.strip() or len(codigo) > MAX_TEXTO:
         return None
-    p = _Programa()
+    p = _Programa(por_vueltas, indices_negativos)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -397,7 +423,8 @@ def seguir(codigo: str) -> Optional[Dict[str, Any]]:
     except (NoSeSigue, _Corta, _Sigue, _Devuelve, SyntaxError, ValueError, TypeError, ArithmeticError, LookupError, MemoryError,
             RecursionError, AttributeError, RuntimeError):
         return None
-    return {"salida": "".join(p.salida), "variables": {k: x for k, x in p.globales.items() if not isinstance(x, (_Funcion, range))}}
+    return {"salida": "".join(p.salida), "variables": {k: x for k, x in p.globales.items() if not isinstance(x, (_Funcion, range))},
+            **({"vueltas": p.vueltas} if p.vueltas is not None else {})}
 
 
 _PIDE_SALIDA = re.compile(r"imprim|salida|se muestra|muestra (?:en|el|al)|consola|pantalla|output|\bprint", re.I)
@@ -405,12 +432,12 @@ _PIDE_OTRA_COSA = re.compile(r"cu[aá]nt[ao]s\b|\btipo\b|longitud|tama[nñ]o|pos
                              r"\bnunca\b|\bprimer[ao]?\b|segund[ao]|iteraci[oó]n|error|corregir|complet", re.I)
 
 
-def lo_que_da(codigo: List[str], pregunta: str) -> Optional[str]:
+def lo_que_da(codigo: List[str], pregunta: str, siguiendo: Any = None) -> Optional[str]:
     """La respuesta de una pregunta directa sobre el código («¿qué imprime?», «¿cuál es el valor final de `x`?»), o None
-    si pregunta otra cosa o no se puede seguir."""
+    si pregunta otra cosa o no se puede seguir. `siguiendo`: quién lo sigue (pseudocodigo.seguir, si no es Python)."""
     if _PIDE_OTRA_COSA.search(pregunta):
         return None
-    r = seguir("\n".join(codigo))
+    r = seguir("\n".join(codigo)) if siguiendo is None else siguiendo(codigo)
     if r is None:
         return None
     if r["salida"].strip():
@@ -418,7 +445,16 @@ def lo_que_da(codigo: List[str], pregunta: str) -> Optional[str]:
     if not re.search(r"\bvalor\b|\bvale\b|contiene|contenido|queda", pregunta, re.I):
         return None
     nombradas = [k for k in r["variables"] if re.search(rf"(?<![\w]){re.escape(k)}(?![\w])", pregunta)]
-    return str(r["variables"][nombradas[0]]) if len(nombradas) == 1 else None
+    if len(nombradas) != 1:
+        return None
+    valor = r["variables"][nombradas[0]]
+    parte = re.search(rf"(?<![\w]){re.escape(nombradas[0])}`?((?:\[-?\w{{1,20}}\]){{1,3}})", pregunta)      # «el valor de `L[1]`» no es el de `L`
+    for i in re.findall(r"\[(-?\w+)\]", parte.group(1)) if parte else []:
+        try:
+            valor = valor[int(i)]
+        except (TypeError, ValueError, LookupError):
+            return None
+    return str(valor)
 
 
 def _piezas(texto: str) -> List[str]:

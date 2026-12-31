@@ -5,7 +5,7 @@ eval_cato.py — Mide a Cato con Gemini REAL sobre los casos fijos de cato_casos
     PYTHONUTF8=1 backend/venv/bin/python tests/eval_cato.py --grabar             # mide y reemplaza las grabaciones
     PYTHONUTF8=1 backend/venv/bin/python tests/eval_cato.py --solo agua-mezcla-10 estadistica-tema-8
 
-USA GEMINI REAL (de 4 a 12 llamadas por caso, unos 2 centavos cada uno): no correrlo sin pedirlo. `--tope` es un límite
+USA GEMINI REAL (de 12 a 25 llamadas por caso, unos 3 o 4 centavos cada uno): no correrlo sin pedirlo. `--tope` es un límite
 duro de gasto en dólares y `--cuenta` el archivo donde se suma lo gastado entre corridas. Usa la clave
 guardada en la app y no la muestra. No toca el historial (no importa main ni database).
 
@@ -41,7 +41,7 @@ class SinPresupuesto(RuntimeError):
 
 class Gasto:
     """Lo gastado en Gemini, sumado en un archivo entre corridas; no deja empezar una llamada que pueda pasar del tope."""
-    MARGEN = 0.03                                    # más que la llamada más cara que hace Cato
+    MARGEN = 0.02                                    # más que la llamada más cara que hace Cato
 
     def __init__(self, tope: float, archivo: str = ""):
         self.tope, self.archivo, self.cerrojo = tope, Path(archivo) if archivo else None, threading.Lock()
@@ -49,7 +49,7 @@ class Gasto:
 
     def antes(self) -> None:
         with self.cerrojo:
-            if self.total + self.MARGEN * 4 > self.tope:         # hasta cuatro llamadas a la vez
+            if self.total + self.MARGEN * 10 > self.tope:        # hasta diez llamadas a la vez (escribir o comprobar)
                 raise SinPresupuesto(f"Se llegó al tope de ${self.tope:.2f} (gastados ${self.total:.4f}).")
 
     def sumar(self, usd: float) -> None:

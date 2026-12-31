@@ -671,10 +671,10 @@ body.editor-active .review-rail { display: flex; }
 .cloze-blank-card.is-unmarked { border-color: var(--color-error); }
 .cloze-unmarked-note {
   display: flex; align-items: center; gap: var(--esp-6); margin: 0 0 var(--esp-8);
-  font-size: var(--text-sm); font-weight: 600; color: var(--color-error);
+  font-size: var(--text-sm); font-weight: 600; color: var(--color-text);   /* el rojo sobre el fondo violeta no llegaba a 4,5:1 */
 }
 .cloze-unmarked-note[hidden] { display: none; }
-.cloze-unmarked-note svg { width: 14px; height: 14px; flex-shrink: 0; }
+.cloze-unmarked-note svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--color-error); }
 .cloze-blank-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--esp-8); }
 .cloze-blank-header strong { display: inline-flex; align-items: center; gap: var(--esp-6); color: var(--color-cl); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.4px; }
 .cloze-blank-header strong svg { width: 12px; height: 12px; }
@@ -696,9 +696,9 @@ body.editor-active .review-rail { display: flex; }
   user-select: none;
 }
 .cloze-multi-toggle input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--color-cl); cursor: pointer; margin-top: 0; }
-@media (max-width: 480px) {
-  /* En celular el botón de insertar va debajo del fragmento, a lo ancho,
-     para que el texto tenga todo el espacio. */
+@media (max-width: 640px) {
+  /* En una ventana angosta el botón de insertar va debajo del fragmento, a lo ancho, para que el texto tenga todo el
+     espacio (mismo corte que el campo de abajo: con otro, un texto largo ensanchaba la página). */
   .cloze-text-row { flex-direction: column; align-items: stretch; }
   .cloze-insert-btn { justify-content: center; }
 }

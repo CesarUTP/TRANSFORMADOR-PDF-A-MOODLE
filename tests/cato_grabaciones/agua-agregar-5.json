@@ -25,19 +25,25 @@
   ]
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 5,
-  "prompt_tokens": 18427,
-  "output_tokens": 4903,
-  "cached_tokens": 6661,
-  "segundos": 17.6,
-  "reloj": 17.7
+  "llamadas": 8,
+  "prompt_tokens": 22699,
+  "output_tokens": 5666,
+  "cached_tokens": 0,
+  "segundos": 21.7,
+  "reloj": 17.3
  },
  "metricas": {
   "pedidas": 5,
   "creadas": 5,
-  "para_revisar": 1,
+  "para_revisar": 0,
+  "comprobadas": {
+   "total": 4,
+   "confirmadas": 4,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "matching": 2,
@@ -61,9 +67,7 @@
    "aplicar": 2,
    "evaluar": 1
   },
-  "avisos": {
-   "Hay parejas que dicen lo mismo": 1
-  },
+  "avisos": {},
   "avisos_generales": [],
   "correcta_por_letra": {},
   "correcta_es_la_mas_larga": 0,
@@ -72,51 +76,45 @@
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Dinámica del Ciclo Hidrológico",
+    "titulo": "Quiz: Dinámicas del Ciclo Hidrológico",
     "temas": [
      {
       "nombre": "Procesos de transferencia",
-      "idea": "Explicar cómo la energía solar y la gravedad impulsan el movimiento del agua.",
+      "idea": "Diferenciar entre evaporación, transpiración y sublimación en el ciclo del agua.",
       "trae": [],
       "peso": "medio"
      },
      {
-      "nombre": "Evapotranspiración y condensación",
-      "idea": "Analizar los factores que afectan la evaporación y la formación de nubes.",
-      "trae": [],
-      "peso": "medio"
-     },
-     {
-      "nombre": "Cuantificación de la precipitación",
-      "idea": "Calcular volúmenes de agua a partir de mediciones pluviométricas.",
+      "nombre": "Condensación y precipitación",
+      "idea": "Explicar la formación de nubes y calcular volúmenes de lluvia con pluviómetros.",
       "trae": [
        "formula"
+      ],
+      "peso": "alto"
+     },
+     {
+      "nombre": "Escorrentía e infiltración",
+      "idea": "Analizar cómo el tipo de suelo y la vegetación afectan el movimiento del agua.",
+      "trae": [],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Aguas subterráneas",
+      "idea": "Identificar el funcionamiento de acuíferos y el concepto de nivel freático.",
+      "trae": [],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Reservorios y residencia",
+      "idea": "Comparar los tiempos de residencia del agua en distintos reservorios del planeta.",
+      "trae": [
+       "tabla"
       ],
       "peso": "bajo"
      },
      {
-      "nombre": "Escorrentía e infiltración",
-      "idea": "Evaluar cómo las condiciones del suelo influyen en el destino del agua de lluvia.",
-      "trae": [],
-      "peso": "alto"
-     },
-     {
-      "nombre": "Aguas subterráneas y acuíferos",
-      "idea": "Describir el almacenamiento y movimiento del agua en el subsuelo.",
-      "trae": [],
-      "peso": "medio"
-     },
-     {
-      "nombre": "Reservorios y tiempo de residencia",
-      "idea": "Comparar la distribución del agua y su permanencia en distintos reservorios.",
-      "trae": [
-       "tabla"
-      ],
-      "peso": "alto"
-     },
-     {
-      "nombre": "Impacto humano en el ciclo",
-      "idea": "Analizar las consecuencias de la actividad humana en el equilibrio hidrológico.",
+      "nombre": "Impacto humano",
+      "idea": "Evaluar las consecuencias de la deforestación y el cambio climático en el ciclo.",
       "trae": [],
       "peso": "alto"
      }
@@ -129,47 +127,47 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Relacionar los procesos del ciclo hidrológico con su definición o mecanismo principal.",
-     "razonamiento": "Identificar el concepto clave de cada proceso: sublimación (hielo a vapor), condensación (vapor a gotas), escorrentía (flujo superficial), infiltración (penetración en el suelo) y transpiración (liberación por estomas).",
-     "giro": "Incluir un distractor como 'precipitación' que no tiene una definición correspondiente en la lista de emparejamiento.",
-     "error_comun": "Confundir la sublimación con la evaporación o la infiltración con la escorrentía.",
-     "caso": "Un estudiante debe clasificar los mecanismos fundamentales que permiten el movimiento del agua en la Tierra."
+     "idea": "Emparejar los procesos de evaporación, transpiración, evapotranspiración, sublimación y condensación con su descripción técnica, incluyendo un distractor.",
+     "razonamiento": "El estudiante debe distinguir las definiciones precisas de cada proceso de cambio de estado o transferencia de agua según el material.",
+     "giro": "Confundir la sublimación con la evaporación o la transpiración con la evapotranspiración.",
+     "error_comun": "Asignar la definición de transpiración a la evaporación simple.",
+     "caso": "Diferenciación de los mecanismos de transferencia de agua en la atmósfera y la superficie."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Emparejar factores ambientales con su efecto directo en la tasa de evaporación o condensación.",
-     "razonamiento": "Asociar: viento (aumenta evaporación), aire seco (aumenta evaporación), núcleos de condensación (forman nubes), temperatura alta (aumenta evaporación) y punto de rocío (inicio de condensación).",
-     "giro": "Incluir un factor irrelevante o incorrecto como 'baja presión atmosférica' que no se menciona en el material como factor principal.",
-     "error_comun": "Asociar erróneamente la temperatura alta con la formación de nubes en lugar de con la evaporación.",
+     "idea": "Emparejar los conceptos de punto de rocío, núcleos de condensación, calor latente, precipitación y pluviómetro con su función o definición, incluyendo un distractor.",
+     "razonamiento": "Relacionar los términos técnicos con el papel que desempeñan en la formación de nubes y la medición de la lluvia.",
+     "giro": "Confundir el rol de los núcleos de condensación con el proceso de liberación de calor latente.",
+     "error_comun": "Definir el pluviómetro como un instrumento de medición de humedad en lugar de volumen de agua.",
      "caso": ""
     },
     "3": {
      "orden": 3,
-     "datos": "Un pluviómetro registra 15 mm de lluvia en un patio de 20 metros cuadrados durante una tormenta.",
-     "idea": "Completar el cálculo del volumen total de agua caída en el área especificada.",
-     "razonamiento": "1. Convertir la medida de mm a litros por metro cuadrado (1 mm = 1 L/m²). 2. Multiplicar 15 L/m² por 20 m² para obtener el volumen total.",
-     "giro": "El estudiante debe realizar la conversión de unidades antes de multiplicar por la superficie.",
-     "error_comun": "Multiplicar 15 por 20 sin considerar la conversión de unidades o confundir la unidad de medida.",
-     "caso": "Cálculo del volumen de agua recolectada en una superficie tras un evento de precipitación."
+     "datos": "Un terreno tiene una pendiente pronunciada, suelo arcilloso compacto y carece de cobertura vegetal tras un incendio forestal reciente.",
+     "idea": "Completar el párrafo sobre el comportamiento del agua: al llover, la [espacio1] será muy alta, la [espacio2] será mínima y el riesgo de [espacio3] aumentará significativamente.",
+     "razonamiento": "Aplicar la relación entre las características del terreno (pendiente, tipo de suelo, vegetación) y los procesos de escorrentía e infiltración.",
+     "giro": "El estudiante debe deducir que la falta de vegetación y el suelo arcilloso impiden la infiltración.",
+     "error_comun": "Invertir los términos escorrentía e infiltración en el contexto de un suelo impermeable.",
+     "caso": "Impacto de las condiciones del terreno en el ciclo hidrológico local."
     },
     "4": {
      "orden": 4,
-     "datos": "Un terreno tiene una pendiente pronunciada, suelo arcilloso compactado y carece de cobertura vegetal.",
-     "idea": "Determinar el destino predominante del agua de lluvia basándose en las características del suelo.",
-     "razonamiento": "1. Analizar que la pendiente y el suelo arcilloso favorecen el flujo superficial. 2. Concluir que la infiltración será mínima debido a la falta de porosidad y la pendiente.",
-     "giro": "El estudiante debe integrar tres factores (pendiente, tipo de suelo y vegetación) para dar una respuesta única.",
-     "error_comun": "Asumir que el agua se infiltrará independientemente del tipo de suelo o la pendiente.",
-     "caso": "Análisis del impacto de las condiciones del terreno en el ciclo hidrológico local."
+     "datos": "Un pozo perforado alcanza una capa de roca saturada a 50 metros de profundidad; tras extraer agua durante un mes, el nivel del agua en el pozo baja a 55 metros.",
+     "idea": "Calcular la variación del nivel freático y determinar qué nombre recibe la capa de roca que permitió la extracción de agua.",
+     "razonamiento": "Identificar el concepto de acuífero y nivel freático aplicando la información del caso a la definición teórica.",
+     "giro": "El estudiante debe identificar el acuífero como la estructura geológica y el nivel freático como la medida variable.",
+     "error_comun": "Confundir el nivel freático con la profundidad total del pozo o la capacidad del acuífero.",
+     "caso": "Gestión y diagnóstico de recursos hídricos subterráneos."
     },
     "5": {
      "orden": 5,
-     "datos": "Una zona costera extrae agua de un acuífero a un ritmo superior al de su recarga natural.",
-     "idea": "Evaluar las consecuencias a largo plazo de la sobreexplotación de acuíferos en zonas costeras.",
-     "razonamiento": "1. Explicar el descenso del nivel freático. 2. Argumentar el riesgo de intrusión salina. 3. Valorar la sostenibilidad del recurso comparando la tasa de extracción con la recarga.",
-     "giro": "El estudiante debe conectar la física del acuífero con el riesgo ambiental específico de la ubicación costera.",
-     "error_comun": "Ignorar el riesgo de intrusión salina y centrarse solo en el agotamiento del agua dulce.",
-     "caso": "Evaluación de la gestión de recursos hídricos subterráneos frente a la actividad humana."
+     "datos": "Se comparan tres reservorios: la atmósfera (9 días), los ríos (meses) y los glaciares (miles de años).",
+     "idea": "Evaluar por qué el tiempo de residencia es tan dispar entre estos reservorios y qué implicaciones tiene esto para la disponibilidad de agua dulce a corto plazo.",
+     "razonamiento": "Comparar los tiempos de residencia y argumentar sobre la vulnerabilidad de los reservorios con tiempos de renovación muy largos frente a la contaminación o extracción.",
+     "giro": "El estudiante debe notar que, aunque los glaciares tienen mucha agua, su tiempo de residencia los hace un recurso poco renovable a escala humana.",
+     "error_comun": "Asumir que mayor volumen de agua implica necesariamente una mayor velocidad de renovación o disponibilidad.",
+     "caso": "Análisis crítico sobre la sostenibilidad y disponibilidad de los reservorios de agua dulce."
     }
    }
   },
@@ -181,10 +179,10 @@
       "tema": "Procesos de transferencia",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "La sublimación es el paso directo del hielo o la nieve al vapor sin pasar por el estado líquido, y es frecuente en las cumbres secas y ventosas.",
+      "fuente": "La evaporación es el paso del agua del estado líquido al gaseoso. Las plantas también liberan vapor de agua a través de los estomas de sus hojas; este proceso se llama transpiración. Como en tierra firme es difícil separar ambos procesos, se suelen medir juntos con el nombre de evapotranspiración. La sublimación es el paso directo del hielo o la nieve al vapor sin pasar por el estado líquido, y es frecuente en las cumbres secas y ventosas.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relaciona cada proceso hidrológico con su descripción o mecanismo fundamental según lo descrito en el material de clase.",
+      "enunciado": "Relaciona cada proceso con su definición técnica correspondiente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -193,19 +191,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
+       "Evaporación",
+       "Transpiración",
+       "Evapotranspiración",
        "Sublimación",
-       "Condensación",
-       "Escorrentía",
-       "Infiltración",
-       "Transpiración"
+       "Condensación"
       ],
       "items_derecha": [
-       "Paso directo de hielo a vapor",
-       "Formación de gotas alrededor de núcleos",
-       "Flujo del agua por la superficie",
-       "Penetración del agua en el terreno",
-       "Liberación de vapor por los estomas",
-       "Caída de agua en forma de granizo"
+       "Paso del agua de estado líquido a gaseoso en superficies como océanos.",
+       "Liberación de vapor de agua por las plantas a través de los estomas.",
+       "Medición conjunta de la evaporación y la transpiración en tierra firme.",
+       "Paso directo de hielo o nieve a vapor sin pasar por líquido.",
+       "Transformación del vapor de agua en gotas diminutas al enfriarse.",
+       "Proceso de caída de agua hacia la superficie terrestre."
       ],
       "parejas": [
        {
@@ -230,25 +228,26 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Relaciona cada proceso hidrológico con su descripción"
+        "trozo": "Relaciona cada proceso con su definición técnica correspondiente."
        }
       ]
      },
      {
       "orden": 2,
-      "tema": "Evapotranspiración y condensación",
+      "tema": "Condensación y precipitación",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco.",
+      "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación. La condensación libera calor latente, que calienta el aire que la rodea y puede alimentar el crecimiento de nubes de tormenta. Solo cuando chocan y se unen hasta alcanzar un tamaño suficiente caen como precipitación. Un pluviómetro es el instrumento que se usa para medirla.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Empareja cada factor ambiental con el efecto que produce en los procesos de evaporación o condensación.",
+      "enunciado": "Empareja los conceptos relacionados con la formación y medición de la lluvia con su definición o función.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -257,19 +256,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
-       "Viento",
-       "Aire seco",
+       "Punto de rocío",
        "Núcleos de condensación",
-       "Temperatura alta",
-       "Punto de rocío"
+       "Calor latente",
+       "Precipitación",
+       "Pluviómetro"
       ],
       "items_derecha": [
-       "Aumenta la velocidad de evaporación",
-       "Favorece la evaporación",
-       "Permiten la formación de nubes",
-       "Incrementa la evaporación",
-       "Temperatura donde el vapor se condensa",
-       "Baja presión atmosférica"
+       "Temperatura a la que el vapor de agua comienza a condensarse.",
+       "Partículas como polvo o sal donde se forman gotas de nube.",
+       "Energía liberada durante la condensación que calienta el aire.",
+       "Agua en forma líquida o sólida que cae de las nubes.",
+       "Instrumento utilizado para medir la cantidad de lluvia caída.",
+       "Fuerza que mueve el agua hacia las partes bajas del terreno."
       ],
       "parejas": [
        {
@@ -294,25 +293,26 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Empareja cada factor ambiental con el efecto que produce"
+        "trozo": "Empareja los conceptos relacionados con la formación y medición de la lluvia con su definición o función."
        }
       ]
      },
      {
       "orden": 3,
-      "tema": "Cuantificación de la precipitación",
+      "tema": "Escorrentía e infiltración",
       "nivel": "aplicar",
       "tipo": "cloze",
-      "fuente": "un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado de superficie.",
+      "fuente": "La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal y de la intensidad de la lluvia. En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un pluviómetro registra 15 mm de lluvia en un patio de 20 metros cuadrados. Considerando que cada milímetro equivale a un litro por metro cuadrado, la intensidad de la lluvia es de [A] litros por metro cuadrado, lo que resulta en un volumen total de agua caída de [B] litros, calculados mediante la operación [C].",
+      "enunciado": "Un terreno tiene una pendiente pronunciada, suelo arcilloso compacto y carece de cobertura vegetal tras un incendio forestal reciente. Al producirse una lluvia intensa, la [A] será muy alta, la [B] será mínima y el riesgo de [C] aumentará significativamente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -328,15 +328,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "15",
+          "texto": "escorrentía superficial",
           "correcta": true
          },
          {
-          "texto": "20",
+          "texto": "infiltración",
           "correcta": false
          },
          {
-          "texto": "300",
+          "texto": "evapotranspiración",
           "correcta": false
          }
         ]
@@ -345,15 +345,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "15",
+          "texto": "escorrentía",
           "correcta": false
          },
          {
-          "texto": "300",
+          "texto": "infiltración",
           "correcta": true
          },
          {
-          "texto": "35",
+          "texto": "evaporación",
           "correcta": false
          }
         ]
@@ -362,69 +362,71 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "15 * 20",
-          "correcta": true
-         },
-         {
-          "texto": "15 + 20",
+          "texto": "sequía",
           "correcta": false
          },
          {
-          "texto": "20 / 15",
+          "texto": "inundaciones",
+          "correcta": true
+         },
+         {
+          "texto": "sublimación",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "la intensidad de la lluvia es de [A] litros por metro cuadrado"
+        "trozo": "la [A] será muy alta, la [B] será mínima y el riesgo de [C] aumentará significativamente."
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Escorrentía e infiltración",
+      "tema": "Aguas subterráneas",
       "nivel": "aplicar",
       "tipo": "shortanswer",
-      "fuente": "La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal y de la intensidad de la lluvia.",
+      "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero. El límite superior de la zona saturada se conoce como nivel freático.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un terreno presenta una pendiente pronunciada, suelo arcilloso compactado y carece de cobertura vegetal. ¿Cuál es el proceso hidrológico predominante en este escenario cuando llueve intensamente?",
+      "enunciado": "Un pozo perforado alcanza una capa de roca saturada a 50 metros de profundidad. Tras extraer agua durante un mes, el nivel del agua desciende hasta los 55 metros. ¿Cómo se denomina técnicamente la capa de roca que almacena el agua extraída?",
       "formula": "",
       "tabla": [],
       "codigo": [],
       "pregunta": "",
-      "solucion": "escorrentía superficial",
+      "solucion": "acuífero",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "escorrentía superficial",
+      "elementos": [],
+      "respuesta_texto": "acuífero",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "¿Cuál es el proceso hidrológico predominante en este escenario?"
+        "trozo": "¿Cómo se denomina técnicamente la capa de roca que almacena el agua extraída?"
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Aguas subterráneas y acuíferos",
+      "tema": "Reservorios y residencia",
       "nivel": "evaluar",
       "tipo": "essay",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "En una zona costera, la extracción de agua de un acuífero supera constantemente su tasa de recarga natural. Analiza las consecuencias ambientales de esta práctica sobre el nivel freático y la calidad del agua almacenada, justificando tu respuesta mediante los conceptos de acuífero e intrusión salina.",
+      "enunciado": "Se observa que el tiempo de residencia del agua es de unos 9 días en la atmósfera, semanas o meses en los ríos y miles de años en los glaciares. Evalúa por qué esta disparidad en los tiempos de residencia afecta la disponibilidad de agua dulce para el consumo humano y qué riesgos implica para los reservorios de larga permanencia frente a la actividad humana.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -436,96 +438,40 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [
        {
-        "criterio": "Contenido",
-        "descripcion": "Define correctamente acuífero y explica el mecanismo de intrusión salina."
+        "criterio": "Análisis de tiempos de residencia",
+        "descripcion": "Explica correctamente cómo el tiempo de residencia determina la velocidad de renovación del agua en cada reservorio."
        },
        {
-        "criterio": "Razonamiento",
-        "descripcion": "Justifica cómo la sobreextracción altera el equilibrio hidrológico costero."
+        "criterio": "Implicaciones para el consumo",
+        "descripcion": "Justifica por qué los reservorios con tiempos de residencia muy altos, como los glaciares, no son fuentes renovables a escala humana."
        },
        {
-        "criterio": "Claridad",
-        "descripcion": "Expone las consecuencias a largo plazo de forma estructurada y coherente."
+        "criterio": "Argumentación de riesgos",
+        "descripcion": "Propone argumentos sólidos sobre la vulnerabilidad ante la extracción o contaminación basándose en la lentitud del ciclo en ciertos reservorios."
        }
       ],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Analiza las consecuencias ambientales de esta práctica"
+        "trozo": "Evalúa por qué esta disparidad en los tiempos de residencia afecta la disponibilidad de agua dulce"
        }
       ]
      }
     ]
    },
-   "reparar:0": {
-    "preguntas": [
+   "conjunto": {
+    "defectos": [
      {
-      "orden": 2,
-      "tema": "Evapotranspiración y condensación",
-      "nivel": "comprender",
-      "tipo": "matching",
-      "fuente": "La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco. Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "Empareja cada factor ambiental con el efecto que produce en los procesos de evaporación o condensación según el material de estudio.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "",
-      "solucion": "",
-      "operacion": "",
-      "opciones": [],
-      "items_izquierda": [
-       "Viento",
-       "Aire seco",
-       "Núcleos de condensación",
-       "Temperatura alta",
-       "Punto de rocío"
-      ],
-      "items_derecha": [
-       "Acelera la evaporación",
-       "Favorece la evaporación",
-       "Permiten la formación de gotas",
-       "Aumenta la velocidad de evaporación",
-       "Temperatura donde el vapor se condensa",
-       "Aumenta la presión superficial"
-      ],
-      "parejas": [
-       {
-        "izquierda": 1,
-        "derecha": 1
-       },
-       {
-        "izquierda": 2,
-        "derecha": 2
-       },
-       {
-        "izquierda": 3,
-        "derecha": 3
-       },
-       {
-        "izquierda": 4,
-        "derecha": 4
-       },
-       {
-        "izquierda": 5,
-        "derecha": 5
-       }
-      ],
-      "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Empareja cada factor ambiental con el efecto que produce"
-       }
-      ]
+      "tipo": "pista",
+      "lee": 2,
+      "contesta": 3,
+      "trozo": "Precipitación → Agua en forma líquida o sólida que cae de las nubes.",
+      "explicacion": "La pregunta 2 define explícitamente qué es la precipitación, lo cual facilita deducir el contexto de lluvia intensa en la pregunta 3."
      }
     ]
    },
@@ -533,47 +479,155 @@
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "1-a, 2-d, 3-e, 4-f, 5-c",
-      "respuesta": "1-a; 2-d; 3-e; 4-f; 5-c",
+      "pasos": "",
+      "respuesta": "1-e; 2-b; 3-f; 4-a; 5-c",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Sublimación es el paso directo del hielo o la nieve al vapor",
+      "apoyo": "definiciones de procesos del ciclo del agua",
       "nivel": "recordar"
      },
      {
       "orden": 2,
-      "pasos": "1-d, 2-b, 3-f, 4-e, 5-c",
-      "respuesta": "1-d; 2-b; 3-f; 4-e; 5-c",
+      "pasos": "",
+      "respuesta": "1-b; 2-d; 3-e; 4-c; 5-f",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco",
-      "nivel": "comprender"
+      "apoyo": "conceptos de formación y medición de lluvia",
+      "nivel": "recordar"
      },
      {
       "orden": 3,
-      "pasos": "15 mm = 15 litros/m2. 15 litros/m2 * 20 m2 = 300 litros.",
-      "respuesta": "A: 15; B: 300; C: 15 * 20",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado",
-      "nivel": "aplicar"
-     },
-     {
-      "orden": 4,
-      "pasos": "Pendiente, suelo arcilloso y sin vegetación favorecen el flujo superficial sobre la infiltración.",
-      "respuesta": "Escorrentía superficial",
+      "pasos": "Analizar condiciones: pendiente pronunciada, suelo compacto, sin vegetación. Esto favorece el escurrimiento sobre la penetración en el terreno.",
+      "respuesta": "A: escorrentía superficial; B: infiltración; C: inundaciones",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "la proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal",
-      "nivel": "analizar"
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 4,
+      "pasos": "Identificar el término técnico para la capa de roca que almacena y deja circular agua según el material.",
+      "respuesta": "acuífero",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "capa de roca o sedimento que almacena agua y la deja circular se llama acuífero",
+      "nivel": "recordar"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "La clave asigna correctamente cada proceso a su definición según el texto: Evaporación (líquido a gas), Transpiración (plantas), Evapotranspiración (medición conjunta), Sublimación (hielo a vapor) y Condensación (vapor a gotas). No hay errores.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "La clave asigna correctamente cada concepto a su definición según el texto: Punto de rocío (temperatura de condensación), Núcleos de condensación (partículas), Calor latente (energía liberada), Precipitación (caída de agua) y Pluviómetro (instrumento de medición). No hay errores.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El texto indica que la proporción entre escorrentía e infiltración depende de la pendiente, el tipo de suelo y la cobertura vegetal. Un suelo arcilloso (poco permeable) y sin vegetación favorece la escorrentía y reduce la infiltración. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El texto define explícitamente: 'La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero'. La respuesta es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar la definición técnica de cada proceso según el texto proporcionado.",
+      "respuesta": "1-e, 2-b, 3-f, 4-a, 5-c.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Relacionar cada término con su definición técnica descrita en el material.",
+      "respuesta": "1-b, 2-d, 3-e, 4-c, 5-f.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Analizar las condiciones del terreno (pendiente, tipo de suelo, vegetación) para determinar el comportamiento del agua según el texto.",
+      "respuesta": "A: escorrentía superficial, B: infiltración, C: inundaciones.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Buscar en el texto la definición de la capa de roca que almacena agua.",
+      "respuesta": "La capa de roca se denomina acuífero.",
+      "varias": ""
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave y el experto coinciden en todas las relaciones propuestas.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave y el experto coinciden en todas las relaciones propuestas.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave y el experto coinciden en los términos seleccionados para completar el texto, basándose en la relación entre tipo de suelo, vegetación y escorrentía descrita en el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave y el experto coinciden en el término técnico definido en el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -583,54 +637,48 @@
   "temas": [
    {
     "nombre": "Procesos de transferencia",
-    "idea": "Explicar cómo la energía solar y la gravedad impulsan el movimiento del agua.",
+    "idea": "Diferenciar entre evaporación, transpiración y sublimación en el ciclo del agua.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Evapotranspiración y condensación",
-    "idea": "Analizar los factores que afectan la evaporación y la formación de nubes.",
-    "peso": "medio",
-    "trae": []
-   },
-   {
-    "nombre": "Cuantificación de la precipitación",
-    "idea": "Calcular volúmenes de agua a partir de mediciones pluviométricas.",
-    "peso": "bajo",
+    "nombre": "Condensación y precipitación",
+    "idea": "Explicar la formación de nubes y calcular volúmenes de lluvia con pluviómetros.",
+    "peso": "alto",
     "trae": [
      "formula"
     ]
    },
    {
     "nombre": "Escorrentía e infiltración",
-    "idea": "Evaluar cómo las condiciones del suelo influyen en el destino del agua de lluvia.",
-    "peso": "alto",
-    "trae": []
-   },
-   {
-    "nombre": "Aguas subterráneas y acuíferos",
-    "idea": "Describir el almacenamiento y movimiento del agua en el subsuelo.",
+    "idea": "Analizar cómo el tipo de suelo y la vegetación afectan el movimiento del agua.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Reservorios y tiempo de residencia",
-    "idea": "Comparar la distribución del agua y su permanencia en distintos reservorios.",
-    "peso": "alto",
+    "nombre": "Aguas subterráneas",
+    "idea": "Identificar el funcionamiento de acuíferos y el concepto de nivel freático.",
+    "peso": "medio",
+    "trae": []
+   },
+   {
+    "nombre": "Reservorios y residencia",
+    "idea": "Comparar los tiempos de residencia del agua en distintos reservorios del planeta.",
+    "peso": "bajo",
     "trae": [
      "tabla"
     ]
    },
    {
-    "nombre": "Impacto humano en el ciclo",
-    "idea": "Analizar las consecuencias de la actividad humana en el equilibrio hidrológico.",
+    "nombre": "Impacto humano",
+    "idea": "Evaluar las consecuencias de la deforestación y el cambio climático en el ciclo.",
     "peso": "alto",
     "trae": []
    }
   ],
   "advertencia": "",
   "avisos_propuesta": [
-   "Con 5 preguntas de estos tipos quedaron fuera varios temas: «Reservorios y tiempo de residencia», «Impacto humano en el ciclo»."
+   "Con 5 preguntas de estos tipos quedó fuera un tema: «Impacto humano»."
   ],
   "toque": [],
   "lineas": [
@@ -641,47 +689,47 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Relacionar los procesos del ciclo hidrológico con su definición o mecanismo principal.",
+    "idea": "Emparejar los procesos de evaporación, transpiración, evapotranspiración, sublimación y condensación con su descripción técnica, incluyendo un distractor.",
     "reglas": []
    },
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Evapotranspiración y condensación",
+    "tema": "Condensación y precipitación",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar factores ambientales con su efecto directo en la tasa de evaporación o condensación.",
+    "idea": "Emparejar los conceptos de punto de rocío, núcleos de condensación, calor latente, precipitación y pluviómetro con su función o definición, incluyendo un distractor.",
     "reglas": []
    },
    {
     "tipo": "cloze",
     "nivel": "aplicar",
-    "tema": "Cuantificación de la precipitación",
+    "tema": "Escorrentía e infiltración",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el cálculo del volumen total de agua caída en el área especificada.",
+    "idea": "Completar el párrafo sobre el comportamiento del agua: al llover, la [espacio1] será muy alta, la [espacio2] será mínima y el riesgo de [espacio3] aumentará significativamente.",
     "reglas": []
    },
    {
     "tipo": "shortanswer",
     "nivel": "aplicar",
-    "tema": "Escorrentía e infiltración",
+    "tema": "Aguas subterráneas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar el destino predominante del agua de lluvia basándose en las características del suelo.",
+    "idea": "Calcular la variación del nivel freático y determinar qué nombre recibe la capa de roca que permitió la extracción de agua.",
     "reglas": []
    },
    {
     "tipo": "essay",
     "nivel": "evaluar",
-    "tema": "Aguas subterráneas y acuíferos",
+    "tema": "Reservorios y residencia",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar las consecuencias a largo plazo de la sobreexplotación de acuíferos en zonas costeras.",
+    "idea": "Evaluar por qué el tiempo de residencia es tan dispar entre estos reservorios y qué implicaciones tiene esto para la disponibilidad de agua dulce a corto plazo.",
     "reglas": []
    }
   ],
@@ -689,7 +737,13 @@
    "avisos": [],
    "pedidas": 5,
    "creadas": 5,
-   "para_revisar": 1
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 4,
+    "confirmadas": 4,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -698,45 +752,43 @@
     "num": 1,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relaciona cada proceso hidrológico con su descripción o mecanismo fundamental según lo des",
-    "respuesta": "1-a; 2-d; 3-e; 4-f; 5-c",
+    "enunciado": "Relaciona cada proceso con su definición técnica correspondiente.",
+    "respuesta": "1-e; 2-b; 3-f; 4-a; 5-c",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Empareja cada factor ambiental con el efecto que produce en los procesos de evaporación o ",
-    "respuesta": "1-d; 2-b; 3-f; 4-e; 5-c",
-    "avisos": [
-     "Hay parejas que dicen lo mismo"
-    ]
+    "enunciado": "Empareja los conceptos relacionados con la formación y medición de la lluvia con su defini",
+    "respuesta": "1-b; 2-d; 3-e; 4-c; 5-f",
+    "avisos": []
    },
    {
     "num": 3,
     "tipo": "cloze",
     "nivel": "aplicar",
-    "enunciado": "Un pluviómetro registra 15 mm de lluvia en un patio de 20 metros cuadrados. Considerando q",
-    "respuesta": "A. 15; B. 300; C. 15 * 20",
+    "enunciado": "Un terreno tiene una pendiente pronunciada, suelo arcilloso compacto y carece de cobertura",
+    "respuesta": "A. escorrentía superficial; B. infiltración; C. inundaciones",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "shortanswer",
     "nivel": "aplicar",
-    "enunciado": "Un terreno presenta una pendiente pronunciada, suelo arcilloso compactado y carece de cobe",
-    "respuesta": "escorrentía superficial",
+    "enunciado": "Un pozo perforado alcanza una capa de roca saturada a 50 metros de profundidad. Tras extra",
+    "respuesta": "acuífero",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "En una zona costera, la extracción de agua de un acuífero supera constantemente su tasa de",
+    "enunciado": "Se observa que el tiempo de residencia del agua es de unos 9 días en la atmósfera, semanas",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "eb1b6452442b5721e17e046aa0ed9aa468e101b2da7383aadcedb912bfd0b13d"
+  "xml_sha256": "26a09db317dcd4d1ac6a496393051775ec49560f21ab321160cd91ddd119d3ba"
  }
 }

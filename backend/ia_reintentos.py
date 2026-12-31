@@ -191,8 +191,8 @@ def generar_con_reintentos(solicitud: SolicitudIA, input_chars: int, parse, time
             )
             _throttle()
             t0 = time.monotonic()
-            # `cache` solo se pasa si hay uno: los proveedores que no lo admiten ni lo reciben.
-            con_cache = {"cache": solicitud.cache} if solicitud.cache else {}
+            # `cache` y `razonamiento` solo se pasan si los hay: los proveedores que no los admiten ni los reciben.
+            con_cache = {k: v for k, v in (("cache", solicitud.cache), ("razonamiento", solicitud.razonamiento)) if v}
             result = proveedor.generar(
                 solicitud.partes, instruccion=solicitud.instruccion, esquema=solicitud.esquema,
                 temperatura=solicitud.temperatura, max_tokens=solicitud.max_tokens,

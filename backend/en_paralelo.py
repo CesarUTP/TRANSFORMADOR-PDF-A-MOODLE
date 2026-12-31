@@ -14,7 +14,7 @@ from ia_cancelacion import cancelacion_actual, usar_cancelacion
 MAX_A_LA_VEZ = 4
 
 
-def en_paralelo(funcion: Callable[[Any], Any], cosas: Sequence[Any]) -> List[Any]:
+def en_paralelo(funcion: Callable[[Any], Any], cosas: Sequence[Any], a_la_vez: int = MAX_A_LA_VEZ) -> List[Any]:
     """[funcion(x) for x in cosas], en el mismo orden. La primera excepción se lanza cuando todas terminaron."""
     if len(cosas) <= 1:
         return [funcion(x) for x in cosas]
@@ -27,6 +27,6 @@ def en_paralelo(funcion: Callable[[Any], Any], cosas: Sequence[Any]) -> List[Any
         finally:
             usar_cancelacion(None)
 
-    with ThreadPoolExecutor(max_workers=min(MAX_A_LA_VEZ, len(cosas))) as grupo:
+    with ThreadPoolExecutor(max_workers=min(a_la_vez, len(cosas))) as grupo:
         futuros = [grupo.submit(contextvars.copy_context().run, hacer, x) for x in cosas]
     return [f.result() for f in futuros]

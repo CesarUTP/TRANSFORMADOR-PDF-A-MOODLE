@@ -141,7 +141,7 @@ print("3. La comprobación")
 al_reves = lambda d, t: {"respuestas": [{**x, "respuesta": ", ".join(reversed(x["respuesta"].split(", ")))} for x in d["respuestas"]]}  # noqa: E731
 nueva(comprobar=al_reves)
 r = crear()[1]
-ok(all(any(a.startswith("Otra lectura") for a in q["data"]["avisos_ia"]) for q, _ in de_ordenar(r)), "si otra lectura da otro orden, se avisa")
+ok(all(any(a.startswith("Marca tú") for a in q["data"]["avisos_ia"]) and not k.get("orden") for q, k in de_ordenar(r)), "si otra lectura da otro orden, llega sin orden confirmado y se dice")
 nueva(comprobar=lambda d, t: {"respuestas": [{**x, "ambigua": True, "motivo": "dos pasos se pueden intercambiar"} for x in d["respuestas"]]})
 ok(all(A.AVISO_AMBIGUA in q["data"]["avisos_ia"] for q, _ in de_ordenar(crear()[1])), "dos elementos que se pueden intercambiar: se avisa")
 rng, malas = random.Random(35), 0

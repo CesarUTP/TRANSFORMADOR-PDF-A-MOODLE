@@ -18,19 +18,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 7,
-  "prompt_tokens": 16407,
-  "output_tokens": 6868,
-  "cached_tokens": 4844,
-  "segundos": 23.8,
-  "reloj": 23.8
+  "llamadas": 11,
+  "prompt_tokens": 25318,
+  "output_tokens": 8850,
+  "cached_tokens": 8536,
+  "segundos": 28.7,
+  "reloj": 21.5
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 7,
+   "confirmadas": 7,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "matching": 1,
@@ -74,7 +80,7 @@
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Ética profesional",
+    "titulo": "Quiz: Ética profesional y responsabilidad",
     "temas": [
      {
       "nombre": "Confidencialidad",
@@ -90,15 +96,15 @@
      },
      {
       "nombre": "Responsabilidad profesional",
-      "idea": "Evaluar las consecuencias éticas de las decisiones tomadas en el ejercicio laboral.",
+      "idea": "Evaluar las consecuencias éticas de decisiones técnicas en entornos laborales.",
       "trae": [],
       "peso": "medio"
      },
      {
-      "nombre": "Códigos deontológicos",
-      "idea": "Relacionar los principios éticos generales con las normas de conducta profesional.",
+      "nombre": "Códigos de ética",
+      "idea": "Analizar la aplicación de normas deontológicas ante dilemas éticos comunes.",
       "trae": [],
-      "peso": "bajo"
+      "peso": "medio"
      }
     ],
     "advertencia": ""
@@ -109,74 +115,74 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Emparejar conceptos de confidencialidad con sus definiciones o ejemplos",
-     "razonamiento": "Relacionar términos como secreto profesional, privacidad, consentimiento, anonimización y custodia con sus descripciones técnicas.",
-     "giro": "Incluir un distractor que confunda confidencialidad con seguridad informática general.",
-     "error_comun": "Confundir el deber de reserva con la simple protección de datos técnicos.",
-     "caso": "Un profesional debe gestionar información sensible respetando los límites éticos y legales."
+     "idea": "Emparejar los conceptos de confidencialidad: secreto profesional, datos personales, propiedad intelectual, información privilegiada y deber de reserva, con su definición técnica, incluyendo un distractor.",
+     "razonamiento": "El estudiante debe identificar la definición precisa de cada concepto ético relacionado con el manejo de información sensible, descartando la opción que no corresponde a ninguna categoría.",
+     "giro": "Confundir la propiedad intelectual con el secreto profesional al ser ambos activos protegidos.",
+     "error_comun": "Asignar la definición de deber de reserva a la de secreto profesional.",
+     "caso": "Conceptos fundamentales de la ética en la protección de información."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Completar un párrafo sobre la detección y gestión de un conflicto de intereses",
-     "razonamiento": "Identificar los términos clave: interés personal, imparcialidad y deber de revelación para completar el sentido del texto.",
-     "giro": "Usar términos similares que cambian el sentido de la obligación ética.",
-     "error_comun": "No distinguir entre tener un interés y actuar bajo ese interés.",
+     "idea": "Completar un texto sobre el conflicto de intereses definiendo los conceptos de interés personal, deber profesional y sesgo en la toma de decisiones.",
+     "razonamiento": "El estudiante debe comprender la estructura lógica de un conflicto de intereses, donde un interés personal interfiere con la objetividad requerida por el rol profesional.",
+     "giro": "El texto requiere distinguir entre la existencia del conflicto y la acción de sesgar la decisión.",
+     "error_comun": "Intercambiar los términos de interés personal y deber profesional en el contexto de la frase.",
      "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Definir el concepto de responsabilidad profesional en el marco de la ética",
-     "razonamiento": "Explicar que la responsabilidad implica responder por las consecuencias de las propias decisiones ante clientes y sociedad.",
-     "giro": "Confundir responsabilidad ética con responsabilidad legal o civil.",
-     "error_comun": "Limitar la responsabilidad solo al cumplimiento de la ley sin considerar el impacto ético.",
+     "idea": "Definir en una sola palabra el concepto ético que implica asumir las consecuencias de las propias decisiones técnicas en el entorno laboral.",
+     "razonamiento": "El estudiante debe reconocer el término 'responsabilidad' como el pilar fundamental que vincula la capacidad de decidir con la obligación de responder por los resultados.",
+     "giro": "La pregunta exige precisión terminológica para evitar términos vagos como 'ética' o 'deber'.",
+     "error_comun": "Responder con 'ética' en lugar de 'responsabilidad'.",
      "caso": ""
     },
     "4": {
      "orden": 4,
-     "datos": "Un ingeniero descubre que su empresa usa materiales de baja calidad, pero su contrato le prohíbe hablar bajo cláusula de confidencialidad.",
-     "idea": "Determinar la acción prioritaria según el código deontológico ante una falta grave",
-     "razonamiento": "Analizar la jerarquía de normas: el deber de seguridad pública prevalece sobre el contrato privado de confidencialidad.",
-     "giro": "La existencia de una cláusula contractual explícita que intenta anular la ética.",
-     "error_comun": "Priorizar la lealtad a la empresa sobre el bienestar público.",
-     "caso": "Un profesional se enfrenta a un dilema donde las normas internas chocan con los principios éticos de su profesión."
+     "datos": "Un ingeniero descubre que el software de su empresa tiene un error que afecta la privacidad, pero su jefe le ordena ocultarlo para no perder un contrato importante.",
+     "idea": "Elegir la acción que mejor se alinea con un código de ética profesional estándar ante la orden de ocultar un fallo de seguridad crítico.",
+     "razonamiento": "El estudiante debe aplicar el principio de integridad y transparencia del código ético, priorizando la seguridad del usuario sobre el interés económico de la empresa.",
+     "giro": "La presión jerárquica del jefe actúa como factor distractor para el estudiante.",
+     "error_comun": "Priorizar la lealtad al superior jerárquico sobre la responsabilidad ética hacia el usuario.",
+     "caso": "Dilema ético en el desarrollo de software bajo presión jerárquica."
     },
     "5": {
      "orden": 5,
-     "datos": "El profesional recibe un regalo costoso de un proveedor justo antes de la licitación que él mismo debe evaluar.",
-     "idea": "Identificar el principio ético vulnerado y la conducta correcta",
-     "razonamiento": "Reconocer el conflicto de intereses y aplicar la norma de abstención o comunicación a superiores.",
-     "giro": "El valor del regalo es pequeño pero la intención es clara.",
-     "error_comun": "Creer que aceptar el regalo no afecta la decisión técnica.",
+     "datos": "El ingeniero decide reportar el error internamente siguiendo el protocolo, pero es ignorado. El contrato se firma y el software se lanza con el fallo.",
+     "idea": "Identificar la siguiente medida ética correcta según el código de conducta cuando los canales internos han fallado en la resolución de un problema grave.",
+     "razonamiento": "El estudiante debe evaluar la escalada de la responsabilidad profesional, reconociendo que el deber ético persiste más allá de la negativa del superior inmediato.",
+     "giro": "El estudiante debe distinguir entre la renuncia inmediata y la búsqueda de instancias superiores o externas de denuncia.",
+     "error_comun": "Creer que la responsabilidad termina al haber notificado al jefe directo.",
      "caso": ""
     },
     "6": {
      "orden": 6,
-     "datos": "El código de ética establece que el profesional debe informar de cualquier vínculo familiar con un cliente.",
-     "idea": "Decidir si la omisión de este vínculo constituye una falta ética grave",
-     "razonamiento": "Aplicar la norma de transparencia a la situación de parentesco oculta.",
-     "giro": "El profesional asegura que su juicio es objetivo a pesar del vínculo.",
-     "error_comun": "Pensar que la intención subjetiva anula la falta de transparencia.",
+     "datos": "El ingeniero considera filtrar la información a la prensa para proteger a los usuarios, violando su acuerdo de confidencialidad firmado con la empresa.",
+     "idea": "Determinar si la afirmación 'La confidencialidad es un deber absoluto que prevalece sobre cualquier daño potencial a terceros' es verdadera o falsa.",
+     "razonamiento": "El estudiante debe aplicar el principio de proporcionalidad, donde la protección de la vida o seguridad pública suele prevalecer sobre la confidencialidad contractual.",
+     "giro": "El carácter absoluto del deber de confidencialidad es el punto de confusión para el estudiante.",
+     "error_comun": "Marcar como verdadero por considerar que la confidencialidad nunca puede romperse.",
      "caso": ""
     },
     "7": {
      "orden": 7,
-     "datos": "Un médico comparte datos de un paciente en un foro académico sin nombre, pero con detalles geográficos y laborales específicos.",
-     "idea": "Analizar si la acción cumple con los criterios de anonimización y confidencialidad",
-     "razonamiento": "Relacionar los datos compartidos con la posibilidad de reidentificación del sujeto.",
-     "giro": "La creencia de que eliminar el nombre es suficiente para garantizar la confidencialidad.",
-     "error_comun": "Ignorar que los datos indirectos permiten la identificación del paciente.",
-     "caso": "El manejo de información en entornos académicos donde se busca el intercambio de conocimiento."
+     "datos": "Un consultor maneja datos de dos clientes competidores directos. El cliente A pide información sobre la estrategia de precios del cliente B que el consultor conoce por su trabajo.",
+     "idea": "Analizar la conducta ética del consultor al decidir si debe revelar, negar o explicar la imposibilidad de compartir la información solicitada.",
+     "razonamiento": "El estudiante debe relacionar el deber de confidencialidad con la prohibición de usar información privilegiada para beneficiar a terceros, analizando las consecuencias de cada opción.",
+     "giro": "La presión del cliente A por obtener una ventaja competitiva.",
+     "error_comun": "Intentar buscar una solución intermedia que comprometa parcialmente la confidencialidad.",
+     "caso": "Gestión de información sensible entre clientes competidores."
     },
     "8": {
      "orden": 8,
-     "datos": "Un consultor debe elegir entre un proyecto lucrativo que beneficia a su hermano o uno estándar para un cliente desconocido.",
-     "idea": "Evaluar la decisión ética comparando las consecuencias y los principios de imparcialidad",
-     "razonamiento": "Comparar las alternativas bajo el criterio de integridad profesional y transparencia.",
-     "giro": "El proyecto del hermano es técnicamente superior para el mercado.",
-     "error_comun": "Justificar la decisión basándose solo en la calidad técnica sin mencionar el conflicto de intereses.",
-     "caso": "La toma de decisiones en situaciones de conflicto de intereses donde hay beneficios personales en juego."
+     "datos": "Un empleado debe decidir si acepta un regalo costoso de un proveedor que está participando en una licitación que el mismo empleado debe evaluar.",
+     "idea": "Evaluar la situación de conflicto de intereses comparando las consecuencias de aceptar el regalo frente a las políticas de transparencia y objetividad profesional.",
+     "razonamiento": "El estudiante debe argumentar por qué la aceptación del regalo compromete la imparcialidad, utilizando criterios de ética profesional para justificar la necesidad de rechazarlo.",
+     "giro": "El valor del regalo puede parecer irrelevante para el estudiante, pero el conflicto radica en la percepción de imparcialidad.",
+     "error_comun": "Argumentar que el regalo no afecta la decisión si el empleado es honesto, ignorando la apariencia de conflicto.",
+     "caso": "Evaluación de regalos de proveedores en procesos de licitación."
     }
    }
   },
@@ -188,10 +194,10 @@
       "tema": "Confidencialidad",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "La confidencialidad profesional es el deber ético de proteger la información privada obtenida en el ejercicio de la profesión, garantizando que no sea divulgada sin autorización expresa del titular.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relaciona los conceptos fundamentales sobre la gestión de información confidencial con sus definiciones técnicas correspondientes.",
+      "enunciado": "Relaciona cada concepto con su definición técnica correspondiente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -201,18 +207,18 @@
       "opciones": [],
       "items_izquierda": [
        "Secreto profesional",
-       "Privacidad",
-       "Consentimiento",
-       "Anonimización",
-       "Custodia"
+       "Datos personales",
+       "Propiedad intelectual",
+       "Información privilegiada",
+       "Deber de reserva"
       ],
       "items_derecha": [
-       "Obligación de no revelar información obtenida por razón del cargo.",
-       "Derecho fundamental de la persona a mantener su esfera personal alejada del conocimiento ajeno.",
-       "Autorización voluntaria e informada del titular para el uso de sus datos.",
-       "Proceso de eliminar identificadores para que los datos no puedan atribuirse a una persona.",
-       "Responsabilidad de garantizar la seguridad física y lógica de los registros.",
-       "Implementación de firewalls y antivirus para proteger redes corporativas."
+       "Obligación de no revelar hechos conocidos por razón del oficio.",
+       "Información que identifica a una persona física.",
+       "Derechos sobre creaciones de la mente humana.",
+       "Datos no públicos que pueden influir en decisiones económicas.",
+       "Compromiso ético de mantener la discreción sobre asuntos internos.",
+       "Normativa laboral específica sobre horarios y salarios."
       ],
       "parejas": [
        {
@@ -237,25 +243,21 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Relaciona los conceptos fundamentales sobre la gestión de información confidencial"
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 2,
       "tema": "Conflicto de intereses",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Un conflicto de intereses surge cuando el juicio profesional sobre un interés primario puede verse indebidamente influenciado por un interés secundario, generalmente de carácter personal o económico.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La gestión de un conflicto de intereses requiere que el profesional priorice su [A] ante cualquier beneficio personal. Para ello, es indispensable mantener la [B] en la toma de decisiones, evitando que el [C] personal sesgue el resultado final.",
+      "enunciado": "El conflicto de intereses surge cuando el [A] de un profesional entra en colisión con su [B], lo cual puede generar un [C] en la toma de decisiones que comprometa la imparcialidad requerida.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -271,19 +273,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "imparcialidad",
-          "correcta": false
-         },
-         {
-          "texto": "deber de revelación",
+          "texto": "interés personal",
           "correcta": true
          },
          {
-          "texto": "interés secundario",
+          "texto": "deber profesional",
           "correcta": false
          },
          {
-          "texto": "beneficio corporativo",
+          "texto": "código ético",
           "correcta": false
          }
         ]
@@ -292,19 +290,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "imparcialidad",
+          "texto": "deber profesional",
           "correcta": true
          },
          {
-          "texto": "discreción",
+          "texto": "interés personal",
           "correcta": false
          },
          {
-          "texto": "confidencialidad",
-          "correcta": false
-         },
-         {
-          "texto": "rentabilidad",
+          "texto": "beneficio económico",
           "correcta": false
          }
         ]
@@ -313,31 +307,36 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "deber ético",
-          "correcta": false
-         },
-         {
-          "texto": "objetivo profesional",
-          "correcta": false
-         },
-         {
-          "texto": "interés",
+          "texto": "sesgo",
           "correcta": true
          },
          {
-          "texto": "código deontológico",
+          "texto": "protocolo",
+          "correcta": false
+         },
+         {
+          "texto": "criterio",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "priorice su [A] ante cualquier beneficio personal"
+        "trozo": "interés personal"
+       },
+       {
+        "debe": 2,
+        "trozo": "deber profesional"
+       },
+       {
+        "debe": 3,
+        "trozo": "sesgo"
        }
       ]
      },
@@ -346,61 +345,62 @@
       "tema": "Responsabilidad profesional",
       "nivel": "comprender",
       "tipo": "shortanswer",
-      "fuente": "La responsabilidad profesional implica la obligación de responder ante la sociedad y los clientes por las consecuencias éticas y técnicas derivadas de las decisiones y acciones tomadas en el ejercicio de la profesión.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "En el marco de la ética, ¿cómo se denomina a la obligación de responder ante la sociedad y los clientes por las consecuencias de las propias decisiones profesionales?",
+      "enunciado": "Concepto ético que implica asumir las consecuencias derivadas de las propias decisiones técnicas en el entorno laboral.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
-      "solucion": "responsabilidad profesional",
+      "pregunta": "¿Qué término define este concepto?",
+      "solucion": "responsabilidad",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "responsabilidad profesional",
+      "elementos": [],
+      "respuesta_texto": "responsabilidad",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "obligación de responder ante la sociedad y los clientes"
+        "trozo": "asumir las consecuencias"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Códigos deontológicos",
+      "tema": "Códigos de ética",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "Los códigos deontológicos establecen que, ante un conflicto entre las cláusulas contractuales de confidencialidad y la seguridad pública, prevalece siempre la protección del bienestar y la seguridad de la sociedad.",
-      "enunciado_compartido": "Un ingeniero descubre que los materiales utilizados por su empresa en un proyecto de construcción son de baja calidad y comprometen la integridad de la estructura. Sin embargo, su contrato laboral incluye una cláusula estricta de confidencialidad que le prohíbe revelar información interna de la compañía.",
+      "fuente": "",
+      "enunciado_compartido": "Un ingeniero descubre que el software de su empresa tiene un error que afecta la privacidad, pero su jefe le ordena ocultarlo para no perder un contrato importante.",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Ante esta situación, ¿cuál es la acción prioritaria que debe tomar el ingeniero según los principios de la ética profesional?",
+      "enunciado": "Ante la orden jerárquica de ocultar el fallo de seguridad, ¿cuál es la acción más adecuada según un código de ética profesional?",
       "formula": "",
       "tabla": [],
       "codigo": [],
       "pregunta": "",
-      "solucion": "Debe informar sobre el riesgo a las autoridades competentes, ya que la seguridad pública prevalece sobre el contrato privado.",
+      "solucion": "La acción ética es priorizar la seguridad del usuario y la integridad, rechazando la ocultación del error.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Respetar la cláusula de confidencialidad para no incumplir su contrato laboral y evitar represalias.",
+        "texto": "Ocultar el error para cumplir con la lealtad al jefe directo.",
         "correcta": false
        },
        {
-        "texto": "Informar sobre el riesgo a las autoridades competentes, ya que la seguridad pública prevalece sobre el contrato privado.",
+        "texto": "Reportar el error formalmente y negarse a ocultarlo, priorizando la seguridad del usuario.",
         "correcta": true
        },
        {
-        "texto": "Solicitar un aumento salarial a la empresa a cambio de mantener el silencio sobre la calidad de los materiales.",
+        "texto": "Esperar a que el contrato se firme para informar del error discretamente.",
         "correcta": false
        },
        {
-        "texto": "Documentar la falta de calidad pero esperar a que el contrato finalice para notificar a los clientes.",
+        "texto": "Buscar una solución técnica secreta sin informar a nadie para evitar conflictos.",
         "correcta": false
        }
       ],
@@ -408,46 +408,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "la seguridad pública prevalece sobre el contrato privado"
+        "trozo": "priorizando la seguridad del usuario"
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Códigos deontológicos",
+      "tema": "Códigos de ética",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "El conflicto de intereses ocurre cuando un profesional recibe beneficios de proveedores que pueden comprometer su imparcialidad en la evaluación de licitaciones, siendo obligatorio abstenerse o comunicar dicho vínculo.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": true,
-      "enunciado": "El mismo ingeniero recibe un regalo costoso de un proveedor que participa en una licitación que él mismo debe evaluar técnicamente. Aunque el valor del regalo es relativamente pequeño, su intención es claramente influir en la decisión.",
+      "enunciado": "El ingeniero reportó el error internamente siguiendo el protocolo, pero fue ignorado. El contrato se firmó y el software se lanzó con el fallo. ¿Cuál es la siguiente medida ética correcta?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué conducta es la correcta ante este conflicto de intereses?",
-      "solucion": "Debe rechazar el regalo y comunicar la situación a sus superiores para garantizar la imparcialidad del proceso.",
+      "pregunta": "¿Qué debe hacer ahora?",
+      "solucion": "La responsabilidad ética persiste, por lo que debe escalar el problema a instancias superiores o externas pertinentes.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Aceptar el regalo, ya que su bajo valor no altera su capacidad para realizar una evaluación técnica objetiva.",
+        "texto": "Aceptar que su responsabilidad terminó al haber notificado al jefe.",
         "correcta": false
        },
        {
-        "texto": "Donar el regalo a una causa benéfica y proceder con la evaluación sin informar a nadie para evitar conflictos.",
+        "texto": "Renunciar inmediatamente sin realizar ninguna otra acción de denuncia.",
         "correcta": false
        },
        {
-        "texto": "Debe rechazar el regalo y comunicar la situación a sus superiores para garantizar la imparcialidad del proceso.",
+        "texto": "Escalar el problema a instancias superiores o canales de denuncia externos.",
         "correcta": true
        },
        {
-        "texto": "Aceptar el regalo pero comprometerse a evaluar a todos los proveedores con la misma rigurosidad técnica.",
+        "texto": "Modificar el código por su cuenta sin informar a la empresa.",
         "correcta": false
        }
       ],
@@ -455,43 +456,54 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "rechazar el regalo y comunicar la situación a sus superiores"
+        "trozo": "escalar el problema"
        }
       ]
      },
      {
       "orden": 6,
-      "tema": "Códigos deontológicos",
+      "tema": "Códigos de ética",
       "nivel": "aplicar",
       "tipo": "truefalse",
-      "fuente": "La transparencia es un pilar de la ética profesional; por tanto, la omisión deliberada de vínculos familiares con un cliente constituye una falta grave al deber de informar sobre posibles conflictos de interés.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": true,
-      "enunciado": "El código de ética de la empresa exige informar cualquier vínculo familiar con un cliente. El ingeniero tiene un hermano que es cliente de la firma, pero decide no declararlo argumentando que su juicio profesional es totalmente objetivo y que el parentesco no afecta su desempeño.",
+      "enunciado": "El ingeniero considera filtrar la información a la prensa para proteger a los usuarios, violando su acuerdo de confidencialidad firmado con la empresa.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "La omisión del vínculo familiar no constituye una falta ética grave porque el profesional garantiza que su juicio es objetivo.",
-      "solucion": "Falso",
+      "pregunta": "La confidencialidad es un deber absoluto que prevalece sobre cualquier daño potencial a terceros.",
+      "solucion": "Falso. La ética profesional reconoce que la protección de la seguridad pública puede prevalecer sobre el deber contractual de confidencialidad.",
       "operacion": "",
-      "opciones": [],
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": false
+       },
+       {
+        "texto": "Falso",
+        "correcta": true
+       }
+      ],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "La omisión del vínculo familiar no constituye una falta ética grave"
+        "trozo": "deber absoluto"
        }
       ]
      },
@@ -500,31 +512,31 @@
       "tema": "Confidencialidad",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "La anonimización efectiva requiere eliminar no solo el nombre, sino cualquier dato indirecto que, por su especificidad geográfica o laboral, permita la reidentificación del sujeto en contextos académicos o públicos.",
+      "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un médico comparte en un foro académico el caso clínico de un paciente. Aunque elimina el nombre y apellidos, incluye detalles precisos sobre su ubicación geográfica, su cargo específico en una empresa local y su historial laboral reciente.",
+      "enunciado": "Un consultor maneja datos de dos clientes competidores directos. El cliente A pide información sobre la estrategia de precios del cliente B que el consultor conoce por su trabajo.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Por qué esta acción vulnera el principio de confidencialidad?",
-      "solucion": "Porque los detalles geográficos y laborales permiten la reidentificación del paciente, invalidando la anonimización.",
+      "pregunta": "¿Cómo debe actuar el consultor ante esta solicitud?",
+      "solucion": "El consultor debe rechazar la petición explicando que su deber de confidencialidad le impide compartir información sensible de otros clientes.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Porque cualquier publicación de datos clínicos sin autorización expresa es ilegal, independientemente de si se eliminó el nombre.",
+        "texto": "Revelar la información de forma parcial para mantener a ambos clientes satisfechos.",
         "correcta": false
        },
        {
-        "texto": "Porque los detalles geográficos y laborales permiten la reidentificación del paciente, invalidando la anonimización.",
+        "texto": "Negar la información explicando que su deber de confidencialidad le impide compartirla.",
         "correcta": true
        },
        {
-        "texto": "Porque el médico no obtuvo el consentimiento por escrito del comité de ética para publicar el caso en el foro.",
+        "texto": "Inventar datos similares para no perder el contrato con el cliente A.",
         "correcta": false
        },
        {
-        "texto": "Porque el foro académico no es un medio seguro para la transmisión de información médica confidencial.",
+        "texto": "Preguntar al cliente B si permite compartir su información con el cliente A.",
         "correcta": false
        }
       ],
@@ -532,13 +544,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "detalles geográficos y laborales permiten la reidentificación del paciente"
+        "trozo": "deber de confidencialidad"
        }
       ]
      },
@@ -550,11 +563,11 @@
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un consultor debe elegir entre dos proyectos: uno altamente lucrativo que beneficia directamente a su hermano y uno estándar para un cliente desconocido. El proyecto del hermano es, además, técnicamente superior para las necesidades del mercado. Evalúa la decisión ética que debe tomar el consultor, considerando los principios de imparcialidad, transparencia y conflicto de intereses.",
+      "enunciado": "Un empleado debe decidir si acepta un regalo costoso de un proveedor que participa en una licitación que el mismo empleado debe evaluar.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
+      "pregunta": "Evalúa la situación argumentando sobre la imparcialidad y la transparencia profesional.",
       "solucion": "",
       "operacion": "",
       "opciones": [],
@@ -562,26 +575,75 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [
        {
-        "criterio": "Análisis del conflicto",
-        "descripcion": "Identifica correctamente el conflicto de intereses y explica por qué la superioridad técnica no justifica la omisión del vínculo familiar."
+        "criterio": "Razonamiento ético",
+        "descripcion": "El estudiante justifica el rechazo del regalo basándose en la necesidad de evitar la apariencia de conflicto de intereses."
        },
        {
-        "criterio": "Argumentación ética",
-        "descripcion": "Propone una solución basada en la transparencia y la abstención, justificando la necesidad de imparcialidad sobre el beneficio personal."
-       },
-       {
-        "criterio": "Claridad y estructura",
-        "descripcion": "Presenta sus argumentos de forma coherente, lógica y profesional."
+        "criterio": "Argumentación",
+        "descripcion": "El estudiante explica cómo el regalo compromete la objetividad y la confianza en el proceso de licitación."
        }
       ],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Evalúa la decisión ética que debe tomar el consultor"
+        "trozo": "evaluar la situación"
+       }
+      ]
+     }
+    ]
+   },
+   "reparar:0": {
+    "preguntas": [
+     {
+      "orden": 5,
+      "tema": "Códigos de ética",
+      "nivel": "aplicar",
+      "tipo": "multichoice",
+      "fuente": "La responsabilidad profesional implica que el deber ético persiste más allá de la negativa del superior inmediato cuando la seguridad o los derechos de terceros están en riesgo.",
+      "enunciado_compartido": "Un ingeniero descubre que el software de su empresa tiene un error que afecta la privacidad, pero su jefe le ordena ocultarlo para no perder un contrato importante. El ingeniero reportó el error internamente siguiendo el protocolo, pero fue ignorado. El contrato se firmó y el software se lanzó con el fallo.",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Ante la persistencia del fallo de seguridad tras haber sido ignorado por su superior, ¿cuál es la medida ética que debe tomar el ingeniero para cumplir con su responsabilidad profesional?",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Qué acción refleja correctamente la continuación de la responsabilidad ética del profesional en esta situación?",
+      "solucion": "El ingeniero debe escalar el problema a instancias superiores o canales de denuncia externos, ya que su responsabilidad ética no termina con la notificación interna fallida.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Aceptar que su responsabilidad concluyó al haber notificado al jefe directo.",
+        "correcta": false
+       },
+       {
+        "texto": "Renunciar inmediatamente a su puesto sin realizar ninguna otra acción de denuncia.",
+        "correcta": false
+       },
+       {
+        "texto": "Escalar el problema a instancias superiores o canales de denuncia externos.",
+        "correcta": true
+       },
+       {
+        "texto": "Modificar el código por su cuenta sin informar a la empresa para corregir el error.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Cuál es la medida ética que debe tomar el ingeniero para cumplir con su responsabilidad profesional?"
        }
       ]
      }
@@ -590,12 +652,38 @@
    "equilibrar": {
     "preguntas": [
      {
+      "orden": 4,
+      "incorrectas": [
+       "Esperar a que el contrato se firme para informar del error de manera discreta y pausada.",
+       "Intentar implementar una solución técnica secreta sin informar a nadie para evitar conflictos internos.",
+       "Ocultar el error para cumplir con la lealtad al jefe directo durante el proceso de desarrollo."
+      ]
+     },
+     {
       "orden": 5,
       "incorrectas": [
-       "Donar el regalo a una causa benéfica y proceder con la evaluación técnica sin informar a sus superiores directos.",
-       "Aceptar el regalo y realizar la evaluación técnica manteniendo su criterio profesional ante el proveedor participante.",
-       "Aceptar el regalo dado que el valor es bajo y no influye en la evaluación técnica del proveedor en la licitación."
+       "Renunciar al puesto de trabajo en la empresa sin intentar realizar otra acción de denuncia.",
+       "Aceptar que su responsabilidad profesional terminó al haber notificado al jefe del equipo.",
+       "Modificar el código por su cuenta sin informar a la empresa sobre el fallo de seguridad."
       ]
+     }
+    ]
+   },
+   "conjunto": {
+    "defectos": [
+     {
+      "tipo": "repetida",
+      "lee": 4,
+      "contesta": 5,
+      "trozo": "",
+      "explicacion": "La pregunta 5 es una continuación directa del caso planteado en la pregunta 4, lo que hace que la evaluación sea redundante al evaluar la misma situación ética en dos pasos consecutivos."
+     },
+     {
+      "tipo": "repetida",
+      "lee": 4,
+      "contesta": 6,
+      "trozo": "",
+      "explicacion": "La pregunta 6 vuelve a utilizar el mismo caso de estudio de la pregunta 4, repitiendo el contexto innecesariamente."
      }
     ]
    },
@@ -604,7 +692,7 @@
      {
       "orden": 1,
       "pasos": "",
-      "respuesta": "1-a; 2-d; 3-e; 4-b; 5-f",
+      "respuesta": "1-b; 2-a; 3-d; 4-e; 5-f",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -614,8 +702,8 @@
      },
      {
       "orden": 2,
-      "pasos": "",
-      "respuesta": "A: imparcialidad; B: imparcialidad; C: interés",
+      "pasos": "El conflicto de intereses ocurre cuando el interés personal choca con el deber profesional, causando un sesgo.",
+      "respuesta": "A: interés personal; B: deber profesional; C: sesgo",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -626,7 +714,7 @@
      {
       "orden": 3,
       "pasos": "",
-      "respuesta": "Responsabilidad profesional",
+      "respuesta": "Responsabilidad",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -637,18 +725,18 @@
      {
       "orden": 4,
       "pasos": "",
-      "respuesta": "Informar sobre el riesgo a las autoridades competentes, ya que la seguridad pública prevalece sobre el contrato privado.",
+      "respuesta": "Reportar el error formalmente y negarse a ocultarlo, priorizando la seguridad del usuario.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "",
-      "nivel": "evaluar"
+      "nivel": "aplicar"
      },
      {
       "orden": 5,
       "pasos": "",
-      "respuesta": "Debe rechazar el regalo y comunicar la situación a sus superiores para garantizar la imparcialidad del proceso.",
+      "respuesta": "Escalar el problema a instancias superiores o canales de denuncia externos.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -670,122 +758,203 @@
      {
       "orden": 7,
       "pasos": "",
-      "respuesta": "Porque los detalles geográficos y laborales permiten la reidentificación del paciente, invalidando la anonimización.",
+      "respuesta": "Negar la información explicando que su deber de confidencialidad le impide compartirla.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "",
-      "nivel": "analizar"
+      "nivel": "aplicar"
      }
     ]
    },
-   "rehacer:0": {
-    "preguntas": [
-     {
-      "orden": 2,
-      "tema": "Conflicto de intereses",
-      "nivel": "comprender",
-      "tipo": "cloze",
-      "fuente": "La gestión de un conflicto de intereses requiere que el profesional priorice su responsabilidad ante cualquier beneficio personal, manteniendo la imparcialidad en la toma de decisiones para evitar que el interés personal sesgue el resultado final.",
-      "enunciado_compartido": "",
-      "sigue_enunciado_compartido": false,
-      "enunciado": "La gestión de un conflicto de intereses requiere que el profesional priorice su [A] ante cualquier beneficio personal. Para ello, es indispensable mantener la [B] en la toma de decisiones, evitando que el [C] personal sesgue el resultado final.",
-      "formula": "",
-      "tabla": [],
-      "codigo": [],
-      "pregunta": "",
-      "solucion": "",
-      "operacion": "",
-      "opciones": [],
-      "items_izquierda": [],
-      "items_derecha": [],
-      "parejas": [],
-      "huecos": [
-       {
-        "marcador": "A",
-        "opciones": [
-         {
-          "texto": "responsabilidad",
-          "correcta": true
-         },
-         {
-          "texto": "conveniencia",
-          "correcta": false
-         },
-         {
-          "texto": "autonomía",
-          "correcta": false
-         }
-        ]
-       },
-       {
-        "marcador": "B",
-        "opciones": [
-         {
-          "texto": "imparcialidad",
-          "correcta": true
-         },
-         {
-          "texto": "subjetividad",
-          "correcta": false
-         },
-         {
-          "texto": "opacidad",
-          "correcta": false
-         }
-        ]
-       },
-       {
-        "marcador": "C",
-        "opciones": [
-         {
-          "texto": "interés",
-          "correcta": true
-         },
-         {
-          "texto": "desempeño",
-          "correcta": false
-         },
-         {
-          "texto": "compromiso",
-          "correcta": false
-         }
-        ]
-       }
-      ],
-      "respuesta_texto": "",
-      "retroalimentacion": "",
-      "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "priorice su [A]"
-       },
-       {
-        "debe": 2,
-        "trozo": "mantener la [B]"
-       },
-       {
-        "debe": 3,
-        "trozo": "evitando que el [C] personal"
-       }
-      ]
-     }
-    ]
-   },
-   "comprobar_2:0": {
+   "reclamar:0": {
     "respuestas": [
      {
+      "orden": 1,
+      "prueba": "El secreto profesional y el deber de reserva son conceptos que, en muchas legislaciones y códigos deontológicos, se solapan. La clave define 'Secreto profesional' como 'Obligación de no revelar hechos conocidos por razón del oficio' y 'Deber de reserva' como 'Compromiso ético de mantener la discreción sobre asuntos internos'. Sin embargo, el secreto profesional es, en esencia, una forma específica y legalmente reforzada de deber de reserva. La distinción es semántica y contextual, no técnica absoluta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
       "orden": 2,
-      "pasos": "Analizar el contexto ético profesional: la prioridad debe ser el deber sobre el beneficio propio, la neutralidad en el juicio y la eliminación de sesgos personales.",
-      "respuesta": "A: responsabilidad; B: imparcialidad; C: interés",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "",
-      "nivel": "comprender"
+      "prueba": "La definición de conflicto de intereses es la colisión entre el interés personal y el deber profesional. La clave marca [A]: interés personal, [B]: deber profesional, [C]: sesgo. Esto es correcto según la teoría ética estándar: el interés personal (A) choca con el deber profesional (B), provocando un sesgo (C) en la toma de decisiones.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El término 'responsabilidad' es correcto, pero en contextos de ingeniería y ética profesional, 'accountability' o 'responsabilidad profesional' son términos técnicos precisos. No obstante, 'responsabilidad' es la definición general aceptada.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "La opción B es la correcta bajo principios éticos universales (como los de la ACM o IEEE), que priorizan la seguridad pública y la integridad sobre la lealtad jerárquica cuando hay riesgos de privacidad.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "La opción A es la correcta. Una vez agotada la vía jerárquica interna sin éxito, el deber ético de proteger al usuario obliga a escalar el problema a instancias superiores o autoridades competentes (whistleblowing).",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "La clave es 'Falso', lo cual es correcto. La confidencialidad no es un deber absoluto; cede ante principios superiores como la seguridad pública, la salud o la prevención de daños graves a terceros, según la mayoría de los códigos éticos profesionales.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "La clave marca la opción C como la única correcta. Sin embargo, la opción A ('Preguntar al cliente B si permite compartir su información') es una alternativa válida y profesional en muchos contextos de consultoría, siempre que se obtenga consentimiento explícito y por escrito. La clave invalida una práctica común y ética, haciendo que la pregunta sea restrictiva y no contemple la gestión de conflictos mediante el consentimiento.",
+      "reclamo": true,
+      "argumento": "La opción A es una práctica ética válida en consultoría: solicitar consentimiento explícito al cliente B para compartir información. La clave ignora que el consentimiento del titular de la información elimina el conflicto de confidencialidad."
+     }
+    ]
+   },
+   "fallo:0": {
+    "respuestas": [
+     {
+      "orden": 7,
+      "pasos": "El consultor tiene un deber de confidencialidad hacia el cliente B. Aunque el consentimiento del titular (cliente B) podría liberar al consultor de esa obligación, en el contexto de clientes competidores directos, la solicitud de permiso para revelar información estratégica de un competidor a otro es una práctica altamente riesgosa y generalmente considerada una falta de ética profesional, ya que compromete la confianza y la integridad del servicio. La opción C es la respuesta estándar y correcta en ética profesional para proteger la confidencialidad y evitar conflictos de interés.",
+      "fallo": "no procede",
+      "motivo": ""
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Asociar cada concepto con su definición técnica estándar en el ámbito legal y ético.",
+      "respuesta": "1-b, 2-a, 3-d, 4-e, 5-f.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar los términos que completan lógicamente la definición de conflicto de intereses.",
+      "respuesta": "A: interés personal, B: deber profesional, C: sesgo.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Definir el concepto ético de rendición de cuentas por actos técnicos.",
+      "respuesta": "Responsabilidad profesional.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Evaluar la acción ética ante una orden jerárquica que contraviene la seguridad y la ética profesional.",
+      "respuesta": "Rechazar la orden, documentar el riesgo y escalar el problema a instancias superiores o al comité de ética de la empresa.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Determinar la acción ética cuando los canales internos han fallado y existe un riesgo público.",
+      "respuesta": "Denunciar el hecho ante las autoridades reguladoras competentes o organismos de control, ya que el riesgo para terceros prevalece sobre la lealtad a la empresa.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Analizar la jerarquía de deberes éticos: la seguridad pública frente a la confidencialidad contractual.",
+      "respuesta": "Falso; la confidencialidad no es absoluta y debe ceder ante la prevención de daños graves a terceros o el cumplimiento de la ley.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Aplicar el principio de confidencialidad y no divulgación de información de clientes competidores.",
+      "respuesta": "Rechazar la solicitud de información, explicando que la confidencialidad de los datos de cada cliente es un deber profesional ineludible.",
+      "varias": ""
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave y el experto coinciden exactamente en todas las relaciones de conceptos.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave y el experto coinciden en la selección de los términos para completar los espacios en blanco.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave indica 'responsabilidad' y el experto 'Responsabilidad profesional'. Son equivalentes en contexto ético.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave propone reportar y negarse a ocultar. El experto coincide en la esencia de rechazar la orden y escalar el problema.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave y el experto coinciden en la necesidad de escalar el problema a instancias superiores o externas.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "Ambos coinciden en que la afirmación es falsa, reconociendo que la confidencialidad no es absoluta.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave propone negar la información por confidencialidad. El experto coincide en rechazar la solicitud por el mismo deber profesional.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -807,14 +976,14 @@
    },
    {
     "nombre": "Responsabilidad profesional",
-    "idea": "Evaluar las consecuencias éticas de las decisiones tomadas en el ejercicio laboral.",
+    "idea": "Evaluar las consecuencias éticas de decisiones técnicas en entornos laborales.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Códigos deontológicos",
-    "idea": "Relacionar los principios éticos generales con las normas de conducta profesional.",
-    "peso": "bajo",
+    "nombre": "Códigos de ética",
+    "idea": "Analizar la aplicación de normas deontológicas ante dilemas éticos comunes.",
+    "peso": "medio",
     "trae": []
    }
   ],
@@ -829,7 +998,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar conceptos de confidencialidad con sus definiciones o ejemplos",
+    "idea": "Emparejar los conceptos de confidencialidad: secreto profesional, datos personales, propiedad intelectual, información privilegiada y deber de reserva, con su definición técnica, incluyendo un distractor.",
     "reglas": []
    },
    {
@@ -839,7 +1008,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar un párrafo sobre la detección y gestión de un conflicto de intereses",
+    "idea": "Completar un texto sobre el conflicto de intereses definiendo los conceptos de interés personal, deber profesional y sesgo en la toma de decisiones.",
     "reglas": []
    },
    {
@@ -849,37 +1018,37 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Definir el concepto de responsabilidad profesional en el marco de la ética",
+    "idea": "Definir en una sola palabra el concepto ético que implica asumir las consecuencias de las propias decisiones técnicas en el entorno laboral.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Códigos deontológicos",
+    "tema": "Códigos de ética",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Determinar la acción prioritaria según el código deontológico ante una falta grave",
+    "idea": "Elegir la acción que mejor se alinea con un código de ética profesional estándar ante la orden de ocultar un fallo de seguridad crítico.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Códigos deontológicos",
+    "tema": "Códigos de ética",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Identificar el principio ético vulnerado y la conducta correcta",
+    "idea": "Identificar la siguiente medida ética correcta según el código de conducta cuando los canales internos han fallado en la resolución de un problema grave.",
     "reglas": []
    },
    {
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "tema": "Códigos deontológicos",
+    "tema": "Códigos de ética",
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Decidir si la omisión de este vínculo constituye una falta ética grave",
+    "idea": "Determinar si la afirmación 'La confidencialidad es un deber absoluto que prevalece sobre cualquier daño potencial a terceros' es verdadera o falsa.",
     "reglas": []
    },
    {
@@ -889,7 +1058,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar si la acción cumple con los criterios de anonimización y confidencialidad",
+    "idea": "Analizar la conducta ética del consultor al decidir si debe revelar, negar o explicar la imposibilidad de compartir la información solicitada.",
     "reglas": []
    },
    {
@@ -899,7 +1068,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar la decisión ética comparando las consecuencias y los principios de imparcialidad",
+    "idea": "Evaluar la situación de conflicto de intereses comparando las consecuencias de aceptar el regalo frente a las políticas de transparencia y objetividad profesional.",
     "reglas": []
    }
   ],
@@ -909,7 +1078,13 @@
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 7,
+    "confirmadas": 7,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -918,47 +1093,47 @@
     "num": 1,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relaciona los conceptos fundamentales sobre la gestión de información confidencial con sus",
-    "respuesta": "1-a; 2-d; 3-e; 4-b; 5-f",
+    "enunciado": "Relaciona cada concepto con su definición técnica correspondiente.",
+    "respuesta": "1-b; 2-a; 3-d; 4-e; 5-f",
     "avisos": []
    },
    {
     "num": 2,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La gestión de un conflicto de intereses requiere que el profesional priorice su [A: conven",
-    "respuesta": "A. responsabilidad; B. imparcialidad; C. interés",
+    "enunciado": "El conflicto de intereses surge cuando el [A: interés personal / código ético / deber prof",
+    "respuesta": "A. interés personal; B. deber profesional; C. sesgo",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "En el marco de la ética, ¿cómo se denomina a la obligación de responder ante la sociedad y",
-    "respuesta": "responsabilidad profesional",
+    "enunciado": "Concepto ético que implica asumir las consecuencias derivadas de las propias decisiones té",
+    "respuesta": "responsabilidad",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Ante esta situación, ¿cuál es la acción prioritaria que debe tomar el ingeniero según los ",
-    "respuesta": "Informar sobre el riesgo a las autoridades competentes, ya que la seguridad pública prevalece sobre el contrato privado.",
+    "enunciado": "Ante la orden jerárquica de ocultar el fallo de seguridad, ¿cuál es la acción más adecuada",
+    "respuesta": "Reportar el error formalmente y negarse a ocultarlo, priorizando la seguridad del usuario.",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "El mismo ingeniero recibe un regalo costoso de un proveedor que participa en una licitació",
-    "respuesta": "Debe rechazar el regalo y comunicar la situación a sus superiores para garantizar la imparcialidad del proceso.",
+    "enunciado": "El ingeniero reportó el error internamente siguiendo el protocolo, pero fue ignorado. El c",
+    "respuesta": "Escalar el problema a instancias superiores o canales de denuncia externos.",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "El código de ética de la empresa exige informar cualquier vínculo familiar con un cliente.",
+    "enunciado": "El ingeniero considera filtrar la información a la prensa para proteger a los usuarios, vi",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -966,19 +1141,19 @@
     "num": 7,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un médico comparte en un foro académico el caso clínico de un paciente. Aunque elimina el ",
-    "respuesta": "Porque los detalles geográficos y laborales permiten la reidentificación del paciente, invalidando la anonimización.",
+    "enunciado": "Un consultor maneja datos de dos clientes competidores directos. El cliente A pide informa",
+    "respuesta": "Negar la información explicando que su deber de confidencialidad le impide compartirla.",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "Un consultor debe elegir entre dos proyectos: uno altamente lucrativo que beneficia direct",
+    "enunciado": "Un empleado debe decidir si acepta un regalo costoso de un proveedor que participa en una ",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "ce45c7e7fa4ee637b440ce86d137dbe13f1833a4c4c5a274ac4869c527ff73e6"
+  "xml_sha256": "73dff2245b0b6fcf68d3f69ef64589cafb02653e25312d2285366c5a50b319b9"
  }
 }

@@ -64,11 +64,33 @@ _SLOT = re.compile(r"\[\s*([A-Za-z])\s*\]")
 _CTRL_SIEMPRE = {"\x0c": "\\f", "\x08": "\\b"}
 _CTRL_FORMULA = re.compile(r"[\t\r\n](?=[A-Za-z])")
 _FORMULA = re.compile(entre_parentesis())
+# Fuera de \( … \) solo cuando lo que queda es, entero, el resto de una orden de LaTeX (3.36): «2H2 + O2 → 2H2O» llegaba
+# con «\rightarrow» partido en un salto de renglón y «ightarrow» (medido: 6 de 16 preguntas de química). Un tabulador o un
+# salto delante de una palabra de verdad no se toca.
+_ORDENES = {
+    "\t": "imes|heta|ext|frac|riangle|an|anh|au|herefore|ilde|extbf|extit|o",
+    "\r": "ightarrow|ightleftharpoons|ight|ho|angle|m|ceil|floor",
+    "\n": "eq|abla|otin|eg|ightarrow|earrow|ewline|subseteq",
+}
+_CTRL_SUELTO = re.compile("|".join(rf"{re.escape(c)}(?:{r})(?![A-Za-zÁÉÍÓÚáéíóúñÑ])" for c, r in _ORDENES.items()))
+# «\to», «\tan», «\neg», «\rm»… sueltos también son palabras o sus comienzos: fuera de una fórmula, solo si detrás hay LaTeX.
+_DUDOSAS = {"o", "an", "au", "m", "eg", "ext", "angle", "ilde"}
+
+
+def _orden_suelta(m: "re.Match[str]") -> str:
+    c, resto = m.group(0)[0], m.group(0)[1:]
+    if resto == "ightarrow":
+        return "\\rightarrow"                         # «\nightarrow» no existe: es el salto en que se convirtió «\r»
+    if resto in _DUDOSAS and not re.match(r"\s?[{\\(\d_^]", m.string[m.end():m.end() + 2]):
+        return m.group(0)
+    return {"\t": "\\t", "\r": "\\r", "\n": "\\n"}[c] + resto
 
 
 def _latex(s: str) -> str:
     for c, r in _CTRL_SIEMPRE.items():
         s = s.replace(c, r)
+    if "\t" in s or "\r" in s or "\n" in s:
+        s = _CTRL_SUELTO.sub(_orden_suelta, s)
     return _FORMULA.sub(lambda m: _CTRL_FORMULA.sub(
         lambda c: {"\t": "\\t", "\r": "\\r", "\n": "\\n"}[c.group(0)], m.group(0)), s)
 

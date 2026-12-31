@@ -22,7 +22,7 @@ _RELLENO = frozenset("el la los las un una unos unas de del al a en y su sus que
 def mismo_efecto(texto: Any) -> tuple:
     """Lo que dice una descripción sin sus palabras de adorno: «Aumenta la velocidad de evaporación» y «Favorece la tasa
     de evaporación» dan lo mismo. () si no queda nada con qué comparar o es una cuenta (ahí el signo lo es todo)."""
-    if re.search(r"[+*/=<>^\\−]|(?<!\w)-|-(?!\w)", str(texto or "")):
+    if re.search(r"[+*/=<>^\\−∧∨¬→↔⇒⇔≡∩∪⊂⊆∈≤≥≠]|(?<!\w)-|-(?!\w)", str(texto or "")):
         return ()
     palabras = ["+" if _MAS.fullmatch(p) else "-" if _MENOS.fullmatch(p) else p
                 for p in re.findall(r"\w+|[^\w\s.,;:]", norm(texto)) if p not in _RELLENO]
@@ -135,6 +135,7 @@ def _misma_seleccion(clave: str, otra: str, opciones: Dict[str, str]) -> bool:
 
 
 _ARTICULO = re.compile(r"^(?:el|la|los|las|un|una|the|a|an) ")
+_GENERO = re.compile(r"(?<=\w\w\w(?:id|ad|iv|ic))[oa]$")
 _CON_SIGNOS = re.compile(r"\d|[=<>^+*/\\|&%#]")
 
 
@@ -151,7 +152,8 @@ def _mismo_termino(clave: str, otra: str) -> bool:
     a, b = (_ARTICULO.sub("", norm(x)) for x in (clave, otra))
     if not a or not b:
         return False
-    raiz = lambda t: [re.sub(r"(?<=[^\W\d_]{3})(?:es|(?<=[aeiou])s)$", "", w) for w in t.split()]  # noqa: E731
+    # «indefinida» e «Indefinido» son la misma respuesta (una segunda lectura la daba por otra).
+    raiz = lambda t: [_GENERO.sub("", re.sub(r"(?<=[^\W\d_]{3})(?:es|(?<=[aeiou])s)$", "", w)) for w in t.split()]  # noqa: E731
     corta, larga = sorted((raiz(a), raiz(b)), key=len)
     # «aseguramiento» y «aseguramiento de la calidad»: palabras enteras y seguidas («sol» no es «solución»).
     return any(larga[i:i + len(corta)] == corta for i in range(len(larga) - len(corta) + 1))

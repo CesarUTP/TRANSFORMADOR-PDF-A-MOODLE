@@ -137,9 +137,10 @@ El reparto de tipos, niveles, temas y recursos lo decide el código; la IA pone 
 **Lo que Cato comprueba antes de entregarte las preguntas:**
 
 - Que lo que se pregunta salga **de tu material**: vale con una frase que lo respalde o, en un caso práctico, con que el concepto que se aplica esté en él (el caso es nuevo y no puede estar). Solo si no está sale «Pide algo que no encontré en tu material».
-- **Otra lectura** contesta las preguntas sin ver la clave. Si da otra respuesta, o si una opción incorrecta **también se puede defender**, la pregunta sale en «Revisar» con el motivo.
+- **Cada respuesta se confirma antes de marcarla** ([`backend/cato_comprobar.py`](backend/cato_comprobar.py)): la IA resuelve la pregunta aparte, sin ver las opciones ni la clave; otra llamada la compara con la clave, y otra busca un motivo para reclamarla. Si no se confirma, Cato la escribe de nuevo o la cambia por otra del mismo tema y tipo; si tampoco, **llega sin respuesta marcada**, «Incompleta» y con el motivo.
+- **Otra lectura** contesta con las opciones a la vista. Si una opción incorrecta **también se puede defender**, la pregunta sale en «Revisar» con el motivo.
 - **Opciones sin pistas:** la correcta se reparte entre las letras y se reescriben las incorrectas cuando el largo, un «solo» o un «nunca», o las palabras del enunciado delatan la correcta.
-- **Resultados:** las cuentas de los problemas y lo que imprime un código Python sencillo los calcula Cátedra ([`backend/calculo_seguro.py`](backend/calculo_seguro.py), [`backend/traza_codigo.py`](backend/traza_codigo.py)); si no coinciden con la clave, la pregunta se marca.
+- **Resultados:** las cuentas de los problemas y lo que hace un código en Python o en pseudocódigo los calcula Cátedra ([`backend/calculo_seguro.py`](backend/calculo_seguro.py), [`backend/traza_codigo.py`](backend/traza_codigo.py), [`backend/pseudocodigo.py`](backend/pseudocodigo.py)), tal como está escrito; ese resultado manda sobre lo que diga la IA.
 - **Nivel:** si una pregunta quedó más fácil de lo que pedía el plan, Cato intenta hacerla más exigente; la nueva solo se queda si otra comprobación la confirma. Si no lo logra, queda como estaba y tú decides.
 - **Forma:** sin correcta, dos correctas, opciones repetidas, espacios que no cuadran, parejas repetidas o una numérica que no es un número se marcan.
 - **Tildes** que falten (solo se acepta si el texto queda idéntico salvo tildes y eñes) y **fórmulas** escritas como texto («x^2 - 4») pasadas a LaTeX para que se vean bien en el editor, en Moodle y en el papel.
@@ -208,7 +209,7 @@ Una evaluación grande hace de **banco** para el papel (en Moodle el sorteo lo h
 - **Tu documento se procesa en tu equipo.** A Google solo va lo necesario para que la IA trabaje: el texto extraído y, cuando hace falta, la imagen de algunas páginas (código en una captura, marcas dentro de una imagen, un PDF escaneado), o el material que le das a Cato. Aparte de eso, solo sale lo que tú pidas: si envías las notas a tu correo desde el teléfono, pasan por la función de Vercel y por Gmail (la función no las guarda; queda una copia en la cuenta que envía).
 - **La clave de Gemini es tuya.** Cátedra no trae ninguna clave dentro. La primera vez que algo usa la IA, una ventana explica cómo obtenerla gratis en [Google AI Studio](https://aistudio.google.com/apikey), la comprueba con Google y la guarda **cifrada** en tu equipo; la acción sigue sola. Crear desde cero y editar un Moodle XML no la necesitan.
 - **Clave gratuita:** según los términos de la API de Gemini, con el plan gratuito Google puede usar lo que se le envía para mejorar sus productos y personas de Google pueden revisarlo; con el plan de pago (facturación activada) no. Si tus evaluaciones o tu material son confidenciales, activa la facturación. Cátedra lo avisa al pedir la clave, en la Guía y en «Acerca de».
-- **Costo aproximado con el plan de pago:** cerca de 1 centavo de dólar por evaluación convertida y de 1 a 5 centavos por evaluación creada con Cato. En *Acerca de → Clave de Gemini* se ve lo consumido en cada uso, con sus tokens y su costo aproximado a los precios publicados (no es la factura de Google ni muestra el saldo).
+- **Costo aproximado con el plan de pago:** cerca de 1 centavo de dólar por evaluación convertida y de 2 a 8 centavos por evaluación creada con Cato. En *Acerca de → Clave de Gemini* se ve lo consumido en cada uso, con sus tokens y su costo aproximado a los precios publicados (no es la factura de Google ni muestra el saldo).
 
 ---
 
@@ -274,7 +275,7 @@ La comprobación de fidelidad, medida con Gemini real sobre 7 documentos del rep
 
 </details>
 
-**Crear con Cato.** Medido con Gemini real ([`tests/eval_cato.py`](tests/eval_cato.py)): en 12 evaluaciones entregó las 115 preguntas pedidas, con la tabla, la fórmula o el código en las 20 que los llevaban y las 23 reglas de «Tu toque» cumplidas; el 85 % de las que debían pedir aplicar o más lo piden de verdad (lo clasifica otra lectura de la IA). Unos 2 centavos por evaluación. Las pruebas reproducen sin red esos 12 casos grabados ([`tests/test_cato_grabado.py`](tests/test_cato_grabado.py)).
+**Crear con Cato.** Medido con Gemini real ([`tests/eval_cato.py`](tests/eval_cato.py)): en 12 evaluaciones entregó las 115 preguntas pedidas, con la tabla, la fórmula o el código en las 20 que los llevaban y las 23 reglas de «Tu toque» cumplidas; el 85 % de las que debían pedir aplicar o más lo piden de verdad (lo clasifica otra lectura de la IA). Unos 3 centavos por evaluación. Las pruebas reproducen sin red esos 12 casos grabados ([`tests/test_cato_grabado.py`](tests/test_cato_grabado.py)).
 
 ---
 
@@ -312,6 +313,8 @@ Cátedra/
 │   ├── fidelidad.py                 ← ¿Dice la pregunta lo que dice el documento?
 │   ├── asistente_ia.py              ← Cato: material, encargo y comprobaciones
 │   ├── cato_plan.py, cato_crear.py  ← Cato: temas, propuesta y cómo se escriben las preguntas
+│   ├── cato_comprobar.py            ← Cato: confirma cada respuesta antes de marcarla
+│   ├── pseudocodigo.py              ← Sigue el pseudocódigo impreso, sin IA
 │   ├── cato_editor.py               ← Cato en una pregunta: «Dame otra» y «Agregar formato»
 │   ├── calculo_seguro.py, traza_codigo.py ← Comprueban cuentas y código sin ejecutarlo
 │   ├── formulas_sueltas.py          ← Fórmulas escritas como texto → LaTeX (solo Cato)
@@ -387,7 +390,7 @@ Corre todas las baterías `tests/test_*.py`, las pruebas de la interfaz en Node,
 
 - **Sin red ni Gemini:** todo lo anterior. La IA se simula, y Cato reproduce respuestas reales grabadas (`tests/test_cato_grabado.py`; `--guardar` fija un cambio hecho a propósito).
 - **Redes de los refactores:** `tests/test_xml_baseline.py` (el XML de 25 evaluaciones sintéticas no cambia sin querer) y `tests/pdf_regresion.py --guardar DIR` / `--comparar DIR` (234 PDF idénticos píxel a píxel, en la misma máquina).
-- **Con Gemini real** (cuestan, correr a propósito): `tests/eval.py` (conversión, varias llamadas por documento) y `tests/eval_cato.py` (~24 llamadas; `--grabar` reemplaza las grabaciones).
+- **Con Gemini real** (cuestan, correr a propósito): `tests/eval.py` (conversión, varias llamadas por documento) y `tests/eval_cato.py` (~250 llamadas; `--grabar` reemplaza las grabaciones) y `tests/eval_claves.py` (~25: cuántas claves falsas detecta Cato).
 - La lógica de la interfaz también se ve en el navegador, en `/static/pruebas.html`.
 
 Cómo se revisa un cambio: [`REVIEW.md`](REVIEW.md).

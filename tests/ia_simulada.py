@@ -15,7 +15,8 @@ from ia_proveedor import ProveedorIA, RespuestaIA
 
 PASOS = {id(P.TEMAS_SCHEMA): "temas", id(P.TOQUE_SCHEMA): "toque", id(P.PROPUESTA_SCHEMA): "propuesta", id(P.CREAR_SCHEMA): "crear",
          id(P.EQUILIBRAR_SCHEMA): "equilibrar", id(P.TILDES_SCHEMA): "tildes", id(P.COMPROBAR_SCHEMA): "comprobar",
-         id(P.FORMATO_SCHEMA): "formato"}
+         id(P.FORMATO_SCHEMA): "formato", id(P.RESOLVER_SCHEMA): "resolver", id(P.LEER_SCHEMA): "leer", id(P.JUZGAR_SCHEMA): "juzgar",
+         id(P.RECLAMAR_SCHEMA): "reclamar", id(P.FALLO_SCHEMA): "fallo", id(P.CONJUNTO_SCHEMA): "conjunto"}
 LINEA = re.compile(r"^(\d+)\. .*?\((\w+)\).*? · nivel (\w+) · tema <<<(.*?)>>> · recurso: (\w+)(?: · CASO (\d+))?", re.M)
 DEBE = re.compile(r"^   DEBE \((\d+)\): (.*?)\.$", re.M)
 VACIA = {"orden": 0, "tema": "", "nivel": "aplicar", "tipo": "", "fuente": "", "enunciado_compartido": "", "sigue_enunciado_compartido": False,
@@ -63,7 +64,7 @@ class IASimulada(ProveedorIA):
             from ia_proveedor import IASinClaveError
             raise IASinClaveError("Falta tu clave de Gemini.")
 
-    def generar(self, partes, *, instruccion="", esquema=None, temperatura=0.0, max_tokens=None, stream=True, on_texto=None, timeout=60, cache=None):
+    def generar(self, partes, *, instruccion="", esquema=None, temperatura=0.0, max_tokens=None, stream=True, on_texto=None, timeout=60, cache=None, razonamiento=None):
         texto = "\n\n".join(p.texto or "" for p in partes)
         paso = PASOS.get(id(esquema), "otro")
         self.pedidos.append((paso, texto))
@@ -159,6 +160,30 @@ class IASimulada(ProveedorIA):
             n = int(bloque.split(" ", 1)[0])
             salida.append({"orden": n, "pasos": "", "respuesta": self.contestar(n, bloque), "otras_defendibles": [], "no_cumple": [], "apoyo": apoyo, "nivel": "analizar"})
         return {"respuestas": salida}
+
+    # ¿Es cierta la clave? (3.36). De fábrica, todo confirmado; una prueba lo estropea con `estropear`.
+    @staticmethod
+    def _numeros(texto):
+        return [int(n) for n in re.findall(r"^PREGUNTA (\d+) \(", texto, re.M)]
+
+    def _resolver(self, texto):
+        return {"respuestas": [{"orden": n, "comprobable": False, "programa": [], "antes": [], "despues": [], "pasos": "", "respuesta": "La de la clave", "varias": ""}
+                               for n in self._numeros(texto)]}
+
+    def _leer(self, texto):
+        return {"respuestas": [{"orden": n, "regla": "Se cumple", "respuesta": "La de la clave", "valor": ""} for n in self._numeros(texto)]}
+
+    def _juzgar(self, texto):
+        return {"respuestas": [{"orden": n, "pasos": "", "veredicto": "bien", "motivo": ""} for n in self._numeros(texto)]}
+
+    def _reclamar(self, texto):
+        return {"respuestas": [{"orden": n, "prueba": "", "reclamo": False, "argumento": ""} for n in self._numeros(texto)]}
+
+    def _fallo(self, texto):
+        return {"respuestas": [{"orden": n, "pasos": "", "fallo": "no procede", "motivo": ""} for n in self._numeros(texto)]}
+
+    def _conjunto(self, texto):
+        return {"defectos": []}
 
     def contestar(self, n, bloque):
         """La respuesta correcta de lo que escribió `pregunta`, leída como la lee un estudiante (las opciones ya van mezcladas)."""

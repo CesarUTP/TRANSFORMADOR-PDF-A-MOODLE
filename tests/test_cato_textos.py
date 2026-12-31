@@ -78,7 +78,7 @@ ok(R._como_se_ve({"num": 1, "type": "multichoice", "data": {"options": {"A": "Un
 
 for a, b, igual in (("Aumenta la velocidad de evaporación", "Aumenta la tasa de evaporación", True), ("Favorece la evaporación", "Acelera la evaporación.", True),
                     ("Aumenta la evaporación", "Reduce la evaporación", False), ("Aumenta la velocidad", "Aumenta el ritmo", False), ("El agua disuelve la sal", "La sal disuelve el agua", False),
-                    ("Trabaja con más de 10 datos", "Trabaja con más de 20 datos", False), ("x + 1", "x - 1", False), ("Permite el paso", "No permite el paso", False)):
+                    ("Trabaja con más de 10 datos", "Trabaja con más de 20 datos", False), ("x + 1", "x - 1", False), ("p ∨ (q ∨ r)", "(p ∨ q) ∧ r", False), ("Permite el paso", "No permite el paso", False)):
     e, f = K.mismo_efecto(a), K.mismo_efecto(b)
     ok((bool(e) and e == f) is igual, f"¿el mismo efecto? «{a}» y «{b}»: {'sí' if igual else 'no'}")
 print("2. Números y operaciones")

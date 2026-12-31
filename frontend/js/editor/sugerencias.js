@@ -180,12 +180,13 @@ function mostrarPropuesta(card, pos, pregunta, clave, datos) {
         <div><dt>Propuesta de la IA</dt><dd><strong>${esc_html(propuesta)}</strong></dd></div>
       </dl>`
     : `<p class="q-ia-cambios-texto"><strong>${esc_html(propuesta)}</strong></p>`;
-  const icono = caso === 'igual' ? 'circle-check' : 'lightbulb';
+  const icono = datos.aviso ? 'triangle-alert' : caso === 'igual' ? 'circle-check' : 'lightbulb';
   box.innerHTML = `
     <p class="q-ia-cambios-titulo"><i data-lucide="${icono}" aria-hidden="true"></i> ${TITULO[caso]}${caso === 'igual' ? '' : ' <span class="opcional">— no se aplica hasta que la aceptes</span>'}</p>
     ${filas}
     ${datos.motivo ? `<p class="card-note"><strong>Motivo:</strong> ${esc_html(datos.motivo)}</p>` : ''}
-    <p class="card-note">${NOTA[caso]}</p>
+    ${datos.aviso ? `<p class="card-note q-ia-aviso"><i data-lucide="triangle-alert" class="ico-14" aria-hidden="true"></i> ${esc_html(datos.aviso)}</p>` : ''}
+    <p class="card-note">${datos.aviso && caso === 'igual' ? 'Revisa la pregunta: puede estar mal la respuesta o el enunciado.' : NOTA[caso]}</p>
     <div class="q-ia-acciones">
       ${caso === 'igual'
         ? `<button type="button" class="btn btn-ghost btn-sm q-ia-descartar"><i data-lucide="x" style="width:14px;height:14px;"></i> Cerrar</button>`

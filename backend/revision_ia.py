@@ -2,7 +2,8 @@
 revision_ia.py — Cato ayuda con la evaluación que ya está en el editor (3.15, pedido del docente).
 
   revisar_clave        contesta cada pregunta SIN ver la clave y dice dónde no coincide, dónde otra opción también
-                       se puede defender o la pregunta es ambigua (frases de «Revisar»).
+                       se puede defender o la pregunta es ambigua (frases de «Revisar»). Desde la 3.36 suma la
+                       comprobación con que Cato crea (cato_comprobar.py): nunca quita la respuesta del docente, avisa.
   retroalimentaciones  escribe la retroalimentación de varias preguntas (pocas llamadas para toda la evaluación).
   mejorar_opciones     propone opciones incorrectas más creíbles para UNA pregunta de selección múltiple.
   cambiar_tipo         propone la misma pregunta escrita en otro tipo.
@@ -21,21 +22,24 @@ from fastapi import HTTPException
 
 import asistente_ia as cato
 import ayuda_ia
+import cato_comprobar
 import comparar_respuestas
 import formato_documento
 import ordenar
 from answer_matching import OPCION_POSICIONAL
+from en_paralelo import en_paralelo
+from ia_cancelacion import ConversionCancelada
 from ia_prompts import (COMPROBAR_SCHEMA, CREAR_SCHEMA, MATERIAL_EDITOR, MEJORAR_OPCIONES_SCHEMA, NIVELES_SCHEMA,
                         PROMPT_CAMBIAR_TIPO, PROMPT_COMPROBAR_EVALUACION, PROMPT_MEJORAR_OPCIONES, PROMPT_NIVELES,
-                        PROMPT_RETRO_LOTE, RETRO_LOTE_SCHEMA)
+                        PROMPT_RETRO_LOTE, RAZONAMIENTO_COMPROBAR, RETRO_LOTE_SCHEMA)
 from ia_proveedor import ParteIA, parte_texto
-from modelo import SIN_RESPUESTA
+from modelo import SIN_RESPUESTA, Clave, huecos_de_cloze
 from schema_adapter import adapt
 
 logger = logging.getLogger(__name__)
 
-# Los que se comprueban en el editor (Cato, al crear, comprueba también emparejamiento y completar).
-COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical", "ordering")
+COMPROBABLES = cato.COMPROBABLES
+LEIDAS = ("multichoice", "truefalse", "shortanswer", "numerical", "ordering")     # las que además contesta otra lectura, con las opciones a la vista
 MAX_PREGUNTAS = 200          # más que cualquier evaluación real; frena un cuerpo desmesurado
 LOTE_CLAVE = 25              # preguntas por llamada al revisar la clave (medido en Cato: 25 caben de sobra)
 LOTE_RETRO = 15
@@ -44,6 +48,9 @@ MAX_IMAGENES_LOTE = 12       # imágenes por llamada; una pregunta con más que 
 
 AVISO_OTRA = "Cato contestó «{respuesta}»: revisa la clave"
 AVISO_AMBIGUA_MOTIVO = "Puede tener más de una respuesta defendible ({motivo}): revísala"
+AVISO_CLAVE_MAL = "La respuesta marcada puede estar mal ({motivo}): revísala"
+AVISO_SUGERIDA_DUDOSA = "Al comprobarla no la pude confirmar: {motivo}."
+AVISO_SUGERIDA_SIN_COMPROBAR = "No pude comprobarla: verifícala con cuidado."
 AVISO_CAMBIO_TIPO = "Cato la pasó a {tipo}: revisa el enunciado y la respuesta"
 
 
@@ -166,9 +173,15 @@ def _en_lotes(lotes: List[List[Any]], llamar) -> Tuple[Dict[int, Dict[str, Any]]
 
 # ── 1 y 3. Revisar la clave (y lo ambiguo) ──────────────────────────────
 
+def _con_marcas(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Los enunciados con su código y su tabla escritos como los escribe Cato: sin las marcas, el código impreso en la
+    pregunta no se encontraba y no se ejecutaba (medido: así se le pasó una clave falsa)."""
+    return {**data, **{c: ayuda_ia._campo(data, c, True) for c in ("contexto", "stem", "text") if isinstance(data.get(c), str)}}
+
+
 def _para_comprobar(q: Dict[str, Any]) -> Dict[str, Any]:
     """La pregunta como la ve el estudiante: en selección múltiple, sin las opciones vacías."""
-    data = dict(q["data"])
+    data = _con_marcas(q["data"])
     if q["type"] == "multichoice":
         data["options"] = _opciones(q)
     elif q["type"] == "ordering":
@@ -220,13 +233,71 @@ def juzgar(q: Dict[str, Any], respuesta: str, r: Optional[Dict[str, Any]]) -> Di
     return {**base, "estado": "coincide", "frases": []}
 
 
+def _clave_entera(q: Dict[str, Any], r: Dict[str, Any]) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+    """(pregunta, clave) de un emparejamiento o un «Completar» con la forma que comprueba Cato; None si le falta algo."""
+    if q["type"] == "matching":
+        col_a, col_b = ayuda_ia._columnas(q["data"])
+        pares = {str(k): str(v).lower() for k, v in (r.get("pairs") if isinstance(r.get("pairs"), dict) else {}).items() if str(k) in col_a}
+        letras = {k.lower() for k in col_b}
+        if not col_a or set(pares) != set(col_a) or not set(pares.values()) <= letras:
+            return None
+        return {**q, "data": {**_con_marcas(q["data"]), "col_a": col_a, "col_b": col_b}}, {"type": "matching", "answer": "", "pairs": pares}
+    huecos = [{"letra": h.letra.upper(), "options": [str(o) for o in h.opciones], "correct_idx": h.resolver()[0]}
+              for h in huecos_de_cloze(str(q["data"].get("text") or ""), str(r.get("answer") or ""), Clave.desde_dict(r).huecos)]
+    if not huecos or not all(h["correct_idx"] and str(h["options"][h["correct_idx"][0]]).strip() for h in huecos):
+        return None
+    return {**q, "data": _con_marcas(q["data"])}, {"type": "cloze", "answer": "", "huecos": huecos}
+
+
+def _a_fondo(a_comprobar: List[Tuple[Dict[str, Any], Dict[str, Any]]]) -> Dict[int, Dict[str, Any]]:
+    """La comprobación con que Cato crea (cato_comprobar), sobre lo que hay en el editor. Las que llevan imágenes, en
+    grupos aparte con ellas. Si falla, {}: queda la otra lectura."""
+    claves = {q["num"]: k for q, k in a_comprobar}
+    sin_img = [q for q, _ in a_comprobar if not _imagenes(q)]
+    grupos = ([sin_img] if sin_img else []) + list(_lotes([q for q, _ in a_comprobar if _imagenes(q)], cato_comprobar.POR_LOTE, lambda q: len(_imagenes(q))))
+
+    def comprobar(x: Tuple[int, List[Dict[str, Any]]]) -> Dict[int, Dict[str, Any]]:
+        i, grupo = x
+        fotos: List[ParteIA] = []
+        for q in grupo:
+            suyas = _imagenes(q)
+            fotos += [parte_texto(f"Imágenes de la PREGUNTA {q['num']}:")] + suyas if suyas else []
+
+        def pedir(_clave: str, prompt: str, texto: str, esquema: dict, _con_material: bool) -> Dict[str, Any]:
+            return cato._llamar(prompt, [parte_texto(texto)] + fotos, esquema, 0.0, material=[parte_texto(MATERIAL_EDITOR)], razonamiento=RAZONAMIENTO_COMPROBAR)
+        return cato_comprobar.comprobar(pedir, f"editor{i}_", grupo, claves)
+    juntas: Dict[int, Dict[str, Any]] = {}
+    for r in en_paralelo(comprobar, list(enumerate(grupos)), 2):
+        juntas.update(r)
+    return juntas
+
+
+def _frase(j: Dict[str, Any]) -> str:
+    """Lo que dijo la comprobación, como se le cuenta al docente dentro de una frase («al comprobarla da «12»»)."""
+    motivo = cato._recorte(str(j.get("motivo") or "").rstrip("."), 200) or "no se pudo demostrar"
+    return motivo[:1].lower() + motivo[1:]
+
+
+def con_la_comprobacion(r: Dict[str, Any], j: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """El resultado de una pregunta, con lo que dijo la comprobación a fondo."""
+    if not j or r["estado"] in ("defendible", "ambigua"):        # lo más preciso ya está dicho
+        return r
+    if j["estado"] == "confirmada":
+        # Una lectura contestó otra cosa, pero al ejecutarlo da lo que marcó el docente: la equivocada era la lectura.
+        return {**r, "estado": "coincide", "frases": []} if r["estado"] == "sin_comprobar" or j["hecho"] else r
+    motivo = _frase(j)
+    if j["estado"] == "dudosa":
+        return {**r, "estado": "ambigua", "motivo": motivo, "frases": [AVISO_AMBIGUA_MOTIVO.format(motivo=motivo)]}
+    return {**r, "estado": "otra", "motivo": motivo, "frases": r["frases"] or [AVISO_CLAVE_MAL.format(motivo=motivo)]}
+
+
 def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
-    """Cato contesta cada pregunta de selección múltiple, V/F, respuesta corta, numérica y de ordenar sin ver la clave. Devuelve
-    {resultados: [{num, estado, respuesta_ia, motivo, nivel, frases}], otros_tipos: n} (los tipos que no se comprueban
-    así: emparejamiento, completar y desarrollo)."""
+    """Cato comprueba la respuesta de cada pregunta sin tomar la del docente por buena. Devuelve
+    {resultados: [{num, estado, respuesta_ia, motivo, nivel, frases}], otros_tipos: n} (las de desarrollo)."""
     qs = _preguntas(preguntas)
     resultados: List[Dict[str, Any]] = []
     a_comprobar: List[Tuple[Dict[str, Any], str, bool]] = []
+    a_fondo: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
     otros = 0
     for q in qs:
         if q["type"] not in COMPROBABLES:
@@ -237,6 +308,13 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
         if q["type"] == "ordering" and len(ayuda_ia._elementos(q["data"])) < len(q["data"].get("items") or {}):
             continue
         r = _respuesta(clave, q["num"])
+        if q["type"] not in LEIDAS:
+            entera = _clave_entera(q, r)
+            if entera:
+                a_fondo.append(entera)
+            else:
+                resultados.append({"num": q["num"], "estado": "sin_clave", "frases": []})
+            continue
         if q["type"] == "multichoice":
             letras = _letras_correctas(q, r)
             texto = " | ".join(_opciones(q)[L] for L in letras)
@@ -250,10 +328,13 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
             resultados.append({"num": q["num"], "estado": "sin_clave", "frases": []})
             continue
         a_comprobar.append((q, texto, varias))
-    if not a_comprobar:
+        suya = _para_comprobar(q)
+        a_fondo.append((suya, {"type": q["type"], "answer": texto, "orden": texto.split("; "),
+                               "correct_idx": [i for i, L in enumerate(suya["data"].get("options") or {}) if L in letras] if q["type"] == "multichoice" else []}))
+    if not a_fondo:
         raise HTTPException(status_code=422, detail=(
-            "Cato revisa la clave de las preguntas de selección múltiple, verdadero o falso, respuesta corta, numérica y de ordenar "
-            "que ya tienen respuesta: esta evaluación no tiene ninguna."))
+            "Cato revisa la clave de las preguntas que ya tienen respuesta (todas menos las de desarrollo, que las califica una persona): "
+            "esta evaluación no tiene ninguna, por ejemplo una de selección múltiple con su opción marcada."))
     cato._comprobar_clave()
 
     def llamar(lote):
@@ -266,11 +347,72 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
         return _por_orden(datos.get("respuestas"), (q["num"] for q, _, _ in lote))
 
     lotes = list(_lotes(a_comprobar, LOTE_CLAVE, lambda x: len(_imagenes(x[0]))))
-    vistas, _ = _en_lotes(lotes, llamar)
+
+    def fondo() -> Dict[int, Dict[str, Any]]:
+        try:
+            return _a_fondo(a_fondo)
+        except ConversionCancelada:
+            raise
+        except Exception as exc:  # noqa: BLE001 — queda la otra lectura
+            logger.warning("Cato en el editor: falló la comprobación a fondo: %s", exc)
+            return {}
+    lectura, juicios = en_paralelo(lambda paso: paso(), [lambda: _en_lotes(lotes, llamar), fondo])
+    vistas = lectura[0]
     for q, texto, _ in a_comprobar:
-        resultados.append(juzgar(q, texto, vistas.get(q["num"])))
+        resultados.append(con_la_comprobacion(juzgar(q, texto, vistas.get(q["num"])), juicios.get(q["num"])))
+    leidas = {q["num"] for q, _, _ in a_comprobar}
+    for q, _ in a_fondo:
+        if q["num"] not in leidas:
+            resultados.append(con_la_comprobacion({"num": q["num"], "estado": "sin_comprobar", "frases": []}, juicios.get(q["num"])))
     resultados.sort(key=lambda x: x["num"])
     return {"resultados": resultados, "otros_tipos": otros}
+
+
+# ── «Sugerir respuesta» y «Reescribir en otro tipo», comprobadas ────────
+
+def _comprobar_una(q: Dict[str, Any], clave: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Lo que dice la comprobación de UNA pregunta con esa respuesta; None si no se pudo comprobar."""
+    try:
+        return _a_fondo([(q, clave)]).get(q["num"])
+    except ConversionCancelada:
+        raise
+    except Exception as exc:  # noqa: BLE001 — la propuesta llega igual, sin comprobar
+        logger.warning("Cato en el editor: no se pudo comprobar la propuesta: %s", exc)
+        return None
+
+
+def _clave_de_sugerencia(q: Dict[str, Any], sug: Dict[str, Any], respuesta: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """(pregunta, clave) con lo que propuso «Sugerir respuesta» en vez de lo que hay marcado."""
+    tipo, limpia = q["type"], _para_comprobar(q)
+    if tipo == "multichoice":
+        opciones = limpia["data"]["options"]
+        idx = [i for i, L in enumerate(opciones) if L in sug["letras"]]
+        return limpia, {"type": tipo, "answer": " | ".join(list(opciones.values())[i] for i in idx), "correct_idx": idx}
+    if tipo == "matching":
+        col_a, col_b = ayuda_ia._columnas(q["data"])
+        return {**q, "data": {**_con_marcas(q["data"]), "col_a": col_a, "col_b": col_b}}, {"type": tipo, "answer": "", "pairs": dict(sug["pares"])}
+    if tipo == "cloze":
+        huecos = []
+        for h in ayuda_ia._huecos_de(q, respuesta):
+            suya = sug["huecos"][h.letra.upper()]
+            huecos.append({"letra": h.letra.upper(), "options": [suya] if isinstance(suya, str) else [str(o) for o in h.opciones],
+                           "correct_idx": [0 if isinstance(suya, str) else suya]})
+        return limpia, {"type": tipo, "answer": "", "huecos": huecos}
+    if tipo == "ordering":
+        return limpia, {"type": tipo, "answer": "; ".join(sug["orden"]), "orden": list(sug["orden"])}
+    return limpia, {"type": tipo, "answer": str(sug["respuesta"])}
+
+
+def sugerir_respuesta(q: Dict[str, Any], respuesta: Any = None) -> Dict[str, Any]:
+    """«Sugerir respuesta» (ayuda_ia) y, encima, la comprobación: si no la confirma, la propuesta llega con su `aviso`."""
+    datos = ayuda_ia.sugerir_respuesta(q, respuesta)
+    if datos["tipo"] not in COMPROBABLES:
+        return datos
+    una = {"num": 1, "type": q["type"], "data": q["data"]}
+    j = _comprobar_una(*_clave_de_sugerencia(una, datos["sugerencia"], respuesta))
+    if j is None:
+        return {**datos, "aviso": AVISO_SUGERIDA_SIN_COMPROBAR}
+    return datos if j["estado"] == "confirmada" else {**datos, "aviso": AVISO_SUGERIDA_DUDOSA.format(motivo=_frase(j))}
 
 
 # ── 6. Retroalimentación de varias preguntas ────────────────────────────
@@ -426,6 +568,11 @@ def cambiar_tipo(q: Dict[str, Any], respuesta: Any, tipo: Any) -> Dict[str, Any]
     resultado = cato.operacion_no_cuadra(cruda)
     if resultado is not None:
         data["avisos_ia"].append(cato.AVISO_OPERACION.format(resultado=resultado))
+    if tipo in COMPROBABLES and not data["avisos_ia"][1:]:      # con otro aviso ya se sabe que hay que revisarla
+        k = claves.get(nueva["num"]) or {}
+        j = _comprobar_una({**nueva, "data": {**data, "images": q["data"].get("images") or []}}, k) if cato_comprobar.clave_escrita(nueva, k).strip() else None
+        if j is not None and j["estado"] != "confirmada":
+            data["avisos_ia"].append((AVISO_CLAVE_MAL if j["estado"] == "mal" else AVISO_AMBIGUA_MOTIVO).format(motivo=_frase(j)))
     # Las tablas, el código y las negritas de la original vuelven como formato, no como marcas a la vista (pasaba en la 3.28).
     formato_documento.aplicar_a_la_ia([nueva], claves)
     return {"pregunta": {"type": nueva["type"], "data": data}, "respuesta": claves.get(nueva["num"]) or {}}

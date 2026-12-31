@@ -16,19 +16,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 7,
-  "prompt_tokens": 17977,
-  "output_tokens": 8497,
-  "cached_tokens": 1603,
-  "segundos": 28.3,
-  "reloj": 28.4
+  "llamadas": 15,
+  "prompt_tokens": 32399,
+  "output_tokens": 13061,
+  "cached_tokens": 3372,
+  "segundos": 34.9,
+  "reloj": 25.6
  },
  "metricas": {
   "pedidas": 10,
   "creadas": 10,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 10,
+   "confirmadas": 10,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "truefalse": 2,
@@ -59,40 +65,42 @@
    "Tu material es corto para 10 preguntas: Cato tuvo que completar con su conocimiento. Comprueba los datos de cada pregunta, o pide menos preguntas."
   ],
   "correcta_por_letra": {
-   "A": 2,
+   "A": 1,
    "B": 1,
-   "C": 1,
+   "C": 2,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 0,
+  "correcta_es_la_mas_larga": 1,
   "faltan": null
  },
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Fundamentos de la Fotosíntesis",
+    "titulo": "Quiz: Fundamentos de la fotosíntesis",
     "temas": [
      {
-      "nombre": "Definición y ubicación",
-      "idea": "Explicar el proceso fotosintético y su localización celular en organismos autótrofos.",
+      "nombre": "Definición y ubicación celular",
+      "idea": "Identificar los organismos y estructuras celulares donde ocurre la fotosíntesis.",
       "trae": [],
       "peso": "bajo"
      },
      {
       "nombre": "Reactivos y productos",
-      "idea": "Analizar la entrada de materia prima y la salida de productos en la fotosíntesis.",
-      "trae": [],
+      "idea": "Analizar el intercambio de materia y energía en el proceso fotosintético.",
+      "trae": [
+       "tabla"
+      ],
       "peso": "alto"
      },
      {
       "nombre": "Fase luminosa",
-      "idea": "Describir el papel de la luz y la fotólisis del agua en la producción de energía.",
+      "idea": "Explicar el papel de la luz y la fotólisis del agua en la producción de energía.",
       "trae": [],
       "peso": "medio"
      },
      {
       "nombre": "Ciclo de Calvin",
-      "idea": "Relacionar la fijación del carbono con la síntesis final de azúcares.",
+      "idea": "Relacionar la fijación del carbono con la síntesis de azúcares.",
       "trae": [],
       "peso": "medio"
      }
@@ -105,91 +113,91 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Determinar si la fotosíntesis ocurre exclusivamente en las células vegetales y en qué orgánulo específico se localiza.",
-     "razonamiento": "Identificar que el proceso ocurre en plantas, algas y bacterias, y reconocer que el cloroplasto es el sitio celular donde reside la clorofila.",
-     "giro": "Confundir la presencia de cloroplastos con la capacidad fotosintética de bacterias que carecen de ellos.",
-     "error_comun": "Creer que solo las plantas realizan fotosíntesis.",
-     "caso": "Un investigador analiza diversos organismos para determinar su capacidad de realizar fotosíntesis y la ubicación celular del proceso."
+     "idea": "Afirmar que la fotosíntesis es un proceso exclusivo de las plantas que ocurre únicamente en el citoplasma celular.",
+     "razonamiento": "Identificar que la fotosíntesis también ocurre en algas y bacterias, y que su ubicación específica es el cloroplasto, no el citoplasma.",
+     "giro": "Confundir el organismo (plantas) con la exclusividad del proceso y la ubicación celular.",
+     "error_comun": "Creer que es verdadero por asociar fotosíntesis solo con plantas.",
+     "caso": "Un investigador estudia la eficiencia fotosintética en diversos organismos fotosintéticos."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Emparejar los componentes de entrada y salida de la fotosíntesis con su origen o destino biológico.",
-     "razonamiento": "Relacionar dióxido de carbono (aire), agua (suelo), glucosa (producto), oxígeno (liberado) y clorofila (pigmento).",
-     "giro": "Incluir un distractor como 'nitrógeno' que no participa en el proceso descrito.",
-     "error_comun": "Asociar incorrectamente el origen del oxígeno con el dióxido de carbono en lugar de con el agua.",
+     "idea": "Emparejar los elementos: dióxido de carbono, agua, glucosa, oxígeno y clorofila con sus roles: reactivo gaseoso, reactivo líquido, producto energético, subproducto gaseoso, pigmento captador.",
+     "razonamiento": "Relacionar cada componente con su función específica en la ecuación general de la fotosíntesis descrita en el material.",
+     "giro": "Incluir un elemento extra (nitrógeno) que no participa en el proceso descrito.",
+     "error_comun": "Intercambiar los roles de los reactivos (agua/CO2) o los productos (glucosa/oxígeno).",
      "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Completar el texto sobre la transformación de energía lumínica en química y el rol de la clorofila.",
-     "razonamiento": "Insertar los términos 'energía química', 'cloroplastos' y 'clorofila' en los espacios en blanco del párrafo.",
-     "giro": "Invertir el orden de los conceptos de energía lumínica y química.",
-     "error_comun": "Confundir cloroplasto con mitocondria.",
+     "idea": "Completar el párrafo: La fotosíntesis se realiza en los [espacio1] gracias a la presencia de [espacio2], permitiendo transformar la energía lumínica en energía [espacio3].",
+     "razonamiento": "Identificar los términos clave: cloroplastos, clorofila y química, según la definición del material.",
+     "giro": "Confundir cloroplasto con clorofila o energía química con energía lumínica.",
+     "error_comun": "Invertir los términos de estructura y pigmento.",
      "caso": ""
     },
     "4": {
      "orden": 4,
      "datos": "",
-     "idea": "Identificar el nombre del pigmento responsable de captar la energía lumínica en las plantas.",
-     "razonamiento": "Recordar el nombre del pigmento verde mencionado en el material.",
-     "giro": "Confundir el pigmento con el orgánulo.",
-     "error_comun": "Responder 'cloroplasto' en lugar de 'clorofila'.",
+     "idea": "Indicar el nombre del gas que las plantas liberan como resultado del proceso fotosintético.",
+     "razonamiento": "Reconocer que el oxígeno es el subproducto liberado durante la transformación de energía.",
+     "giro": "Confundir el gas que se toma (CO2) con el que se libera (O2).",
+     "error_comun": "Responder dióxido de carbono.",
      "caso": ""
     },
     "5": {
      "orden": 5,
-     "datos": "Una planta es expuesta a luz intensa pero se le priva de agua en el sustrato.",
-     "idea": "Determinar el efecto de la falta de agua en la fase luminosa.",
-     "razonamiento": "Aplicar el conocimiento de que la fase luminosa requiere la fotólisis del agua; sin agua, la fase se detiene.",
-     "giro": "Creer que la luz es suficiente para completar la fase luminosa.",
-     "error_comun": "Pensar que la fase luminosa solo depende de la luz.",
-     "caso": "Un experimento de laboratorio evalúa la eficiencia fotosintética bajo condiciones controladas de luz y disponibilidad de agua."
+     "datos": "Una planta es expuesta a una fuente de luz intensa pero se le priva de agua en el suelo durante 48 horas.",
+     "idea": "Determinar qué sucede en la fase luminosa si la planta carece de agua para la fotólisis.",
+     "razonamiento": "Aplicar el concepto de que la fase luminosa requiere agua para ser descompuesta; sin ella, la fase se detiene.",
+     "giro": "La luz está presente, pero el reactivo necesario para la fotólisis falta.",
+     "error_comun": "Creer que la luz sola basta para completar la fase luminosa.",
+     "caso": "Un experimento de laboratorio mide la actividad fotosintética bajo condiciones controladas."
     },
     "6": {
      "orden": 6,
-     "datos": "Se bloquea la entrada de CO2 en una planta que recibe luz constante.",
-     "idea": "Predecir qué ocurre con la formación de azúcares en el ciclo de Calvin.",
-     "razonamiento": "Aplicar la regla de que el ciclo de Calvin fija el carbono; sin CO2, no hay síntesis de azúcares.",
-     "giro": "Asumir que la energía generada en la fase luminosa puede formar azúcares sin carbono.",
-     "error_comun": "Creer que los azúcares se forman solo con energía lumínica.",
+     "datos": "En un ciclo de Calvin experimental, se bloquea la entrada de CO2 a la planta mientras hay suficiente ATP y NADPH disponible.",
+     "idea": "Identificar la consecuencia inmediata en la síntesis de azúcares al faltar el carbono.",
+     "razonamiento": "Aplicar que el ciclo de Calvin fija el carbono para formar azúcares; sin CO2, la síntesis no ocurre aunque haya energía.",
+     "giro": "Tener energía (ATP/NADPH) pero carecer de la materia prima (carbono).",
+     "error_comun": "Pensar que la energía es suficiente para producir azúcares sin carbono.",
      "caso": ""
     },
     "7": {
      "orden": 7,
-     "datos": "Un organismo unicelular sin cloroplastos realiza fotosíntesis.",
-     "idea": "Evaluar si la afirmación de que la fotosíntesis ocurre siempre en cloroplastos es verdadera o falsa.",
-     "razonamiento": "Aplicar la definición del material: las bacterias realizan fotosíntesis aunque no tengan cloroplastos.",
-     "giro": "Generalizar el proceso de las plantas a todos los organismos fotosintéticos.",
-     "error_comun": "Marcar como verdadero por asociar fotosíntesis solo con plantas.",
+     "datos": "Se analiza una bacteria fotosintética que carece de cloroplastos pero posee clorofila en sus membranas internas.",
+     "idea": "Decidir si es verdadero que la fotosíntesis solo puede ocurrir si existe un cloroplasto definido.",
+     "razonamiento": "Aplicar que el material indica que la fotosíntesis ocurre en plantas, algas y bacterias, permitiendo la fotosíntesis sin cloroplastos.",
+     "giro": "La presencia de clorofila es el factor determinante, no el orgánulo.",
+     "error_comun": "Asumir que sin cloroplasto no hay fotosíntesis.",
      "caso": ""
     },
     "8": {
      "orden": 8,
-     "datos": "Una planta aumenta su tasa de fotosíntesis al incrementar la concentración de CO2, pero luego se estanca.",
-     "idea": "Analizar qué factor limita la producción de glucosa cuando el CO2 es abundante.",
-     "razonamiento": "Relacionar la saturación de CO2 con la disponibilidad de energía de la fase luminosa para concluir que el proceso es multifactorial.",
-     "giro": "Ignorar que la luz también es un reactivo necesario.",
-     "error_comun": "Atribuir el estancamiento únicamente a la falta de agua.",
-     "caso": "Se estudia el rendimiento fotosintético de una especie ante variaciones en los niveles de CO2 y luz."
+     "datos": "Una planta en un ambiente con 0.04% de CO2 aumenta su tasa fotosintética al duplicar la intensidad lumínica y la disponibilidad de agua.",
+     "idea": "Analizar qué factor limita la producción de glucosa al aumentar los otros reactivos.",
+     "razonamiento": "Relacionar que si el CO2 es constante y bajo, el incremento de luz y agua no compensa la falta de carbono, limitando la producción.",
+     "giro": "El exceso de luz y agua no aumenta la glucosa si el CO2 es el factor limitante.",
+     "error_comun": "Creer que más luz siempre aumenta la producción de glucosa.",
+     "caso": "Análisis de eficiencia fotosintética en invernaderos."
     },
     "9": {
      "orden": 9,
-     "datos": "Se mide la liberación de oxígeno en una planta bajo diferentes longitudes de onda de luz.",
-     "idea": "Analizar la relación entre la fotólisis del agua y la liberación de oxígeno.",
-     "razonamiento": "Relacionar que la rotura de la molécula de agua en la fase luminosa es la causa directa de la liberación de oxígeno.",
-     "giro": "Confundir la liberación de oxígeno con la fijación de carbono.",
-     "error_comun": "Pensar que el oxígeno proviene del CO2.",
-     "caso": ""
+     "datos": "Un cloroplasto es expuesto a luz de baja longitud de onda y se mide la tasa de ruptura de moléculas de agua.",
+     "idea": "Analizar la relación entre la captación de luz y la fotólisis del agua en la fase luminosa.",
+     "razonamiento": "Relacionar que la luz captada es la energía necesaria para romper la molécula de agua; una alteración en la luz afecta directamente la fotólisis.",
+     "giro": "La luz es el motor de la ruptura del agua.",
+     "error_comun": "Pensar que la ruptura del agua es independiente de la intensidad lumínica.",
+     "caso": "Estudio de la fase luminosa bajo diferentes espectros lumínicos."
     },
     "10": {
      "orden": 10,
-     "datos": "En un ciclo de Calvin, se reduce la disponibilidad de productos de la fase luminosa.",
-     "idea": "Analizar la dependencia del ciclo de Calvin respecto a la fase luminosa.",
-     "razonamiento": "Relacionar la falta de energía (producida en la fase luminosa) con la incapacidad de fijar carbono para formar azúcares.",
-     "giro": "Creer que el ciclo de Calvin es independiente de la fase luminosa.",
-     "error_comun": "Pensar que el ciclo de Calvin solo requiere CO2.",
+     "datos": "Se compara la producción de azúcares en dos plantas: una con alta fijación de carbono y otra con alta fase luminosa pero baja fijación de carbono.",
+     "idea": "Analizar cuál planta producirá más azúcares basándose en la función del ciclo de Calvin.",
+     "razonamiento": "Relacionar que la síntesis de azúcares depende específicamente de la fijación de carbono en el ciclo de Calvin, no solo de la fase luminosa.",
+     "giro": "La fase luminosa provee energía, pero el ciclo de Calvin es el que construye el producto final.",
+     "error_comun": "Priorizar la energía de la fase luminosa sobre la fijación de carbono.",
      "caso": ""
     }
    }
@@ -199,18 +207,18 @@
     "preguntas": [
      {
       "orden": 1,
-      "tema": "Definición y ubicación",
+      "tema": "Definición y ubicación celular",
       "nivel": "comprender",
       "tipo": "truefalse",
-      "fuente": "Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
+      "fuente": "La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química. Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La fotosíntesis es un proceso biológico que ocurre exclusivamente en las células vegetales dentro de los cloroplastos.",
+      "enunciado": "La fotosíntesis es un proceso exclusivo de las plantas que ocurre únicamente en el citoplasma celular.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Es verdadera la afirmación?",
-      "solucion": "Falso",
+      "pregunta": "",
+      "solucion": "Falso. La fotosíntesis ocurre en plantas, algas y bacterias, y se realiza en los cloroplastos, no en el citoplasma.",
       "operacion": "",
       "opciones": [
        {
@@ -226,13 +234,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "La fotosíntesis es un proceso biológico que ocurre exclusivamente en las células vegetales"
+        "trozo": "La fotosíntesis es un proceso exclusivo de las plantas que ocurre únicamente en el citoplasma celular."
        }
       ]
      },
@@ -244,7 +253,7 @@
       "fuente": "Las plantas toman dióxido de carbono del aire por los estomas de las hojas y agua del suelo por las raíces. Con la energía de la luz producen glucosa y liberan oxígeno.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relaciona los componentes de la fotosíntesis con su origen o producto.",
+      "enunciado": "Relacione cada elemento con su función en el proceso de fotosíntesis.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -260,12 +269,12 @@
        "Clorofila"
       ],
       "items_derecha": [
-       "Aire",
-       "Suelo",
-       "Producto final",
-       "Liberado",
-       "Pigmento verde",
-       "Nitrógeno"
+       "Reactivo gaseoso",
+       "Reactivo líquido",
+       "Producto energético",
+       "Subproducto gaseoso",
+       "Pigmento captador",
+       "Gas inerte"
       ],
       "parejas": [
        {
@@ -290,25 +299,21 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Relaciona los componentes de la fotosíntesis con su origen o producto"
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 3,
-      "tema": "Definición y ubicación",
+      "tema": "Definición y ubicación celular",
       "nivel": "comprender",
       "tipo": "cloze",
       "fuente": "La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química. Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La fotosíntesis transforma la energía de la luz en [A]. Este proceso ocurre en los [B] gracias a un pigmento llamado [C].",
+      "enunciado": "La fotosíntesis se realiza en los [A] gracias a la presencia de [B], permitiendo transformar la energía lumínica en energía [C].",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -324,15 +329,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "energía química",
+          "texto": "cloroplastos",
           "correcta": true
          },
          {
-          "texto": "energía lumínica",
+          "texto": "estomas",
           "correcta": false
          },
          {
-          "texto": "energía térmica",
+          "texto": "raíces",
           "correcta": false
          }
         ]
@@ -341,15 +346,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "mitocondrias",
-          "correcta": false
-         },
-         {
-          "texto": "cloroplastos",
+          "texto": "clorofila",
           "correcta": true
          },
          {
-          "texto": "núcleos",
+          "texto": "glucosa",
+          "correcta": false
+         },
+         {
+          "texto": "oxígeno",
           "correcta": false
          }
         ]
@@ -358,90 +363,82 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "clorofila",
+          "texto": "química",
           "correcta": true
          },
          {
-          "texto": "caroteno",
+          "texto": "térmica",
           "correcta": false
          },
          {
-          "texto": "hemoglobina",
+          "texto": "mecánica",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "transforma la energía de la luz en [A]"
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 4,
       "tema": "Reactivos y productos",
       "nivel": "comprender",
       "tipo": "shortanswer",
-      "fuente": "Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila.",
+      "fuente": "Las plantas toman dióxido de carbono del aire por los estomas de las hojas y agua del suelo por las raíces. Con la energía de la luz producen glucosa y liberan oxígeno.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Nombre del pigmento verde responsable de captar la energía lumínica en el proceso de fotosíntesis.",
+      "enunciado": "Indique el nombre del gas que las plantas liberan como resultado del proceso fotosintético.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cómo se llama este pigmento?",
-      "solucion": "clorofila",
+      "pregunta": "",
+      "solucion": "oxígeno",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "clorofila",
+      "elementos": [],
+      "respuesta_texto": "oxígeno",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "¿Cómo se llama este pigmento?"
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 5,
       "tema": "Fase luminosa",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "la fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
+      "fuente": "El proceso tiene dos fases: la fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Una planta es expuesta a luz intensa pero se le priva de agua en el sustrato.",
+      "enunciado": "Una planta es expuesta a una fuente de luz intensa pero se le priva de agua en el suelo durante 48 horas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué ocurre con la fase luminosa en esta situación?",
-      "solucion": "La fase luminosa se detiene porque no hay moléculas de agua que puedan romperse mediante la energía captada.",
+      "pregunta": "¿Qué ocurre en la fase luminosa ante esta situación?",
+      "solucion": "La fase luminosa se detiene porque falta el agua necesaria para la fotólisis.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Continúa normalmente porque la luz intensa compensa la falta de agua.",
+        "texto": "La fase luminosa continúa normalmente gracias a la luz intensa.",
         "correcta": false
        },
        {
-        "texto": "Se detiene porque la fase luminosa requiere la fotólisis del agua.",
+        "texto": "La fase luminosa se detiene debido a la falta de agua para la fotólisis.",
         "correcta": true
        },
        {
-        "texto": "Aumenta su velocidad para intentar captar más luz del ambiente.",
+        "texto": "La fase luminosa aumenta su velocidad para compensar la falta de agua.",
         "correcta": false
        },
        {
-        "texto": "Se mantiene constante ya que la luz es el único reactivo necesario.",
+        "texto": "La fase luminosa produce glucosa directamente al haber mucha luz.",
         "correcta": false
        }
       ],
@@ -449,15 +446,11 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "La fase luminosa se detiene porque la fase luminosa requiere la fotólisis del agua."
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 6,
@@ -467,28 +460,28 @@
       "fuente": "la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Se bloquea la entrada de CO2 en una planta que recibe luz constante.",
+      "enunciado": "En un experimento, se bloquea la entrada de CO2 a una planta mientras hay suficiente energía (ATP y NADPH) disponible.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué sucede con la formación de azúcares en el ciclo de Calvin?",
-      "solucion": "La síntesis de azúcares se detiene al no haber carbono disponible para ser fijado.",
+      "pregunta": "¿Cuál es la consecuencia inmediata en la síntesis de azúcares?",
+      "solucion": "La síntesis de azúcares no ocurre porque falta el carbono necesario para la fijación.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Los azúcares se forman a mayor velocidad gracias a la luz constante.",
+        "texto": "La síntesis de azúcares se acelera por el exceso de energía.",
         "correcta": false
        },
        {
-        "texto": "La síntesis se detiene porque el ciclo de Calvin requiere fijar carbono para formar azúcares.",
+        "texto": "La planta produce azúcares utilizando solo la energía almacenada.",
+        "correcta": false
+       },
+       {
+        "texto": "La síntesis de azúcares se detiene al no poder fijar carbono.",
         "correcta": true
        },
        {
-        "texto": "Se forman azúcares a partir de la energía lumínica almacenada.",
-        "correcta": false
-       },
-       {
-        "texto": "El ciclo de Calvin continúa produciendo azúcares utilizando oxígeno.",
+        "texto": "La planta libera oxígeno en lugar de producir azúcares.",
         "correcta": false
        }
       ],
@@ -496,85 +489,77 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "La síntesis se detiene porque el ciclo de Calvin requiere fijar carbono para formar azúcares."
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 7,
-      "tema": "Definición y ubicación",
+      "tema": "Definición y ubicación celular",
       "nivel": "aplicar",
       "tipo": "truefalse",
       "fuente": "La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un organismo unicelular que no posee cloroplastos puede realizar fotosíntesis.",
+      "enunciado": "Una bacteria fotosintética carece de cloroplastos pero posee clorofila en sus membranas internas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Es verdadera la afirmación?",
-      "solucion": "Verdadero",
+      "pregunta": "¿Es verdadero que la fotosíntesis solo ocurre si existe un cloroplasto definido?",
+      "solucion": "Falso. El material indica que las bacterias también realizan la fotosíntesis, lo cual implica que no es exclusivo de los cloroplastos.",
       "operacion": "",
       "opciones": [
        {
         "texto": "Verdadero",
-        "correcta": true
+        "correcta": false
        },
        {
         "texto": "Falso",
-        "correcta": false
+        "correcta": true
        }
       ],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "Verdadero",
+      "elementos": [],
+      "respuesta_texto": "Falso",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Un organismo unicelular que no posee cloroplastos puede realizar fotosíntesis."
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 8,
       "tema": "Reactivos y productos",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "Con la energía de la luz producen glucosa y liberan oxígeno.",
+      "fuente": "Las plantas toman dióxido de carbono del aire por los estomas de las hojas y agua del suelo por las raíces. Con la energía de la luz producen glucosa y liberan oxígeno.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Una planta aumenta su tasa de fotosíntesis al incrementar la concentración de CO2, pero luego se estanca a pesar de seguir añadiendo más CO2.",
+      "enunciado": "Una planta en un ambiente con 0.04% de CO2 aumenta su tasa fotosintética al duplicar la intensidad lumínica y la disponibilidad de agua.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué factor limita la producción de glucosa en ese punto?",
-      "solucion": "La falta de energía lumínica limita el proceso, ya que la fotosíntesis depende de múltiples factores.",
+      "pregunta": "¿Qué limita la producción de glucosa en este escenario?",
+      "solucion": "La baja concentración de CO2 actúa como factor limitante, impidiendo que el aumento de luz y agua incremente la producción.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La falta de agua, que es el único reactivo que limita la fotosíntesis.",
+        "texto": "La falta de luz adicional.",
         "correcta": false
        },
        {
-        "texto": "La saturación de clorofila en las hojas.",
+        "texto": "La baja disponibilidad de agua.",
         "correcta": false
        },
        {
-        "texto": "La disponibilidad de energía de la fase luminosa, que limita la fijación de carbono.",
+        "texto": "La baja concentración de CO2.",
         "correcta": true
        },
        {
-        "texto": "El exceso de oxígeno producido que inhibe la reacción química.",
+        "texto": "El exceso de oxígeno liberado.",
         "correcta": false
        }
       ],
@@ -582,15 +567,11 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "La disponibilidad de energía de la fase luminosa, que limita la fijación de carbono."
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 9,
@@ -600,28 +581,28 @@
       "fuente": "la fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Se mide la liberación de oxígeno en una planta bajo diferentes longitudes de onda de luz.",
+      "enunciado": "Un cloroplasto es expuesto a luz de baja longitud de onda y se mide la tasa de ruptura de moléculas de agua.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la causa directa de la liberación de oxígeno?",
-      "solucion": "La ruptura de la molécula de agua durante la fase luminosa es la causa de la liberación de oxígeno.",
+      "pregunta": "¿Cómo se relaciona la captación de luz con la fotólisis del agua?",
+      "solucion": "La luz es la energía necesaria para la ruptura de la molécula de agua, por lo que una alteración en la luz afecta directamente la fotólisis.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La fijación de carbono en el ciclo de Calvin.",
+        "texto": "La ruptura del agua es independiente de la luz.",
         "correcta": false
        },
        {
-        "texto": "La transformación de energía química en lumínica.",
+        "texto": "La luz solo afecta a la fase oscura.",
         "correcta": false
        },
        {
-        "texto": "La fotólisis o ruptura de la molécula de agua.",
+        "texto": "La luz captada es el motor que permite la ruptura de la molécula de agua.",
         "correcta": true
        },
        {
-        "texto": "La absorción de dióxido de carbono por los estomas.",
+        "texto": "La fotólisis solo ocurre si hay exceso de dióxido de carbono.",
         "correcta": false
        }
       ],
@@ -629,15 +610,11 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "La fotólisis o ruptura de la molécula de agua."
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 10,
@@ -647,28 +624,28 @@
       "fuente": "la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "En un ciclo de Calvin, se reduce la disponibilidad de los productos generados en la fase luminosa.",
+      "enunciado": "Se compara la producción de azúcares en dos plantas: una con alta fijación de carbono y otra con alta fase luminosa pero baja fijación de carbono.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué impacto tiene esto en el ciclo?",
-      "solucion": "El ciclo no puede fijar carbono para formar azúcares debido a la falta de energía producida en la fase luminosa.",
+      "pregunta": "¿Qué planta producirá más azúcares?",
+      "solucion": "La planta con alta fijación de carbono, ya que el ciclo de Calvin es el responsable directo de la formación de azúcares.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "El ciclo de Calvin aumenta su velocidad para compensar la falta de energía.",
+        "texto": "La planta con alta fase luminosa.",
         "correcta": false
        },
        {
-        "texto": "La fijación de carbono se detiene porque el ciclo requiere energía de la fase luminosa.",
+        "texto": "La planta con alta fijación de carbono.",
         "correcta": true
        },
        {
-        "texto": "Los azúcares se forman utilizando únicamente el dióxido de carbono disponible.",
+        "texto": "Ambas producen lo mismo al depender de la luz.",
         "correcta": false
        },
        {
-        "texto": "No hay impacto, ya que el ciclo de Calvin es independiente de la fase luminosa.",
+        "texto": "Ninguna produce azúcares sin clorofila.",
         "correcta": false
        }
       ],
@@ -676,15 +653,11 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "La fijación de carbono se detiene porque el ciclo requiere energía de la fase luminosa."
-       }
-      ]
+      "cumple": []
      }
     ]
    },
@@ -693,26 +666,29 @@
      {
       "orden": 6,
       "incorrectas": [
-       "El ciclo de Calvin continúa produciendo azúcares utilizando el oxígeno disponible en el medio ambiente.",
-       "La formación de azúcares se acelera significativamente debido a la presencia constante de la luz solar.",
-       "La síntesis de azúcares procede mediante la energía lumínica almacenada sin requerir la fijación de carbono."
+       "La planta libera oxígeno mientras intenta procesar el ATP disponible.",
+       "La planta produce azúcares mediante la degradación de sus almidones.",
+       "La síntesis de azúcares se acelera por el exceso de energía acumulada."
       ]
      },
      {
-      "orden": 8,
+      "orden": 9,
       "incorrectas": [
-       "La escasez de agua en el medio, la cual actúa como un reactivo limitante en la fotosíntesis celular.",
-       "La acumulación de oxígeno producido que interfiere con la eficiencia de la reacción química del proceso.",
-       "La saturación de los centros de reacción de la clorofila presente en las hojas de la planta estudiada."
+       "La ruptura del agua ocurre por procesos enzimáticos ajenos a la luz.",
+       "La luz captada por el cloroplasto estimula la síntesis de glucosa directamente.",
+       "La fotólisis del agua requiere una alta concentración de dióxido de carbono ambiental."
       ]
-     },
+     }
+    ]
+   },
+   "conjunto": {
+    "defectos": [
      {
-      "orden": 10,
-      "incorrectas": [
-       "El ciclo de Calvin incrementa su velocidad de procesamiento para compensar la escasez de energía lumínica.",
-       "Los azúcares se forman utilizando el dióxido de carbono disponible mediante procesos de síntesis alternativa.",
-       "El impacto es nulo, ya que el ciclo de Calvin opera de manera independiente respecto a la fase luminosa."
-      ]
+      "tipo": "pista",
+      "lee": 2,
+      "contesta": 4,
+      "trozo": "Oxígeno → Subproducto gaseoso",
+      "explicacion": "La pregunta 2 revela explícitamente que el oxígeno es un subproducto gaseoso, lo cual es la respuesta directa a la pregunta 4."
      }
     ]
    },
@@ -720,7 +696,7 @@
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "El material dice que ocurre en plantas, algas y algunas bacterias.",
+      "pasos": "",
       "respuesta": "Falso",
       "ambigua": false,
       "motivo": "",
@@ -731,52 +707,74 @@
      },
      {
       "orden": 2,
-      "pasos": "1-e (aire), 2-c (suelo), 3-f (producto final), 4-d (liberado), 5-b (pigmento verde).",
-      "respuesta": "1-e; 2-c; 3-f; 4-d; 5-b",
+      "pasos": "1-a (CO2 es gas), 2-f (agua es líquido), 3-b (glucosa es energía), 4-d (oxígeno es subproducto), 5-e (clorofila es pigmento)",
+      "respuesta": "1-a; 2-f; 3-b; 4-d; 5-e",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "dióxido de carbono del aire... agua del suelo... producen glucosa... liberan oxígeno... pigmento verde llamado clorofila",
+      "apoyo": "dióxido de carbono del aire... agua del suelo... producen glucosa y liberan oxígeno... pigmento verde llamado clorofila",
       "nivel": "comprender"
      },
      {
       "orden": 3,
-      "pasos": "A: energía química; B: cloroplastos; C: clorofila.",
-      "respuesta": "A: energía química; B: cloroplastos; C: clorofila",
+      "pasos": "",
+      "respuesta": "A: cloroplastos; B: clorofila; C: química",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "transforman la energía de la luz en energía química. Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila",
+      "apoyo": "Ocurre en los cloroplastos, gracias a un pigmento verde llamado clorofila... transforman la energía de la luz en energía química",
       "nivel": "recordar"
      },
      {
       "orden": 4,
-      "pasos": "Identificar el pigmento mencionado en el texto.",
-      "respuesta": "Clorofila",
+      "pasos": "",
+      "respuesta": "oxígeno",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "pigmento verde llamado clorofila",
+      "apoyo": "liberan oxígeno",
       "nivel": "recordar"
      },
      {
       "orden": 5,
-      "pasos": "La fase luminosa rompe la molécula de agua. Sin agua, no hay fase luminosa.",
-      "respuesta": "Se detiene porque la fase luminosa requiere la fotólisis del agua.",
+      "pasos": "La fase luminosa requiere agua para romperse. Sin agua, el proceso se detiene.",
+      "respuesta": "D) La fase luminosa se detiene debido a la falta de agua para la fotólisis.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
-      "nivel": "analizar"
+      "nivel": "aplicar"
      },
      {
       "orden": 6,
-      "pasos": "El ciclo de Calvin fija el carbono para formar azúcares. Sin CO2, no hay fijación.",
-      "respuesta": "La síntesis se detiene porque el ciclo de Calvin requiere fijar carbono para formar azúcares.",
+      "pasos": "La fase oscura o ciclo de Calvin fija el carbono para formar azúcares. Sin CO2, no hay fijación.",
+      "respuesta": "B) La síntesis de azúcares se detiene al no poder fijar carbono.",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 7,
+      "pasos": "",
+      "respuesta": "Falso",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "plantas, las algas y algunas bacterias transforman la energía de la luz",
+      "nivel": "comprender"
+     },
+     {
+      "orden": 8,
+      "pasos": "Si la luz y el agua aumentan pero el CO2 es bajo, el factor limitante es el CO2.",
+      "respuesta": "C) La baja concentración de CO₂.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -785,31 +783,9 @@
       "nivel": "analizar"
      },
      {
-      "orden": 7,
-      "pasos": "El material dice que las bacterias realizan fotosíntesis, y las bacterias no tienen cloroplastos.",
-      "respuesta": "Verdadero",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "plantas, las algas y algunas bacterias transforman la energía de la luz",
-      "nivel": "analizar"
-     },
-     {
-      "orden": 8,
-      "pasos": "Si el CO2 ya no es el factor limitante, el límite debe ser la energía producida en la fase luminosa.",
-      "respuesta": "La disponibilidad de energía de la fase luminosa, que limita la fijación de carbono.",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "fase luminosa, en la que se capta la luz... fase oscura o ciclo de Calvin, en la que se fija el carbono",
-      "nivel": "evaluar"
-     },
-     {
       "orden": 9,
-      "pasos": "El material indica que en la fase luminosa se rompe la molécula de agua.",
-      "respuesta": "La fotólisis o ruptura de la molécula de agua.",
+      "pasos": "La fase luminosa capta luz para romper la molécula de agua.",
+      "respuesta": "A) La luz captada es el motor que permite la ruptura de la molécula de agua.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -819,49 +795,356 @@
      },
      {
       "orden": 10,
-      "pasos": "El ciclo de Calvin depende de la fase luminosa para obtener energía.",
-      "respuesta": "La fijación de carbono se detiene porque el ciclo requiere energía de la fase luminosa.",
+      "pasos": "La fijación de carbono es el paso final para formar azúcares.",
+      "respuesta": "C) La planta con alta fijación de carbono.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "fase luminosa, en la que se capta la luz... fase oscura o ciclo de Calvin, en la que se fija el carbono",
+      "apoyo": "fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares",
       "nivel": "analizar"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "El material afirma: 'La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química. Ocurre en los cloroplastos'. El enunciado dice que es exclusivo de plantas y en el citoplasma. La clave 'Falso' es correcta porque el proceso ocurre en algas/bacterias y en cloroplastos, no solo en plantas ni en el citoplasma.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "El material define: Dióxido de carbono (tomado del aire), Agua (tomada del suelo), Glucosa (producto), Oxígeno (liberado), Clorofila (pigmento). La clave asigna: CO2 -> Reactivo gaseoso (correcto), Agua -> Reactivo líquido (correcto), Glucosa -> Producto energético (correcto), Oxígeno -> Subproducto gaseoso (correcto), Clorofila -> Pigmento captador (correcto). Todo coincide.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El material dice: 'Ocurre en los cloroplastos', 'gracias a un pigmento verde llamado clorofila', 'transforman la energía de la luz en energía química'. La clave coincide exactamente con estos términos.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El material dice explícitamente: 'Con la energía de la luz producen glucosa y liberan oxígeno'. La clave 'oxígeno' es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El material indica que la fase luminosa implica 'se rompe la molécula de agua'. Si no hay agua, la fotólisis no puede ocurrir. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "El material dice: 'fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares'. Si se bloquea el CO2, no hay carbono para fijar, por lo tanto, no se forman azúcares. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El material dice: 'La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias...'. Si las bacterias hacen fotosíntesis sin cloroplastos (como dice el enunciado), entonces es falso que solo ocurra si existe un cloroplasto definido. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "El material establece que la fotosíntesis requiere CO2, agua y luz. Si se aumenta la luz y el agua pero el CO2 es bajo (0.04%), el factor limitante es el CO2, ya que es un reactivo necesario para la fase oscura (fijación de carbono). La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 9,
+      "prueba": "El material dice: 'fase luminosa, en la que se capta la luz y se rompe la molécula de agua'. La clave refleja esta relación causal directa descrita en el texto.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 10,
+      "prueba": "El material indica que la fase oscura (ciclo de Calvin) es 'en la que se fija el carbono para formar azúcares'. Por tanto, la producción de azúcares depende directamente de la fijación de carbono. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El material indica que la fotosíntesis ocurre en plantas, algas y algunas bacterias, y que sucede en los cloroplastos, no en el citoplasma.",
+      "respuesta": "Falso, la fotosíntesis ocurre en plantas, algas y algunas bacterias, y se realiza en los cloroplastos.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": true,
+      "programa": [
+       "elementos = ['Dioxido de carbono', 'Agua', 'Glucosa', 'Oxigeno', 'Clorofila']",
+       "funciones = ['Reactivo gaseoso', 'Reactivo liquido', 'Producto energetico', 'Subproducto gaseoso', 'Pigmento captador']",
+       "for i in range(len(elementos)):",
+       "    print(elementos[i] + ' - ' + funciones[i])"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "1) Dióxido de carbono es un gas tomado del aire (Reactivo gaseoso). 2) Agua es tomada del suelo (Reactivo líquido). 3) Glucosa es el producto energético formado. 4) Oxígeno es liberado (Subproducto gaseoso). 5) Clorofila es el pigmento verde (Pigmento captador).",
+      "respuesta": "1-a, 2-f, 3-b, 4-d, 5-e.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Según el texto: ocurre en los cloroplastos, gracias a la clorofila, transformando energía lumínica en energía química.",
+      "respuesta": "La fotosíntesis se realiza en los cloroplastos gracias a la presencia de clorofila, permitiendo transformar la energía lumínica en energía química.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El texto menciona explícitamente que las plantas liberan oxígeno.",
+      "respuesta": "El gas liberado es el oxígeno.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "La fase luminosa requiere la ruptura de la molécula de agua. Sin agua, esta fase no puede completarse correctamente.",
+      "respuesta": "La fase luminosa se ve interrumpida o afectada negativamente porque no se puede romper la molécula de agua.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "La fase oscura o ciclo de Calvin es donde se fija el carbono para formar azúcares. Sin CO2, no hay fijación de carbono.",
+      "respuesta": "La síntesis de azúcares se detiene inmediatamente porque no hay carbono disponible para fijar.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El material dice que la fotosíntesis ocurre en plantas, algas y algunas bacterias. Si las bacterias hacen fotosíntesis, no requieren cloroplastos definidos.",
+      "respuesta": "Falso, el material establece que la fotosíntesis también ocurre en algunas bacterias, por lo que no es exclusivo de los cloroplastos.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Si se aumenta la luz y el agua pero el CO2 se mantiene constante (0.04%), el factor limitante es la falta de CO2 para la fijación.",
+      "respuesta": "La producción de glucosa está limitada por la baja disponibilidad de dióxido de carbono.",
+      "varias": ""
+     },
+     {
+      "orden": 9,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El material indica que en la fase luminosa se capta la luz y se rompe la molécula de agua. La captación de luz es el motor de la fotólisis.",
+      "respuesta": "La captación de luz es necesaria para que ocurra la ruptura (fotólisis) de la molécula de agua en la fase luminosa.",
+      "varias": ""
+     },
+     {
+      "orden": 10,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "La producción de azúcares ocurre en la fase oscura (ciclo de Calvin) mediante la fijación de carbono. Por tanto, la planta con alta fijación de carbono producirá más.",
+      "respuesta": "La planta con alta fijación de carbono producirá más azúcares, ya que esta es la fase donde se forman.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 2,
+      "regla": "La salida es la concatenación del elemento en la posición i con la función en la posición i del programa ejecutado.",
+      "respuesta": "Dioxido de carbono - Reactivo gaseoso, Agua - Reactivo liquido, Glucosa - Producto energetico, Oxigeno - Subproducto gaseoso, Clorofila - Pigmento captador",
+      "valor": "Dioxido de carbono - Reactivo gaseoso, Agua - Reactivo liquido, Glucosa - Producto energetico, Oxigeno - Subproducto gaseoso, Clorofila - Pigmento captador"
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave dice 'Falso'. El experto confirma 'Falso' y añade que ocurre en plantas, algas y bacterias, y en cloroplastos. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave y el experto coinciden exactamente en la relación de los elementos con sus funciones.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave y el experto coinciden en los términos: cloroplastos, clorofila y química.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave dice 'oxígeno'. El experto dice 'El gas liberado es el oxígeno'. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave dice que se detiene por falta de agua para la fotólisis. El experto confirma que se ve afectada negativamente porque no se puede romper la molécula de agua. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave dice que se detiene al no poder fijar carbono. El experto confirma que se detiene inmediatamente por falta de carbono. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave dice 'Falso'. El experto confirma 'Falso' basándose en que el material indica que ocurre en bacterias sin cloroplastos. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave identifica la baja concentración de CO2 como limitante. El experto confirma que la producción está limitada por la baja disponibilidad de dióxido de carbono. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 9,
+      "pasos": "La clave dice que la luz es el motor de la ruptura. El experto confirma que la captación de luz es necesaria para la fotólisis. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 10,
+      "pasos": "La clave elige la planta con alta fijación de carbono. El experto confirma que esta es la fase donde se forman los azúcares. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    },
    "rehacer:0": {
     "preguntas": [
      {
+      "orden": 7,
+      "tema": "Definición y ubicación celular",
+      "nivel": "aplicar",
+      "tipo": "truefalse",
+      "fuente": "La fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Una bacteria fotosintética presenta una mutación que impide la formación de orgánulos membranosos complejos, pero mantiene clorofila funcional en sus membranas internas. Basándose en la capacidad fotosintética de los organismos mencionados en el material, determina si la afirmación es verdadera o falsa.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "La fotosíntesis en esta bacteria es imposible debido a la ausencia de cloroplastos.",
+      "solucion": "Falso. La bacteria posee clorofila y el material indica que las bacterias realizan fotosíntesis, por lo tanto, la presencia de cloroplastos no es una condición obligatoria para el proceso.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": false
+       },
+       {
+        "texto": "Falso",
+        "correcta": true
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "Falso",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "determina si la afirmación es verdadera o falsa"
+       }
+      ]
+     },
+     {
       "orden": 9,
       "tema": "Fase luminosa",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "El proceso tiene dos fases: la fase luminosa, en la que se capta la luz y se rompe la molécula de agua, y la fase oscura o ciclo de Calvin, en la que se fija el carbono para formar azúcares.",
+      "fuente": "la fase luminosa, en la que se capta la luz y se rompe la molécula de agua",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "En un experimento, una planta es expuesta a luz de 680 nm, lo que resulta en una alta tasa de liberación de oxígeno. Si se bloquea la fotólisis del agua, la tasa de liberación de oxígeno desciende drásticamente a pesar de mantener la misma intensidad lumínica.",
+      "enunciado": "En un experimento, se reduce drásticamente la intensidad lumínica sobre una suspensión de cloroplastos aislados, manteniendo constantes la temperatura y la concentración de agua y dióxido de carbono. Se observa una caída inmediata en la liberación de oxígeno gaseoso.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué conclusión analítica explica la disminución en la liberación de oxígeno ante el bloqueo de la fotólisis?",
-      "solucion": "El oxígeno liberado proviene de la ruptura de la molécula de agua en la fase luminosa; al bloquear este proceso, la fuente de oxígeno se interrumpe independientemente de la luz.",
+      "pregunta": "¿Qué análisis explica correctamente la relación observada entre la reducción de luz y la liberación de oxígeno?",
+      "solucion": "La luz es necesaria para la fase luminosa donde se rompe el agua; al reducir la luz, la fotólisis disminuye y, por ende, se libera menos oxígeno.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La liberación de oxígeno depende directamente de la ruptura de la molécula de agua en la fase luminosa.",
+        "texto": "La disminución de luz afecta la fijación de carbono en el ciclo de Calvin, reduciendo la producción de azúcares.",
+        "correcta": false
+       },
+       {
+        "texto": "La falta de luz impide la ruptura de la molécula de agua, limitando directamente la liberación de oxígeno.",
         "correcta": true
        },
        {
-        "texto": "El oxígeno es un subproducto del ciclo de Calvin, por lo que su liberación cesa al no fijarse el carbono.",
+        "texto": "La reducción de luz provoca que los estomas se cierren, impidiendo la entrada de agua necesaria para el proceso.",
         "correcta": false
        },
        {
-        "texto": "La planta utiliza el oxígeno para transformar la energía lumínica en energía química durante la fase oscura.",
-        "correcta": false
-       },
-       {
-        "texto": "La falta de agua impide la entrada de dióxido de carbono a través de los estomas, reduciendo la fotosíntesis.",
+        "texto": "La luz es un subproducto del proceso, por lo que su ausencia no altera la tasa de ruptura de la molécula de agua.",
         "correcta": false
        }
       ],
@@ -869,13 +1152,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "conclusión analítica explica la disminución en la liberación de oxígeno"
+        "trozo": "¿Qué análisis explica correctamente la relación observada?"
        }
       ]
      }
@@ -884,9 +1168,20 @@
    "comprobar_2:0": {
     "respuestas": [
      {
+      "orden": 7,
+      "pasos": "El material indica que la fotosíntesis ocurre en cloroplastos, pero también menciona que algunas bacterias realizan fotosíntesis. Las bacterias son organismos procariotas que carecen de cloroplastos, por lo que realizan el proceso en sus membranas internas.",
+      "respuesta": "Falso",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "algunas bacterias transforman la energía de la luz",
+      "nivel": "aplicar"
+     },
+     {
       "orden": 9,
-      "pasos": "Identificar que el material dice: fase luminosa, en la que se capta la luz y se rompe la molécula de agua. Relacionar ruptura de agua con liberación de oxígeno.",
-      "respuesta": "La liberación de oxígeno depende directamente de la ruptura de la molécula de agua en la fase luminosa.",
+      "pasos": "El material establece que en la fase luminosa se capta la luz y se rompe la molécula de agua, liberando oxígeno. Si la luz disminuye, la fase luminosa se ve afectada directamente.",
+      "respuesta": "La falta de luz impide la ruptura de la molécula de agua, limitando directamente la liberación de oxígeno.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -895,32 +1190,94 @@
       "nivel": "analizar"
      }
     ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 7,
+      "prueba": "El material establece explícitamente que 'la fotosíntesis es el proceso por el cual las plantas, las algas y algunas bacterias transforman la energía de la luz en energía química'. Si bien menciona que ocurre en los cloroplastos, no excluye la fotosíntesis en organismos que carecen de ellos (como las bacterias mencionadas), por lo que la afirmación de que es imposible sin cloroplastos es falsa.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 9,
+      "prueba": "El material indica que la fase luminosa es donde 'se capta la luz y se rompe la molécula de agua'. La opción A describe correctamente que la falta de luz impide este paso, lo cual es consistente con la caída en la liberación de oxígeno. Las otras opciones son incorrectas: B es falsa porque los cloroplastos aislados no tienen estomas, C contradice el material al decir que la luz es un subproducto, y D, aunque cierta sobre el ciclo de Calvin, no explica la caída inmediata de oxígeno.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 7,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El material indica que la fotosíntesis ocurre en cloroplastos, pero también menciona explícitamente que las bacterias realizan fotosíntesis. Las bacterias son organismos procariotas y carecen de orgánulos membranosos complejos como los cloroplastos, por lo que realizan la fotosíntesis en sus membranas internas. Si la bacteria mantiene clorofila funcional, puede realizar el proceso.",
+      "respuesta": "Falso, la fotosíntesis bacteriana no requiere cloroplastos, ya que las bacterias son procariotas y realizan el proceso en sus membranas internas.",
+      "varias": ""
+     },
+     {
+      "orden": 9,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El material establece que la fase luminosa es donde se capta la luz y se rompe la molécula de agua. La ruptura de la molécula de agua es el paso que libera oxígeno. Al reducir la intensidad lumínica, la fase luminosa se ralentiza o detiene, impidiendo la ruptura del agua y, por tanto, la liberación de oxígeno.",
+      "respuesta": "La reducción de luz disminuye la tasa de la fase luminosa, la cual es responsable de la ruptura de la molécula de agua y la consecuente liberación de oxígeno.",
+      "varias": ""
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 7,
+      "pasos": "La clave afirma que es falso que la fotosíntesis bacteriana sea imposible sin cloroplastos. El experto coincide, explicando que las bacterias son procariotas y realizan el proceso en sus membranas internas.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 9,
+      "pasos": "La clave identifica que la falta de luz impide la ruptura del agua, limitando el oxígeno. El experto confirma que la fase luminosa (que requiere luz) es la responsable de la ruptura del agua y la liberación de oxígeno.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
    }
   }
  },
  "esperado": {
   "temas": [
    {
-    "nombre": "Definición y ubicación",
-    "idea": "Explicar el proceso fotosintético y su localización celular en organismos autótrofos.",
+    "nombre": "Definición y ubicación celular",
+    "idea": "Identificar los organismos y estructuras celulares donde ocurre la fotosíntesis.",
     "peso": "bajo",
     "trae": []
    },
    {
     "nombre": "Reactivos y productos",
-    "idea": "Analizar la entrada de materia prima y la salida de productos en la fotosíntesis.",
+    "idea": "Analizar el intercambio de materia y energía en el proceso fotosintético.",
     "peso": "alto",
-    "trae": []
+    "trae": [
+     "tabla"
+    ]
    },
    {
     "nombre": "Fase luminosa",
-    "idea": "Describir el papel de la luz y la fotólisis del agua en la producción de energía.",
+    "idea": "Explicar el papel de la luz y la fotólisis del agua en la producción de energía.",
     "peso": "medio",
     "trae": []
    },
    {
     "nombre": "Ciclo de Calvin",
-    "idea": "Relacionar la fijación del carbono con la síntesis final de azúcares.",
+    "idea": "Relacionar la fijación del carbono con la síntesis de azúcares.",
     "peso": "medio",
     "trae": []
    }
@@ -934,11 +1291,11 @@
    {
     "tipo": "truefalse",
     "nivel": "comprender",
-    "tema": "Definición y ubicación",
+    "tema": "Definición y ubicación celular",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar si la fotosíntesis ocurre exclusivamente en las células vegetales y en qué orgánulo específico se localiza.",
+    "idea": "Afirmar que la fotosíntesis es un proceso exclusivo de las plantas que ocurre únicamente en el citoplasma celular.",
     "reglas": []
    },
    {
@@ -948,17 +1305,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar los componentes de entrada y salida de la fotosíntesis con su origen o destino biológico.",
+    "idea": "Emparejar los elementos: dióxido de carbono, agua, glucosa, oxígeno y clorofila con sus roles: reactivo gaseoso, reactivo líquido, producto energético, subproducto gaseoso, pigmento captador.",
     "reglas": []
    },
    {
     "tipo": "cloze",
     "nivel": "comprender",
-    "tema": "Definición y ubicación",
+    "tema": "Definición y ubicación celular",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el texto sobre la transformación de energía lumínica en química y el rol de la clorofila.",
+    "idea": "Completar el párrafo: La fotosíntesis se realiza en los [espacio1] gracias a la presencia de [espacio2], permitiendo transformar la energía lumínica en energía [espacio3].",
     "reglas": []
    },
    {
@@ -968,7 +1325,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar el nombre del pigmento responsable de captar la energía lumínica en las plantas.",
+    "idea": "Indicar el nombre del gas que las plantas liberan como resultado del proceso fotosintético.",
     "reglas": []
    },
    {
@@ -978,7 +1335,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar el efecto de la falta de agua en la fase luminosa.",
+    "idea": "Determinar qué sucede en la fase luminosa si la planta carece de agua para la fotólisis.",
     "reglas": []
    },
    {
@@ -988,17 +1345,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Predecir qué ocurre con la formación de azúcares en el ciclo de Calvin.",
+    "idea": "Identificar la consecuencia inmediata en la síntesis de azúcares al faltar el carbono.",
     "reglas": []
    },
    {
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "tema": "Definición y ubicación",
+    "tema": "Definición y ubicación celular",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar si la afirmación de que la fotosíntesis ocurre siempre en cloroplastos es verdadera o falsa.",
+    "idea": "Decidir si es verdadero que la fotosíntesis solo puede ocurrir si existe un cloroplasto definido.",
     "reglas": []
    },
    {
@@ -1008,7 +1365,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar qué factor limita la producción de glucosa cuando el CO2 es abundante.",
+    "idea": "Analizar qué factor limita la producción de glucosa al aumentar los otros reactivos.",
     "reglas": []
    },
    {
@@ -1018,7 +1375,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la relación entre la fotólisis del agua y la liberación de oxígeno.",
+    "idea": "Analizar la relación entre la captación de luz y la fotólisis del agua en la fase luminosa.",
     "reglas": []
    },
    {
@@ -1028,7 +1385,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la dependencia del ciclo de Calvin respecto a la fase luminosa.",
+    "idea": "Analizar cuál planta producirá más azúcares basándose en la función del ciclo de Calvin.",
     "reglas": []
    }
   ],
@@ -1038,7 +1395,13 @@
    ],
    "pedidas": 10,
    "creadas": 10,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 10,
+    "confirmadas": 10,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -1047,7 +1410,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "La fotosíntesis es un proceso biológico que ocurre exclusivamente en las células vegetales",
+    "enunciado": "La fotosíntesis es un proceso exclusivo de las plantas que ocurre únicamente en el citopla",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -1055,75 +1418,75 @@
     "num": 2,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relaciona los componentes de la fotosíntesis con su origen o producto.",
-    "respuesta": "1-e; 2-c; 3-f; 4-d; 5-b",
+    "enunciado": "Relacione cada elemento con su función en el proceso de fotosíntesis.",
+    "respuesta": "1-a; 2-f; 3-b; 4-d; 5-e",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La fotosíntesis transforma la energía de la luz en [A: energía química / energía lumínica ",
-    "respuesta": "A. energía química; B. cloroplastos; C. clorofila",
+    "enunciado": "La fotosíntesis se realiza en los [A: estomas / raíces / cloroplastos] gracias a la presen",
+    "respuesta": "A. cloroplastos; B. clorofila; C. química",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Nombre del pigmento verde responsable de captar la energía lumínica en el proceso de fotos",
-    "respuesta": "clorofila",
+    "enunciado": "Indique el nombre del gas que las plantas liberan como resultado del proceso fotosintético",
+    "respuesta": "oxígeno",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Una planta es expuesta a luz intensa pero se le priva de agua en el sustrato.\n¿Qué ocurre ",
-    "respuesta": "Se detiene porque la fase luminosa requiere la fotólisis del agua.",
+    "enunciado": "Una planta es expuesta a una fuente de luz intensa pero se le priva de agua en el suelo du",
+    "respuesta": "La fase luminosa se detiene debido a la falta de agua para la fotólisis.",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Se bloquea la entrada de CO₂ en una planta que recibe luz constante.\n¿Qué sucede con la fo",
-    "respuesta": "La síntesis se detiene porque el ciclo de Calvin requiere fijar carbono para formar azúcares.",
+    "enunciado": "En un experimento, se bloquea la entrada de CO₂ a una planta mientras hay suficiente energ",
+    "respuesta": "La síntesis de azúcares se detiene al no poder fijar carbono.",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "Un organismo unicelular que no posee cloroplastos puede realizar fotosíntesis.",
-    "respuesta": "Verdadero",
+    "enunciado": "Una bacteria fotosintética presenta una mutación que impide la formación de orgánulos memb",
+    "respuesta": "Falso",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Una planta aumenta su tasa de fotosíntesis al incrementar la concentración de CO₂, pero lu",
-    "respuesta": "La disponibilidad de energía de la fase luminosa, que limita la fijación de carbono.",
+    "enunciado": "Una planta en un ambiente con 0.04% de CO₂ aumenta su tasa fotosintética al duplicar la in",
+    "respuesta": "La baja concentración de CO₂.",
     "avisos": []
    },
    {
     "num": 9,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "En un experimento, una planta es expuesta a luz de 680 nm, lo que resulta en una alta tasa",
-    "respuesta": "La liberación de oxígeno depende directamente de la ruptura de la molécula de agua en la fase luminosa.",
+    "enunciado": "En un experimento, se reduce drásticamente la intensidad lumínica sobre una suspensión de ",
+    "respuesta": "La falta de luz impide la ruptura de la molécula de agua, limitando directamente la liberación de oxígeno.",
     "avisos": []
    },
    {
     "num": 10,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "En un ciclo de Calvin, se reduce la disponibilidad de los productos generados en la fase l",
-    "respuesta": "La fijación de carbono se detiene porque el ciclo requiere energía de la fase luminosa.",
+    "enunciado": "Se compara la producción de azúcares en dos plantas: una con alta fijación de carbono y ot",
+    "respuesta": "La planta con alta fijación de carbono.",
     "avisos": []
    }
   ],
-  "xml_sha256": "194a903e0c7c7dcbec01c1441250027072b6f960027fba5c1e73467dd7eca55e"
+  "xml_sha256": "0e8bb570b4279155df8600c77d451aa6f44197f2bdf95ea5a136c50fd428e19a"
  }
 }

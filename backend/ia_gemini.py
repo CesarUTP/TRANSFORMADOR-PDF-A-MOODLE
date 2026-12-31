@@ -84,7 +84,8 @@ def _parte_gemini(parte: ParteIA) -> dict:
 
 
 def construir_cuerpo(partes: List[ParteIA], *, instruccion: str = "", esquema: Optional[dict] = None,
-                     temperatura: float = 0.0, max_tokens: Optional[int] = None, cache: Optional[str] = None) -> dict:
+                     temperatura: float = 0.0, max_tokens: Optional[int] = None, cache: Optional[str] = None,
+                     razonamiento: Optional[str] = None) -> dict:
     """El JSON que espera streamGenerateContent. Sin esquema, salida de texto;
     con esquema, JSON restringido por él (decodificación con esquema). Con `cache`, la instrucción del
     sistema ya está en el caché (Gemini no admite las dos) y `partes` es lo que va después de lo guardado."""
@@ -94,6 +95,8 @@ def construir_cuerpo(partes: List[ParteIA], *, instruccion: str = "", esquema: O
         config_gen["responseSchema"] = esquema
     if max_tokens is not None:
         config_gen["maxOutputTokens"] = max_tokens
+    if razonamiento:
+        config_gen["thinkingConfig"] = {"thinkingLevel": razonamiento}
     cuerpo = {
         "systemInstruction": {"parts": [{"text": instruccion}]},
         "contents": [{"role": "user", "parts": [_parte_gemini(p) for p in partes]}],
@@ -295,18 +298,22 @@ class GeminiProveedor(ProveedorIA):
 
     def generar(self, partes: List[ParteIA], *, instruccion: str = "", esquema: Optional[dict] = None,
                 temperatura: float = 0.0, max_tokens: Optional[int] = None, stream: bool = True,
-                on_texto: OnTexto = None, timeout: int = 180, cache: Optional[str] = None) -> RespuestaIA:
+                on_texto: OnTexto = None, timeout: int = 180, cache: Optional[str] = None,
+                razonamiento: Optional[str] = None) -> RespuestaIA:
         # `stream` se ignora: Gemini siempre se lee por SSE (también es lo que
         # permite cancelar y mostrar el avance).
         modelo = modelo_actual()
         body = construir_cuerpo(partes, instruccion=instruccion, esquema=esquema,
-                                temperatura=temperatura, max_tokens=max_tokens, cache=cache)
+                                temperatura=temperatura, max_tokens=max_tokens, cache=cache, razonamiento=razonamiento)
         if not _acepta_temperatura(modelo):
             body["generationConfig"].pop("temperature", None)
         try:
             try:
                 return _stream_generate(body, timeout, on_texto)
             except IARechazadaError as exc:
+                if razonamiento and getattr(exc, "code", None) == 400 and "hinking" in str(exc):
+                    body["generationConfig"].pop("thinkingConfig", None)     # un modelo que no lo admite: sin él
+                    return _stream_generate(body, timeout, on_texto)
                 # Google retiró el modelo: se sigue con el de respaldo (sin `temperature` si no la acepta) y la
                 # misma petición se repite una vez. Un caché del material es del modelo viejo: va sin él.
                 if not _modelo_retirado(exc, modelo) or not _pasar_al_respaldo(modelo):
@@ -314,7 +321,7 @@ class GeminiProveedor(ProveedorIA):
                 if cache:            # el caché es del modelo viejo: Cato repite sin él (recibe un 502)
                     raise
                 body = construir_cuerpo(partes, instruccion=instruccion, esquema=esquema,
-                                        temperatura=temperatura, max_tokens=max_tokens)
+                                        temperatura=temperatura, max_tokens=max_tokens, razonamiento=razonamiento)
                 if not _acepta_temperatura(modelo_actual()):
                     body["generationConfig"].pop("temperature", None)
                 return _stream_generate(body, timeout, on_texto)

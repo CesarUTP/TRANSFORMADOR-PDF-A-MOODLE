@@ -39,19 +39,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 7,
-  "prompt_tokens": 25396,
-  "output_tokens": 9377,
-  "cached_tokens": 6582,
-  "segundos": 29.9,
-  "reloj": 30.0
+  "llamadas": 17,
+  "prompt_tokens": 50785,
+  "output_tokens": 14865,
+  "cached_tokens": 8451,
+  "segundos": 56.6,
+  "reloj": 44.8
  },
  "metricas": {
   "pedidas": 10,
   "creadas": 10,
-  "para_revisar": 1,
+  "para_revisar": 2,
+  "comprobadas": {
+   "total": 9,
+   "confirmadas": 9,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "truefalse": 2,
@@ -85,7 +91,8 @@
    "evaluar": 1
   },
   "avisos": {
-   "Otra lectura da otra respuesta: revisa la clave": 1
+   "Tiene 4 parejas y pediste 6": 1,
+   "Su enunciado dice la respuesta de otra pregunta («Gestionarlo de cerca»)": 1
   },
   "avisos_generales": [],
   "correcta_por_letra": {
@@ -99,23 +106,23 @@
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Fundamentos de la Gestión de Proyectos",
+    "titulo": "Quiz: Fundamentos de Gestión de Proyectos",
     "temas": [
      {
       "nombre": "Triple restricción",
-      "idea": "Analizar cómo el ajuste de alcance, tiempo o costo afecta la calidad del proyecto.",
+      "idea": "Analizar cómo el cambio en una restricción afecta al alcance, tiempo y costo.",
       "trae": [],
       "peso": "medio"
      },
      {
-      "nombre": "Ciclo de vida",
-      "idea": "Identificar las actividades y documentos clave en cada grupo de procesos.",
+      "nombre": "Ciclo de vida del proyecto",
+      "idea": "Identificar las actividades clave en cada grupo de procesos del proyecto.",
       "trae": [],
       "peso": "medio"
      },
      {
       "nombre": "Gestión de interesados",
-      "idea": "Clasificar interesados según su poder e interés para definir su nivel de gestión.",
+      "idea": "Clasificar interesados según su poder e interés usando una matriz.",
       "trae": [
        "tabla"
       ],
@@ -123,21 +130,21 @@
      },
      {
       "nombre": "Estructura de desglose (EDT)",
-      "idea": "Descomponer el alcance en paquetes de trabajo según las reglas de duración.",
+      "idea": "Descomponer el alcance en paquetes de trabajo según las reglas establecidas.",
       "trae": [],
-      "peso": "bajo"
+      "peso": "medio"
      },
      {
-      "nombre": "Ruta crítica",
-      "idea": "Calcular la duración total y determinar la holgura de las actividades del proyecto.",
+      "nombre": "Ruta crítica y cronograma",
+      "idea": "Calcular la duración total y la holgura de actividades en un cronograma.",
       "trae": [
        "tabla"
       ],
       "peso": "alto"
      },
      {
-      "nombre": "Valor ganado",
-      "idea": "Calcular e interpretar los índices de desempeño de costo y cronograma.",
+      "nombre": "Técnica del valor ganado",
+      "idea": "Evaluar el desempeño de costos y cronograma mediante indicadores.",
       "trae": [
        "formula"
       ],
@@ -145,7 +152,7 @@
      },
      {
       "nombre": "Gestión de riesgos",
-      "idea": "Seleccionar la estrategia de respuesta adecuada ante una amenaza específica.",
+      "idea": "Proponer estrategias de respuesta ante amenazas específicas de un proyecto.",
       "trae": [],
       "peso": "medio"
      }
@@ -158,92 +165,92 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Determinar si un IDC menor a 1 indica que el proyecto está por debajo del presupuesto.",
-     "razonamiento": "El IDC se calcula como VG/CR. Si es menor a 1, significa que el costo real es mayor que el valor ganado, indicando un sobrecoste.",
-     "giro": "Confundir 'menor a 1' con 'ahorro' en lugar de 'sobrecoste'.",
-     "error_comun": "Creer que un índice menor a 1 es positivo porque implica gastar menos dinero.",
-     "caso": ""
+     "idea": "Determinar si la afirmación 'un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por debajo del presupuesto' es verdadera o falsa.",
+     "razonamiento": "El IDC se calcula como VG/CR. Si el resultado es menor a 1, significa que el costo real es mayor que el valor ganado, por lo tanto, el proyecto está por encima del presupuesto.",
+     "giro": "La confusión entre 'por encima' y 'por debajo' del presupuesto es el punto clave.",
+     "error_comun": "Creer que un IDC menor a 1 es positivo porque se asocia erróneamente con un ahorro de costos.",
+     "caso": "Evaluación de desempeño de proyectos"
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Emparejar estrategias de respuesta a riesgos (evitar, transferir, mitigar, aceptar) con sus definiciones.",
-     "razonamiento": "Identificar la acción específica: transferir (terceros), evitar (eliminar causa), mitigar (reducir impacto/probabilidad) y aceptar (asumir).",
-     "giro": "Incluir definiciones similares que confunden la mitigación con la transferencia.",
-     "error_comun": "Confundir la transferencia del riesgo con la mitigación del mismo.",
-     "caso": "Un proyecto de construcción enfrenta riesgos financieros, técnicos y de seguridad que requieren estrategias de respuesta claras."
+     "idea": "Emparejar cuatro estrategias de respuesta a amenazas (evitar, transferir, mitigar, aceptar) con su descripción conceptual, dejando dos opciones de respuesta sin pareja.",
+     "razonamiento": "Relacionar la definición técnica de cada estrategia de riesgo con su nombre correspondiente según el material.",
+     "giro": "Incluir dos definiciones genéricas que no corresponden a ninguna de las estrategias de riesgo estándar.",
+     "error_comun": "Confundir la transferencia del riesgo con la mitigación, al no distinguir quién asume el impacto económico.",
+     "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Completar el párrafo sobre la triple restricción y el impacto en la calidad.",
-     "razonamiento": "Relacionar alcance, tiempo y costo como variables interdependientes y la calidad como el elemento que se sacrifica al forzarlas.",
-     "giro": "El orden de los términos en el párrafo puede inducir a error si no se comprende la interdependencia.",
-     "error_comun": "Pensar que la calidad es una restricción independiente en lugar de la resultante del equilibrio.",
+     "idea": "Completar los espacios en blanco sobre la triple restricción: 'Si el cliente solicita ampliar el ______, normalmente se requiere más ______ o más ______; en este escenario, la ______ suele ser lo primero que se resiente'.",
+     "razonamiento": "Identificar los componentes de la triple restricción (alcance, tiempo, costo) y su relación con la calidad.",
+     "giro": "El orden de los términos en la frase debe ser coherente con la lógica de dependencia del material.",
+     "error_comun": "Intercambiar los términos de tiempo y costo, o ignorar que la calidad es la variable que se afecta al forzar las otras.",
      "caso": ""
     },
     "4": {
      "orden": 4,
      "datos": "",
-     "idea": "Identificar el documento que autoriza el inicio del proyecto y otorga autoridad al director.",
-     "razonamiento": "Reconocer el acta de constitución como el documento formal de inicio según el ciclo de vida.",
-     "giro": "Confundir el acta de constitución con el plan de gestión o el cronograma.",
-     "error_comun": "Confundir el acta de constitución con documentos de planificación posteriores.",
+     "idea": "Identificar el nombre del documento formal que autoriza el trabajo del proyecto y nombra al director del mismo en la fase de inicio.",
+     "razonamiento": "Reconocer el documento clave definido en el grupo de procesos de inicio según el material.",
+     "giro": "Distinguir este documento de otros como el plan de gestión o el cronograma.",
+     "error_comun": "Confundir el acta de constitución con el plan de proyecto o el contrato con el cliente.",
      "caso": ""
     },
     "5": {
      "orden": 5,
-     "datos": "El patrocinador aporta el 80% del presupuesto pero no asiste a reuniones; un proveedor clave tiene impacto crítico en los plazos.",
-     "idea": "Seleccionar la estrategia de gestión para el patrocinador según su poder e interés.",
-     "razonamiento": "Analizar que el patrocinador tiene alto poder, por lo que debe ser gestionado de cerca a pesar de su bajo interés actual.",
-     "giro": "El bajo interés del patrocinador puede llevar a pensar erróneamente que se debe ignorar.",
-     "error_comun": "Clasificar al patrocinador como alguien a monitorear solo por su falta de participación activa.",
-     "caso": "En un proyecto de software, el patrocinador aporta el 80% del presupuesto pero no asiste a reuniones, mientras que un proveedor clave controla los plazos."
+     "datos": "El proyecto tiene un patrocinador con poder alto e interés alto, y un proveedor externo con poder bajo e interés bajo.",
+     "idea": "Seleccionar la estrategia de gestión adecuada para el patrocinador según la matriz de poder e interés.",
+     "razonamiento": "Aplicar la regla de la matriz: poder alto e interés alto requiere una gestión de cerca.",
+     "giro": "El estudiante debe diferenciar entre la gestión del patrocinador y la del proveedor.",
+     "error_comun": "Elegir 'monitorear' para el patrocinador, lo cual es insuficiente dado su alto nivel de poder e interés.",
+     "caso": "El proyecto de construcción de un nuevo centro de datos cuenta con un patrocinador financiero muy involucrado y varios proveedores de suministros menores."
     },
     "6": {
      "orden": 6,
-     "datos": "Un consultor externo tiene poco poder de decisión y bajo interés en los resultados técnicos del proyecto.",
-     "idea": "Determinar si el consultor debe ser gestionado de cerca.",
-     "razonamiento": "Aplicar la matriz: poco poder y poco interés implica solo monitorear, no gestionar de cerca.",
-     "giro": "La palabra 'consultor' sugiere importancia, pero los datos limitan su poder e interés.",
-     "error_comun": "Asumir que cualquier consultor requiere gestión cercana por su rol profesional.",
+     "datos": "El equipo de proyecto tiene un interés alto pero un poder bajo en la toma de decisiones estratégicas.",
+     "idea": "Determinar si es correcto afirmar que el equipo debe ser gestionado de cerca basándose en su nivel de interés y poder.",
+     "razonamiento": "Aplicar la matriz: al tener poder bajo, no requiere la misma gestión de cerca que alguien con poder alto, aunque su interés sea alto.",
+     "giro": "El alto interés puede inducir al error de pensar que requieren gestión de cerca aunque su poder sea bajo.",
+     "error_comun": "Asumir que cualquier interesado con alto interés debe gestionarse de cerca, ignorando la variable del poder.",
      "caso": ""
     },
     "7": {
      "orden": 7,
-     "datos": "El proyecto tiene 10 interesados: 3 con alto poder/interés, 4 con alto poder/bajo interés, 2 con bajo poder/alto interés y 1 con bajo poder/bajo interés.",
-     "idea": "Calcular cuántos interesados requieren ser gestionados de cerca.",
-     "razonamiento": "Identificar que solo los de alto poder y alto interés (3) requieren gestión cercana.",
-     "giro": "Incluir interesados con alto poder pero bajo interés que no cumplen el criterio de gestión cercana.",
-     "error_comun": "Sumar todos los interesados con 'alto' en alguna categoría.",
+     "datos": "Hay 4 interesados con poder alto/interés alto, 3 con poder bajo/interés bajo, 2 con poder alto/interés bajo y 1 con poder bajo/interés alto.",
+     "idea": "Calcular el número total de interesados que requieren una gestión de cerca según la matriz de poder e interés.",
+     "razonamiento": "Identificar que solo los interesados con poder alto e interés alto (4) requieren gestión de cerca.",
+     "giro": "El estudiante debe filtrar los datos y no sumar todos los interesados.",
+     "error_comun": "Sumar todos los interesados o incluir a los de alto interés pero bajo poder.",
      "caso": ""
     },
     "8": {
      "orden": 8,
-     "datos": "Actividades: A(3 días), B(5 días, depende de A), C(2 días, depende de A), D(4 días, depende de B y C).",
-     "idea": "Identificar la ruta crítica y su duración total mediante la tabla de dependencias.",
-     "razonamiento": "Calcular las rutas: A-B-D (3+5+4=12) y A-C-D (3+2+4=9). La ruta más larga es A-B-D.",
-     "giro": "La dependencia de D respecto a B y C obliga a considerar el camino más largo.",
-     "error_comun": "Sumar todas las actividades sin considerar las dependencias secuenciales.",
-     "caso": "Un proyecto de diseño web tiene las siguientes actividades: A(3 días), B(5 días, depende de A), C(2 días, depende de A), D(4 días, depende de B y C)."
+     "datos": "Actividad A (2 días), B (3 días, depende de A), C (4 días, depende de A), D (2 días, depende de B y C).",
+     "idea": "Identificar la ruta crítica del proyecto a partir de la tabla de dependencias y duraciones.",
+     "razonamiento": "Calcular las rutas: A-B-D (7 días) y A-C-D (8 días). La ruta más larga es A-C-D.",
+     "giro": "El estudiante debe identificar que la ruta crítica es la secuencia más larga, no la que tiene más actividades.",
+     "error_comun": "Sumar todas las duraciones sin considerar las dependencias o elegir la ruta con más actividades.",
+     "caso": "Tabla de actividades: A (inicio), B (tras A), C (tras A), D (tras B y C)."
     },
     "9": {
      "orden": 9,
-     "datos": "Actividades: A(2 días), B(4 días, depende de A), C(6 días, depende de A).",
-     "idea": "Calcular la holgura de la actividad B.",
-     "razonamiento": "Ruta crítica es A-C (8 días). B termina en 6 días. Holgura = 8 - 6 = 2 días.",
-     "giro": "La holgura se calcula restando la duración de la ruta crítica menos la ruta que incluye a B.",
-     "error_comun": "Confundir la holgura con la duración total de la actividad.",
-     "caso": ""
+     "datos": "Actividad X (5 días, holgura 0), Actividad Y (3 días, holgura 2), Actividad Z (4 días, holgura 0).",
+     "idea": "Determinar qué actividad, de retrasarse dos días, afectaría la fecha de finalización del proyecto.",
+     "razonamiento": "Las actividades con holgura cero están en la ruta crítica; cualquier retraso en ellas afecta la fecha final.",
+     "giro": "Distinguir entre actividades con holgura y actividades críticas.",
+     "error_comun": "Creer que cualquier actividad puede retrasarse sin impacto o confundir la holgura con la duración.",
+     "caso": "Tabla de actividades con sus respectivas duraciones y holguras calculadas."
     },
     "10": {
      "orden": 10,
-     "datos": "Un paquete de trabajo de diseño de interfaz se estima en 12 días de trabajo.",
-     "idea": "Evaluar si el paquete de trabajo cumple con la regla de la EDT y proponer una solución.",
-     "razonamiento": "La regla indica máximo 10 días. 12 días excede el límite, por lo que debe subdividirse en tareas menores.",
-     "giro": "El estudiante debe identificar que la duración excede el límite y proponer la división.",
-     "error_comun": "Aceptar los 12 días como válidos sin aplicar la regla de la EDT.",
-     "caso": "En un proyecto de desarrollo, el equipo ha definido un paquete de trabajo de 'diseño de interfaz' con una duración estimada de 12 días."
+     "datos": "",
+     "idea": "Evaluar la estructura de una EDT propuesta para un proyecto de software, justificando si los paquetes de trabajo cumplen con la regla de duración (8 a 10 días) y su utilidad para la gestión.",
+     "razonamiento": "Aplicar los criterios de la EDT: divisibilidad, estimación de costos/duración y cumplimiento de la regla de los 10 días.",
+     "giro": "El estudiante debe argumentar por qué una EDT demasiado detallada o demasiado general afecta la capacidad de control.",
+     "error_comun": "Centrarse solo en la jerarquía visual y olvidar la importancia de los paquetes de trabajo como unidades de control.",
+     "caso": "Se presenta una EDT para un proyecto de desarrollo de software con niveles de desglose desiguales y paquetes de trabajo de duraciones variables."
     }
    }
   },
@@ -252,40 +259,32 @@
     "preguntas": [
      {
       "orden": 1,
-      "tema": "Valor ganado",
+      "tema": "Técnica del valor ganado",
       "nivel": "comprender",
       "tipo": "truefalse",
-      "fuente": "El índice de desempeño del costo se calcula como IDC = VG / CR. Por ejemplo, si un proyecto lleva un valor ganado de 40 000 dólares y ha gastado 50 000 dólares, su IDC es 0,8: por cada dólar gastado solo produce 80 centavos de trabajo.",
+      "fuente": "Un IDC menor que 1 indica que el proyecto está por encima del presupuesto.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto se encuentra por debajo del presupuesto establecido.",
+      "enunciado": "Un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por debajo del presupuesto.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "La afirmación anterior es:",
-      "solucion": "Falso",
+      "pregunta": "Falso",
+      "solucion": "El IDC se calcula como VG / CR. Si el IDC es menor a 1, significa que el costo real (CR) es mayor que el valor ganado (VG), lo que implica que el proyecto ha gastado más de lo presupuestado para el trabajo realizado. Por tanto, está por encima del presupuesto.",
       "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": false
-       },
-       {
-        "texto": "Falso",
-        "correcta": true
-       }
-      ],
+      "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
-      "retroalimentacion": "Un IDC menor a 1 significa que el proyecto está por encima del presupuesto, ya que el costo real supera al valor ganado. Confundir esto con un ahorro es un error común al interpretar el índice.",
+      "retroalimentacion": "Incorrecto. Un IDC menor a 1 significa que el proyecto está gastando más de lo planificado para el trabajo realizado. La confusión ocurre al asociar erróneamente un valor numérico menor con un ahorro de costos.",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "IDC menor a 1 indica que el proyecto está por debajo del presupuesto"
+        "trozo": "Un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por debajo del presupuesto."
        }
       ]
      },
@@ -297,11 +296,11 @@
       "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relacione cada estrategia de respuesta a riesgos con su definición o ejemplo correspondiente.",
+      "enunciado": "Relaciona la estrategia de respuesta ante amenazas con su descripción conceptual.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
+      "pregunta": "Asocia cada estrategia con su definición.",
       "solucion": "",
       "operacion": "",
       "opciones": [],
@@ -309,17 +308,15 @@
        "Evitar",
        "Transferir",
        "Mitigar",
-       "Aceptar",
-       "Monitorear",
-       "Identificar"
+       "Aceptar"
       ],
       "items_derecha": [
-       "Eliminar la causa del riesgo",
-       "Pasar el impacto económico a un tercero",
-       "Reducir la probabilidad o el impacto",
-       "Asumir el riesgo sin tomar medidas",
-       "Aumentar el presupuesto total",
-       "Cambiar el alcance del proyecto"
+       "Eliminar la amenaza eliminando la causa.",
+       "Pasar el impacto económico a un tercero.",
+       "Reducir la probabilidad o impacto del riesgo.",
+       "No tomar acción proactiva ante el riesgo.",
+       "Aumentar el presupuesto inicial del proyecto.",
+       "Ignorar los interesados del proyecto."
       ],
       "parejas": [
        {
@@ -340,13 +337,14 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "Es fundamental distinguir entre transferir un riesgo a un tercero y simplemente reducir su impacto. Confundir estas estrategias es un error frecuente en la gestión de riesgos.",
+      "retroalimentacion": "La respuesta correcta vincula cada técnica con su definición según la gestión de riesgos. El error más frecuente es confundir la transferencia (pasar el riesgo a un tercero) con la mitigación (reducir el riesgo internamente).",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 2,
-        "trozo": "Relacione cada estrategia de respuesta a riesgos"
+        "debe": 1,
+        "trozo": "Relaciona la estrategia de respuesta ante amenazas con su descripción conceptual."
        }
       ]
      },
@@ -355,10 +353,10 @@
       "tema": "Triple restricción",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "Todo proyecto se mueve entre tres restricciones que dependen unas de otras: el alcance, el tiempo y el costo. Si el cliente pide ampliar el alcance, normalmente hará falta más tiempo, más dinero o ambas cosas.",
+      "fuente": "Si el cliente pide ampliar el alcance, normalmente hará falta más tiempo, más dinero o ambas cosas. La calidad queda en el centro: cuando las tres restricciones se fuerzan al mismo tiempo, la calidad es lo primero que se resiente.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La gestión de proyectos se basa en la triple restricción compuesta por el [A], el [B] y el [C]. Cuando estas tres variables se fuerzan simultáneamente, la [D] es el elemento que suele verse afectado negativamente.",
+      "enunciado": "Si el cliente solicita ampliar el [A], normalmente se requiere más [B] o más [C]; en este escenario, la [D] suele ser lo primero que se resiente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -378,11 +376,11 @@
           "correcta": true
          },
          {
-          "texto": "riesgo",
+          "texto": "calidad",
           "correcta": false
          },
          {
-          "texto": "equipo",
+          "texto": "riesgo",
           "correcta": false
          }
         ]
@@ -395,11 +393,11 @@
           "correcta": true
          },
          {
-          "texto": "interesado",
+          "texto": "presupuesto",
           "correcta": false
          },
          {
-          "texto": "proveedor",
+          "texto": "interés",
           "correcta": false
          }
         ]
@@ -412,11 +410,11 @@
           "correcta": true
          },
          {
-          "texto": "recurso",
+          "texto": "riesgo",
           "correcta": false
          },
          {
-          "texto": "lección",
+          "texto": "recurso",
           "correcta": false
          }
         ]
@@ -429,35 +427,36 @@
           "correcta": true
          },
          {
-          "texto": "autoridad",
+          "texto": "estructura",
           "correcta": false
          },
          {
-          "texto": "finalización",
+          "texto": "autoridad",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "La calidad no es una restricción independiente, sino que depende del equilibrio entre alcance, tiempo y costo. Recordar esta interdependencia es clave para entender la gestión de proyectos.",
+      "retroalimentacion": "La triple restricción vincula alcance, tiempo y costo. La calidad es el componente que se ve afectado cuando estas variables se fuerzan simultáneamente.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 3,
-        "trozo": "la triple restricción compuesta por el [A], el [B] y el [C]"
+        "debe": 1,
+        "trozo": "Si el cliente solicita ampliar el [A], normalmente se requiere más [B] o más [C]; en este escenario, la [D] suele ser lo primero que se resiente."
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Ciclo de vida",
+      "tema": "Ciclo de vida del proyecto",
       "nivel": "comprender",
       "tipo": "shortanswer",
       "fuente": "En el inicio se define el proyecto, se identifica a los interesados y se autoriza el trabajo mediante el acta de constitución, el documento que nombra al director del proyecto y le da autoridad para usar los recursos.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Indique el nombre del documento oficial que autoriza formalmente el inicio de un proyecto y otorga autoridad al director para utilizar los recursos de la organización.",
+      "enunciado": "Nombre del documento formal que se genera en la fase de inicio, el cual autoriza el trabajo del proyecto y nombra al director del mismo.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -469,13 +468,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "acta de constitución",
-      "retroalimentacion": "El acta de constitución es el documento clave que formaliza el proyecto. Confundirlo con planes de gestión posteriores es un error común.",
+      "retroalimentacion": "El acta de constitución es el documento legal que formaliza el inicio. Confundirlo con el plan de gestión es un error común, ya que el plan se desarrolla posteriormente.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 4,
-        "trozo": "documento oficial que autoriza formalmente el inicio de un proyecto"
+        "debe": 1,
+        "trozo": "Nombre del documento formal que se genera en la fase de inicio"
        }
       ]
      },
@@ -484,35 +484,35 @@
       "tema": "Gestión de interesados",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
-      "enunciado_compartido": "En un proyecto de desarrollo de software, el patrocinador aporta el 80% del presupuesto total pero no suele asistir a las reuniones de seguimiento. Por otro lado, un proveedor clave tiene un impacto crítico en los plazos de entrega.",
+      "fuente": "Una matriz de poder e interés ayuda a decidir cómo gestionar a cada uno: a quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+      "enunciado_compartido": "El proyecto de construcción de un nuevo centro de datos cuenta con un patrocinador financiero muy involucrado y varios proveedores de suministros menores. El proyecto tiene un patrocinador con poder alto e interés alto, y un proveedor externo con poder bajo e interés bajo.",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Considerando la matriz de poder e interés, ¿qué estrategia de gestión debe aplicarse al patrocinador del proyecto?",
+      "enunciado": "Considerando la matriz de poder e interés, ¿cómo debe gestionarse al patrocinador del proyecto?",
       "formula": "",
       "tabla": [],
       "codigo": [],
       "pregunta": "",
-      "solucion": "Gestionarlo de cerca, dado su alto poder.",
+      "solucion": "Se gestiona de cerca porque tiene mucho poder y mucho interés.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Monitorearlo, ya que tiene bajo interés al no asistir a reuniones.",
+        "texto": "Monitorearlo",
         "correcta": false
        },
        {
-        "texto": "Ignorarlo, debido a su falta de participación activa en el día a día.",
-        "correcta": false
-       },
-       {
-        "texto": "Gestionarlo de cerca, dado su alto poder.",
+        "texto": "Gestionarlo de cerca",
         "correcta": true
        },
        {
-        "texto": "Delegar su gestión al equipo técnico por su falta de interés.",
+        "texto": "Mantenerlo informado",
         "correcta": false
        },
        {
-        "texto": "Mantenerlo informado solamente, sin requerir gestión cercana.",
+        "texto": "Ignorarlo",
+        "correcta": false
+       },
+       {
+        "texto": "Delegar su gestión",
         "correcta": false
        }
       ],
@@ -520,13 +520,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "Aunque el patrocinador no participe activamente, su alto poder sobre los recursos exige una gestión cercana. El error común es confundir participación activa con el nivel de poder.",
+      "retroalimentacion": "Los interesados con alto poder y alto interés requieren una gestión constante y cercana para asegurar su apoyo. Monitorear es solo para quienes tienen poco poder e interés.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 5,
-        "trozo": "qué estrategia de gestión debe aplicarse al patrocinador"
+        "debe": 1,
+        "trozo": "¿cómo debe gestionarse al patrocinador del proyecto?"
        }
       ]
      },
@@ -535,37 +536,29 @@
       "tema": "Gestión de interesados",
       "nivel": "aplicar",
       "tipo": "truefalse",
-      "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+      "fuente": "Una matriz de poder e interés ayuda a decidir cómo gestionar a cada uno: a quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": true,
-      "enunciado": "Un consultor externo tiene poco poder de decisión y bajo interés en los resultados técnicos del proyecto. Según la matriz de poder e interés, este consultor debe ser gestionado de cerca.",
+      "enunciado": "El equipo de proyecto tiene un interés alto pero un poder bajo en la toma de decisiones estratégicas. Por lo tanto, el equipo debe ser gestionado de cerca.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "La afirmación anterior es:",
-      "solucion": "Falso",
+      "pregunta": "Falso",
+      "solucion": "Al tener bajo poder, el equipo no requiere el mismo nivel de gestión de cerca que los interesados con alto poder, independientemente de su nivel de interés.",
       "operacion": "",
-      "opciones": [
-       {
-        "texto": "Verdadero",
-        "correcta": false
-       },
-       {
-        "texto": "Falso",
-        "correcta": true
-       }
-      ],
+      "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Falso",
-      "retroalimentacion": "Los interesados con poco poder y poco interés solo requieren ser monitoreados. El título de 'consultor' no implica automáticamente la necesidad de una gestión cercana.",
+      "retroalimentacion": "Incorrecto. La gestión de cerca está reservada para quienes tienen alto poder y alto interés. El alto interés por sí solo no justifica una gestión de cerca si el poder es bajo.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 6,
-        "trozo": "este consultor debe ser gestionado de cerca"
+        "debe": 1,
+        "trozo": "el equipo debe ser gestionado de cerca."
        }
       ]
      },
@@ -574,91 +567,92 @@
       "tema": "Gestión de interesados",
       "nivel": "aplicar",
       "tipo": "numerical",
-      "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+      "fuente": "Una matriz de poder e interés ayuda a decidir cómo gestionar a cada uno: a quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": true,
-      "enunciado": "El proyecto cuenta con 10 interesados distribuidos de la siguiente manera: 3 con alto poder y alto interés, 4 con alto poder y bajo interés, 2 con bajo poder y alto interés, y 1 con bajo poder y bajo interés.",
+      "enunciado": "Hay 4 interesados con poder alto/interés alto, 3 con poder bajo/interés bajo, 2 con poder alto/interés bajo y 1 con poder bajo/interés alto. ¿Cuántos interesados requieren una gestión de cerca?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuántos interesados requieren ser gestionados de cerca?",
-      "solucion": "3",
-      "operacion": "3",
+      "pregunta": "",
+      "solucion": "4",
+      "operacion": "4",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "3",
-      "retroalimentacion": "Solo los interesados con alto poder Y alto interés requieren gestión cercana. Sumar a todos los que tienen 'alto' en alguna categoría es un error común.",
+      "elementos": [],
+      "respuesta_texto": "4",
+      "retroalimentacion": "Solo los interesados con poder alto e interés alto requieren gestión de cerca. Los otros grupos se gestionan de otras formas según su posición en la matriz.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 7,
-        "trozo": "¿Cuántos interesados requieren ser gestionados de cerca?"
+        "debe": 1,
+        "trozo": "¿Cuántos interesados requieren una gestión de cerca?"
        }
       ]
      },
      {
       "orden": 8,
-      "tema": "Ruta crítica",
+      "tema": "Ruta crítica y cronograma",
       "nivel": "analizar",
       "tipo": "multichoice",
       "fuente": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total.",
-      "enunciado_compartido": "",
+      "enunciado_compartido": "Actividad A (2 días), B (3 días, depende de A), C (4 días, depende de A), D (2 días, depende de B y C).",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Considere las siguientes actividades y sus dependencias:",
+      "enunciado": "Analiza la tabla de dependencias y duraciones del proyecto.",
       "formula": "",
       "tabla": [
        [
         "Actividad",
-        "Duración",
+        "Duración (días)",
         "Depende de"
        ],
        [
         "A",
-        "3 días",
-        "Ninguna"
+        "2",
+        "-"
        ],
        [
         "B",
-        "5 días",
+        "3",
         "A"
        ],
        [
         "C",
-        "2 días",
+        "4",
         "A"
        ],
        [
         "D",
-        "4 días",
+        "2",
         "B, C"
        ]
       ],
       "codigo": [],
-      "pregunta": "¿Cuál es la duración total del proyecto?",
-      "solucion": "12 días",
-      "operacion": "max(3+5+4, 3+2+4)",
+      "pregunta": "¿Cuál es la ruta crítica del proyecto?",
+      "solucion": "Ruta A-B-D = 2+3+2 = 7 días. Ruta A-C-D = 2+4+2 = 8 días. La ruta más larga es A-C-D.",
+      "operacion": "",
       "opciones": [
        {
-        "texto": "9 días",
+        "texto": "A-B-D",
         "correcta": false
        },
        {
-        "texto": "12 días",
+        "texto": "A-C-D",
         "correcta": true
        },
        {
-        "texto": "14 días",
+        "texto": "A-B-C-D",
         "correcta": false
        },
        {
-        "texto": "10 días",
+        "texto": "A-D",
         "correcta": false
        },
        {
-        "texto": "8 días",
+        "texto": "B-C-D",
         "correcta": false
        }
       ],
@@ -666,71 +660,72 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "La duración total está determinada por la ruta más larga (A-B-D = 12 días). Sumar todas las actividades sin considerar las dependencias es un error común.",
+      "retroalimentacion": "La ruta crítica es la secuencia más larga. Al sumar las duraciones según las dependencias, A-C-D resulta en 8 días, siendo superior a los 7 días de A-B-D.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 8,
-        "trozo": "¿Cuál es la duración total del proyecto?"
+        "debe": 1,
+        "trozo": "¿Cuál es la ruta crítica del proyecto?"
        }
       ]
      },
      {
       "orden": 9,
-      "tema": "Ruta crítica",
+      "tema": "Ruta crítica y cronograma",
       "nivel": "analizar",
       "tipo": "multichoice",
-      "fuente": "La holgura de una actividad es el tiempo que puede retrasarse sin afectar la fecha de fin.",
+      "fuente": "Una actividad en la ruta crítica tiene holgura cero: cualquier retraso en ella retrasa todo el proyecto.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Considere las siguientes actividades y sus dependencias:",
+      "enunciado": "Analiza las actividades del proyecto.",
       "formula": "",
       "tabla": [
        [
         "Actividad",
-        "Duración",
-        "Depende de"
+        "Duración (días)",
+        "Holgura"
        ],
        [
-        "A",
-        "2 días",
-        "Ninguna"
+        "X",
+        "5",
+        "0"
        ],
        [
-        "B",
-        "4 días",
-        "A"
+        "Y",
+        "3",
+        "2"
        ],
        [
-        "C",
-        "6 días",
-        "A"
+        "Z",
+        "4",
+        "0"
        ]
       ],
       "codigo": [],
-      "pregunta": "¿Cuál es la holgura de la actividad B?",
-      "solucion": "2 días",
-      "operacion": "(2+6) - (2+4)",
+      "pregunta": "¿Qué actividad, de retrasarse dos días, afectaría la fecha de finalización del proyecto?",
+      "solucion": "Las actividades con holgura 0 (X y Z) están en la ruta crítica. Cualquier retraso en ellas afecta la fecha final.",
+      "operacion": "",
       "opciones": [
        {
-        "texto": "0 días",
+        "texto": "Actividad Y",
         "correcta": false
        },
        {
-        "texto": "2 días",
+        "texto": "Actividad X",
         "correcta": true
        },
        {
-        "texto": "4 días",
+        "texto": "Ninguna actividad",
         "correcta": false
        },
        {
-        "texto": "6 días",
+        "texto": "Actividad Y y Z",
         "correcta": false
        },
        {
-        "texto": "8 días",
+        "texto": "Actividad X y Y",
         "correcta": false
        }
       ],
@@ -738,13 +733,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "La ruta crítica es A-C (8 días). Como B termina en 6 días, su holgura es de 2 días. Confundir holgura con duración total es un error común.",
+      "retroalimentacion": "Las actividades con holgura cero pertenecen a la ruta crítica. Retrasar una actividad crítica impacta directamente la fecha de finalización del proyecto.",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 9,
-        "trozo": "¿Cuál es la holgura de la actividad B?"
+        "debe": 1,
+        "trozo": "¿Qué actividad, de retrasarse dos días, afectaría la fecha de finalización del proyecto?"
        }
       ]
      },
@@ -753,14 +749,14 @@
       "tema": "Estructura de desglose (EDT)",
       "nivel": "evaluar",
       "tipo": "essay",
-      "fuente": "",
+      "fuente": "La estructura de desglose del trabajo, conocida como EDT, divide el alcance total en partes más pequeñas y manejables. El nivel más bajo de la EDT es el paquete de trabajo, al que se le puede estimar costo y duración y asignar un responsable.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Usted está revisando una Estructura de Desglose del Trabajo (EDT) y encuentra un paquete de trabajo denominado 'Diseño de interfaz' cuya duración estimada es de 12 días de trabajo. Evalúe si este paquete cumple con las recomendaciones de la EDT y proponga una acción correctiva si fuera necesario.",
+      "enunciado": "Un equipo de desarrollo de software propone una EDT donde los paquetes de trabajo tienen duraciones que oscilan entre 2 y 25 días. Evalúa esta estructura basándote en la regla de los paquetes de trabajo y su utilidad para la gestión.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
+      "pregunta": "Justifica tu evaluación.",
       "solucion": "",
       "operacion": "",
       "opciones": [],
@@ -768,26 +764,27 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [
        {
-        "criterio": "Aplicación de la regla de la EDT",
-        "descripcion": "Identifica correctamente que 12 días excede el límite recomendado de 10 días."
+        "criterio": "Aplicación de conceptos",
+        "descripcion": "El estudiante identifica correctamente la regla de los 8 a 10 días para los paquetes de trabajo."
        },
        {
-        "criterio": "Propuesta de solución",
-        "descripcion": "Propone dividir el paquete de trabajo en tareas menores para cumplir con la regla de duración."
+        "criterio": "Razonamiento crítico",
+        "descripcion": "Justifica cómo la desviación de la regla afecta la capacidad de control, estimación de costos y asignación de responsables."
        },
        {
-        "criterio": "Justificación",
-        "descripcion": "Razona adecuadamente por qué el tamaño del paquete afecta la gestión y el control del proyecto."
+        "criterio": "Claridad",
+        "descripcion": "El texto es coherente y utiliza terminología técnica adecuada."
        }
       ],
       "cumple": [
        {
-        "debe": 10,
-        "trozo": "Evalúe si este paquete cumple con las recomendaciones de la EDT"
+        "debe": 1,
+        "trozo": "Evalúa esta estructura basándote en la regla de los paquetes de trabajo y su utilidad para la gestión."
        }
       ]
      }
@@ -800,14 +797,14 @@
       "tema": "Gestión de riesgos",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.",
+      "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relacione cada estrategia de respuesta a riesgos con su definición o ejemplo correspondiente.",
+      "enunciado": "Relaciona la estrategia de respuesta ante amenazas con su descripción conceptual.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
+      "pregunta": "Asocia cada estrategia con su definición.",
       "solucion": "",
       "operacion": "",
       "opciones": [],
@@ -820,14 +817,12 @@
        "Analizar"
       ],
       "items_derecha": [
-       "Eliminar la causa del riesgo para impedir que ocurra.",
+       "Eliminar la amenaza eliminando la causa raíz.",
        "Pasar el impacto económico a un tercero mediante un seguro.",
-       "Reducir la probabilidad o el impacto de la amenaza.",
-       "Asumir el riesgo sin realizar acciones preventivas.",
+       "Reducir la probabilidad o el impacto del riesgo.",
+       "No tomar ninguna acción proactiva ante la amenaza.",
        "Proceso de listar los eventos inciertos del proyecto.",
-       "Evaluación de la probabilidad y el impacto de los riesgos.",
-       "Dividir el alcance total en partes más pequeñas.",
-       "Comparar lo realizado con lo planificado."
+       "Evaluación de la probabilidad y el impacto de los riesgos."
       ],
       "parejas": [
        {
@@ -856,8 +851,9 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
-      "retroalimentacion": "Las estrategias de respuesta permiten gestionar las amenazas de forma planificada. Confundir la transferencia (pasar el riesgo a un tercero) con la mitigación (reducir el daño internamente) es un error común que debe evitarse.",
+      "retroalimentacion": "Las estrategias de respuesta son acciones específicas ante amenazas. Confundir la transferencia con la mitigación es común si no se identifica quién asume el impacto financiero.",
       "rubrica": [],
       "cumple": [
        {
@@ -872,16 +868,21 @@
      }
     ]
    },
-   "equilibrar": {
-    "preguntas": [
+   "conjunto": {
+    "defectos": [
      {
-      "orden": 5,
-      "incorrectas": [
-       "Delegar su gestión al equipo técnico local.",
-       "Ignorarlo por su escasa presencia operativa.",
-       "Mantenerlo informado con reportes mensuales.",
-       "Monitorearlo mediante informes de avance."
-      ]
+      "tipo": "pista",
+      "lee": 7,
+      "contesta": 5,
+      "trozo": "El proyecto tiene un patrocinador con poder alto e interés alto",
+      "explicacion": "El enunciado de la pregunta 7 revela explícitamente la clasificación del patrocinador, lo cual es necesario para responder correctamente la pregunta 5."
+     },
+     {
+      "tipo": "repetida",
+      "lee": 5,
+      "contesta": 6,
+      "trozo": "",
+      "explicacion": "Ambas preguntas evalúan la misma competencia de gestión de interesados basada en la matriz de poder/interés utilizando el mismo caso de estudio."
      }
     ]
    },
@@ -889,40 +890,40 @@
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "IDC = VG / CR. Si IDC < 1, entonces VG < CR, lo que significa que el costo real es mayor al presupuestado.",
+      "pasos": "",
       "respuesta": "Falso",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Un IDC menor que 1 indica que el proyecto está por encima del presupuesto.",
-      "nivel": "analizar"
+      "apoyo": "IDC menor que 1 indica que el proyecto está por encima del presupuesto",
+      "nivel": "recordar"
      },
      {
       "orden": 2,
-      "pasos": "1-h (evitar), 2-e (transferir), 3-g (mitigar), 4-d (aceptar). 5 y 6 no tienen pareja en la lista de estrategias.",
-      "respuesta": "1-h; 2-e; 3-g; 4-d",
+      "pasos": "",
+      "respuesta": "1-d; 2-a; 3-c; 4-f",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "Contratar un seguro es un ejemplo de transferir el riesgo",
+      "apoyo": "contratar un seguro es un ejemplo de transferir el riesgo",
       "nivel": "comprender"
      },
      {
       "orden": 3,
-      "pasos": "Identificar los tres elementos de la triple restricción y el elemento que se resiente.",
+      "pasos": "",
       "respuesta": "A: alcance; B: tiempo; C: costo; D: calidad",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "el alcance, el tiempo y el costo. Si las tres restricciones se fuerzan al mismo tiempo, la calidad es lo primero que se resiente.",
+      "apoyo": "Si el cliente pide ampliar el alcance, normalmente hará falta más tiempo, más dinero o ambas cosas. La calidad queda en el centro",
       "nivel": "recordar"
      },
      {
       "orden": 4,
-      "pasos": "Buscar el documento que autoriza el trabajo y nombra al director.",
+      "pasos": "",
       "respuesta": "acta de constitución",
       "ambigua": false,
       "motivo": "",
@@ -933,8 +934,8 @@
      },
      {
       "orden": 5,
-      "pasos": "El patrocinador aporta el 80% del presupuesto, lo que implica alto poder. Aunque no asista, su rol financiero es crítico.",
-      "respuesta": "E) Gestionarlo de cerca, dado su alto poder.",
+      "pasos": "",
+      "respuesta": "Gestionarlo de cerca",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -944,19 +945,19 @@
      },
      {
       "orden": 6,
-      "pasos": "El material dice que a quienes tienen poco poder y poco interés basta con monitorearlos.",
+      "pasos": "",
       "respuesta": "Falso",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "a quienes tienen poco poder y poco interés basta con monitorearlos",
+      "apoyo": "a quienes tienen mucho poder y mucho interés se les gestiona de cerca",
       "nivel": "aplicar"
      },
      {
       "orden": 7,
-      "pasos": "Solo los interesados con alto poder y alto interés se gestionan de cerca. Hay 3.",
-      "respuesta": "3",
+      "pasos": "Identificar interesados con poder alto e interés alto: 4.",
+      "respuesta": "4",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -966,92 +967,555 @@
      },
      {
       "orden": 8,
-      "pasos": "Ruta A-B-D: 3+5+4=12. Ruta A-C-D: 3+2+4=9. La ruta más larga es 12.",
-      "respuesta": "B) 12 días",
+      "pasos": "Rutas: A-B-D (2+3+2=7 días); A-C-D (2+4+2=8 días). La ruta más larga es A-C-D.",
+      "respuesta": "A-C-D",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total.",
+      "apoyo": "La ruta crítica es la secuencia de actividades más larga del proyecto",
       "nivel": "analizar"
      },
      {
       "orden": 9,
-      "pasos": "Ruta A-B: 2+4=6. Ruta A-C: 2+6=8. La ruta crítica es A-C (8 días). B tiene holgura: 8 - (2+4) = 2.",
-      "respuesta": "D) 2 días",
+      "pasos": "Las actividades con holgura 0 están en la ruta crítica. Cualquier retraso en ellas afecta la fecha final. X y Z tienen holgura 0.",
+      "respuesta": "Actividad X y Z",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "La holgura de una actividad es el tiempo que puede retrasarse sin afectar la fecha de fin.",
+      "apoyo": "Una actividad en la ruta crítica tiene holgura cero: cualquier retraso en ella retrasa todo el proyecto",
       "nivel": "analizar"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "El material define el IDC como VG / CR. Si el IDC es menor a 1, significa que el costo real (CR) es mayor que el valor ganado (VG), lo que implica que se ha gastado más dinero del presupuestado para el trabajo realizado. Por tanto, un IDC menor a 1 indica que el proyecto está por encima del presupuesto, no por debajo.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "La clave asigna correctamente las definiciones según el material: Evitar (eliminar causa), Transferir (pasar impacto a tercero), Mitigar (reducir probabilidad/impacto) y Aceptar (no acción proactiva).",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El material establece: 'Si el cliente pide ampliar el alcance, normalmente hará falta más tiempo, más dinero o ambas cosas. La calidad queda en el centro: cuando las tres restricciones se fuerzan al mismo tiempo, la calidad es lo primero que se resiente'. La clave coincide con esta lógica.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El material indica explícitamente: 'En el inicio se define el proyecto... y se autoriza el trabajo mediante el acta de constitución, el documento que nombra al director del proyecto'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El material establece: 'a quienes tienen mucho poder y mucho interés se les gestiona de cerca'. El enunciado confirma que el patrocinador tiene poder alto e interés alto.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "El material dice: 'a quienes tienen mucho poder y mucho interés se les gestiona de cerca'. Si el equipo tiene interés alto pero poder bajo, no encaja en la categoría de 'mucho poder y mucho interés', por lo que la afirmación de que 'debe ser gestionado de cerca' es falsa según la matriz.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El material indica: 'a quienes tienen mucho poder y mucho interés se les gestiona de cerca'. El enunciado especifica que hay 4 interesados con poder alto e interés alto. Por tanto, 4 es la cifra correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "La ruta crítica es la secuencia más larga. Caminos posibles: A-B-D (2+3+2 = 7 días) y A-C-D (2+4+2 = 8 días). La secuencia A-C-D es la más larga, por lo que es la ruta crítica.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 9,
+      "prueba": "El material define la ruta crítica como la secuencia con holgura cero y que cualquier retraso en ella retrasa el proyecto. Las actividades X y Z tienen holgura 0, por lo que cualquier retraso en ellas afecta la fecha final. La clave solo menciona a X, omitiendo a Z, que también tiene holgura 0.",
+      "reclamo": true,
+      "argumento": "La clave es incompleta. Según el material, las actividades en la ruta crítica tienen holgura cero. Tanto X como Z tienen holgura cero, por lo que ambas, de retrasarse, afectarían la fecha de finalización."
+     }
+    ]
+   },
+   "fallo:0": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "pasos": "El material define que la ruta crítica es la secuencia de actividades más larga y que una actividad en la ruta crítica tiene holgura cero. Cualquier retraso en una actividad con holgura cero retrasa todo el proyecto. La tabla muestra que tanto la actividad X como la actividad Z tienen holgura cero. Por lo tanto, ambas actividades forman parte de la ruta crítica y cualquier retraso en cualquiera de ellas afectará la fecha de finalización del proyecto.",
+      "fallo": "procede",
+      "motivo": "Tanto la actividad X como la actividad Z tienen holgura cero, por lo que ambas afectan la fecha de finalización del proyecto si se retrasan."
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": true,
+      "programa": [
+       "def verificar_presupuesto(vg, cr):",
+       "  idc = vg / cr",
+       "  return idc < 1",
+       "print(verificar_presupuesto(40000, 50000))",
+       "print(verificar_presupuesto(50000, 40000))",
+       "print(verificar_presupuesto(50000, 50000))",
+       "print(verificar_presupuesto(10000, 20000))"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Calcular el IDC dividiendo el valor ganado (VG) entre el costo real (CR). Si el resultado es menor a 1, el proyecto está por encima del presupuesto, no por debajo.",
+      "respuesta": "Falso, un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por encima del presupuesto.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Asociar cada estrategia de riesgo con su definición según el material: Evitar (eliminar causa), Transferir (pasar impacto a tercero), Mitigar (reducir probabilidad/impacto), Aceptar (no acción proactiva).",
+      "respuesta": "1-d, 2-a, 3-c, 4-f.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar las restricciones del proyecto según el material: alcance, tiempo y costo. La calidad es la que se resiente cuando se fuerzan las otras tres.",
+      "respuesta": "A: alcance, B: tiempo, C: costo, D: calidad.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar el documento de inicio que autoriza el proyecto y nombra al director.",
+      "respuesta": "El acta de constitución.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Aplicar la regla de la matriz de poder e interés: alto poder y alto interés requiere gestión de cerca.",
+      "respuesta": "Debe gestionarse de cerca.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": true,
+      "programa": [
+       "def requiere_gestion_cerca(poder, interes):",
+       "  return poder == 'alto' and interes == 'alto'",
+       "print(requiere_gestion_cerca('alto', 'alto'))",
+       "print(requiere_gestion_cerca('bajo', 'alto'))",
+       "print(requiere_gestion_cerca('alto', 'bajo'))",
+       "print(requiere_gestion_cerca('bajo', 'bajo'))"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Verificar la regla: solo se gestiona de cerca si el poder es alto Y el interés es alto. Si el poder es bajo, no cumple la condición.",
+      "respuesta": "Falso, la gestión de cerca se reserva exclusivamente para interesados con alto poder y alto interés.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "interesados = [{'p': 'alto', 'i': 'alto'}, {'p': 'alto', 'i': 'alto'}, {'p': 'alto', 'i': 'alto'}, {'p': 'alto', 'i': 'alto'}, {'p': 'bajo', 'i': 'bajo'}, {'p': 'bajo', 'i': 'bajo'}, {'p': 'bajo', 'i': 'bajo'}, {'p': 'alto', 'i': 'bajo'}, {'p': 'alto', 'i': 'bajo'}, {'p': 'bajo', 'i': 'alto'}]",
+       "contador = 0",
+       "for persona in interesados:",
+       "  if persona['p'] == 'alto' and persona['i'] == 'alto':",
+       "    contador = contador + 1",
+       "print(contador)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Contar cuántos interesados cumplen la condición de tener poder alto y alto interés simultáneamente.",
+      "respuesta": "4 interesados requieren una gestión de cerca.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": true,
+      "programa": [
+       "ruta_abd = 2 + 3 + 2",
+       "ruta_acd = 2 + 4 + 2",
+       "if ruta_abd > ruta_acd:",
+       "  print('ABD')",
+       "else:",
+       "  print('ACD')"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Calcular la duración de todas las rutas posibles (A-B-D y A-C-D). La ruta más larga es la crítica.",
+      "respuesta": "La ruta crítica es A-C-D, con una duración total de 8 días.",
+      "varias": ""
+     },
+     {
+      "orden": 9,
+      "comprobable": true,
+      "programa": [
+       "actividades = [{'nombre': 'X', 'holgura': 0}, {'nombre': 'Y', 'holgura': 2}, {'nombre': 'Z', 'holgura': 0}]",
+       "for act in actividades:",
+       "  if act['holgura'] == 0:",
+       "    print(act['nombre'])"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar las actividades con holgura cero, ya que cualquier retraso en ellas afecta la fecha final.",
+      "respuesta": "Las actividades X y Z, ya que tienen holgura cero.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "regla": "si el IDC es menor a 1, el resultado es True, indicando que el proyecto está por encima del presupuesto (costo mayor al valor ganado), contradiciendo el enunciado",
+      "respuesta": "NO SIRVE: El programa demuestra que un IDC < 1 significa que el costo real es mayor al valor ganado (sobre presupuesto), mientras que el enunciado afirma erróneamente que está por debajo del presupuesto.",
+      "valor": "Falso"
+     },
+     {
+      "orden": 6,
+      "regla": "solo requiere gestión de cerca si poder es 'alto' y el interés es 'alto'",
+      "respuesta": "NO SIRVE: El enunciado afirma que el equipo debe ser gestionado de cerca por tener interés alto y poder bajo, pero el programa demuestra que solo se gestiona de cerca si ambos son altos.",
+      "valor": "Falso"
+     },
+     {
+      "orden": 7,
+      "regla": "cuenta el número de elementos donde poder es 'alto' y el interés es 'alto'",
+      "respuesta": "El programa cuenta los interesados que cumplen con la condición de gestión de cerca (poder alto e interés alto).",
+      "valor": "4"
+     },
+     {
+      "orden": 8,
+      "regla": "la ruta crítica es la suma de duraciones de la ruta más larga",
+      "respuesta": "La ruta crítica es ACD, ya que su duración total (8 días) es mayor que la de ABD (7 días).",
+      "valor": "ACD"
+     },
+     {
+      "orden": 9,
+      "regla": "una actividad afecta la fecha de finalización si su holgura es 0",
+      "respuesta": "Las actividades X y Z, al tener una holgura de 0, son críticas y cualquier retraso afectará la fecha de finalización del proyecto.",
+      "valor": "X, Z"
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave afirma que es falso, el experto coincide indicando que un IDC menor a 1 significa que el proyecto está por encima del presupuesto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave asocia correctamente las estrategias de riesgo con sus definiciones, coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave completa los espacios en blanco correctamente según la teoría de la triple restricción, coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave identifica correctamente el documento, coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave identifica correctamente la estrategia de gestión para un interesado con alto poder y alto interés, coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave identifica correctamente que la afirmación es falsa, coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave calcula correctamente el número de interesados que requieren gestión de cerca (4), coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave identifica correctamente la ruta crítica (A-C-D), coincidiendo con el experto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 9,
+      "pasos": "La clave selecciona solo la actividad X, mientras que el experto indica que tanto X como Z tienen holgura cero y afectan la fecha de finalización.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "mal",
+      "motivo": "La clave es incompleta, ya que la actividad Z también tiene holgura cero y cualquier retraso en ella afectaría la fecha de finalización."
      }
     ]
    },
    "rehacer:0": {
     "preguntas": [
      {
-      "orden": 2,
-      "tema": "Gestión de riesgos",
-      "nivel": "comprender",
-      "tipo": "matching",
-      "fuente": "Para las amenazas, las respuestas habituales son evitar, transferir, mitigar o aceptar. Contratar un seguro es un ejemplo de transferir el riesgo, porque el impacto económico pasa a un tercero.",
+      "orden": 7,
+      "tema": "Gestión de interesados",
+      "nivel": "aplicar",
+      "tipo": "numerical",
+      "fuente": "A quienes tienen mucho poder y mucho interés se les gestiona de cerca, mientras que a quienes tienen poco poder y poco interés basta con monitorearlos.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relacione cada estrategia de respuesta ante riesgos con su descripción o ejemplo correspondiente.",
+      "enunciado": "En el proyecto de construcción del centro de datos, se ha clasificado a los interesados según su nivel de poder e interés. Se dispone de 4 interesados con poder alto e interés alto, 3 con poder bajo e interés bajo, 2 con poder alto e interés bajo y 1 con poder bajo e interés alto.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "",
-      "solucion": "",
-      "operacion": "",
+      "pregunta": "¿Cuántos de estos interesados deben recibir una atención prioritaria para ser gestionados de cerca?",
+      "solucion": "De acuerdo con el material, solo los interesados con poder alto e interés alto requieren ser gestionados de cerca. Por lo tanto, el número es 4.",
+      "operacion": "4",
       "opciones": [],
-      "items_izquierda": [
-       "Evitar",
-       "Transferir",
-       "Mitigar",
-       "Aceptar"
-      ],
-      "items_derecha": [
-       "Eliminar la causa del riesgo para que el evento no ocurra",
-       "Trasladar el impacto económico a un tercero mediante un contrato",
-       "Reducir la probabilidad o el impacto del riesgo",
-       "Asumir el riesgo sin tomar medidas preventivas",
-       "Dividir el riesgo entre todos los miembros del equipo",
-       "Ignorar el riesgo hasta que se convierta en un problema"
-      ],
-      "parejas": [
-       {
-        "izquierda": 1,
-        "derecha": 1
-       },
-       {
-        "izquierda": 2,
-        "derecha": 2
-       },
-       {
-        "izquierda": 3,
-        "derecha": 3
-       },
-       {
-        "izquierda": 4,
-        "derecha": 4
-       }
-      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
       "huecos": [],
-      "respuesta_texto": "",
-      "retroalimentacion": "Las estrategias de respuesta varían según la acción tomada sobre la probabilidad o el impacto. Confundir la transferencia (pasar el riesgo a un tercero) con la mitigación (reducir el impacto internamente) es un error común en la gestión de riesgos.",
+      "elementos": [],
+      "respuesta_texto": "4",
+      "retroalimentacion": "La respuesta correcta es 4, ya que solo los interesados con mucho poder y mucho interés deben ser gestionados de cerca. Confundir esta categoría con otros grupos, como aquellos con alto poder pero bajo interés, es un error común en la clasificación de interesados.",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Relacione cada estrategia de respuesta ante riesgos con su descripción"
-       },
-       {
-        "debe": 2,
-        "trozo": "6 parejas y 2 de más a la derecha"
+        "trozo": "¿Cuántos de estos interesados deben recibir una atención prioritaria para ser gestionados de cerca?"
        }
       ]
+     },
+     {
+      "orden": 9,
+      "tema": "Ruta crítica y cronograma",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "La ruta crítica es la secuencia de actividades más larga del proyecto y determina su duración total. Una actividad en la ruta crítica tiene holgura cero: cualquier retraso en ella retrasa todo el proyecto.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Analiza las siguientes actividades de un proyecto para determinar el impacto de posibles retrasos en su cronograma.",
+      "formula": "",
+      "tabla": [
+       [
+        "Actividad",
+        "Duración (días)",
+        "Holgura (días)"
+       ],
+       [
+        "X",
+        "5",
+        "0"
+       ],
+       [
+        "Y",
+        "3",
+        "2"
+       ],
+       [
+        "Z",
+        "4",
+        "0"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál de las siguientes opciones identifica correctamente las actividades que, de sufrir un retraso de dos días, afectarían directamente la fecha de finalización del proyecto?",
+      "solucion": "Las actividades con holgura cero (X y Z) pertenecen a la ruta crítica. Cualquier retraso en ellas afecta la duración total del proyecto. Por tanto, tanto X como Z provocarán un retraso en la fecha de finalización.",
+      "operacion": "",
+      "opciones": [
+       {
+        "texto": "La actividad Y",
+        "correcta": false
+       },
+       {
+        "texto": "La actividad X",
+        "correcta": false
+       },
+       {
+        "texto": "La actividad Z",
+        "correcta": false
+       },
+       {
+        "texto": "Las actividades X y Z",
+        "correcta": true
+       },
+       {
+        "texto": "Las actividades X, Y y Z",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "La respuesta correcta es X y Z porque, al tener holgura cero, cualquier retraso en ellas impacta directamente en el cronograma final. El error común es considerar solo una de las actividades críticas o incluir erróneamente actividades con holgura positiva.",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "¿Cuál de las siguientes opciones identifica correctamente las actividades que, de sufrir un retraso de dos días, afectarían directamente la fecha de finalización del proyecto?"
+       }
+      ]
+     }
+    ]
+   },
+   "comprobar_2:0": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "pasos": "Identificar actividades con holgura cero: X (0) y Z (0). Cualquier retraso en actividades con holgura cero retrasa el proyecto.",
+      "respuesta": "Las actividades X y Z",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "Una actividad en la ruta crítica tiene holgura cero",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 7,
+      "pasos": "Identificar el criterio para gestión cercana: poder alto e interés alto. Contar los interesados que cumplen esta condición: 4.",
+      "respuesta": "4",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "a quienes tienen mucho poder y mucho interés se les gestiona de cerca",
+      "nivel": "aplicar"
+     }
+    ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "prueba": "Según el material, la holgura es el tiempo que una actividad puede retrasarse sin afectar la fecha de fin. Las actividades X y Z tienen holgura 0, por lo que cualquier retraso afecta el proyecto. La actividad Y tiene 2 días de holgura, por lo que un retraso de 2 días consume su holgura pero no afecta la fecha de fin.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El material establece explícitamente que a los interesados con 'mucho poder y mucho interés' se les gestiona de cerca. El enunciado indica que hay 4 interesados con poder alto e interés alto, por lo que la respuesta correcta es 4.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "comprobable": true,
+      "programa": [
+       "actividades = [['X', 5, 0], ['Y', 3, 2], ['Z', 4, 0]]",
+       "retraso = 2",
+       "afectan = []",
+       "for act in actividades:",
+       "    nombre = act[0]",
+       "    holgura = act[2]",
+       "    if retraso > holgura:",
+       "        afectan.append(nombre)",
+       "print(afectan)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar las actividades con holgura cero (X y Z), ya que cualquier retraso en ellas impacta el proyecto; comparar el retraso de 2 días con la holgura de cada una, determinando que X y Z se ven afectadas mientras que Y, con 2 días de holgura, absorbe el retraso.",
+      "respuesta": "Las actividades que afectarían la fecha de finalización son X y Z, ya que al tener holgura cero, cualquier retraso impacta directamente en el cronograma.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "interesados = [4, 3, 2, 1]",
+       "gestion_cerca = interesados[0]",
+       "print(gestion_cerca)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar en el material que solo los interesados con poder alto e interés alto requieren gestión cercana; seleccionar el valor correspondiente a esa categoría, que es 4.",
+      "respuesta": "Deben recibir atención prioritaria para ser gestionados de cerca los 4 interesados que poseen tanto poder alto como interés alto.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:_20": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "regla": "si el retraso es mayor que la holgura, la actividad afecta la fecha de finalización",
+      "respuesta": "Las actividades que afectarían la fecha de finalización son X y Z, ya que su holgura es 0 y el retraso de 2 días es mayor que dicha holgura.",
+      "valor": "['X', 'Z']"
+     },
+     {
+      "orden": 7,
+      "regla": "la cantidad de interesados con atención prioritaria es igual al primer elemento de la lista de interesados clasificados",
+      "respuesta": "Deben recibir atención prioritaria 4 interesados, correspondientes al grupo con poder alto e interés alto.",
+      "valor": "4"
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 9,
+      "pasos": "La clave identifica correctamente las actividades X y Z como aquellas que afectan la fecha de finalización, coincidiendo con el experto que señala que, al tener holgura cero, cualquier retraso impacta el proyecto.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave indica que 4 interesados requieren atención prioritaria, lo cual coincide con el experto y el material, que establece que se debe gestionar de cerca a quienes tienen alto poder y alto interés.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -1061,19 +1525,19 @@
   "temas": [
    {
     "nombre": "Triple restricción",
-    "idea": "Analizar cómo el ajuste de alcance, tiempo o costo afecta la calidad del proyecto.",
+    "idea": "Analizar cómo el cambio en una restricción afecta al alcance, tiempo y costo.",
     "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Ciclo de vida",
-    "idea": "Identificar las actividades y documentos clave en cada grupo de procesos.",
+    "nombre": "Ciclo de vida del proyecto",
+    "idea": "Identificar las actividades clave en cada grupo de procesos del proyecto.",
     "peso": "medio",
     "trae": []
    },
    {
     "nombre": "Gestión de interesados",
-    "idea": "Clasificar interesados según su poder e interés para definir su nivel de gestión.",
+    "idea": "Clasificar interesados según su poder e interés usando una matriz.",
     "peso": "medio",
     "trae": [
      "tabla"
@@ -1081,21 +1545,21 @@
    },
    {
     "nombre": "Estructura de desglose (EDT)",
-    "idea": "Descomponer el alcance en paquetes de trabajo según las reglas de duración.",
-    "peso": "bajo",
+    "idea": "Descomponer el alcance en paquetes de trabajo según las reglas establecidas.",
+    "peso": "medio",
     "trae": []
    },
    {
-    "nombre": "Ruta crítica",
-    "idea": "Calcular la duración total y determinar la holgura de las actividades del proyecto.",
+    "nombre": "Ruta crítica y cronograma",
+    "idea": "Calcular la duración total y la holgura de actividades en un cronograma.",
     "peso": "alto",
     "trae": [
      "tabla"
     ]
    },
    {
-    "nombre": "Valor ganado",
-    "idea": "Calcular e interpretar los índices de desempeño de costo y cronograma.",
+    "nombre": "Técnica del valor ganado",
+    "idea": "Evaluar el desempeño de costos y cronograma mediante indicadores.",
     "peso": "alto",
     "trae": [
      "formula"
@@ -1103,7 +1567,7 @@
    },
    {
     "nombre": "Gestión de riesgos",
-    "idea": "Seleccionar la estrategia de respuesta adecuada ante una amenaza específica.",
+    "idea": "Proponer estrategias de respuesta ante amenazas específicas de un proyecto.",
     "peso": "medio",
     "trae": []
    }
@@ -1115,11 +1579,11 @@
    {
     "tipo": "truefalse",
     "nivel": "comprender",
-    "tema": "Valor ganado",
+    "tema": "Técnica del valor ganado",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar si un IDC menor a 1 indica que el proyecto está por debajo del presupuesto.",
+    "idea": "Determinar si la afirmación 'un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por debajo del presupuesto' es verdadera o falsa.",
     "reglas": []
    },
    {
@@ -1129,7 +1593,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Emparejar estrategias de respuesta a riesgos (evitar, transferir, mitigar, aceptar) con sus definiciones.",
+    "idea": "Emparejar cuatro estrategias de respuesta a amenazas (evitar, transferir, mitigar, aceptar) con su descripción conceptual, dejando dos opciones de respuesta sin pareja.",
     "reglas": []
    },
    {
@@ -1139,17 +1603,17 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el párrafo sobre la triple restricción y el impacto en la calidad.",
+    "idea": "Completar los espacios en blanco sobre la triple restricción: 'Si el cliente solicita ampliar el ______, normalmente se requiere más ______ o más ______; en este escenario, la ______ suele ser lo primero que se resiente'.",
     "reglas": []
    },
    {
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "tema": "Ciclo de vida",
+    "tema": "Ciclo de vida del proyecto",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar el documento que autoriza el inicio del proyecto y otorga autoridad al director.",
+    "idea": "Identificar el nombre del documento formal que autoriza el trabajo del proyecto y nombra al director del mismo en la fase de inicio.",
     "reglas": []
    },
    {
@@ -1159,7 +1623,7 @@
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Seleccionar la estrategia de gestión para el patrocinador según su poder e interés.",
+    "idea": "Seleccionar la estrategia de gestión adecuada para el patrocinador según la matriz de poder e interés.",
     "reglas": []
    },
    {
@@ -1169,7 +1633,7 @@
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Determinar si el consultor debe ser gestionado de cerca.",
+    "idea": "Determinar si es correcto afirmar que el equipo debe ser gestionado de cerca basándose en su nivel de interés y poder.",
     "reglas": []
    },
    {
@@ -1179,27 +1643,27 @@
     "recurso": "ninguno",
     "caso": 1,
     "varias": false,
-    "idea": "Calcular cuántos interesados requieren ser gestionados de cerca.",
+    "idea": "Calcular el número total de interesados que requieren una gestión de cerca según la matriz de poder e interés.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Ruta crítica",
+    "tema": "Ruta crítica y cronograma",
     "recurso": "tabla",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar la ruta crítica y su duración total mediante la tabla de dependencias.",
+    "idea": "Identificar la ruta crítica del proyecto a partir de la tabla de dependencias y duraciones.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Ruta crítica",
+    "tema": "Ruta crítica y cronograma",
     "recurso": "tabla",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular la holgura de la actividad B.",
+    "idea": "Determinar qué actividad, de retrasarse dos días, afectaría la fecha de finalización del proyecto.",
     "reglas": []
    },
    {
@@ -1209,7 +1673,7 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar si el paquete de trabajo cumple con la regla de la EDT y proponer una solución.",
+    "idea": "Evaluar la estructura de una EDT propuesta para un proyecto de software, justificando si los paquetes de trabajo cumplen con la regla de duración (8 a 10 días) y su utilidad para la gestión.",
     "reglas": []
    }
   ],
@@ -1217,7 +1681,13 @@
    "avisos": [],
    "pedidas": 10,
    "creadas": 10,
-   "para_revisar": 1
+   "para_revisar": 2,
+   "comprobadas": {
+    "total": 9,
+    "confirmadas": 9,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -1226,7 +1696,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "Un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto se encuentra por d",
+    "enunciado": "Un índice de desempeño del costo (IDC) menor a 1 indica que el proyecto está por debajo de",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -1234,17 +1704,17 @@
     "num": 2,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relacione cada estrategia de respuesta a riesgos con su definición o ejemplo correspondien",
-    "respuesta": "1-h; 2-e; 3-g; 4-d; 5-a; 6-c",
+    "enunciado": "Relaciona la estrategia de respuesta ante amenazas con su descripción conceptual.\nAsocia c",
+    "respuesta": "1-d; 2-a; 3-c; 4-f",
     "avisos": [
-     "Otra lectura da otra respuesta: revisa la clave"
+     "Tiene 4 parejas y pediste 6"
     ]
    },
    {
     "num": 3,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La gestión de proyectos se basa en la triple restricción compuesta por el [A: equipo / alc",
+    "enunciado": "Si el cliente solicita ampliar el [A: calidad / alcance / riesgo], normalmente se requiere",
     "respuesta": "A. alcance; B. tiempo; C. costo; D. calidad",
     "avisos": []
    },
@@ -1252,7 +1722,7 @@
     "num": 4,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Indique el nombre del documento oficial que autoriza formalmente el inicio de un proyecto ",
+    "enunciado": "Nombre del documento formal que se genera en la fase de inicio, el cual autoriza el trabaj",
     "respuesta": "acta de constitución",
     "avisos": []
    },
@@ -1260,15 +1730,15 @@
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Considerando la matriz de poder e interés, ¿qué estrategia de gestión debe aplicarse al pa",
-    "respuesta": "Gestionarlo de cerca, dado su alto poder.",
+    "enunciado": "Considerando la matriz de poder e interés, ¿cómo debe gestionarse al patrocinador del proy",
+    "respuesta": "Gestionarlo de cerca",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "Un consultor externo tiene poco poder de decisión y bajo interés en los resultados técnico",
+    "enunciado": "El equipo de proyecto tiene un interés alto pero un poder bajo en la toma de decisiones es",
     "respuesta": "Falso",
     "avisos": []
    },
@@ -1276,35 +1746,37 @@
     "num": 7,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "El proyecto cuenta con 10 interesados distribuidos de la siguiente manera: 3 con alto pode",
-    "respuesta": "3",
-    "avisos": []
+    "enunciado": "Hay 4 interesados con poder alto/interés alto, 3 con poder bajo/interés bajo, 2 con poder ",
+    "respuesta": "4",
+    "avisos": [
+     "Su enunciado dice la respuesta de otra pregunta («Gestionarlo de cerca»)"
+    ]
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Considere las siguientes actividades y sus dependencias:\n| Actividad | Duración | Depende ",
-    "respuesta": "12 días",
+    "enunciado": "Actividad A (2 días), B (3 días, depende de A), C (4 días, depende de A), D (2 días, depen",
+    "respuesta": "A-C-D",
     "avisos": []
    },
    {
     "num": 9,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Considere las siguientes actividades y sus dependencias:\n| Actividad | Duración | Depende ",
-    "respuesta": "2 días",
+    "enunciado": "Analiza las siguientes actividades de un proyecto para determinar el impacto de posibles r",
+    "respuesta": "Las actividades X y Z",
     "avisos": []
    },
    {
     "num": 10,
     "tipo": "essay",
     "nivel": "evaluar",
-    "enunciado": "Usted está revisando una Estructura de Desglose del Trabajo (EDT) y encuentra un paquete d",
+    "enunciado": "Un equipo de desarrollo de software propone una EDT donde los paquetes de trabajo tienen d",
     "respuesta": "respuesta abierta, se califica manualmente",
     "avisos": []
    }
   ],
-  "xml_sha256": "bc569e5e51e495b344341ec7e0ae14d50677584594ac594f40cfafa5a38bf675"
+  "xml_sha256": "ad9c5386f06b2b51db20f1e9f6aec89a6d65de0d3361d5dd9292abe4b77611ac"
  }
 }

@@ -24,19 +24,25 @@
   }
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 6,
-  "prompt_tokens": 12111,
-  "output_tokens": 6046,
-  "cached_tokens": 3325,
-  "segundos": 22.2,
-  "reloj": 22.3
+  "llamadas": 19,
+  "prompt_tokens": 39702,
+  "output_tokens": 12964,
+  "cached_tokens": 13795,
+  "segundos": 43.6,
+  "reloj": 30.0
  },
  "metricas": {
   "pedidas": 8,
   "creadas": 8,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 8,
+   "confirmadas": 8,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "truefalse": 1,
@@ -90,8 +96,16 @@
       "peso": "alto"
      },
      {
-      "nombre": "Cálculo de variables cinemáticas",
-      "idea": "Aplicar ecuaciones de movimiento para hallar posición, velocidad o aceleración.",
+      "nombre": "Cálculo de variables en MRU",
+      "idea": "Determinar posición, tiempo o velocidad constante en situaciones de movimiento.",
+      "trae": [
+       "formula"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Ecuaciones del MRUA",
+      "idea": "Aplicar las ecuaciones de movimiento para resolver problemas de aceleración.",
       "trae": [
        "formula"
       ],
@@ -99,19 +113,17 @@
      },
      {
       "nombre": "Sistemas de referencia",
-      "idea": "Evaluar el movimiento relativo entre dos objetos con velocidades constantes.",
+      "idea": "Evaluar el movimiento relativo entre dos cuerpos con distintas velocidades.",
       "trae": [
        "formula"
       ],
       "peso": "medio"
      },
      {
-      "nombre": "Análisis de frenado y colisiones",
-      "idea": "Determinar distancias de seguridad y tiempos de reacción en casos reales.",
-      "trae": [
-       "formula"
-      ],
-      "peso": "alto"
+      "nombre": "Interpretación de resultados",
+      "idea": "Analizar la validez física de los resultados obtenidos en problemas de cinemática.",
+      "trae": [],
+      "peso": "bajo"
      }
     ],
     "advertencia": ""
@@ -123,7 +135,7 @@
      {
       "n": 1,
       "estado": "clara",
-      "regla": "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente.",
+      "regla": "El enunciado incluye todas las unidades de medida junto a sus valores numéricos.",
       "alcance": [
        "todas"
       ],
@@ -138,74 +150,85 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Distinguir si la velocidad relativa entre dos objetos es nula cuando ambos se mueven con la misma velocidad vectorial.",
-     "razonamiento": "Un observador en un sistema de referencia inercial concluye que la velocidad relativa es la diferencia vectorial de las velocidades; si son idénticas, la diferencia es cero.",
-     "giro": "Confundir velocidad relativa nula con reposo absoluto en el sistema de referencia del laboratorio.",
-     "error_comun": "Afirmar que los objetos están en reposo.",
-     "caso": "Dos vehículos circulan por una autopista recta a velocidades constantes."
+     "idea": "Afirmar que, en un sistema de referencia inercial, la velocidad relativa entre dos observadores que se desplazan a velocidades constantes de 5 m/s y 8 m/s en la misma dirección es de 3 m/s.",
+     "razonamiento": "El estudiante debe reconocer que la velocidad relativa se obtiene restando vectorialmente las velocidades. Si ambos van en la misma dirección, la resta de 8 m/s y 5 m/s resulta en 3 m/s.",
+     "giro": "Confusión entre suma y resta de velocidades según la dirección del movimiento.",
+     "error_comun": "Creer que la velocidad relativa es la suma de ambas (13 m/s).",
+     "caso": "Dos observadores se desplazan sobre una línea recta para analizar su movimiento relativo."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Definir el concepto de distancia de reacción en función del tiempo de percepción y la velocidad del vehículo.",
-     "razonamiento": "La distancia de reacción es el producto de la velocidad constante del vehículo por el tiempo que tarda el conductor en reaccionar antes de aplicar los frenos.",
-     "giro": "Confundir la distancia de reacción con la distancia total de frenado que incluye la deceleración.",
-     "error_comun": "Incluir la distancia de frenado en la definición de distancia de reacción.",
+     "idea": "Identificar el concepto físico que representa un resultado de posición negativa obtenido al calcular el desplazamiento de un objeto que se mueve con velocidad constante de -10 m/s durante 5 s.",
+     "razonamiento": "El estudiante debe comprender que el signo negativo en cinemática indica una dirección opuesta al sentido positivo definido en el sistema de referencia elegido.",
+     "giro": "Pensar que una posición negativa implica una distancia recorrida negativa, lo cual es físicamente imposible.",
+     "error_comun": "Afirmar que el objeto se encuentra en una posición inexistente o que el cálculo es erróneo.",
      "caso": ""
     },
     "3": {
      "orden": 3,
-     "datos": "Un móvil parte del reposo con aceleración constante de 2 m/s^2 durante 10 s. Usar x = x0 + v0t + 0.5at^2.",
-     "idea": "Calcular la posición final del móvil tras el intervalo de aceleración constante.",
-     "razonamiento": "Identificar x0=0, v0=0, a=2 m/s^2 y t=10 s, sustituir en la fórmula de posición y resolver el cuadrado del tiempo multiplicado por la aceleración y 0.5.",
-     "giro": "Olvidar elevar al cuadrado el tiempo o aplicar mal el factor 0.5.",
-     "error_comun": "Obtener 20 m en lugar de 100 m por error en la fórmula.",
-     "caso": "Un vehículo acelera desde el reposo en un tramo recto."
+     "datos": "Un tren viaja a 20 m/s constantes y debe cubrir una distancia de 500 m. Si el tren ya ha recorrido 100 m, determinar el tiempo necesario para completar el trayecto restante.",
+     "idea": "Calcular el tiempo necesario para recorrer la distancia restante dividiendo la distancia pendiente entre la velocidad constante del tren.",
+     "razonamiento": "Calcular la distancia pendiente (500 m - 100 m = 400 m) y aplicar la fórmula t = d/v (400 m / 20 m/s) para obtener 20 s.",
+     "giro": "El estudiante debe restar la distancia ya recorrida antes de aplicar la fórmula del MRU.",
+     "error_comun": "Calcular el tiempo total del trayecto (500/20 = 25 s) ignorando la parte ya recorrida.",
+     "caso": "Un tren se desplaza a velocidad constante entre dos estaciones."
     },
     "4": {
      "orden": 4,
-     "datos": "Tren A a 80 km/h y Tren B a 100 km/h en la misma dirección. Calcular velocidad de B respecto a A usando v_rel = vB - vA.",
-     "idea": "Determinar la velocidad relativa de un objeto respecto a otro que se mueve en la misma dirección.",
-     "razonamiento": "Restar vectorialmente las velocidades de ambos trenes considerando sus sentidos para hallar la magnitud relativa.",
-     "giro": "Sumar las velocidades en lugar de restarlas al moverse en la misma dirección.",
-     "error_comun": "Obtener 180 km/h en lugar de 20 km/h.",
-     "caso": "Dos trenes circulan por vías paralelas."
+     "datos": "Un coche parte del reposo con una aceleración constante de 2 m/s² durante 10 s. Calcular la distancia total recorrida en metros.",
+     "idea": "Determinar la distancia recorrida aplicando la ecuación de posición para el MRUA con velocidad inicial nula: x = 0.5 * a * t².",
+     "razonamiento": "Sustituir los valores en la fórmula: 0.5 * 2 m/s² * (10 s)² = 1 * 100 = 100 m.",
+     "giro": "Olvido de elevar el tiempo al cuadrado en la fórmula del MRUA.",
+     "error_comun": "Calcular la distancia como 0.5 * 2 * 10 = 10 m.",
+     "caso": "Un vehículo acelera desde el reposo en una pista recta."
     },
     "5": {
      "orden": 5,
-     "datos": "Coche a 30 m/s frena con aceleración de -6 m/s^2. Usar v^2 = v0^2 + 2a(d).",
-     "idea": "Calcular la distancia mínima de frenado hasta detenerse completamente.",
-     "razonamiento": "Despejar d de la fórmula v^2 = v0^2 + 2ad, sabiendo que v=0, v0=30 m/s y a=-6 m/s^2.",
-     "giro": "No considerar el signo negativo de la aceleración de frenado.",
-     "error_comun": "Obtener un valor negativo o erróneo por despeje incorrecto.",
-     "caso": "Un conductor detecta un obstáculo y aplica los frenos."
+     "datos": "Un ciclista mantiene una velocidad constante de 12 m/s. Si recorre una distancia de 360 m, calcular el tiempo empleado en segundos.",
+     "idea": "Calcular el tiempo dividiendo la distancia total recorrida entre la velocidad constante del ciclista.",
+     "razonamiento": "Aplicar la fórmula t = d/v: 360 m / 12 m/s = 30 s.",
+     "giro": "Confusión en el despeje de la variable tiempo en la ecuación de MRU.",
+     "error_comun": "Multiplicar distancia por velocidad (360 * 12 = 4320 s).",
+     "caso": ""
     },
     "6": {
      "orden": 6,
-     "datos": "Tabla con: t=0s, v=0m/s; t=2s, v=4m/s; t=4s, v=8m/s. Calcular la aceleración media.",
-     "idea": "Calcular la aceleración a partir de los datos de velocidad y tiempo en una tabla.",
-     "razonamiento": "Calcular la pendiente de la recta (v2-v1)/(t2-t1) usando dos puntos cualesquiera de la tabla.",
-     "giro": "Confundir la velocidad final con la aceleración al leer la tabla.",
-     "error_comun": "Responder 8 m/s^2 en lugar de 2 m/s^2.",
-     "caso": "Un objeto se mueve con aceleración constante según los datos registrados."
+     "datos": "Tabla: Objeto A (v=5 m/s, t=0-10s), Objeto B (v=10 m/s, t=0-5s). Comparar el desplazamiento total de ambos objetos usando los datos de la tabla.",
+     "idea": "Analizar la tabla de velocidades para determinar qué objeto recorre una mayor distancia total en sus respectivos intervalos de tiempo.",
+     "razonamiento": "Calcular el área bajo la curva (d = v * t): Objeto A (5 * 10 = 50 m) y Objeto B (10 * 5 = 50 m). Comparar ambos resultados.",
+     "giro": "Los objetos tienen velocidades y tiempos distintos pero llegan al mismo desplazamiento.",
+     "error_comun": "Asumir que el objeto con mayor velocidad recorre más distancia sin considerar el tiempo.",
+     "caso": "Se analizan los datos de movimiento de dos objetos A y B en una tabla de velocidades."
     },
     "7": {
      "orden": 7,
-     "datos": "Móvil con v0=10 m/s y a=2 m/s^2. Comparar posición a los 5 s usando x = v0t + 0.5at^2.",
-     "idea": "Evaluar la posición final comparando el efecto de la velocidad inicial y la aceleración.",
-     "razonamiento": "Calcular la distancia recorrida por velocidad constante (v0t) y sumarla a la distancia por aceleración (0.5at^2).",
-     "giro": "Ignorar el término de la velocidad inicial en el cálculo de la posición.",
-     "error_comun": "Calcular solo 25 m en lugar de 75 m.",
-     "caso": "Un vehículo inicia un movimiento con velocidad inicial."
+     "datos": "Un proyectil se lanza con velocidad inicial de 20 m/s y desacelera a -4 m/s² hasta detenerse. Calcular el tiempo necesario para alcanzar la velocidad cero.",
+     "idea": "Determinar el tiempo de frenado aplicando la ecuación de velocidad del MRUA: vf = vi + a * t.",
+     "razonamiento": "Despejar t: t = (vf - vi) / a. Sustituir: (0 - 20 m/s) / -4 m/s² = 5 s.",
+     "giro": "Manejo de signos negativos en la aceleración y la velocidad inicial.",
+     "error_comun": "Obtener un tiempo negativo por error en el despeje o los signos.",
+     "caso": "Un objeto experimenta un cambio de velocidad bajo aceleración constante."
     },
     "8": {
      "orden": 8,
-     "datos": "Tabla: t=0s, x=0m; t=2s, x=10m; t=4s, x=40m. Analizar el tipo de movimiento.",
-     "idea": "Deducir si el movimiento es uniforme o acelerado analizando la variación de posición en intervalos iguales.",
-     "razonamiento": "Calcular la velocidad media en cada intervalo; si la velocidad cambia, el movimiento es acelerado.",
-     "giro": "Creer que el movimiento es uniforme porque la posición aumenta.",
-     "error_comun": "Identificar erróneamente como movimiento rectilíneo uniforme.",
-     "caso": "Se registra la posición de un móvil en distintos instantes."
+     "datos": "Tabla: Tiempo (0, 2, 4 s) y Posición (0, 4, 16 m). Analizar la tabla para determinar el tipo de movimiento y su aceleración.",
+     "idea": "Determinar si el movimiento es MRU o MRUA calculando la aceleración a partir de los datos de posición y tiempo de la tabla.",
+     "razonamiento": "Observar que la posición no aumenta linealmente. Calcular aceleración: x = 0.5 * a * t². Para t=2, x=4 -> 4 = 0.5 * a * 4 -> a = 2 m/s².",
+     "giro": "La relación cuadrática entre posición y tiempo indica aceleración constante.",
+     "error_comun": "Asumir que es MRU al no calcular la tasa de cambio de la velocidad.",
+     "caso": "Se presentan datos de posición en función del tiempo para un objeto en movimiento."
+    }
+   },
+   "ideas_2": {
+    "5": {
+     "orden": 5,
+     "datos": "Un vehículo viaja a una velocidad constante de 20 m/s durante un intervalo de tiempo de 150 s; calcular la distancia recorrida en kilómetros.",
+     "idea": "Calcular la distancia total recorrida en km utilizando la fórmula del MRU (d = v * t), realizando la conversión de unidades de metros a kilómetros.",
+     "razonamiento": "Primero se multiplica la velocidad constante (20 m/s) por el tiempo (150 s) para obtener la distancia en metros (3000 m). Luego, se divide el resultado entre 1000 para convertir la distancia a kilómetros (3 km).",
+     "giro": "El estudiante debe convertir el resultado final de metros a kilómetros, un paso adicional necesario para cumplir con la unidad solicitada.",
+     "error_comun": "Olvidar la conversión de unidades y responder 3000 en lugar de 3.",
+     "caso": "Un vehículo viaja a una velocidad constante de 20 m/s durante un intervalo de tiempo de 150 s; calcular la distancia recorrida en kilómetros."
     }
    }
   },
@@ -220,13 +243,13 @@
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dos vehículos circulan por una autopista recta manteniendo exactamente la misma velocidad vectorial en todo momento.",
+      "enunciado": "En un sistema de referencia inercial, dos observadores se desplazan en la misma dirección con velocidades constantes de 5 m/s y 8 m/s respectivamente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "En estas condiciones, la velocidad relativa entre ambos vehículos es nula, por lo que se encuentran en reposo uno respecto al otro.",
+      "pregunta": "La velocidad relativa entre ambos observadores es de 3 m/s.",
       "solucion": "Verdadero",
-      "operacion": "",
+      "operacion": "8 - 5",
       "opciones": [
        {
         "texto": "Verdadero",
@@ -241,66 +264,78 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Verdadero",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": []
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "velocidades constantes de 5 m/s y 8 m/s"
+       }
+      ]
      },
      {
       "orden": 2,
-      "tema": "Análisis de frenado y colisiones",
+      "tema": "Interpretación de resultados",
       "nivel": "comprender",
       "tipo": "shortanswer",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Cuando un conductor observa un peligro y decide pisar el pedal del freno, el vehículo recorre una distancia durante el intervalo de tiempo que transcurre desde que detecta el estímulo hasta que acciona el mecanismo de frenado.",
+      "enunciado": "Un objeto se mueve con una velocidad constante de -10 m/s durante un intervalo de 5 s.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cómo se denomina técnicamente a esta distancia recorrida antes de que comience la deceleración efectiva?",
-      "solucion": "distancia de reacción",
+      "pregunta": "Si al calcular el desplazamiento se obtiene un valor negativo, ¿qué indica este signo respecto al sistema de referencia elegido?",
+      "solucion": "dirección opuesta",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "distancia de reacción",
+      "elementos": [],
+      "respuesta_texto": "dirección opuesta",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": []
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "velocidad constante de -10 m/s durante un intervalo de 5 s"
+       }
+      ]
      },
      {
       "orden": 3,
-      "tema": "Cálculo de variables cinemáticas",
+      "tema": "Cálculo de variables en MRU",
       "nivel": "aplicar",
       "tipo": "multichoice",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un móvil parte del reposo con una aceleración constante de 2 m/s^2 durante un intervalo de tiempo de 10 s.",
-      "formula": "\\text{x} = \\text{x}_0 + \\text{v}_0 \\cdot \\text{t} + 0.5 \\cdot \\text{a} \\cdot \\text{t}^2",
+      "enunciado": "Un tren viaja a una velocidad constante de 20 m/s y debe cubrir una distancia total de 500 m. Si el tren ya ha recorrido 100 m,",
+      "formula": "\\text{t} = \\frac{\\text{d}}{\\text{v}}",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la posición final del móvil tras finalizar el intervalo de aceleración?",
-      "solucion": "x = 0 + 0*10 + 0.5 * 2 * (10^2) = 0 + 0 + 1 * 100 = 100 m",
-      "operacion": "0.5 * 2 * 10**2",
+      "pregunta": "¿cuál es el tiempo necesario para completar el trayecto restante?",
+      "solucion": "Distancia restante = 500 m - 100 m = 400 m. Tiempo = 400 m / 20 m/s = 20 s.",
+      "operacion": "(500 - 100) / 20",
       "opciones": [
        {
-        "texto": "20 m",
-        "correcta": false
-       },
-       {
-        "texto": "100 m",
+        "texto": "20 s",
         "correcta": true
        },
        {
-        "texto": "50 m",
+        "texto": "25 s",
         "correcta": false
        },
        {
-        "texto": "200 m",
+        "texto": "5 s",
+        "correcta": false
+       },
+       {
+        "texto": "40 s",
         "correcta": false
        }
       ],
@@ -308,73 +343,76 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "0.5 * 2 * 10**2"
+        "trozo": "velocidad constante de 20 m/s y debe cubrir una distancia total de 500 m. Si el tren ya ha recorrido 100 m"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Sistemas de referencia",
+      "tema": "Ecuaciones del MRUA",
       "nivel": "aplicar",
       "tipo": "numerical",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Dos trenes, A y B, se desplazan en la misma dirección y sentido. El tren A circula a 80 km/h y el tren B circula a 100 km/h.",
-      "formula": "\\text{v}_{\\text{rel}} = \\text{v}_{\\text{B}} - \\text{v}_{\\text{A}}",
+      "enunciado": "Un coche parte del reposo con una aceleración constante de 2 m/s² durante un tiempo de 10 s.",
+      "formula": "\\text{x} = 0.5 \\cdot \\text{a} \\cdot \\text{t}^2",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la magnitud de la velocidad del tren B respecto al tren A en km/h?",
-      "solucion": "100 - 80 = 20",
-      "operacion": "100 - 80",
+      "pregunta": "¿Cuál es la distancia total recorrida en metros?",
+      "solucion": "x = 0.5 * 2 m/s² * (10 s)² = 1 * 100 = 100 m.",
+      "operacion": "0.5 * 2 * 10**2",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "20",
+      "elementos": [],
+      "respuesta_texto": "100",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "80 km/h"
+        "trozo": "aceleración constante de 2 m/s² durante un tiempo de 10 s"
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Análisis de frenado y colisiones",
+      "tema": "Cálculo de variables en MRU",
       "nivel": "aplicar",
       "tipo": "numerical",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un coche que circula a una velocidad inicial de 30 m/s aplica los frenos, experimentando una aceleración constante de -6 m/s^2 hasta detenerse por completo.",
-      "formula": "\\text{v}^2 = \\text{v}_0^2 + 2 \\cdot \\text{a} \\cdot \\text{d}",
+      "enunciado": "Un vehículo viaja a una velocidad constante de 20 m/s durante un intervalo de tiempo de 150 s.",
+      "formula": "\\text{d} = \\text{v} \\cdot \\text{t}",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es la distancia mínima de frenado en metros hasta que el coche se detiene?",
-      "solucion": "0 = 30^2 + 2 * (-6) * d; 0 = 900 - 12 * d; 12 * d = 900; d = 900 / 12 = 75 m",
-      "operacion": "(0 - 30**2) / (2 * -6)",
+      "pregunta": "¿Cuál es la distancia recorrida en kilómetros?",
+      "solucion": "Distancia en metros = 20 m/s * 150 s = 3000 m. Distancia en km = 3000 / 1000 = 3 km.",
+      "operacion": "(20 * 150) / 1000",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "75",
+      "elementos": [],
+      "respuesta_texto": "3",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "30 m/s"
+        "trozo": "velocidad constante de 20 m/s durante un intervalo de tiempo de 150 s"
        }
       ]
      },
@@ -386,45 +424,44 @@
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "A continuación se presentan los datos cinemáticos de un objeto en movimiento:",
+      "enunciado": "Se analizan dos objetos según la siguiente tabla:",
       "formula": "",
       "tabla": [
        [
-        "Tiempo (s)",
-        "Velocidad (m/s)"
+        "Objeto",
+        "Velocidad (m/s)",
+        "Tiempo (s)"
        ],
        [
-        "0",
-        "0"
+        "A",
+        "5",
+        "10"
        ],
        [
-        "2",
-        "4"
-       ],
-       [
-        "4",
-        "8"
+        "B",
+        "10",
+        "5"
        ]
       ],
       "codigo": [],
-      "pregunta": "¿Cuál es la aceleración media del objeto en m/s^2?",
-      "solucion": "a = (8 - 4) / (4 - 2) = 4 / 2 = 2 m/s^2",
-      "operacion": "(8 - 4) / (4 - 2)",
+      "pregunta": "¿Cuál es la comparación correcta de sus desplazamientos totales?",
+      "solucion": "Objeto A: 5 m/s * 10 s = 50 m. Objeto B: 10 m/s * 5 s = 50 m. Ambos tienen el mismo desplazamiento.",
+      "operacion": "",
       "opciones": [
        {
-        "texto": "8 m/s^2",
-        "correcta": false
-       },
-       {
-        "texto": "2 m/s^2",
+        "texto": "Ambos objetos recorren el mismo desplazamiento de 50 m.",
         "correcta": true
        },
        {
-        "texto": "4 m/s^2",
+        "texto": "El objeto B recorre más distancia debido a su mayor velocidad.",
         "correcta": false
        },
        {
-        "texto": "0 m/s^2",
+        "texto": "El objeto A recorre más distancia debido a su mayor tiempo.",
+        "correcta": false
+       },
+       {
+        "texto": "El objeto B recorre exactamente la mitad de distancia que el objeto A.",
         "correcta": false
        }
       ],
@@ -432,46 +469,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "2 m/s^2"
+        "trozo": "Objeto A (v=5 m/s, t=0-10s), Objeto B (v=10 m/s, t=0-5s)"
        }
       ]
      },
      {
       "orden": 7,
-      "tema": "Cálculo de variables cinemáticas",
+      "tema": "Ecuaciones del MRUA",
       "nivel": "analizar",
       "tipo": "multichoice",
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un móvil inicia su movimiento con una velocidad inicial de 10 m/s y una aceleración constante de 2 m/s^2.",
-      "formula": "\\text{x} = \\text{v}_0 \\cdot \\text{t} + 0.5 \\cdot \\text{a} \\cdot \\text{t}^2",
+      "enunciado": "Un proyectil se lanza con una velocidad inicial de 20 m/s y experimenta una aceleración constante de -4 m/s² hasta detenerse.",
+      "formula": "\\text{v}_f = \\text{v}_i + \\text{a} \\cdot \\text{t}",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué distancia total recorre el móvil a los 5 s?",
-      "solucion": "x = 10 * 5 + 0.5 * 2 * (5^2) = 50 + 1 * 25 = 75 m",
-      "operacion": "10 * 5 + 0.5 * 2 * 5**2",
+      "pregunta": "¿Cuál es el tiempo necesario para alcanzar la velocidad cero?",
+      "solucion": "0 = 20 m/s + (-4 m/s²) * t. t = -20 / -4 = 5 s.",
+      "operacion": "(0 - 20) / -4",
       "opciones": [
        {
-        "texto": "25 m",
-        "correcta": false
-       },
-       {
-        "texto": "50 m",
-        "correcta": false
-       },
-       {
-        "texto": "75 m",
+        "texto": "5 s",
         "correcta": true
        },
        {
-        "texto": "100 m",
+        "texto": "-5 s",
+        "correcta": false
+       },
+       {
+        "texto": "80 s",
+        "correcta": false
+       },
+       {
+        "texto": "4 s",
         "correcta": false
        }
       ],
@@ -479,13 +517,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "10 m/s"
+        "trozo": "velocidad inicial de 20 m/s y desacelera a -4 m/s²"
        }
       ]
      },
@@ -497,7 +536,7 @@
       "fuente": "",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Se analizan los datos de posición de un objeto en diferentes instantes de tiempo:",
+      "enunciado": "Se registra el movimiento de un objeto en la siguiente tabla:",
       "formula": "",
       "tabla": [
        [
@@ -510,32 +549,32 @@
        ],
        [
         "2",
-        "10"
+        "4"
        ],
        [
         "4",
-        "40"
+        "16"
        ]
       ],
       "codigo": [],
-      "pregunta": "¿Qué tipo de movimiento describe el objeto según los datos observados?",
-      "solucion": "v1 = 10/2 = 5 m/s; v2 = (40-10)/(4-2) = 30/2 = 15 m/s. Como la velocidad cambia, es un movimiento acelerado.",
-      "operacion": "",
+      "pregunta": "¿Qué tipo de movimiento describe y cuál es su aceleración?",
+      "solucion": "x = 0.5 * a * t². Para t=2, x=4: 4 = 0.5 * a * 4 -> a = 2 m/s². Es un MRUA.",
+      "operacion": "4 / (0.5 * 2**2)",
       "opciones": [
        {
-        "texto": "Movimiento rectilíneo uniforme",
-        "correcta": false
-       },
-       {
-        "texto": "Movimiento rectilíneo uniformemente acelerado",
+        "texto": "MRUA con aceleración constante de 2 m/s².",
         "correcta": true
        },
        {
-        "texto": "Movimiento en reposo",
+        "texto": "MRU con velocidad constante de 4 m/s.",
         "correcta": false
        },
        {
-        "texto": "Movimiento con velocidad constante",
+        "texto": "MRUA con aceleración constante de 4 m/s².",
+        "correcta": false
+       },
+       {
+        "texto": "MRU con velocidad constante de 2 m/s.",
         "correcta": false
        }
       ],
@@ -543,36 +582,220 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "Movimiento rectilíneo uniformemente acelerado"
+        "trozo": "Tiempo (0, 2, 4 s) y Posición (0, 4, 16 m)"
        }
       ]
      }
     ]
    },
-   "equilibrar": {
+   "reparar:0": {
     "preguntas": [
      {
+      "orden": 6,
+      "tema": "Análisis de gráficas cinemáticas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "El desplazamiento total de un objeto en un intervalo de tiempo determinado es igual al área bajo la curva de su gráfica de velocidad frente al tiempo.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se analizan dos objetos según la siguiente tabla de datos de movimiento rectilíneo:",
+      "formula": "",
+      "tabla": [
+       [
+        "Objeto",
+        "Velocidad (m/s)",
+        "Tiempo (s)"
+       ],
+       [
+        "A",
+        "5 m/s",
+        "10 s"
+       ],
+       [
+        "B",
+        "10 m/s",
+        "5 s"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Cuál es la comparación correcta de sus desplazamientos totales?",
+      "solucion": "Objeto A: 5 m/s * 10 s = 50 m. Objeto B: 10 m/s * 5 s = 50 m. Ambos tienen el mismo desplazamiento.",
+      "operacion": "(5 * 10) == (10 * 5)",
+      "opciones": [
+       {
+        "texto": "Ambos objetos recorren el mismo desplazamiento de 50 m.",
+        "correcta": true
+       },
+       {
+        "texto": "El objeto B recorre más distancia debido a su mayor velocidad.",
+        "correcta": false
+       },
+       {
+        "texto": "El objeto A recorre más distancia debido a su mayor tiempo.",
+        "correcta": false
+       },
+       {
+        "texto": "El objeto B recorre exactamente la mitad de distancia que el objeto A.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "5 m/s"
+       }
+      ]
+     },
+     {
+      "orden": 7,
+      "tema": "Ecuaciones del MRUA",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "La velocidad final de un objeto en movimiento uniformemente acelerado se calcula mediante la suma de la velocidad inicial y el producto de la aceleración por el tiempo.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Un proyectil se lanza con una velocidad inicial de 20 m/s y experimenta una aceleración constante de -4 m/s² hasta detenerse por completo.",
+      "formula": "v_f = v_i + a \\cdot t",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Cuál es el tiempo, expresado en segundos (s), necesario para alcanzar la velocidad de 0 m/s?",
+      "solucion": "0 m/s = 20 m/s + (-4 m/s²) * t. t = -20 m/s / -4 m/s² = 5 s.",
+      "operacion": "(0 - 20) / -4",
+      "opciones": [
+       {
+        "texto": "5 s",
+        "correcta": true
+       },
+       {
+        "texto": "-5 s",
+        "correcta": false
+       },
+       {
+        "texto": "80 s",
+        "correcta": false
+       },
+       {
+        "texto": "4 s",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "20 m/s"
+       }
+      ]
+     },
+     {
       "orden": 8,
-      "incorrectas": [
-       "Movimiento rectilíneo con velocidad constante y trayectoria curva",
-       "Movimiento de traslación rectilínea con velocidad nula en el origen",
-       "Movimiento rectilíneo uniforme con una rapidez constante de 5 m/s"
+      "tema": "Análisis de gráficas cinemáticas",
+      "nivel": "analizar",
+      "tipo": "multichoice",
+      "fuente": "El movimiento uniformemente acelerado se caracteriza por una relación cuadrática entre la posición y el tiempo cuando la velocidad inicial es nula.",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "Se registra el movimiento de un objeto en la siguiente tabla de mediciones:",
+      "formula": "",
+      "tabla": [
+       [
+        "Tiempo (s)",
+        "Posición (m)"
+       ],
+       [
+        "0 s",
+        "0 m"
+       ],
+       [
+        "2 s",
+        "4 m"
+       ],
+       [
+        "4 s",
+        "16 m"
+       ]
+      ],
+      "codigo": [],
+      "pregunta": "¿Qué tipo de movimiento describe y cuál es su aceleración?",
+      "solucion": "x = 0.5 * a * t². Para t=2 s, x=4 m: 4 = 0.5 * a * 4 -> a = 2 m/s². Es un MRUA.",
+      "operacion": "4 / (0.5 * 2**2)",
+      "opciones": [
+       {
+        "texto": "MRUA con aceleración constante de 2 m/s².",
+        "correcta": true
+       },
+       {
+        "texto": "MRU con velocidad constante de 4 m/s.",
+        "correcta": false
+       },
+       {
+        "texto": "MRUA con aceleración constante de 4 m/s².",
+        "correcta": false
+       },
+       {
+        "texto": "MRU con velocidad constante de 2 m/s.",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "0 s"
+       }
       ]
      }
     ]
+   },
+   "conjunto": {
+    "defectos": []
    },
    "comprobar:0": {
     "respuestas": [
      {
       "orden": 1,
-      "pasos": "Si la velocidad vectorial es idéntica, la diferencia es cero.",
+      "pasos": "8 m/s - 5 m/s = 3 m/s",
       "respuesta": "Verdadero",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 2,
+      "pasos": "El desplazamiento es negativo cuando el movimiento es en sentido opuesto al eje positivo del sistema de referencia.",
+      "respuesta": "Indica que el movimiento es en sentido opuesto al eje positivo del sistema de referencia",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
@@ -581,81 +804,482 @@
       "nivel": "comprender"
      },
      {
-      "orden": 2,
-      "pasos": "Tiempo de reacción multiplicado por velocidad inicial.",
-      "respuesta": "distancia de reacción",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "",
-      "nivel": "recordar"
-     },
-     {
       "orden": 3,
-      "pasos": "x = 0 + 0*10 + 0.5 * 2 * 10^2 = 1 * 100 = 100.",
-      "respuesta": "100 m",
+      "pasos": "Distancia restante = 500 m - 100 m = 400 m. Tiempo = 400 m / 20 m/s = 20 s.",
+      "respuesta": "20 s",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "x = x_0 + v_0 * t + 0.5 * a * t^2",
+      "apoyo": "t = d/v",
       "nivel": "aplicar"
      },
      {
       "orden": 4,
-      "pasos": "100 - 80 = 20.",
-      "respuesta": "20",
+      "pasos": "x = 0.5 * 2 * (10^2) = 1 * 100 = 100",
+      "respuesta": "100",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "v_rel = v_B - v_A",
+      "apoyo": "x = 0.5 * a * t^2",
       "nivel": "aplicar"
      },
      {
       "orden": 5,
-      "pasos": "0^2 = 30^2 + 2 * (-6) * d; 0 = 900 - 12d; 12d = 900; d = 75.",
-      "respuesta": "75",
+      "pasos": "d = 20 * 150 = 3000 m. 3000 m / 1000 = 3 km.",
+      "respuesta": "3",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "v^2 = v_0^2 + 2 * a * d",
+      "apoyo": "d = v * t",
       "nivel": "aplicar"
      },
      {
       "orden": 6,
-      "pasos": "a = (v2 - v1) / (t2 - t1) = (4 - 0) / (2 - 0) = 2.",
-      "respuesta": "2 m/s²",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "",
-      "nivel": "aplicar"
-     },
-     {
-      "orden": 7,
-      "pasos": "x = 10 * 5 + 0.5 * 2 * 5^2 = 50 + 25 = 75.",
-      "respuesta": "75 m",
-      "ambigua": false,
-      "motivo": "",
-      "otras_defendibles": [],
-      "no_cumple": [],
-      "apoyo": "x = v_0 * t + 0.5 * a * t^2",
-      "nivel": "aplicar"
-     },
-     {
-      "orden": 8,
-      "pasos": "t=0, x=0; t=2, x=10 (v=5); t=4, x=40 (v=15). La velocidad cambia, es acelerado.",
-      "respuesta": "Movimiento rectilíneo uniformemente acelerado",
+      "pasos": "A: 5 * 10 = 50 m. B: 10 * 5 = 50 m.",
+      "respuesta": "Ambos objetos recorren el mismo desplazamiento de 50 m.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "",
       "nivel": "analizar"
+     },
+     {
+      "orden": 7,
+      "pasos": "0 = 20 + (-4) * t. 4t = 20. t = 5.",
+      "respuesta": "5 s",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "v_f = v_i + a * t",
+      "nivel": "aplicar"
+     },
+     {
+      "orden": 8,
+      "pasos": "t=0, x=0. t=2, x=4 (v=2). t=4, x=16 (v=4). La velocidad cambia, es MRUA. x = 0.5 * a * t^2. 4 = 0.5 * a * 4 -> a = 2.",
+      "respuesta": "MRUA con aceleración constante de 2 m/s².",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "analizar"
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": true,
+      "programa": [
+       "v1 = 5",
+       "v2 = 8",
+       "relativa = v2 - v1",
+       "print(relativa)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "La velocidad relativa entre dos objetos que se mueven en la misma dirección se calcula restando sus velocidades: 8 m/s - 5 m/s = 3 m/s.",
+      "respuesta": "Verdadero, la velocidad relativa es la diferencia entre las velocidades de los observadores cuando se mueven en la misma dirección.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "El desplazamiento es una magnitud vectorial. Un valor negativo indica que el objeto se mueve en sentido opuesto al vector unitario positivo definido en el sistema de referencia.",
+      "respuesta": "El signo negativo indica que el objeto se desplaza en sentido contrario al eje positivo definido en el sistema de referencia.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": true,
+      "programa": [
+       "distancia_total = 500",
+       "distancia_recorrida = 100",
+       "velocidad = 20",
+       "distancia_restante = distancia_total - distancia_recorrida",
+       "tiempo = distancia_restante / velocidad",
+       "print(tiempo)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Distancia restante = 500 m - 100 m = 400 m. Tiempo = 400 m / 20 m/s = 20 s.",
+      "respuesta": "El tiempo necesario para completar el trayecto restante es de 20 segundos.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": true,
+      "programa": [
+       "a = 2",
+       "t = 10",
+       "x = 0.5 * a * (t * t)",
+       "print(x)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Aplicando la fórmula x = 0.5 * 2 * (10^2) = 1 * 100 = 100 metros.",
+      "respuesta": "La distancia total recorrida es de 100 metros.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": true,
+      "programa": [
+       "v = 20",
+       "t = 150",
+       "d_metros = v * t",
+       "d_km = d_metros / 1000",
+       "print(d_km)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Distancia en metros = 20 m/s * 150 s = 3000 m. Distancia en km = 3000 / 1000 = 3 km.",
+      "respuesta": "La distancia recorrida es de 3 kilómetros.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": true,
+      "programa": [
+       "vA = 5",
+       "tA = 10",
+       "vB = 10",
+       "tB = 5",
+       "dA = vA * tA",
+       "dB = vB * tB",
+       "print(dA == dB)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Desplazamiento A = 5 * 10 = 50 m. Desplazamiento B = 10 * 5 = 50 m. Ambos son iguales.",
+      "respuesta": "Ambos objetos tienen el mismo desplazamiento total de 50 metros.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": true,
+      "programa": [
+       "vi = 20",
+       "vf = 0",
+       "a = -4",
+       "t = (vf - vi) / a",
+       "print(t)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "0 = 20 + (-4) * t; 4t = 20; t = 5 segundos.",
+      "respuesta": "El tiempo necesario para alcanzar la velocidad de 0 m/s es de 5 segundos.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": true,
+      "programa": [
+       "t = [0, 2, 4]",
+       "x = [0, 4, 16]",
+       "a = (x[2] - 2*x[1] + x[0]) / ((t[1]-t[0])**2)",
+       "print(a)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "La posición sigue la forma x = 1 * t^2. Comparando con x = 0.5 * a * t^2, tenemos 0.5 * a = 1, por lo tanto a = 2 m/s^2. Es un movimiento rectilíneo uniformemente acelerado.",
+      "respuesta": "Describe un movimiento rectilíneo uniformemente acelerado con una aceleración de 2 m/s².",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "regla": "la salida es la diferencia absoluta entre las dos velocidades",
+      "respuesta": "Verdadero",
+      "valor": "3"
+     },
+     {
+      "orden": 3,
+      "regla": "la salida es el cociente entre la diferencia de la distancia total menos la recorrida y la velocidad",
+      "respuesta": "20.0",
+      "valor": "20.0"
+     },
+     {
+      "orden": 4,
+      "regla": "la salida es el resultado de 0.5 multiplicado por la aceleración y el cuadrado del tiempo",
+      "respuesta": "100.0",
+      "valor": "100.0"
+     },
+     {
+      "orden": 5,
+      "regla": "la salida es el producto de la velocidad por el tiempo dividido entre 1000",
+      "respuesta": "3.0",
+      "valor": "3.0"
+     },
+     {
+      "orden": 6,
+      "regla": "la salida es un booleano que indica si el producto de la velocidad y el tiempo del objeto A es igual al del objeto B",
+      "respuesta": "True",
+      "valor": "True"
+     },
+     {
+      "orden": 7,
+      "regla": "la salida es el cociente entre la diferencia de la velocidad final menos la inicial y la aceleración",
+      "respuesta": "5.0",
+      "valor": "5.0"
+     },
+     {
+      "orden": 8,
+      "regla": "la salida es el resultado de la fórmula de aceleración constante aplicada a los puntos de datos proporcionados",
+      "respuesta": "2.0",
+      "valor": "2.0"
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave afirma que la velocidad relativa es 3 m/s (diferencia de 8 y 5). El experto confirma que es la diferencia absoluta. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave dice 'dirección opuesta'. El experto dice 'sentido contrario al eje positivo'. Son equivalentes.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave dice 20 s. El experto calcula (500-100)/20 = 20. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave dice 100. El experto calcula 0.5 * 2 * 10^2 = 100. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave dice 3. El experto calcula (20 * 150) / 1000 = 3. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave dice que ambos recorren 50 m. El experto confirma que el producto v*t es igual para ambos (5*10=50 y 10*5=50). Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave dice 5 s. El experto calcula (0 - 20) / -4 = 5. Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave dice MRUA con aceleración de 2 m/s². El experto confirma el valor de 2.0 m/s² usando la fórmula x = 0.5 * a * t^2 (4 = 0.5 * a * 2^2 -> 4 = 2a -> a=2). Coinciden.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "La velocidad relativa se calcula como la diferencia de velocidades: v_rel = v2 - v1 = 8 m/s - 5 m/s = 3 m/s. La afirmación es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "En cinemática unidimensional, el signo negativo indica que el vector desplazamiento o velocidad apunta en sentido contrario al eje positivo definido en el sistema de referencia. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "La distancia restante es 500 m - 100 m = 400 m. Aplicando t = d/v, tenemos t = 400 m / 20 m/s = 20 s. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "Aplicando la fórmula x = 0.5 * a * t^2, tenemos x = 0.5 * 2 m/s^2 * (10 s)^2 = 1 * 100 = 100 m. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "La distancia es d = v * t = 20 m/s * 150 s = 3000 m. Dado que 1000 m equivalen a 1 km, 3000 m son 3 km. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "Objeto A: 5 m/s * 10 s = 50 m. Objeto B: 10 m/s * 5 s = 50 m. Ambos recorren 50 m. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "Usando vf = vi + a * t, tenemos 0 = 20 m/s + (-4 m/s^2) * t. Despejando t: 4t = 20, por lo tanto t = 5 s. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "Para un MRUA partiendo del reposo, x = 0.5 * a * t^2. Con t=2, x=4: 4 = 0.5 * a * 4, lo que da a = 2 m/s^2. Verificando con t=4, x=16: 16 = 0.5 * 2 * 16 = 16. La clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "rehacer:0": {
+    "preguntas": [
+     {
+      "orden": 1,
+      "tema": "Sistemas de referencia",
+      "nivel": "comprender",
+      "tipo": "truefalse",
+      "fuente": "",
+      "enunciado_compartido": "",
+      "sigue_enunciado_compartido": false,
+      "enunciado": "En un sistema de referencia inercial, dos observadores se desplazan en la misma dirección con velocidades constantes de 5 m/s y 8 m/s, respectivamente. La velocidad relativa entre ambos observadores es de 3 m/s.",
+      "formula": "",
+      "tabla": [],
+      "codigo": [],
+      "pregunta": "¿Es verdadera la afirmación anterior?",
+      "solucion": "La velocidad relativa v_r entre dos objetos que se mueven en la misma dirección se calcula como la diferencia de sus velocidades: 8 m/s - 5 m/s = 3 m/s. Por tanto, la afirmación es verdadera.",
+      "operacion": "8 - 5",
+      "opciones": [
+       {
+        "texto": "Verdadero",
+        "correcta": true
+       },
+       {
+        "texto": "Falso",
+        "correcta": false
+       }
+      ],
+      "items_izquierda": [],
+      "items_derecha": [],
+      "parejas": [],
+      "huecos": [],
+      "elementos": [],
+      "respuesta_texto": "Verdadero",
+      "retroalimentacion": "",
+      "rubrica": [],
+      "cumple": [
+       {
+        "debe": 1,
+        "trozo": "velocidades constantes de 5 m/s y 8 m/s"
+       }
+      ]
+     }
+    ]
+   },
+   "comprobar_2:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "Velocidad relativa = v2 - v1 = 8 m/s - 5 m/s = 3 m/s.",
+      "respuesta": "Verdadero",
+      "ambigua": false,
+      "motivo": "",
+      "otras_defendibles": [],
+      "no_cumple": [],
+      "apoyo": "",
+      "nivel": "aplicar"
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": true,
+      "programa": [
+       "v1 = 5",
+       "v2 = 8",
+       "relativa = v2 - v1",
+       "print(relativa == 3)"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "La velocidad relativa entre dos objetos que se mueven en la misma dirección se calcula restando sus velocidades: 8 m/s - 5 m/s = 3 m/s.",
+      "respuesta": "Verdadero, la velocidad relativa de un observador respecto a otro que se mueve en la misma dirección es la diferencia de sus velocidades escalares.",
+      "varias": "Si se considera la velocidad relativa como un vector, el resultado podría ser -3 m/s dependiendo de la dirección de referencia elegida."
+     }
+    ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "La velocidad relativa entre dos observadores A y B se define como v_rel = v_B - v_A. Si ambos se mueven en la misma dirección, la velocidad relativa puede ser 3 m/s (8 - 5 = 3) o -3 m/s (5 - 8 = -3), dependiendo de quién sea el observador de referencia. Sin embargo, el enunciado no especifica la dirección de los vectores velocidad (podrían moverse en sentidos opuestos, resultando en 13 m/s) ni aclara el marco de referencia, haciendo la afirmación ambigua.",
+      "reclamo": true,
+      "argumento": "La afirmación es incompleta porque no especifica que los observadores se mueven en el mismo sentido; si se movieran en sentidos opuestos, la velocidad relativa sería de 13 m/s, invalidando la respuesta como una verdad absoluta."
+     }
+    ]
+   },
+   "leer:_20": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "regla": "La salida es el resultado de la operación booleana (v2 - v1 == 3)",
+      "respuesta": "Verdadero",
+      "valor": "True"
+     }
+    ]
+   },
+   "fallo:_20": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La velocidad relativa entre dos objetos A y B se define como v_rel = v_A - v_B. Si ambos se mueven en la misma dirección (misma recta) y mismo sentido, las velocidades son 5 m/s y 8 m/s. La diferencia es 8 - 5 = 3 m/s. El enunciado especifica explícitamente que se desplazan en la 'misma dirección' y, al dar valores positivos sin indicar sentidos opuestos, se asume el mismo sentido. La afirmación es correcta bajo las condiciones dadas.",
+      "fallo": "no procede",
+      "motivo": ""
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave afirma que es verdadero, basándose en la diferencia escalar de las velocidades (8 - 5 = 3). El experto confirma que el resultado es verdadero mediante una operación booleana, aunque advierte que vectorialmente podría ser -3 m/s.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -672,8 +1296,16 @@
     ]
    },
    {
-    "nombre": "Cálculo de variables cinemáticas",
-    "idea": "Aplicar ecuaciones de movimiento para hallar posición, velocidad o aceleración.",
+    "nombre": "Cálculo de variables en MRU",
+    "idea": "Determinar posición, tiempo o velocidad constante en situaciones de movimiento.",
+    "peso": "medio",
+    "trae": [
+     "formula"
+    ]
+   },
+   {
+    "nombre": "Ecuaciones del MRUA",
+    "idea": "Aplicar las ecuaciones de movimiento para resolver problemas de aceleración.",
     "peso": "alto",
     "trae": [
      "formula"
@@ -681,19 +1313,17 @@
    },
    {
     "nombre": "Sistemas de referencia",
-    "idea": "Evaluar el movimiento relativo entre dos objetos con velocidades constantes.",
+    "idea": "Evaluar el movimiento relativo entre dos cuerpos con distintas velocidades.",
     "peso": "medio",
     "trae": [
      "formula"
     ]
    },
    {
-    "nombre": "Análisis de frenado y colisiones",
-    "idea": "Determinar distancias de seguridad y tiempos de reacción en casos reales.",
-    "peso": "alto",
-    "trae": [
-     "formula"
-    ]
+    "nombre": "Interpretación de resultados",
+    "idea": "Analizar la validez física de los resultados obtenidos en problemas de cinemática.",
+    "peso": "bajo",
+    "trae": []
    }
   ],
   "advertencia": "",
@@ -701,7 +1331,7 @@
   "toque": [
    {
     "estado": "clara",
-    "regla": "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente",
+    "regla": "El enunciado incluye todas las unidades de medida junto a sus valores numéricos",
     "alcance": [
      "todas"
     ]
@@ -715,57 +1345,57 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Distinguir si la velocidad relativa entre dos objetos es nula cuando ambos se mueven con la misma velocidad vectorial.",
+    "idea": "Afirmar que, en un sistema de referencia inercial, la velocidad relativa entre dos observadores que se desplazan a velocidades constantes de 5 m/s y 8 m/s en la misma dirección es de 3 m/s.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "tema": "Análisis de frenado y colisiones",
+    "tema": "Interpretación de resultados",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Definir el concepto de distancia de reacción en función del tiempo de percepción y la velocidad del vehículo.",
+    "idea": "Identificar el concepto físico que representa un resultado de posición negativa obtenido al calcular el desplazamiento de un objeto que se mueve con velocidad constante de -10 m/s durante 5 s.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Cálculo de variables cinemáticas",
+    "tema": "Cálculo de variables en MRU",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular la posición final del móvil tras el intervalo de aceleración constante.",
+    "idea": "Calcular el tiempo necesario para recorrer la distancia restante dividiendo la distancia pendiente entre la velocidad constante del tren.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
     "tipo": "numerical",
     "nivel": "aplicar",
-    "tema": "Sistemas de referencia",
+    "tema": "Ecuaciones del MRUA",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar la velocidad relativa de un objeto respecto a otro que se mueve en la misma dirección.",
+    "idea": "Determinar la distancia recorrida aplicando la ecuación de posición para el MRUA con velocidad inicial nula: x = 0.5 * a * t².",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
     "tipo": "numerical",
     "nivel": "aplicar",
-    "tema": "Análisis de frenado y colisiones",
+    "tema": "Cálculo de variables en MRU",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular la distancia mínima de frenado hasta detenerse completamente.",
+    "idea": "Calcular la distancia total recorrida en km utilizando la fórmula del MRU (d = v * t), realizando la conversión de unidades de metros a kilómetros.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
@@ -775,21 +1405,21 @@
     "recurso": "tabla",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular la aceleración a partir de los datos de velocidad y tiempo en una tabla.",
+    "idea": "Analizar la tabla de velocidades para determinar qué objeto recorre una mayor distancia total en sus respectivos intervalos de tiempo.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Cálculo de variables cinemáticas",
+    "tema": "Ecuaciones del MRUA",
     "recurso": "formula",
     "caso": 0,
     "varias": false,
-    "idea": "Evaluar la posición final comparando el efecto de la velocidad inicial y la aceleración.",
+    "idea": "Determinar el tiempo de frenado aplicando la ecuación de velocidad del MRUA: vf = vi + a * t.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    },
    {
@@ -799,9 +1429,9 @@
     "recurso": "tabla",
     "caso": 0,
     "varias": false,
-    "idea": "Deducir si el movimiento es uniforme o acelerado analizando la variación de posición en intervalos iguales.",
+    "idea": "Determinar si el movimiento es MRU o MRUA calculando la aceleración a partir de los datos de posición y tiempo de la tabla.",
     "reglas": [
-     "Si la pregunta lleva datos numéricos, cada uno incluye su unidad de medida correspondiente"
+     "El enunciado incluye todas las unidades de medida junto a sus valores numéricos"
     ]
    }
   ],
@@ -811,7 +1441,13 @@
    ],
    "pedidas": 8,
    "creadas": 8,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 8,
+    "confirmadas": 8,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -820,7 +1456,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "Dos vehículos circulan por una autopista recta manteniendo exactamente la misma velocidad ",
+    "enunciado": "En un sistema de referencia inercial, dos observadores se desplazan en la misma dirección ",
     "respuesta": "Verdadero",
     "avisos": []
    },
@@ -828,59 +1464,59 @@
     "num": 2,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Cuando un conductor observa un peligro y decide pisar el pedal del freno, el vehículo reco",
-    "respuesta": "distancia de reacción",
+    "enunciado": "Un objeto se mueve con una velocidad constante de -10 m/s durante un intervalo de 5 s.\nSi ",
+    "respuesta": "dirección opuesta",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Un móvil parte del reposo con una aceleración constante de 2 m/s² durante un intervalo de ",
-    "respuesta": "100 m",
+    "enunciado": "Un tren viaja a una velocidad constante de 20 m/s y debe cubrir una distancia total de 500",
+    "respuesta": "20 s",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "Dos trenes, A y B, se desplazan en la misma dirección y sentido. El tren A circula a 80 km",
-    "respuesta": "20",
+    "enunciado": "Un coche parte del reposo con una aceleración constante de 2 m/s² durante un tiempo de 10 ",
+    "respuesta": "100",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "numerical",
     "nivel": "aplicar",
-    "enunciado": "Un coche que circula a una velocidad inicial de 30 m/s aplica los frenos, experimentando u",
-    "respuesta": "75",
+    "enunciado": "Un vehículo viaja a una velocidad constante de 20 m/s durante un intervalo de tiempo de 15",
+    "respuesta": "3",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "A continuación se presentan los datos cinemáticos de un objeto en movimiento:\n| Tiempo (s)",
-    "respuesta": "2 m/s²",
+    "enunciado": "Se analizan dos objetos según la siguiente tabla de datos de movimiento rectilíneo:\n| Obje",
+    "respuesta": "Ambos objetos recorren el mismo desplazamiento de 50 m.",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un móvil inicia su movimiento con una velocidad inicial de 10 m/s y una aceleración consta",
-    "respuesta": "75 m",
+    "enunciado": "Un proyectil se lanza con una velocidad inicial de 20 m/s y experimenta una aceleración co",
+    "respuesta": "5 s",
     "avisos": []
    },
    {
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Se analizan los datos de posición de un objeto en diferentes instantes de tiempo:\n| Tiempo",
-    "respuesta": "Movimiento rectilíneo uniformemente acelerado",
+    "enunciado": "Se registra el movimiento de un objeto en la siguiente tabla de mediciones:\n| Tiempo (s) |",
+    "respuesta": "MRUA con aceleración constante de 2 m/s².",
     "avisos": []
    }
   ],
-  "xml_sha256": "c2a635ba24ad9b71c9d4291da326a9392ac464b53c3d6536c1626e6dc57c5975"
+  "xml_sha256": "5187e74aed6afb9f8077c001af8cc2170ae0fbcceb83954c4854884bebf5161e"
  }
 }

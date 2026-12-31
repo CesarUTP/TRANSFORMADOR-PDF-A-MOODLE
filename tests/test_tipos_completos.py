@@ -48,6 +48,10 @@ EXCEPCIONES = {
         "no tienen forma que elegir",
     "cato-editor.js: essay multichoice numerical shortanswer truefalse":
         "los que no llevan tabla, código ni fórmula aparte, como cato_editor.SIN_RECURSO",
+    "cato_crear.py: cloze essay matching ordering":
+        "las que tienen una sola respuesta que citar en el aviso «Marca tú la respuesta»; las demás llevan el aviso general",
+    "cato_crear.py: cloze essay matching ordering truefalse":
+        "las que tienen una respuesta escrita que otra pregunta podría delatar",
     "cato_editor.py: cloze matching ordering shortanswer truefalse":
         "los demás parten del nivel «comprender»",
     "cato_editor.py: essay multichoice numerical shortanswer truefalse":
@@ -79,7 +83,7 @@ EXCEPCIONES = {
     "procedencia.js: numerical shortanswer":
         "las dos usan el caso general: su respuesta es el texto escrito",
     "revision_ia.py: cloze essay matching":
-        "en el editor no se comprueban y la pantalla lo dice",
+        "no los contesta la lectura con opciones a la vista; los comprueba cato_comprobar, como a todos",
     "schema_adapter.py: cloze matching multichoice ordering truefalse":
         "las que solo tienen enunciado y una respuesta escrita",
     "tarjetas.js: cloze matching multichoice ordering":

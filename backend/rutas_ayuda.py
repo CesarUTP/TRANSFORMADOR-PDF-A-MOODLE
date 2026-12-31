@@ -60,7 +60,7 @@ def api_mejorar_enunciado(body: EnunciadoBody):
 # El editor la muestra marcada y solo la aplica si el docente la acepta.
 @router.post("/api/sugerir_respuesta")
 def api_sugerir_respuesta(body: RetroalimentacionBody):
-    return _con_cupo_puntual(ayuda_ia.sugerir_respuesta, body.pregunta, body.respuesta)
+    return _con_cupo_puntual(revision_ia.sugerir_respuesta, body.pregunta, body.respuesta)
 
 
 # Cato propone opciones incorrectas más creíbles para UNA selección múltiple (el docente acepta o rechaza).

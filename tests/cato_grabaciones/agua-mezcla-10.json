@@ -17,19 +17,25 @@
   "duracion": 45
  },
  "modelo": "gemini-3.1-flash-lite",
- "grabado": "2026-12-23",
+ "grabado": "2026-12-31",
  "uso": {
-  "llamadas": 7,
-  "prompt_tokens": 22888,
-  "output_tokens": 8785,
-  "cached_tokens": 6712,
-  "segundos": 29.6,
-  "reloj": 29.8
+  "llamadas": 15,
+  "prompt_tokens": 41914,
+  "output_tokens": 12358,
+  "cached_tokens": 5121,
+  "segundos": 41.3,
+  "reloj": 28.4
  },
  "metricas": {
   "pedidas": 10,
   "creadas": 10,
   "para_revisar": 0,
+  "comprobadas": {
+   "total": 10,
+   "confirmadas": 10,
+   "sin_marcar": 0,
+   "cambiadas": 0
+  },
   "omitidas": 0,
   "tipos_pedidos": {
    "truefalse": 2,
@@ -58,62 +64,56 @@
   "avisos": {},
   "avisos_generales": [],
   "correcta_por_letra": {
-   "A": 2,
-   "B": 1,
+   "A": 1,
+   "B": 2,
    "C": 1,
    "D": 1
   },
-  "correcta_es_la_mas_larga": 0,
+  "correcta_es_la_mas_larga": 1,
   "faltan": null
  },
  "ia": {
   "temas": {
    "temas": {
-    "titulo": "Quiz: Dinámica del ciclo hidrológico",
+    "titulo": "Quiz: Dinámicas del Ciclo Hidrológico",
     "temas": [
      {
-      "nombre": "Mecanismos de transferencia",
-      "idea": "Explicar cómo la energía solar y la gravedad impulsan el movimiento del agua.",
-      "trae": [],
-      "peso": "medio"
-     },
-     {
-      "nombre": "Evapotranspiración y condensación",
-      "idea": "Analizar los factores que afectan la evaporación y la formación de nubes.",
-      "trae": [],
-      "peso": "medio"
-     },
-     {
-      "nombre": "Cuantificación de la precipitación",
-      "idea": "Calcular volúmenes de agua a partir de mediciones pluviométricas.",
-      "trae": [
-       "formula"
-      ],
-      "peso": "alto"
-     },
-     {
-      "nombre": "Escorrentía e infiltración",
-      "idea": "Evaluar cómo el uso del suelo altera el balance entre escorrentía e infiltración.",
+      "nombre": "Procesos de transferencia",
+      "idea": "Explicar cómo la energía solar y la gravedad impulsan la evaporación y transpiración.",
       "trae": [],
       "peso": "alto"
      },
      {
-      "nombre": "Dinámica de acuíferos",
-      "idea": "Describir el movimiento del agua subterránea y el impacto de su extracción.",
-      "trae": [],
-      "peso": "medio"
-     },
-     {
-      "nombre": "Reservorios y tiempo de residencia",
-      "idea": "Comparar la distribución del agua y su permanencia en distintos reservorios.",
+      "nombre": "Condensación y precipitación",
+      "idea": "Analizar la formación de nubes y los factores que determinan el tipo de precipitación.",
       "trae": [
        "tabla"
       ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Escorrentía e infiltración",
+      "idea": "Evaluar cómo las características del suelo afectan el destino del agua de lluvia.",
+      "trae": [],
       "peso": "alto"
      },
      {
-      "nombre": "Impacto humano en el ciclo",
-      "idea": "Analizar las consecuencias de la deforestación y el calentamiento global.",
+      "nombre": "Aguas subterráneas",
+      "idea": "Describir el funcionamiento de los acuíferos y el movimiento del nivel freático.",
+      "trae": [],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Reservorios y residencia",
+      "idea": "Comparar los tiempos de residencia del agua en diferentes reservorios del planeta.",
+      "trae": [
+       "tabla"
+      ],
+      "peso": "medio"
+     },
+     {
+      "nombre": "Impacto humano",
+      "idea": "Analizar las consecuencias de la deforestación y el calentamiento en el ciclo del agua.",
       "trae": [],
       "peso": "alto"
      }
@@ -126,92 +126,92 @@
     "1": {
      "orden": 1,
      "datos": "",
-     "idea": "Determinar si la radiación solar y la gravedad son los únicos motores del ciclo hidrológico.",
-     "razonamiento": "Identificar que el sol provee energía para el movimiento y la gravedad para el retorno y escurrimiento, confirmando la afirmación como verdadera.",
-     "giro": "La mención de otros posibles factores como el viento o la rotación terrestre que no son los motores primarios.",
-     "error_comun": "Creer que la evaporación es el único motor y marcar falso.",
-     "caso": "El funcionamiento global del ciclo del agua en la Tierra."
+     "idea": "Afirmar que la energía solar impulsa la evaporación y la gravedad es la fuerza responsable de que el agua retorne a la superficie terrestre.",
+     "razonamiento": "Identificar que el ciclo hidrológico depende de la radiación solar para el cambio de estado y de la gravedad para el movimiento descendente.",
+     "giro": "Confundir el rol de la gravedad con el de la energía solar.",
+     "error_comun": "Creer que la energía solar es la única fuerza que mueve todo el ciclo.",
+     "caso": "El funcionamiento dinámico del ciclo del agua en la Tierra."
     },
     "2": {
      "orden": 2,
      "datos": "",
-     "idea": "Relacionar procesos de cambio de estado con su definición técnica.",
-     "razonamiento": "Asociar evaporación, transpiración, sublimación, condensación y punto de rocío con sus descripciones precisas del material.",
-     "giro": "Incluir un distractor como 'precipitación' que no tiene pareja en los procesos de cambio de estado descritos.",
-     "error_comun": "Confundir sublimación con evaporación o transpiración.",
+     "idea": "Emparejar los conceptos de condensación, núcleos de condensación, punto de rocío, precipitación y pluviómetro con sus definiciones técnicas.",
+     "razonamiento": "Relacionar cada término con su proceso o instrumento específico descrito en el material.",
+     "giro": "Incluir un distractor que describe un proceso de evaporación en lugar de condensación o precipitación.",
+     "error_comun": "Confundir el punto de rocío con la temperatura de congelación.",
      "caso": ""
     },
     "3": {
      "orden": 3,
      "datos": "",
-     "idea": "Completar el concepto de medición de lluvia y su equivalencia volumétrica.",
-     "razonamiento": "Identificar que el instrumento es el pluviómetro, la unidad es el milímetro y la equivalencia es un litro por metro cuadrado.",
-     "giro": "La confusión entre las unidades de medida de longitud y volumen.",
-     "error_comun": "Confundir el pluviómetro con otro instrumento o la equivalencia volumétrica.",
+     "idea": "Completar un texto sobre los factores que determinan la escorrentía e infiltración: pendiente, tipo de suelo y cobertura vegetal.",
+     "razonamiento": "Identificar las variables físicas que controlan el destino del agua de lluvia al tocar el suelo.",
+     "giro": "Intercambiar los efectos de la vegetación y la pavimentación en la infiltración.",
+     "error_comun": "Pensar que la pendiente no afecta la infiltración.",
      "caso": ""
     },
     "4": {
      "orden": 4,
      "datos": "",
-     "idea": "Nombrar la fuerza que impulsa el retorno del agua hacia las partes bajas del terreno.",
-     "razonamiento": "Recordar que la gravedad es la fuerza responsable del escurrimiento y caída del agua hacia zonas de menor altitud.",
-     "giro": "Confundir la fuerza motriz de ascenso (calor) con la de descenso (gravedad).",
-     "error_comun": "Responder 'energía solar' en lugar de 'gravedad'.",
+     "idea": "Definir el término técnico para la capa de roca o sedimento que almacena y permite la circulación de agua subterránea.",
+     "razonamiento": "Reconocer la definición de acuífero dentro del contexto de las aguas subterráneas.",
+     "giro": "Confundir acuífero con nivel freático.",
+     "error_comun": "Llamarlo simplemente reserva de agua o pozo.",
      "caso": ""
     },
     "5": {
      "orden": 5,
-     "datos": "Un área con alta radiación solar, vientos constantes y aire seco, comparada con una zona húmeda y fría.",
-     "idea": "Identificar en qué condiciones será mayor la tasa de evaporación.",
-     "razonamiento": "Aplicar la regla de que la velocidad de evaporación aumenta con la temperatura, el viento y la baja humedad del aire.",
-     "giro": "La presencia de alta humedad en la zona fría que reduce la tasa de evaporación a pesar de otros factores.",
-     "error_comun": "Ignorar el efecto del aire seco y centrarse solo en la temperatura.",
-     "caso": "Factores ambientales que afectan la tasa de evaporación en diferentes regiones."
+     "datos": "Un día con alta temperatura, viento constante y aire seco sobre un lago.",
+     "idea": "Determinar cómo afectan las condiciones ambientales dadas a la velocidad de evaporación del agua del lago.",
+     "razonamiento": "Aplicar la regla de que la evaporación aumenta con la temperatura, el viento y la sequedad del aire.",
+     "giro": "El estudiante debe identificar que los tres factores actúan en la misma dirección.",
+     "error_comun": "Pensar que el viento disminuye la evaporación al enfriar la superficie.",
+     "caso": "Factores que aceleran la transferencia de agua a la atmósfera."
     },
     "6": {
      "orden": 6,
-     "datos": "Un pluviómetro recoge 15 mm de agua en un patio de 10 metros cuadrados.",
-     "idea": "Calcular el volumen total de agua caída en el patio.",
-     "razonamiento": "Multiplicar los 15 litros (15 mm * 1 litro/m2) por los 10 metros cuadrados para obtener 150 litros.",
-     "giro": "La conversión de milímetros a litros por metro cuadrado antes de multiplicar por el área.",
-     "error_comun": "Multiplicar 15 por 10 sin entender la equivalencia de 1 mm por metro cuadrado.",
-     "caso": "Cálculo de precipitación en un área específica."
+     "datos": "Una nube con gotas pequeñas que asciende y se enfría, encontrando partículas de sal marina.",
+     "idea": "Identificar el proceso físico que ocurre cuando el aire húmedo alcanza el punto de rocío en presencia de núcleos de condensación.",
+     "razonamiento": "Relacionar el enfriamiento del aire con la formación de gotas alrededor de núcleos específicos.",
+     "giro": "Distinguir entre la formación de nubes y la precipitación.",
+     "error_comun": "Creer que la precipitación ocurre inmediatamente al formarse la nube.",
+     "caso": "Dinámica de formación de nubes."
     },
     "7": {
      "orden": 7,
-     "datos": "Una zona urbana pavimentada frente a una zona boscosa con suelo arenoso ante una lluvia intensa.",
-     "idea": "Determinar si la pavimentación reduce la infiltración y aumenta la escorrentía.",
-     "razonamiento": "Aplicar el principio de que el pavimento impide la infiltración, forzando la escorrentía superficial.",
-     "giro": "La comparación con el suelo arenoso que facilita la infiltración.",
-     "error_comun": "Pensar que la pavimentación no afecta la infiltración.",
-     "caso": "Impacto del uso del suelo en el balance hídrico."
+     "datos": "Una zona urbana pavimentada frente a un área boscosa con suelo arenoso ante una lluvia intensa.",
+     "idea": "Decidir si la afirmación sobre el aumento del riesgo de inundaciones en la zona pavimentada es verdadera o falsa.",
+     "razonamiento": "Comparar la capacidad de infiltración del suelo arenoso frente a la impermeabilidad del pavimento.",
+     "giro": "El estudiante debe aplicar el concepto de escorrentía superficial en superficies selladas.",
+     "error_comun": "Ignorar el efecto del tipo de suelo en la infiltración.",
+     "caso": "Impacto del uso del suelo en la escorrentía."
     },
     "8": {
      "orden": 8,
-     "datos": "Extracción de agua en un acuífero costero a un ritmo superior a su recarga natural.",
-     "idea": "Analizar la consecuencia de bajar el nivel freático cerca de la costa.",
-     "razonamiento": "Relacionar el descenso del nivel freático con la pérdida de presión que permite la intrusión de agua salada.",
-     "giro": "La relación indirecta entre extracción y salinización del acuífero.",
-     "error_comun": "Creer que la extracción solo afecta la cantidad de agua y no la calidad.",
-     "caso": "Gestión de aguas subterráneas en zonas costeras."
+     "datos": "Extracción masiva de agua en un acuífero costero que causa el descenso del nivel freático.",
+     "idea": "Analizar la consecuencia directa de la extracción excesiva de agua subterránea cerca de la costa.",
+     "razonamiento": "Relacionar el descenso del nivel freático con la intrusión de agua salada en el acuífero.",
+     "giro": "Diferenciar entre agotamiento del recurso y contaminación salina.",
+     "error_comun": "Pensar que el nivel freático sube al extraer agua.",
+     "caso": "Gestión de acuíferos y riesgos ambientales."
     },
     "9": {
      "orden": 9,
-     "datos": "Comparar una molécula de agua en la atmósfera, en un río y en un glaciar.",
-     "idea": "Analizar qué reservorio tiene el mayor tiempo de residencia.",
-     "razonamiento": "Comparar los tiempos: días (atmósfera), meses (ríos) y miles de años (glaciares/océanos profundos).",
-     "giro": "La confusión entre el volumen total del reservorio y el tiempo de residencia de una molécula.",
-     "error_comun": "Asumir que el reservorio más grande siempre tiene el mayor tiempo de residencia.",
-     "caso": "Distribución y permanencia del agua en la Tierra."
+     "datos": "Comparación de tiempos de residencia: atmósfera (9 días), ríos (meses), océanos (miles de años).",
+     "idea": "Analizar por qué el tiempo de residencia es significativamente mayor en los océanos que en la atmósfera.",
+     "razonamiento": "Relacionar la escala del reservorio y la velocidad de circulación del agua en cada sistema.",
+     "giro": "Comparar la escala temporal con la capacidad de almacenamiento.",
+     "error_comun": "Asumir que el tiempo de residencia es igual en todos los reservorios debido a la continuidad del ciclo.",
+     "caso": "Análisis de la dinámica de los reservorios globales."
     },
     "10": {
      "orden": 10,
-     "datos": "Una región que ha sufrido deforestación masiva y un aumento de 2 grados en la temperatura media.",
-     "idea": "Analizar los efectos combinados en el ciclo hidrológico local.",
-     "razonamiento": "Relacionar la deforestación con menor transpiración/infiltración y el calentamiento con mayor capacidad de vapor de agua, resultando en eventos extremos.",
-     "giro": "La combinación de efectos locales (deforestación) y globales (calentamiento).",
-     "error_comun": "Pensar que el calentamiento global solo aumenta la lluvia sin considerar la sequía en otras zonas.",
-     "caso": "Consecuencias de la actividad humana en el ciclo del agua."
+     "datos": "Región con deforestación masiva y aumento de temperatura global.",
+     "idea": "Analizar el efecto combinado de la deforestación y el calentamiento en el ciclo del agua local.",
+     "razonamiento": "Relacionar la menor transpiración por deforestación con la mayor capacidad de retención de vapor de una atmósfera cálida.",
+     "giro": "Identificar que ambos factores alteran el ciclo de formas distintas pero complementarias.",
+     "error_comun": "Creer que la deforestación aumenta la infiltración.",
+     "caso": "Consecuencias de la actividad humana en el ciclo hidrológico."
     }
    }
   },
@@ -220,17 +220,17 @@
     "preguntas": [
      {
       "orden": 1,
-      "tema": "Mecanismos de transferencia",
+      "tema": "Procesos de transferencia",
       "nivel": "comprender",
       "tipo": "truefalse",
       "fuente": "La energía que lo mueve es la radiación del Sol, y la gravedad es la fuerza que hace que el agua vuelva a caer y a escurrir hacia las partes más bajas del terreno.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La radiación solar y la gravedad son los únicos motores responsables del movimiento y circulación del agua en el ciclo hidrológico.",
+      "enunciado": "La energía solar es el motor principal que impulsa la evaporación, mientras que la gravedad es la fuerza responsable de que el agua retorne a la superficie terrestre y se desplace hacia las zonas bajas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Es verdadera la afirmación?",
+      "pregunta": "",
       "solucion": "Verdadero",
       "operacion": "",
       "opciones": [
@@ -247,25 +247,26 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Verdadero",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
         "debe": 1,
-        "trozo": "La radiación solar y la gravedad son los únicos motores"
+        "trozo": "La energía solar es el motor principal que impulsa la evaporación, mientras que la gravedad es la fuerza responsable de que el agua retorne a la superficie terrestre"
        }
       ]
      },
      {
       "orden": 2,
-      "tema": "Evapotranspiración y condensación",
+      "tema": "Condensación y precipitación",
       "nivel": "comprender",
       "tipo": "matching",
-      "fuente": "La evaporación es el paso del agua del estado líquido al gaseoso. Las plantas también liberan vapor de agua a través de los estomas de sus hojas; este proceso se llama transpiración. La sublimación es el paso directo del hielo o la nieve al vapor sin pasar por el estado líquido. Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas.",
+      "fuente": "Cuando el aire húmedo asciende, se expande y se enfría. Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación. Así se forman las nubes y la niebla. La precipitación se mide en milímetros: un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado de superficie. Un pluviómetro es el instrumento que se usa para medirla.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Relacione cada proceso hidrológico con su definición técnica correspondiente.",
+      "enunciado": "Relaciona cada concepto o instrumento con su definición técnica correspondiente.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -274,19 +275,19 @@
       "operacion": "",
       "opciones": [],
       "items_izquierda": [
-       "Evaporación",
-       "Transpiración",
-       "Sublimación",
        "Condensación",
-       "Punto de rocío"
+       "Núcleos de condensación",
+       "Punto de rocío",
+       "Precipitación",
+       "Pluviómetro"
       ],
       "items_derecha": [
-       "Paso de agua líquida a gas",
-       "Liberación de vapor por estomas",
-       "Paso directo de hielo a vapor",
-       "Formación de gotas por enfriamiento",
-       "Temperatura donde el vapor se condensa",
-       "Caída de agua al suelo"
+       "Proceso de paso de vapor a gotas diminutas",
+       "Partículas como polvo o sal que permiten la formación de nubes",
+       "Temperatura a la cual el vapor de agua se condensa",
+       "Caída de agua en forma de lluvia, nieve o granizo",
+       "Instrumento para medir la precipitación",
+       "Proceso de paso del agua líquida a vapor"
       ],
       "parejas": [
        {
@@ -311,25 +312,21 @@
        }
       ],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
-      "cumple": [
-       {
-        "debe": 1,
-        "trozo": "Relacione cada proceso hidrológico con su definición"
-       }
-      ]
+      "cumple": []
      },
      {
       "orden": 3,
-      "tema": "Cuantificación de la precipitación",
+      "tema": "Escorrentía e infiltración",
       "nivel": "comprender",
       "tipo": "cloze",
-      "fuente": "La precipitación se mide en milímetros: un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado de superficie. Un pluviómetro es el instrumento que se usa para medirla.",
+      "fuente": "La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal y de la intensidad de la lluvia. En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "La cantidad de agua caída se mide con un [A], expresándose en [B]. Esta unidad significa que cae un [C] de agua por cada metro cuadrado.",
+      "enunciado": "La distribución del agua de lluvia al llegar al suelo depende de factores físicos como la [A], el [B] y la [C]. Mientras que un suelo con vegetación favorece la infiltración, una superficie pavimentada aumenta la escorrentía.",
       "formula": "",
       "tabla": [],
       "codigo": [],
@@ -345,15 +342,15 @@
         "marcador": "A",
         "opciones": [
          {
-          "texto": "pluviómetro",
+          "texto": "pendiente",
           "correcta": true
          },
          {
-          "texto": "higrómetro",
+          "texto": "temperatura",
           "correcta": false
          },
          {
-          "texto": "barómetro",
+          "texto": "evapotranspiración",
           "correcta": false
          }
         ]
@@ -362,15 +359,15 @@
         "marcador": "B",
         "opciones": [
          {
-          "texto": "milímetros",
+          "texto": "tipo de suelo",
           "correcta": true
          },
          {
-          "texto": "litros",
+          "texto": "nivel freático",
           "correcta": false
          },
          {
-          "texto": "centímetros",
+          "texto": "tiempo de residencia",
           "correcta": false
          }
         ]
@@ -379,90 +376,92 @@
         "marcador": "C",
         "opciones": [
          {
-          "texto": "litro",
+          "texto": "cobertura vegetal",
           "correcta": true
          },
          {
-          "texto": "mililitro",
+          "texto": "radiación solar",
           "correcta": false
          },
          {
-          "texto": "metro cúbico",
+          "texto": "velocidad del viento",
           "correcta": false
          }
         ]
        }
       ],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "La cantidad de agua caída se mide con un [A]"
+        "debe": 3,
+        "trozo": "pendiente, el [B] y la [C]"
        }
       ]
      },
      {
       "orden": 4,
-      "tema": "Mecanismos de transferencia",
+      "tema": "Aguas subterráneas",
       "nivel": "comprender",
       "tipo": "shortanswer",
-      "fuente": "la gravedad es la fuerza que hace que el agua vuelva a caer y a escurrir hacia las partes más bajas del terreno.",
+      "fuente": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Identifique la fuerza física principal que impulsa el movimiento del agua hacia las zonas de menor altitud en la superficie terrestre.",
+      "enunciado": "Indica el término técnico que define a la capa de roca o sedimento capaz de almacenar agua y permitir su circulación subterránea.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es esa fuerza?",
-      "solucion": "gravedad",
+      "pregunta": "",
+      "solucion": "acuífero",
       "operacion": "",
       "opciones": [],
       "items_izquierda": [],
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
-      "respuesta_texto": "gravedad",
+      "elementos": [],
+      "respuesta_texto": "acuífero",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "Identifique la fuerza física principal"
+        "debe": 4,
+        "trozo": "término técnico que define a la capa de roca o sedimento"
        }
       ]
      },
      {
       "orden": 5,
-      "tema": "Evapotranspiración y condensación",
+      "tema": "Procesos de transferencia",
       "nivel": "aplicar",
       "tipo": "multichoice",
       "fuente": "La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Considere dos regiones: la Región A presenta alta radiación solar, vientos constantes y aire seco; la Región B es una zona húmeda y fría. En base a los factores que influyen en el proceso, ¿en qué condiciones será mayor la tasa de evaporación?",
+      "enunciado": "Considera un lago durante un día con alta temperatura, viento constante y aire seco. ¿Cómo se ve afectada la velocidad de evaporación en comparación con un día sin viento y aire húmedo?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿En qué región es mayor la evaporación?",
-      "solucion": "Región A",
+      "pregunta": "",
+      "solucion": "La evaporación aumenta debido a que la temperatura elevada, el viento y la sequedad del aire favorecen el paso de agua al estado gaseoso.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Región A, debido a la combinación de alta temperatura, viento y baja humedad",
+        "texto": "Aumenta significativamente porque los tres factores actúan a favor del proceso.",
         "correcta": true
        },
        {
-        "texto": "Región B, porque el frío permite que el agua se mantenga más tiempo en estado líquido",
+        "texto": "Disminuye porque el viento enfría la superficie del agua.",
         "correcta": false
        },
        {
-        "texto": "Región B, porque la alta humedad favorece la evaporación constante",
+        "texto": "Se mantiene constante ya que la temperatura compensa la falta de humedad.",
         "correcta": false
        },
        {
-        "texto": "Ambas regiones tienen tasas iguales al depender solo de la radiación solar",
+        "texto": "Disminuye debido a que el aire seco impide la formación de vapor.",
         "correcta": false
        }
       ],
@@ -470,46 +469,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "Región A, debido a la combinación de alta temperatura, viento y baja humedad"
+        "debe": 5,
+        "trozo": "alta temperatura, viento constante y aire seco"
        }
       ]
      },
      {
       "orden": 6,
-      "tema": "Cuantificación de la precipitación",
+      "tema": "Condensación y precipitación",
       "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado de superficie.",
+      "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación. Así se forman las nubes y la niebla.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un pluviómetro registra una precipitación de 15 mm en un patio con una superficie total de 10 metros cuadrados.",
+      "enunciado": "Una masa de aire húmedo asciende, se enfría y alcanza el punto de rocío en presencia de partículas de sal marina. ¿Qué proceso físico ocurre en este momento?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el volumen total de agua caída en el patio?",
-      "solucion": "150 litros",
-      "operacion": "15 * 10",
+      "pregunta": "",
+      "solucion": "El vapor de agua se condensa sobre los núcleos de condensación (partículas de sal) formando gotas diminutas que constituyen nubes o niebla.",
+      "operacion": "",
       "opciones": [
        {
-        "texto": "150 litros",
+        "texto": "Se forman nubes o niebla mediante la condensación del vapor alrededor de las partículas.",
         "correcta": true
        },
        {
-        "texto": "15 litros",
+        "texto": "Ocurre una precipitación inmediata al chocar las partículas de sal con el vapor.",
         "correcta": false
        },
        {
-        "texto": "1.5 litros",
+        "texto": "El agua se sublima directamente al estado sólido por la presencia de sal.",
         "correcta": false
        },
        {
-        "texto": "1500 litros",
+        "texto": "La temperatura desciende drásticamente provocando la evaporación de las gotas.",
         "correcta": false
        }
       ],
@@ -517,13 +517,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "150 litros"
+        "debe": 6,
+        "trozo": "gotas pequeñas que asciende y se enfría, encontrando partículas de sal marina"
        }
       ]
      },
@@ -535,11 +536,11 @@
       "fuente": "En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Ante una lluvia intensa, una zona urbana pavimentada presentará una mayor escorrentía y una menor infiltración que una zona boscosa con suelo arenoso.",
+      "enunciado": "Ante una lluvia intensa, una zona urbana pavimentada presenta un mayor riesgo de inundaciones en comparación con un área boscosa de suelo arenoso, debido a la diferencia en su capacidad de infiltración.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Es verdadera la afirmación?",
+      "pregunta": "",
       "solucion": "Verdadero",
       "operacion": "",
       "opciones": [
@@ -556,46 +557,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "Verdadero",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "pavimentada presentará una mayor escorrentía y una menor infiltración"
+        "debe": 7,
+        "trozo": "zona urbana pavimentada frente a un área boscosa con suelo arenoso"
        }
       ]
      },
      {
       "orden": 8,
-      "tema": "Dinámica de acuíferos",
+      "tema": "Aguas subterráneas",
       "nivel": "analizar",
       "tipo": "multichoice",
       "fuente": "La extracción excesiva de agua subterránea hace descender el nivel freático y, cerca de la costa, puede permitir que el agua salada invada el acuífero.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "En un acuífero costero, la extracción de agua subterránea se realiza a un ritmo superior al de su recarga natural, provocando un descenso continuo del nivel freático.",
+      "enunciado": "En un acuífero costero, la extracción masiva de agua provoca un descenso del nivel freático. ¿Cuál es la consecuencia ambiental más probable de este fenómeno?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué consecuencia principal tiene este descenso en el acuífero?",
-      "solucion": "La intrusión de agua salada en el acuífero debido a la pérdida de presión",
+      "pregunta": "",
+      "solucion": "La intrusión de agua salada en el acuífero debido a la pérdida de presión del agua dulce.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La intrusión de agua salada en el acuífero debido a la pérdida de presión",
+        "texto": "La intrusión de agua salada que contamina el acuífero.",
         "correcta": true
        },
        {
-        "texto": "El aumento de la velocidad de infiltración desde la superficie",
+        "texto": "El aumento del nivel freático por la descompresión de las rocas.",
         "correcta": false
        },
        {
-        "texto": "La mejora en la calidad del agua por filtración natural",
+        "texto": "La purificación natural del agua por filtración acelerada.",
         "correcta": false
        },
        {
-        "texto": "La disminución de la escorrentía superficial en zonas aledañas",
+        "texto": "El cese total de la circulación de agua hacia los manantiales.",
         "correcta": false
        }
       ],
@@ -603,46 +605,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "La intrusión de agua salada en el acuífero"
+        "debe": 8,
+        "trozo": "Extracción masiva de agua en un acuífero costero"
        }
       ]
      },
      {
       "orden": 9,
-      "tema": "Reservorios y tiempo de residencia",
+      "tema": "Reservorios y residencia",
       "nivel": "analizar",
       "tipo": "multichoice",
       "fuente": "El tiempo de residencia es el tiempo promedio que una molécula de agua permanece en un reservorio: unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos o en los glaciares.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Se compara una molécula de agua en tres reservorios distintos: la atmósfera, un río y un glaciar.",
+      "enunciado": "Si comparamos el tiempo de residencia del agua en la atmósfera (9 días) frente a los océanos (miles de años), ¿qué factor explica esta disparidad?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál de estos reservorios presenta el mayor tiempo de residencia?",
-      "solucion": "Glaciar",
+      "pregunta": "",
+      "solucion": "La diferencia radica en la escala del reservorio y la velocidad con la que el agua se renueva o circula en cada sistema.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Glaciar",
+        "texto": "La mayor capacidad de almacenamiento y menor tasa de renovación de los océanos.",
         "correcta": true
        },
        {
-        "texto": "Atmósfera",
+        "texto": "La atmósfera es un reservorio más pequeño que no puede retener agua por mucho tiempo.",
         "correcta": false
        },
        {
-        "texto": "Río",
+        "texto": "El agua en los océanos es salada, lo que impide que se evapore rápidamente.",
         "correcta": false
        },
        {
-        "texto": "Todos tienen tiempos similares",
+        "texto": "La gravedad actúa con mayor fuerza sobre las moléculas de agua en la atmósfera.",
         "correcta": false
        }
       ],
@@ -650,46 +653,47 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "miles de años en los océanos profundos o en los glaciares"
+        "debe": 9,
+        "trozo": "atmósfera (9 días), ríos (meses), océanos (miles de años)"
        }
       ]
      },
      {
       "orden": 10,
-      "tema": "Impacto humano en el ciclo",
+      "tema": "Impacto humano",
       "nivel": "analizar",
       "tipo": "multichoice",
       "fuente": "La deforestación reduce la transpiración y la infiltración y aumenta la escorrentía y la erosión. El calentamiento global intensifica el ciclo: una atmósfera más cálida puede contener más vapor de agua, lo que favorece lluvias más intensas en algunas regiones y sequías más largas en otras.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Una región experimenta deforestación masiva y, simultáneamente, se ve afectada por un aumento global de la temperatura media.",
+      "enunciado": "En una región afectada por deforestación masiva y calentamiento global, ¿cómo se altera el ciclo hidrológico local?",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Cuál es el efecto combinado más probable en su ciclo hidrológico local?",
-      "solucion": "Mayor escorrentía local sumada a una intensificación de eventos extremos como lluvias torrenciales o sequías",
+      "pregunta": "",
+      "solucion": "La deforestación disminuye la transpiración y la infiltración, mientras que el calentamiento permite una atmósfera con más vapor, provocando eventos extremos como lluvias intensas o sequías.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "Mayor escorrentía local sumada a una intensificación de eventos extremos como lluvias torrenciales o sequías",
+        "texto": "Se reduce la transpiración e infiltración, mientras la atmósfera cálida favorece eventos climáticos extremos.",
         "correcta": true
        },
        {
-        "texto": "Aumento de la transpiración y reducción del riesgo de erosión",
+        "texto": "Aumenta la infiltración debido a que el suelo queda expuesto al sol.",
         "correcta": false
        },
        {
-        "texto": "Estabilización del nivel freático debido al aumento de vapor de agua",
+        "texto": "El calentamiento global compensa la pérdida de transpiración manteniendo el ciclo estable.",
         "correcta": false
        },
        {
-        "texto": "Disminución de la erosión y aumento de la infiltración del agua",
+        "texto": "La deforestación elimina la escorrentía superficial al absorber más agua las raíces restantes.",
         "correcta": false
        }
       ],
@@ -697,13 +701,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 1,
-        "trozo": "Mayor escorrentía local sumada a una intensificación de eventos extremos"
+        "debe": 10,
+        "trozo": "Región con deforestación masiva y aumento de temperatura global"
        }
       ]
      }
@@ -714,18 +719,29 @@
      {
       "orden": 5,
       "incorrectas": [
-       "Región B, porque la alta humedad ambiental limita la capacidad de evaporación",
-       "Región B, debido a que la menor radiación solar reduce la energía necesaria",
-       "Región B, porque el frío ambiental permite que el agua se mantenga líquida"
+       "Disminuye porque el viento constante enfría la superficie del agua del lago.",
+       "Disminuye debido a que el aire seco impide la formación de vapor de agua superficial.",
+       "Se mantiene constante ya que la temperatura alta compensa la falta de humedad ambiental."
       ]
      },
      {
       "orden": 10,
       "incorrectas": [
-       "Disminución de la erosión del suelo y un aumento significativo en la infiltración del agua hacia los acuíferos subterráneos",
-       "Estabilización del nivel freático debido al aumento de vapor de agua en la atmósfera y la menor escorrentía superficial",
-       "Aumento de la transpiración vegetal y reducción del riesgo de erosión por la mayor cobertura de vegetación en el área"
+       "Aumenta la infiltración del agua en el suelo debido a que el terreno queda totalmente expuesto al sol directo tras la tala.",
+       "La deforestación elimina la escorrentía superficial al absorber más agua las raíces restantes en el suelo de la región afectada.",
+       "El calentamiento global compensa la pérdida de transpiración manteniendo el ciclo hidrológico local en un estado estable y constante."
       ]
+     }
+    ]
+   },
+   "conjunto": {
+    "defectos": [
+     {
+      "tipo": "pista",
+      "lee": 3,
+      "contesta": 7,
+      "trozo": "una superficie pavimentada aumenta la escorrentía",
+      "explicacion": "La pregunta 3 afirma explícitamente que las superficies pavimentadas aumentan la escorrentía, lo cual es la base lógica para responder verdadero en la pregunta 7."
      }
     ]
    },
@@ -739,63 +755,63 @@
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "energía que lo mueve es la radiación del Sol, y la gravedad es la fuerza",
+      "apoyo": "La energía que lo mueve es la radiación del Sol, y la gravedad es la fuerza que hace que el agua vuelva a caer",
       "nivel": "recordar"
      },
      {
       "orden": 2,
-      "pasos": "1-e; 2-d; 3-f; 4-b; 5-c",
-      "respuesta": "1-e; 2-d; 3-f; 4-b; 5-c",
+      "pasos": "",
+      "respuesta": "1-a; 2-c; 3-e; 4-f; 5-b",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "evaporación es el paso del agua del estado líquido al gaseoso; transpiración... a través de los estomas; sublimación es el paso directo del hielo o la nieve al vapor; vapor se condensa en gotas; temperatura del punto de rocío",
+      "apoyo": "El vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación",
       "nivel": "recordar"
      },
      {
       "orden": 3,
-      "pasos": "A: pluviómetro; B: milímetros; C: litro",
-      "respuesta": "A: pluviómetro; B: milímetros; C: litro",
+      "pasos": "",
+      "respuesta": "A: pendiente; B: tipo de suelo; C: cobertura vegetal",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "pluviómetro es el instrumento; precipitación se mide en milímetros; un milímetro de lluvia equivale a un litro",
+      "apoyo": "La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal",
       "nivel": "recordar"
      },
      {
       "orden": 4,
       "pasos": "",
-      "respuesta": "Gravedad",
+      "respuesta": "acuífero",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "gravedad es la fuerza que hace que el agua vuelva a caer y a escurrir",
+      "apoyo": "La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero",
       "nivel": "recordar"
      },
      {
       "orden": 5,
-      "pasos": "Región A: alta radiación, viento, aire seco. Región B: húmeda, fría. La evaporación aumenta con temperatura, viento y aire seco.",
-      "respuesta": "Región A, debido a la combinación de alta temperatura, viento y baja humedad",
+      "pasos": "",
+      "respuesta": "B) Aumenta significativamente porque los tres factores actúan a favor del proceso.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco",
+      "apoyo": "La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco",
       "nivel": "aplicar"
      },
      {
       "orden": 6,
-      "pasos": "15 mm = 15 litros/m2. 15 litros/m2 * 10 m2 = 150 litros.",
-      "respuesta": "150 litros",
+      "pasos": "",
+      "respuesta": "C) Se forman nubes o niebla mediante la condensación del vapor alrededor de las partículas.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "un milímetro de lluvia equivale a un litro de agua por cada metro cuadrado",
-      "nivel": "aplicar"
+      "apoyo": "el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación",
+      "nivel": "comprender"
      },
      {
       "orden": 7,
@@ -805,76 +821,343 @@
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre",
+      "apoyo": "en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones",
       "nivel": "analizar"
      },
      {
       "orden": 8,
       "pasos": "",
-      "respuesta": "La intrusión de agua salada en el acuífero debido a la pérdida de presión",
+      "respuesta": "D) La intrusión de agua salada que contamina el acuífero.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
       "apoyo": "cerca de la costa, puede permitir que el agua salada invada el acuífero",
-      "nivel": "comprender"
+      "nivel": "analizar"
      },
      {
       "orden": 9,
-      "pasos": "Atmósfera: 9 días. Ríos: semanas o meses. Glaciares: miles de años.",
-      "respuesta": "Glaciar",
+      "pasos": "",
+      "respuesta": "A) La mayor capacidad de almacenamiento y menor tasa de renovación de los océanos.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "miles de años en los océanos profundos o en los glaciares",
+      "apoyo": "unos nueve días en la atmósfera, semanas o meses en los ríos y miles de años en los océanos profundos",
       "nivel": "analizar"
      },
      {
       "orden": 10,
-      "pasos": "Deforestación: menos transpiración/infiltración, más escorrentía/erosión. Calentamiento: más vapor, lluvias intensas/sequías.",
-      "respuesta": "Mayor escorrentía local sumada a una intensificación de eventos extremos como lluvias torrenciales o sequías",
+      "pasos": "",
+      "respuesta": "B) Se reduce la transpiración e infiltración, mientras la atmósfera cálida favorece eventos climáticos extremos.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "deforestación reduce la transpiración y la infiltración y aumenta la escorrentía y la erosión; calentamiento global intensifica el ciclo",
-      "nivel": "evaluar"
+      "apoyo": "La deforestación reduce la transpiración e infiltración y aumenta la escorrentía y la erosión",
+      "nivel": "analizar"
+     }
+    ]
+   },
+   "resolver:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Verificar en el texto: 'La energía que lo mueve es la radiación del Sol, y la gravedad es la fuerza que hace que el agua vuelva a caer y a escurrir hacia las partes más bajas del terreno'.",
+      "respuesta": "Verdadero.",
+      "varias": ""
+     },
+     {
+      "orden": 2,
+      "comprobable": true,
+      "programa": [
+       "conceptos = ['Condensación', 'Núcleos de condensación', 'Punto de rocío', 'Precipitación', 'Pluviómetro']",
+       "definiciones = ['a', 'c', 'e', 'f', 'b']",
+       "for i in range(len(conceptos)):",
+       "    print(conceptos[i] + ' - ' + definiciones[i])"
+      ],
+      "antes": [],
+      "despues": [],
+      "pasos": "Asociar cada término con su definición según el texto: Condensación (a), Núcleos de condensación (c), Punto de rocío (e), Precipitación (f), Pluviómetro (b).",
+      "respuesta": "1-a, 2-c, 3-e, 4-f, 5-b.",
+      "varias": ""
+     },
+     {
+      "orden": 3,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Identificar en el texto los factores que determinan la distribución del agua: 'La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal y de la intensidad de la lluvia'.",
+      "respuesta": "A: pendiente, B: tipo de suelo, C: cobertura vegetal.",
+      "varias": ""
+     },
+     {
+      "orden": 4,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Buscar en el texto la definición de la capa de roca que almacena agua: 'La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero'.",
+      "respuesta": "Acuífero.",
+      "varias": ""
+     },
+     {
+      "orden": 5,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar el texto sobre la evaporación: 'La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco'.",
+      "respuesta": "La velocidad de evaporación aumenta significativamente debido a la combinación de alta temperatura, presencia de viento y aire seco.",
+      "varias": ""
+     },
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar el texto sobre la condensación: 'Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas... Así se forman las nubes y la niebla'.",
+      "respuesta": "Ocurre la condensación del vapor de agua, formando gotas diminutas que dan lugar a nubes o niebla.",
+      "varias": ""
+     },
+     {
+      "orden": 7,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Verificar la relación entre superficie y escorrentía: 'en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones'.",
+      "respuesta": "Verdadero.",
+      "varias": ""
+     },
+     {
+      "orden": 8,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Consultar el texto sobre extracción de agua subterránea: 'cerca de la costa, puede permitir que el agua salada invada el acuífero'.",
+      "respuesta": "La intrusión de agua salada en el acuífero.",
+      "varias": ""
+     },
+     {
+      "orden": 9,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Analizar el concepto de tiempo de residencia: es el tiempo promedio que una molécula permanece en un reservorio, determinado por la dinámica de entrada y salida de cada sistema.",
+      "respuesta": "La disparidad se explica por la dinámica de intercambio y la capacidad de almacenamiento de cada reservorio, siendo mucho más lenta en los océanos profundos y glaciares que en la atmósfera.",
+      "varias": ""
+     },
+     {
+      "orden": 10,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "Sintetizar los efectos mencionados: la deforestación reduce transpiración/infiltración y aumenta escorrentía/erosión; el calentamiento global intensifica el ciclo con lluvias más intensas o sequías más largas.",
+      "respuesta": "Se reduce la transpiración e infiltración, aumenta la escorrentía y erosión, y se intensifica el ciclo hidrológico provocando eventos climáticos extremos como lluvias más intensas o sequías prolongadas.",
+      "varias": ""
+     }
+    ]
+   },
+   "leer:0": {
+    "respuestas": [
+     {
+      "orden": 2,
+      "regla": "La salida empareja cada elemento de la lista 'conceptos' con su definición correspondiente en la lista 'definiciones' mediante un índice compartido.",
+      "respuesta": "Condensación - a, Núcleos de condensación - c, Punto de rocío - e, Precipitación - f, Pluviómetro - b",
+      "valor": "Condensación - a, Núcleos de condensación - c, Punto de rocío - e, Precipitación - f, Pluviómetro - b"
+     }
+    ]
+   },
+   "reclamar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "prueba": "El material establece explícitamente: 'La energía que lo mueve es la radiación del Sol, y la gravedad es la fuerza que hace que el agua vuelva a caer y a escurrir hacia las partes más bajas del terreno'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 2,
+      "prueba": "Las definiciones en la clave coinciden exactamente con las descripciones del texto: condensación (paso de vapor a gotas), núcleos (partículas), punto de rocío (temperatura de condensación), precipitación (caída de agua) y pluviómetro (instrumento de medición).",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 3,
+      "prueba": "El texto afirma: 'La proporción entre ambas depende de la pendiente, del tipo de suelo, de la cobertura vegetal y de la intensidad de la lluvia'. La clave utiliza tres de estos factores correctamente.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 4,
+      "prueba": "El texto define: 'La capa de roca o sedimento que almacena agua y la deja circular se llama acuífero'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 5,
+      "prueba": "El texto indica: 'La velocidad de evaporación aumenta con la temperatura, con el viento y cuando el aire está seco'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 6,
+      "prueba": "El texto explica: 'Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo... Así se forman las nubes y la niebla'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 7,
+      "prueba": "El texto señala: 'En un suelo arenoso y con vegetación el agua se infiltra con facilidad; en una superficie pavimentada casi toda el agua escurre, lo que aumenta el riesgo de inundaciones en las ciudades'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 8,
+      "prueba": "El texto advierte: 'La extracción excesiva de agua subterránea hace descender el nivel freático y, cerca de la costa, puede permitir que el agua salada invada el acuífero'.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 9,
+      "prueba": "El texto define el tiempo de residencia como el tiempo promedio que una molécula permanece en un reservorio, siendo coherente con la capacidad de almacenamiento y renovación mencionada en la opción A.",
+      "reclamo": false,
+      "argumento": ""
+     },
+     {
+      "orden": 10,
+      "prueba": "El texto confirma: 'La deforestación reduce la transpiración y la infiltración... El calentamiento global intensifica el ciclo: una atmósfera más cálida puede contener más vapor de agua, lo que favorece lluvias más intensas...'.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "juzgar:0": {
+    "respuestas": [
+     {
+      "orden": 1,
+      "pasos": "La clave afirma que la energía solar impulsa la evaporación y la gravedad el retorno del agua. El experto confirma esta afirmación.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 2,
+      "pasos": "La clave empareja correctamente los conceptos con sus definiciones según el material. El experto confirma la correspondencia.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 3,
+      "pasos": "La clave identifica correctamente los factores que influyen en la distribución del agua (pendiente, tipo de suelo, cobertura vegetal). El experto coincide.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 4,
+      "pasos": "La clave identifica el término 'acuífero' para la capa de roca que almacena agua. El experto coincide.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 5,
+      "pasos": "La clave indica que la evaporación aumenta con temperatura, viento y aire seco. El experto confirma que estos factores favorecen el proceso.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 6,
+      "pasos": "La clave describe la formación de nubes por condensación alrededor de partículas. El experto confirma este proceso.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 7,
+      "pasos": "La clave afirma que las zonas pavimentadas tienen mayor riesgo de inundación por menor infiltración. El experto confirma esta relación.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 8,
+      "pasos": "La clave señala la intrusión salina como consecuencia de la extracción excesiva en acuíferos costeros. El experto coincide.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 9,
+      "pasos": "La clave atribuye la diferencia en el tiempo de residencia a la capacidad de almacenamiento y tasa de renovación. El experto confirma esta explicación.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
+     },
+     {
+      "orden": 10,
+      "pasos": "La clave resume los efectos de la deforestación y el calentamiento global. El experto coincide con esta descripción.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    },
    "rehacer:0": {
     "preguntas": [
      {
-      "orden": 8,
-      "tema": "Dinámica de acuíferos",
-      "nivel": "analizar",
+      "orden": 6,
+      "tema": "Condensación y precipitación",
+      "nivel": "aplicar",
       "tipo": "multichoice",
-      "fuente": "La extracción excesiva de agua subterránea hace descender el nivel freático y, cerca de la costa, puede permitir que el agua salada invada el acuífero.",
+      "fuente": "Al llegar a la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas de polvo, sal marina o humo, llamadas núcleos de condensación.",
       "enunciado_compartido": "",
       "sigue_enunciado_compartido": false,
-      "enunciado": "Un acuífero costero suministra agua a una población urbana a un ritmo de 5000 metros cúbicos diarios, mientras que la recarga natural por infiltración es de solo 3000 metros cúbicos diarios. Tras cinco años de explotación intensiva, se observa un descenso del nivel freático de 15 metros y un aumento en la conductividad eléctrica del agua extraída.",
+      "enunciado": "Una masa de aire húmedo asciende sobre el océano y se enfría hasta alcanzar los 15 °C, temperatura que coincide con su punto de rocío, encontrando en su trayectoria una alta concentración de partículas de sal marina suspendidas.",
       "formula": "",
       "tabla": [],
       "codigo": [],
-      "pregunta": "¿Qué proceso físico explica el aumento en la conductividad eléctrica del agua extraída en este caso?",
-      "solucion": "La intrusión de agua salada ocurre porque el descenso del nivel freático rompe el equilibrio de presión, permitiendo que el agua del mar penetre en el acuífero.",
+      "pregunta": "¿Qué fenómeno físico ocurrirá inmediatamente en estas condiciones?",
+      "solucion": "El aire alcanza el punto de rocío y el vapor de agua se condensa sobre las partículas de sal marina (núcleos de condensación), dando lugar a la formación de nubes o niebla, sin que esto implique necesariamente la caída de precipitación.",
       "operacion": "",
       "opciones": [
        {
-        "texto": "La acumulación de sales minerales procedentes de la descomposición de las rocas debido al descenso del nivel freático",
+        "texto": "El aire experimentará una evaporación acelerada debido a la presencia de sal marina.",
         "correcta": false
        },
        {
-        "texto": "La intrusión de agua salada en el acuífero debido a la pérdida de presión hidrostática frente a la presión del mar",
+        "texto": "Se formarán gotas diminutas de agua alrededor de las partículas de sal, generando nubes o niebla.",
         "correcta": true
        },
        {
-        "texto": "El incremento en la temperatura del agua subterránea que facilita la disolución de sales",
+        "texto": "Ocurrirá una precipitación inmediata al unirse las partículas de sal con el vapor de agua.",
         "correcta": false
        },
        {
-        "texto": "La reducción de la escorrentía superficial que impide el lavado de sales en la zona costera",
+        "texto": "El agua pasará directamente del estado gaseoso al sólido mediante sublimación.",
         "correcta": false
        }
       ],
@@ -882,13 +1165,14 @@
       "items_derecha": [],
       "parejas": [],
       "huecos": [],
+      "elementos": [],
       "respuesta_texto": "",
       "retroalimentacion": "",
       "rubrica": [],
       "cumple": [
        {
-        "debe": 8,
-        "trozo": "La intrusión de agua salada en el acuífero debido a la pérdida de presión hidrostática frente a la presión del mar"
+        "debe": 1,
+        "trozo": "se enfría hasta alcanzar los 15 °C, temperatura que coincide con su punto de rocío"
        }
       ]
      }
@@ -897,15 +1181,51 @@
    "comprobar_2:0": {
     "respuestas": [
      {
-      "orden": 8,
-      "pasos": "Identificar el problema: acuífero costero, extracción mayor a recarga, descenso nivel freático, aumento conductividad (salinidad). Relacionar con el material sobre extracción excesiva cerca de la costa.",
-      "respuesta": "La intrusión de agua salada en el acuífero debido a la pérdida de presión hidrostática frente a la presión del mar",
+      "orden": 6,
+      "pasos": "Aire asciende y se enfría hasta punto de rocío + núcleos de condensación (sal marina) = condensación.",
+      "respuesta": "Se formarán gotas diminutas de agua alrededor de las partículas de sal, generando nubes o niebla.",
       "ambigua": false,
       "motivo": "",
       "otras_defendibles": [],
       "no_cumple": [],
-      "apoyo": "cerca de la costa, puede permitir que el agua salada invada el acuífero",
+      "apoyo": "vapor se condensa en gotas diminutas alrededor de partículas",
       "nivel": "aplicar"
+     }
+    ]
+   },
+   "resolver:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "comprobable": false,
+      "programa": [],
+      "antes": [],
+      "despues": [],
+      "pasos": "1. Identificar el proceso descrito: aire húmedo que asciende, se enfría y alcanza el punto de rocío. 2. Identificar el papel de las partículas de sal marina: actúan como núcleos de condensación. 3. Concluir el fenómeno: el vapor de agua se condensa alrededor de estas partículas formando nubes o niebla.",
+      "respuesta": "El vapor de agua se condensará alrededor de las partículas de sal marina, formando gotas diminutas que dan lugar a la creación de nubes o niebla.",
+      "varias": ""
+     }
+    ]
+   },
+   "reclamar:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "prueba": "El material establece explícitamente que al alcanzar la temperatura del punto de rocío, el vapor se condensa en gotas diminutas alrededor de partículas como la sal marina, formando nubes o niebla. El enunciado describe exactamente estas condiciones, por lo que la clave es correcta.",
+      "reclamo": false,
+      "argumento": ""
+     }
+    ]
+   },
+   "juzgar:_20": {
+    "respuestas": [
+     {
+      "orden": 6,
+      "pasos": "La clave afirma que se formarán gotas diminutas alrededor de las partículas de sal, generando nubes o niebla. El experto coincide plenamente con esta descripción basada en el proceso de condensación descrito en el material.",
+      "otra": "",
+      "cambia_de_pais": false,
+      "veredicto": "bien",
+      "motivo": ""
      }
     ]
    }
@@ -914,48 +1234,42 @@
  "esperado": {
   "temas": [
    {
-    "nombre": "Mecanismos de transferencia",
-    "idea": "Explicar cómo la energía solar y la gravedad impulsan el movimiento del agua.",
-    "peso": "medio",
-    "trae": []
-   },
-   {
-    "nombre": "Evapotranspiración y condensación",
-    "idea": "Analizar los factores que afectan la evaporación y la formación de nubes.",
-    "peso": "medio",
-    "trae": []
-   },
-   {
-    "nombre": "Cuantificación de la precipitación",
-    "idea": "Calcular volúmenes de agua a partir de mediciones pluviométricas.",
-    "peso": "alto",
-    "trae": [
-     "formula"
-    ]
-   },
-   {
-    "nombre": "Escorrentía e infiltración",
-    "idea": "Evaluar cómo el uso del suelo altera el balance entre escorrentía e infiltración.",
+    "nombre": "Procesos de transferencia",
+    "idea": "Explicar cómo la energía solar y la gravedad impulsan la evaporación y transpiración.",
     "peso": "alto",
     "trae": []
    },
    {
-    "nombre": "Dinámica de acuíferos",
-    "idea": "Describir el movimiento del agua subterránea y el impacto de su extracción.",
+    "nombre": "Condensación y precipitación",
+    "idea": "Analizar la formación de nubes y los factores que determinan el tipo de precipitación.",
     "peso": "medio",
-    "trae": []
-   },
-   {
-    "nombre": "Reservorios y tiempo de residencia",
-    "idea": "Comparar la distribución del agua y su permanencia en distintos reservorios.",
-    "peso": "alto",
     "trae": [
      "tabla"
     ]
    },
    {
-    "nombre": "Impacto humano en el ciclo",
-    "idea": "Analizar las consecuencias de la deforestación y el calentamiento global.",
+    "nombre": "Escorrentía e infiltración",
+    "idea": "Evaluar cómo las características del suelo afectan el destino del agua de lluvia.",
+    "peso": "alto",
+    "trae": []
+   },
+   {
+    "nombre": "Aguas subterráneas",
+    "idea": "Describir el funcionamiento de los acuíferos y el movimiento del nivel freático.",
+    "peso": "medio",
+    "trae": []
+   },
+   {
+    "nombre": "Reservorios y residencia",
+    "idea": "Comparar los tiempos de residencia del agua en diferentes reservorios del planeta.",
+    "peso": "medio",
+    "trae": [
+     "tabla"
+    ]
+   },
+   {
+    "nombre": "Impacto humano",
+    "idea": "Analizar las consecuencias de la deforestación y el calentamiento en el ciclo del agua.",
     "peso": "alto",
     "trae": []
    }
@@ -967,61 +1281,61 @@
    {
     "tipo": "truefalse",
     "nivel": "comprender",
-    "tema": "Mecanismos de transferencia",
+    "tema": "Procesos de transferencia",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar si la radiación solar y la gravedad son los únicos motores del ciclo hidrológico.",
+    "idea": "Afirmar que la energía solar impulsa la evaporación y la gravedad es la fuerza responsable de que el agua retorne a la superficie terrestre.",
     "reglas": []
    },
    {
     "tipo": "matching",
     "nivel": "comprender",
-    "tema": "Evapotranspiración y condensación",
+    "tema": "Condensación y precipitación",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Relacionar procesos de cambio de estado con su definición técnica.",
+    "idea": "Emparejar los conceptos de condensación, núcleos de condensación, punto de rocío, precipitación y pluviómetro con sus definiciones técnicas.",
     "reglas": []
    },
    {
     "tipo": "cloze",
     "nivel": "comprender",
-    "tema": "Cuantificación de la precipitación",
+    "tema": "Escorrentía e infiltración",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Completar el concepto de medición de lluvia y su equivalencia volumétrica.",
+    "idea": "Completar un texto sobre los factores que determinan la escorrentía e infiltración: pendiente, tipo de suelo y cobertura vegetal.",
     "reglas": []
    },
    {
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "tema": "Mecanismos de transferencia",
+    "tema": "Aguas subterráneas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Nombrar la fuerza que impulsa el retorno del agua hacia las partes bajas del terreno.",
+    "idea": "Definir el término técnico para la capa de roca o sedimento que almacena y permite la circulación de agua subterránea.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Evapotranspiración y condensación",
+    "tema": "Procesos de transferencia",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Identificar en qué condiciones será mayor la tasa de evaporación.",
+    "idea": "Determinar cómo afectan las condiciones ambientales dadas a la velocidad de evaporación del agua del lago.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "tema": "Cuantificación de la precipitación",
+    "tema": "Condensación y precipitación",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Calcular el volumen total de agua caída en el patio.",
+    "idea": "Identificar el proceso físico que ocurre cuando el aire húmedo alcanza el punto de rocío en presencia de núcleos de condensación.",
     "reglas": []
    },
    {
@@ -1031,37 +1345,37 @@
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Determinar si la pavimentación reduce la infiltración y aumenta la escorrentía.",
+    "idea": "Decidir si la afirmación sobre el aumento del riesgo de inundaciones en la zona pavimentada es verdadera o falsa.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Dinámica de acuíferos",
+    "tema": "Aguas subterráneas",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar la consecuencia de bajar el nivel freático cerca de la costa.",
+    "idea": "Analizar la consecuencia directa de la extracción excesiva de agua subterránea cerca de la costa.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Reservorios y tiempo de residencia",
+    "tema": "Reservorios y residencia",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar qué reservorio tiene el mayor tiempo de residencia.",
+    "idea": "Analizar por qué el tiempo de residencia es significativamente mayor en los océanos que en la atmósfera.",
     "reglas": []
    },
    {
     "tipo": "multichoice",
     "nivel": "analizar",
-    "tema": "Impacto humano en el ciclo",
+    "tema": "Impacto humano",
     "recurso": "ninguno",
     "caso": 0,
     "varias": false,
-    "idea": "Analizar los efectos combinados en el ciclo hidrológico local.",
+    "idea": "Analizar el efecto combinado de la deforestación y el calentamiento en el ciclo del agua local.",
     "reglas": []
    }
   ],
@@ -1069,7 +1383,13 @@
    "avisos": [],
    "pedidas": 10,
    "creadas": 10,
-   "para_revisar": 0
+   "para_revisar": 0,
+   "comprobadas": {
+    "total": 10,
+    "confirmadas": 10,
+    "sin_marcar": 0,
+    "cambiadas": 0
+   }
   },
   "completeness_notice": null,
   "omitidas": 0,
@@ -1078,7 +1398,7 @@
     "num": 1,
     "tipo": "truefalse",
     "nivel": "comprender",
-    "enunciado": "La radiación solar y la gravedad son los únicos motores responsables del movimiento y circ",
+    "enunciado": "La energía solar es el motor principal que impulsa la evaporación, mientras que la graveda",
     "respuesta": "Verdadero",
     "avisos": []
    },
@@ -1086,47 +1406,47 @@
     "num": 2,
     "tipo": "matching",
     "nivel": "comprender",
-    "enunciado": "Relacione cada proceso hidrológico con su definición técnica correspondiente.",
-    "respuesta": "1-e; 2-d; 3-f; 4-b; 5-c",
+    "enunciado": "Relaciona cada concepto o instrumento con su definición técnica correspondiente.",
+    "respuesta": "1-a; 2-c; 3-e; 4-f; 5-b",
     "avisos": []
    },
    {
     "num": 3,
     "tipo": "cloze",
     "nivel": "comprender",
-    "enunciado": "La cantidad de agua caída se mide con un [A: pluviómetro / barómetro / higrómetro], expres",
-    "respuesta": "A. pluviómetro; B. milímetros; C. litro",
+    "enunciado": "La distribución del agua de lluvia al llegar al suelo depende de factores físicos como la ",
+    "respuesta": "A. pendiente; B. tipo de suelo; C. cobertura vegetal",
     "avisos": []
    },
    {
     "num": 4,
     "tipo": "shortanswer",
     "nivel": "comprender",
-    "enunciado": "Identifique la fuerza física principal que impulsa el movimiento del agua hacia las zonas ",
-    "respuesta": "gravedad",
+    "enunciado": "Indica el término técnico que define a la capa de roca o sedimento capaz de almacenar agua",
+    "respuesta": "acuífero",
     "avisos": []
    },
    {
     "num": 5,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Considere dos regiones: la Región A presenta alta radiación solar, vientos constantes y ai",
-    "respuesta": "Región A, debido a la combinación de alta temperatura, viento y baja humedad",
+    "enunciado": "Considera un lago durante un día con alta temperatura, viento constante y aire seco. ¿Cómo",
+    "respuesta": "Aumenta significativamente porque los tres factores actúan a favor del proceso.",
     "avisos": []
    },
    {
     "num": 6,
     "tipo": "multichoice",
     "nivel": "aplicar",
-    "enunciado": "Un pluviómetro registra una precipitación de 15 mm en un patio con una superficie total de",
-    "respuesta": "150 litros",
+    "enunciado": "Una masa de aire húmedo asciende sobre el océano y se enfría hasta alcanzar los 15 °C, tem",
+    "respuesta": "Se formarán gotas diminutas de agua alrededor de las partículas de sal, generando nubes o niebla.",
     "avisos": []
    },
    {
     "num": 7,
     "tipo": "truefalse",
     "nivel": "aplicar",
-    "enunciado": "Ante una lluvia intensa, una zona urbana pavimentada presentará una mayor escorrentía y un",
+    "enunciado": "Ante una lluvia intensa, una zona urbana pavimentada presenta un mayor riesgo de inundacio",
     "respuesta": "Verdadero",
     "avisos": []
    },
@@ -1134,27 +1454,27 @@
     "num": 8,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Un acuífero costero suministra agua a una población urbana a un ritmo de 5000 metros cúbic",
-    "respuesta": "La intrusión de agua salada en el acuífero debido a la pérdida de presión hidrostática frente a la presión del mar",
+    "enunciado": "En un acuífero costero, la extracción masiva de agua provoca un descenso del nivel freátic",
+    "respuesta": "La intrusión de agua salada que contamina el acuífero.",
     "avisos": []
    },
    {
     "num": 9,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Se compara una molécula de agua en tres reservorios distintos: la atmósfera, un río y un g",
-    "respuesta": "Glaciar",
+    "enunciado": "Si comparamos el tiempo de residencia del agua en la atmósfera (9 días) frente a los océan",
+    "respuesta": "La mayor capacidad de almacenamiento y menor tasa de renovación de los océanos.",
     "avisos": []
    },
    {
     "num": 10,
     "tipo": "multichoice",
     "nivel": "analizar",
-    "enunciado": "Una región experimenta deforestación masiva y, simultáneamente, se ve afectada por un aume",
-    "respuesta": "Mayor escorrentía local sumada a una intensificación de eventos extremos como lluvias torrenciales o sequías",
+    "enunciado": "En una región afectada por deforestación masiva y calentamiento global, ¿cómo se altera el",
+    "respuesta": "Se reduce la transpiración e infiltración, mientras la atmósfera cálida favorece eventos climáticos extremos.",
     "avisos": []
    }
   ],
-  "xml_sha256": "39fad2d1fb1170a9d8cd3bc077cb3361b134d13cc5faad0cb5ff276a7b42e02c"
+  "xml_sha256": "f2153c6e2c2bbc77f2ea3c260daaead94e4d1c8a89028230900a2cfd9f49dc40"
  }
 }

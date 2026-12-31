@@ -36,6 +36,7 @@ import asistente_ia as A  # noqa: E402
 import cato_casos as C  # noqa: E402
 import ia_proveedor  # noqa: E402
 import importar_xml  # noqa: E402
+from answer_matching import RespuestaNoResuelta  # noqa: E402
 from ia_proveedor import ProveedorIA  # noqa: E402
 from xml_builder import build_xml  # noqa: E402
 
@@ -89,18 +90,29 @@ def invariantes(nombre, grab, propuesta, salida):
         ok(bool(salida["completeness_notice"]), f"{nombre}: si falta algo del plan, se avisa")
     nums = [q["num"] for q in qs]
     ok(len(nums) == len(set(nums)), f"{nombre}: números de pregunta sin repetir")
-    ok(all(n in clave and clave[n].get("answer") not in (None, "") for n in nums),
-       f"{nombre}: cada pregunta tiene su respuesta en la clave")
+    sin_marcar = {q["num"] for q in qs if any(a.startswith("Marca tú la respuesta") for a in q["data"]["avisos_ia"])}
+    ok(all(n in clave and (clave[n].get("answer") not in (None, "")) != (n in sin_marcar) for n in nums),
+       f"{nombre}: cada pregunta tiene su respuesta en la clave, o el aviso de que no se confirmó ({len(sin_marcar)})")
+    hecho = salida["catedra_ia"].get("comprobadas") or {}
+    ok(hecho.get("total") == sum(1 for q in qs if q["type"] in A.COMPROBABLES) and hecho.get("sin_marcar") == len(sin_marcar),
+       f"{nombre}: se comprobaron todas las que se pueden comprobar {hecho}")
     ok(all(q["data"].get("creada_ia") is True and isinstance(q["data"].get("avisos_ia"), list) for q in qs),
        f"{nombre}: cada pregunta va marcada como creada por la IA y con su lista de avisos")
     mc_bien = all(clave[q["num"]].get("correct_idx") and all(0 <= i < len(q["data"].get("options") or {}) for i in clave[q["num"]]["correct_idx"])
-                  for q in qs if q["type"] == "multichoice")
+                  for q in qs if q["type"] == "multichoice" and q["num"] not in sin_marcar)
     ok(mc_bien, f"{nombre}: en selección múltiple cada correcta es una de las opciones")
     ok(salida["catedra_ia"]["creadas"] == len(qs) and salida["catedra_ia"]["para_revisar"] ==
        sum(1 for q in qs if q["data"]["avisos_ia"]), f"{nombre}: el aviso de arriba cuenta bien creadas y para revisar")
-    xml, _ = build_xml(qs, clave)
+    listas = C.con_respuesta(salida)
+    xml, _ = build_xml(listas, clave)
     vuelta = importar_xml.importar_xml(xml.encode("utf-8"))
-    ok(len(vuelta["questions"]) == len(qs), f"{nombre}: el Moodle XML se genera y se vuelve a abrir con las {len(qs)} preguntas")
+    ok(len(vuelta["questions"]) == len(listas), f"{nombre}: el Moodle XML se genera y se vuelve a abrir con las {len(listas)} preguntas")
+    if sin_marcar:
+        try:
+            build_xml(qs, clave)
+            ok(False, f"{nombre}: el Moodle XML no sale con una pregunta sin respuesta")
+        except RespuestaNoResuelta:
+            ok(True, f"{nombre}: el Moodle XML no sale con una pregunta sin respuesta")
     if grab["encargo"].get("origen") == "tema":
         ok(A.AVISO_SIN_MATERIAL in salida["catedra_ia"]["avisos"], f"{nombre}: sin material, se avisa en el editor")
 
