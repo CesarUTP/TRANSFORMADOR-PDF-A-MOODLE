@@ -200,7 +200,7 @@ def _para_el_docente(motivo: Any) -> str:
     """El motivo sin hablar de quienes lo comprobaron («el experto señala que…»): el docente no sabe quiénes son."""
     t = cato._texto(motivo, 300)
     t = _DE_QUIEN.sub(lambda m: ", ya que " if re.match(r",? ?(?:ya que|pues|porque|pero)", m.group(0), re.I) and m.start() else "", t)
-    t = re.sub(r" +,", ",", t).strip()
+    t = re.sub(r"(?<! ) +,", ",", t).strip()
     if re.search(r"\bexperto\b|\bcorrector\b", t, re.I):
         return "otra respuesta también se puede defender"
     return t[:1].upper() + t[1:]
