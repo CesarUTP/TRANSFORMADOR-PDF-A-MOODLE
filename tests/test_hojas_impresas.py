@@ -8,6 +8,9 @@ El identificador de una hoja sale de lo que quedó impreso en ella y de dónde c
 una palabra de una evaluación que no cambió, las hojas repartidas dejan de calificarse. Aquí se fijan el identificador, las
 filas y el tamaño del enlace de 26 evaluaciones × 3 diseños. **Volver a guardar significa dejar sin leer hojas ya impresas**:
 solo si es inevitable, y diciéndoselo al docente. Sin red.
+
+Las imágenes del ejemplo están fijas en `hojas_impresas_imagenes.json`: el identificador cuenta el archivo de cada imagen, y
+hechas en el momento salen con otra compresión en cada sistema (en Linux, otros bytes para los mismos píxeles).
 """
 
 import hashlib
@@ -23,6 +26,8 @@ import omr  # noqa: E402
 import pdf_regresion as pr  # noqa: E402
 
 BASE = ROOT / "tests" / "eval_results" / "hojas_impresas.json"
+IMAGENES = json.loads((BASE.parent / "hojas_impresas_imagenes.json").read_text(encoding="utf-8"))
+pr._png = lambda ancho, alto, *_: IMAGENES[f"{ancho}x{alto}"]
 DISENOS = {"carta": {}, "legal_versiones": {"papel": "legal", "hoja_version": 1}, "a4_sin_partes": {"papel": "a4", "partes": False}}
 
 
