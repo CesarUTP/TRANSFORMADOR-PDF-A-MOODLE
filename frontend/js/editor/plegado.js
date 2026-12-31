@@ -10,6 +10,7 @@
  * Al volver a dibujar (agregar, borrar, deshacer) se conserva lo que el docente
  * tenía abierto o plegado.
  */
+import { estadoDeOrden } from './ordenar.js';
 import { clozeBuildTextAndAnswer } from './cloze.js';
 import { desplegarCompartidos, mostrarSuGrupo } from './compartido.js';
 import { autoGrowTextareas } from './altos.js';
@@ -127,6 +128,10 @@ export function resumenDe(card, { largoEnunciado = 140, largoRespuesta = 70 } = 
   } else if (tipo === 'matching') {
     respuesta = resumenDeFilas(card.querySelectorAll('.matching-pair-row:not([data-distractor])').length,
       card.querySelectorAll('.matching-pair-row[data-distractor]').length);
+  } else if (tipo === 'ordering') {
+    const filas = [...card.querySelectorAll('.orden-texto')].map(t => t.value.trim());
+    respuesta = filas.filter(Boolean).join(' → ');
+    falta = !estadoDeOrden(card).fijado || !filas.some(Boolean);
   } else if (tipo === 'essay') {
     respuesta = 'respuesta abierta';
   } else if (tipo === 'cloze') {

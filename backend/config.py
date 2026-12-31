@@ -139,7 +139,7 @@ TRANSCRIPTION_FAILED_MARKER: str = "[TRANSCRIPCION_FALLIDA]"
 # publicar una nueva: subir este número y el de packaging/windows/installer.iss, y
 # actualizar version.json (en la raíz del repositorio) con la misma versión
 # y el enlace de descarga.
-APP_VERSION: str = "3.34"
+APP_VERSION: str = "3.35"
 # La app lee este archivo al arrancar para avisar si hay una versión más
 # nueva. Tiene que ser una dirección PÚBLICA: mientras el repositorio sea
 # privado, GitHub responde 404 y la app simplemente no avisa nada.
@@ -173,6 +173,7 @@ TYPE_WEIGHTS: dict[str, int] = {
     "matching":     3,
     "cloze":        3,
     "essay":        3,
+    "ordering":     3,
 }
 
 # ── Parámetros XML Moodle ──────────────────────────────────────────────────
@@ -186,7 +187,7 @@ DEFAULT_MATCHING_STEM: str = (
 # ── Tipos de pregunta válidos según spec Moodle XML ────────────────────────
 VALID_QUESTION_TYPES: set[str] = {
     "multichoice", "truefalse", "shortanswer", "matching",
-    "cloze", "essay", "numerical", "description",
+    "cloze", "essay", "numerical", "ordering", "description",
 }
 
 # ── Campos obligatorios según spec Moodle XML por tipo ─────────────────────
@@ -204,6 +205,7 @@ REQUIRED_FIELDS: dict[str, list[str]] = {
     "essay":        ["stem"],                   # sin respuesta que validar — califica el docente en Moodle
     "shortanswer":  ["stem"],                   # <answer> con el texto corto esperado
     "numerical":    ["stem"],                   # <answer> con un valor numérico
+    "ordering":     ["stem", "items"],          # un <answer> por elemento, en su orden correcto
 }
 
 # ── Restricciones de estructura Moodle XML ─────────────────────────────────

@@ -61,7 +61,8 @@ function firma(q) {
   const d = q.data || {};
   const base = q.type === 'cloze' ? String(d.text || '').replace(/\[[A-Za-z]:[^\]]*\]/g, ' ') : String(d.stem || '');
   const opciones = q.type === 'multichoice' ? Object.values(d.options || {}).map(normalizar).sort().join(' ')
-    : q.type === 'matching' ? Object.values(d.col_a || {}).map(normalizar).sort().join(' ') : '';
+    : q.type === 'matching' ? Object.values(d.col_a || {}).map(normalizar).sort().join(' ')
+      : q.type === 'ordering' ? Object.values(d.items || {}).map(normalizar).sort().join(' ') : '';
   // Preguntas de enunciados compartidos DISTINTOS no son repetidas aunque pregunten lo mismo de cada uno.
   return { base, opciones, contexto: normalizar(d.contexto) };
 }
@@ -95,6 +96,9 @@ export const DEPENDE_DEL_ORDEN = new RegExp(
   + `|^\\s*(?:both|neither)${_FIN}`, 'iu');
 // Un enunciado que cita una opción por su letra: «la opción B», «el inciso a)»; no «la respuesta a la pregunta».
 const POSICION = /(?<![\p{L}\p{N}_])(?:[Oo]pci[oó]n|[Rr]espuesta|[Aa]lternativa|[Ii]nciso|[Ll]iteral)\s+(?:[A-J](?![\p{L}\p{N}_+#])|[a-j]\)|[b-df-j](?![\p{L}\p{N}_])|[ae](?=\s*(?:$|[.,;:?])))/u;
+
+// «Primero, se lava…», «Paso 2: …»: el propio elemento dice en qué lugar va.
+const DELATA_EL_ORDEN = /^(primero|segundo|tercero|luego|después|finalmente|por último|paso \d{1,2})\s*[,:.]/i;
 
 function opcionesRepetidas(opciones) {
   const vistas = new Map();
@@ -156,6 +160,11 @@ export function detectarProblemas(questions, answerKey = {}, { conImagen = [] } 
       if (dobleB.length) avisos[i].push(`La columna B repite un elemento (${dobleB[0][0]} y ${dobleB[0][1]})`);
       const dobleA = opcionesRepetidas(d.col_a);
       if (dobleA.length) avisos[i].push(`La columna A repite un elemento (${dobleA[0][0]} y ${dobleA[0][1]})`);
+    } else if (q.type === 'ordering') {
+      const textos = Object.values(d.items || {}).map(t => String(t ?? '').trim()).filter(Boolean);
+      if (textos.length === 2) avisos[i].push('Con dos elementos, la mitad acierta sin saber: agrega otro');
+      const delata = textos.map(t => DELATA_EL_ORDEN.exec(t)).find(Boolean);
+      if (delata) avisos[i].push(`Un elemento empieza con «${delata[1]}»: delata su lugar`);
     } else if (q.type === 'numerical') {
       const aviso = avisoDeMilesAmbiguo(((answerKey || {})[q.num] || {}).answer);
       if (aviso) avisos[i].push(aviso);

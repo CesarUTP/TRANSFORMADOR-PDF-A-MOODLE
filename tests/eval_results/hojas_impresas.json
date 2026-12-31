@@ -1,0 +1,392 @@
+{
+"extra|a4_sin_partes": [
+359,
+10,
+"7cefc96614ca27dc"
+],
+"extra|carta": [
+1625,
+10,
+"12d80ef7cb8e2b4c"
+],
+"extra|legal_versiones": [
+669,
+10,
+"560fd069f330991a"
+],
+"s_afirmaciones|a4_sin_partes": [
+2671,
+4,
+"ad293c26a83d158e"
+],
+"s_afirmaciones|carta": [
+705,
+4,
+"9987365a897e6a4e"
+],
+"s_afirmaciones|legal_versiones": [
+3104,
+4,
+"851e347683818a50"
+],
+"s_asterisco|a4_sin_partes": [
+1043,
+4,
+"8b1c3271ccad224a"
+],
+"s_asterisco|carta": [
+1182,
+4,
+"f4ec9abe7a956a0f"
+],
+"s_asterisco|legal_versiones": [
+1582,
+4,
+"3c615845cc2af2cf"
+],
+"s_base_mixed|a4_sin_partes": [
+650,
+11,
+"2104fd213d3f958b"
+],
+"s_base_mixed|carta": [
+698,
+11,
+"e331016335f6ff77"
+],
+"s_base_mixed|legal_versiones": [
+3980,
+11,
+"e1e1f8b5e36c4691"
+],
+"s_cloze|a4_sin_partes": [
+639,
+5,
+"d1e421a4898ce712"
+],
+"s_cloze|carta": [
+1773,
+5,
+"9b4cdc425ab6aafb"
+],
+"s_cloze|legal_versiones": [
+4067,
+5,
+"ee9fc992fd8056f7"
+],
+"s_color_mc|a4_sin_partes": [
+3461,
+8,
+"4708957878a3075f"
+],
+"s_color_mc|carta": [
+3549,
+8,
+"75d4a2e42bbb1616"
+],
+"s_color_mc|legal_versiones": [
+573,
+8,
+"00717e2bc269f790"
+],
+"s_largo_150|a4_sin_partes": [
+3267,
+150,
+"7dbf10f2ec869f10"
+],
+"s_largo_150|carta": [
+979,
+150,
+"3d3f6d3fc6f6b783"
+],
+"s_largo_150|legal_versiones": [
+554,
+150,
+"2d01ea94442021cf"
+],
+"s_largo_60|a4_sin_partes": [
+1858,
+60,
+"494d5d78c76a4931"
+],
+"s_largo_60|carta": [
+867,
+60,
+"da702cd1db833362"
+],
+"s_largo_60|legal_versiones": [
+3723,
+60,
+"1ea91bd1897a3496"
+],
+"s_negrita_mc|a4_sin_partes": [
+640,
+5,
+"03d56f386a007487"
+],
+"s_negrita_mc|carta": [
+54,
+5,
+"850ea218bb0ab21e"
+],
+"s_negrita_mc|legal_versiones": [
+3243,
+5,
+"4e73ce110d21ba2e"
+],
+"s_resaltado_mc|a4_sin_partes": [
+1391,
+5,
+"4e47b8efd68cdf35"
+],
+"s_resaltado_mc|carta": [
+3618,
+5,
+"d4bffe9659aeb580"
+],
+"s_resaltado_mc|legal_versiones": [
+432,
+5,
+"607059ce6cb2ffa8"
+],
+"s_sep_completar|a4_sin_partes": [
+977,
+4,
+"1c3c4800a8970bbe"
+],
+"s_sep_completar|carta": [
+396,
+4,
+"2d5ddb356896f17f"
+],
+"s_sep_completar|legal_versiones": [
+2295,
+4,
+"fad3d56a30fd500b"
+],
+"s_sep_opcion_multiple|a4_sin_partes": [
+1750,
+6,
+"0b4e11c2d8a346d4"
+],
+"s_sep_opcion_multiple|carta": [
+2491,
+6,
+"270d1b4421132c4b"
+],
+"s_sep_opcion_multiple|legal_versiones": [
+511,
+6,
+"36bd4e81f8feffb2"
+],
+"s_subrayado_mc|a4_sin_partes": [
+3001,
+5,
+"30bf1832c2171141"
+],
+"s_subrayado_mc|carta": [
+3546,
+5,
+"5589443af6b0b2f3"
+],
+"s_subrayado_mc|legal_versiones": [
+322,
+5,
+"0e157eaf3887fe7b"
+],
+"x01|a4_sin_partes": [
+1475,
+32,
+"fbb612db8d2fe9b6"
+],
+"x01|carta": [
+1993,
+32,
+"f867229eacc81f9d"
+],
+"x01|legal_versiones": [
+2408,
+32,
+"cfc0464d108364b4"
+],
+"x02|a4_sin_partes": [
+3751,
+45,
+"f89854934e3f04c2"
+],
+"x02|carta": [
+807,
+45,
+"e53f76b6c6e9656c"
+],
+"x02|legal_versiones": [
+1496,
+45,
+"930256148112af3b"
+],
+"x03|a4_sin_partes": [
+3000,
+50,
+"84eb746957a76882"
+],
+"x03|carta": [
+86,
+50,
+"be51412e388db435"
+],
+"x03|legal_versiones": [
+3258,
+50,
+"359214f328437040"
+],
+"x04|a4_sin_partes": [
+2195,
+33,
+"20a6e69c81fd3a10"
+],
+"x04|carta": [
+2583,
+33,
+"29055436afe7b896"
+],
+"x04|legal_versiones": [
+1085,
+33,
+"65ad4f22d76251ef"
+],
+"x05|a4_sin_partes": [
+3708,
+34,
+"5205a083d0cf49e9"
+],
+"x05|carta": [
+857,
+34,
+"bc2adaca00486d67"
+],
+"x05|legal_versiones": [
+1947,
+34,
+"91548d87e3dd0f98"
+],
+"x06|a4_sin_partes": [
+2618,
+38,
+"6aefa7705a3e8ca7"
+],
+"x06|carta": [
+821,
+38,
+"2aed66df1e42c390"
+],
+"x06|legal_versiones": [
+363,
+38,
+"a82138d009032d81"
+],
+"x07|a4_sin_partes": [
+3795,
+10,
+"21c0887d88f2e828"
+],
+"x07|carta": [
+617,
+10,
+"b0bb33464ac06b85"
+],
+"x07|legal_versiones": [
+3694,
+10,
+"c452e688fe875390"
+],
+"x08|a4_sin_partes": [
+1210,
+36,
+"95ccaa3f382d7d56"
+],
+"x08|carta": [
+512,
+36,
+"0f38a131b0d4acbd"
+],
+"x08|legal_versiones": [
+1503,
+36,
+"c27cc2d331bd35d2"
+],
+"x09|a4_sin_partes": [
+317,
+91,
+"48a7c721c560ec24"
+],
+"x09|carta": [
+3845,
+91,
+"be721830cc686e75"
+],
+"x09|legal_versiones": [
+3814,
+91,
+"81f9e2544596678e"
+],
+"x10|a4_sin_partes": [
+896,
+32,
+"d0e7bffe9ce75a36"
+],
+"x10|carta": [
+1099,
+32,
+"4b7b1c5d7f4b71a0"
+],
+"x10|legal_versiones": [
+892,
+32,
+"0800b0b317c55d82"
+],
+"x11|a4_sin_partes": [
+696,
+30,
+"fe105f4ad73c90bb"
+],
+"x11|carta": [
+310,
+30,
+"5b596bb0a3b6d988"
+],
+"x11|legal_versiones": [
+590,
+30,
+"fe55dc3d94280a6c"
+],
+"x12|a4_sin_partes": [
+3810,
+13,
+"9a934b50bde31f2e"
+],
+"x12|carta": [
+1735,
+13,
+"bf27d27a3accdc8b"
+],
+"x12|legal_versiones": [
+2130,
+13,
+"7b79c16d4e29d832"
+],
+"x13|a4_sin_partes": [
+1286,
+34,
+"9b055c88c4dee881"
+],
+"x13|carta": [
+603,
+34,
+"f5a3608eba5851d2"
+],
+"x13|legal_versiones": [
+1096,
+34,
+"a83bd6d491811864"
+]
+}

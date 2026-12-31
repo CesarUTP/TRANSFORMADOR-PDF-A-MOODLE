@@ -181,6 +181,7 @@ async def api_generate_xml(req: GenerateXmlRequest):
             "essay":       stats.essay,
             "shortanswer": stats.shortanswer,
             "numerical":   stats.numerical,
+            "ordering":    stats.ordering,
             "total_points": stats.puntos_total,
             # Avisos del constructor (texto) y estado del guardado en el Historial.
             "avisos": _avisos_para_cabecera(getattr(stats, "avisos", None)),
@@ -196,6 +197,7 @@ async def api_generate_xml(req: GenerateXmlRequest):
                 "essay":       grades.get("essay", 1.0),
                 "shortanswer": grades.get("shortanswer", 1.0),
                 "numerical":   grades.get("numerical", 1.0),
+                "ordering":    grades.get("ordering", 1.0),
             },
         })
         return Response(

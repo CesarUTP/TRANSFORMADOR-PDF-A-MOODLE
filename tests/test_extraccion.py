@@ -348,7 +348,7 @@ ok(tx(b"caf\xe9 \x81") == "café \x81", "bytes que ni cp1252 define: último rec
 print("Adaptador JSON: tipo desconocido, retroalimentación y LaTeX en cloze")
 payload = {"es_examen": True, "preguntas": [
     {"orden": 1, "tipo": "essay", "enunciado": "Explica la fotosíntesis con tus palabras"},
-    {"orden": 2, "tipo": "ordering", "enunciado": "Ordena los pasos del ciclo del agua correctamente"},
+    {"orden": 2, "tipo": "tipo_nuevo", "enunciado": "Ordena los pasos del ciclo del agua correctamente"},
     {"orden": 3, "tipo": "essay", "enunciado": "Comenta el texto", "retroalimentacion": "x" * 3000},
 ]}
 qs, clave = schema_adapter.adapt(payload)

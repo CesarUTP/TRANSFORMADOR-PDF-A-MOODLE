@@ -32,6 +32,7 @@ from fastapi import HTTPException
 from patrones import entre_parentesis
 import formato_documento
 import ia_reintentos
+import ordenar
 import texto_rico
 from ia_prompts import PROMPT_RETRO, PROMPT_REDACCION, PROMPT_SUGERIR, PROMPT_ESPERADA, REDACCION_CORREGIR, REDACCION_OTRA_FORMA  # noqa: F401 — los textos viven en ia_prompts.py
 from ia_proveedor import ParteIA, SolicitudIA, parte_imagen_b64, parte_texto
@@ -45,14 +46,14 @@ _TOKENS_RETRO = 4096
 _TOKENS_REDACCION = 8192
 logger = logging.getLogger(__name__)
 _TOKENS_SUGERIR = 4096
-_TIPOS = {"multichoice", "truefalse", "matching", "cloze", "essay", "shortanswer", "numerical"}
+_TIPOS = {"multichoice", "truefalse", "matching", "cloze", "essay", "shortanswer", "numerical", "ordering"}
 _MIME = {"image/png", "image/jpeg"}
 
 _TIPO_ES = {
     "multichoice": "Selección múltiple", "truefalse": "Verdadero o falso",
     "matching": "Emparejamiento", "cloze": "Completar",
     "essay": "Desarrollo (respuesta abierta)", "shortanswer": "Respuesta corta",
-    "numerical": "Respuesta numérica",
+    "numerical": "Respuesta numérica", "ordering": "Ordenar",
 }
 
 
@@ -106,7 +107,14 @@ def texto_pregunta(q: Dict[str, Any], respuesta: Any, con_formato: bool = True) 
                 lineas.append(f"  {_s(izq, 300)} → {_s(der, 300)}")
             r = ""
 
-    if tipo == "essay":
+    elif tipo == "ordering":
+        items = {k: _campo(data, "items", con_formato, k, 500) for k in _elementos(data)}
+        orden = ordenar.orden_guardado(items, respuesta.get("orden") if isinstance(respuesta, dict) else None, r)
+        lineas.append("Elementos en su orden correcto:" if orden else "Elementos (sin su orden correcto):")
+        lineas += [f"  {i}. {items[k]}" for i, k in enumerate(orden or items, 1)]
+        r = ""
+
+    if tipo in ("essay", "ordering"):
         pass
     elif r and "SIN_RESPUESTA" not in r:
         lineas.append("Respuesta correcta: " + r)
@@ -558,7 +566,18 @@ def _texto_sugerir(q: Dict[str, Any], respuesta: Any) -> str:
         lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_a.items())[:20]]
         lineas.append("Columna B:")
         lineas += [f"  {_s(k, 4)}. {_s(v, 300)}" for k, v in list(col_b.items())[:26]]
+    elif tipo == "ordering":
+        items = _elementos(data)
+        lineas.append("Elementos (desordenados):")
+        lineas += [f"  {ordenar.LETRAS[i].upper()}) {items[k]}" for i, k in enumerate(ordenar.para_preguntar(items))]
     return "\n".join(lineas)
+
+
+def _elementos(data: Dict[str, Any]) -> Dict[str, str]:
+    """Los elementos con texto de una pregunta de ordenar, por su letra."""
+    items = data.get("items")
+    con_texto = [(str(k), _s(v, 500)) for k, v in items.items() if _s(v)] if isinstance(items, dict) else []
+    return dict(con_texto[:ordenar.MAX_ELEMENTOS])
 
 
 def _columnas(data: Dict[str, Any]) -> "tuple[Dict[str, str], Dict[str, str]]":
@@ -671,6 +690,12 @@ def interpretar_sugerencia(texto: str, q: Dict[str, Any], respuesta: Any = None)
             raise ValueError("faltan huecos")
         return {"tipo": tipo, "sugerencia": {"huecos": elegidos}, "motivo": motivo}
 
+    if tipo == "ordering":
+        orden = ordenar.respuesta_leida(_elementos(data), bruto)
+        if not orden:
+            raise ValueError("el orden no trae cada elemento una vez")
+        return {"tipo": tipo, "sugerencia": {"orden": orden}, "motivo": motivo}
+
     raise HTTPException(status_code=422, detail="Este tipo de pregunta no tiene una respuesta que sugerir.")
 
 
@@ -720,6 +745,10 @@ def _comprobar_que_se_puede(q: Dict[str, Any], respuesta: Any) -> None:
         huecos = _huecos_de(q, respuesta)
         if not huecos:
             raise HTTPException(status_code=422, detail="La pregunta no tiene espacios en blanco.")
+    elif tipo == "ordering":
+        items = data.get("items")
+        if not isinstance(items, dict) or len(_elementos(data)) < max(2, len(items)):
+            raise HTTPException(status_code=422, detail="Escribe primero todos los elementos que hay que ordenar.")
 
 
 def sugerir_respuesta(q: Dict[str, Any], respuesta: Any = None) -> Dict[str, Any]:

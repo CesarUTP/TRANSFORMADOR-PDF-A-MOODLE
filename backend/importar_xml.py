@@ -10,7 +10,7 @@ No usa IA: lee el XML. Cada pregunta se convierte a la MISMA forma que entrega l
 «Completar», parejas, validación y «preguntas omitidas» funcionan igual que siempre.
 
 Tipos que entiende: opción múltiple (una o varias correctas), verdadero/falso,
-emparejamiento, completar (huecos de opción múltiple), respuesta corta, numérica y
+emparejamiento, completar (huecos de opción múltiple), respuesta corta, numérica, ordenar y
 ensayo. Lo demás (calculadas, arrastrar y soltar, descripciones…) queda entre las
 «preguntas no incluidas», con su motivo: NUNCA se inventa ni se descarta en silencio.
 
@@ -37,6 +37,7 @@ from PIL import Image
 
 import confianza
 import imagenes
+import ordenar
 from answer_matching import find_cloze_brackets
 from config import FEEDBACK_CORRECT, FEEDBACK_INCORRECT
 from extractor import escribir_exponente
@@ -58,7 +59,7 @@ _NO_SOPORTADOS = {
     "calculated": "calculada", "calculatedsimple": "calculada simple", "calculatedmulti": "calculada de selección múltiple",
     "ddwtos": "arrastrar y soltar sobre texto", "ddmarker": "arrastrar y soltar sobre una imagen",
     "ddimageortext": "arrastrar y soltar sobre una imagen", "gapselect": "seleccionar palabras que faltan",
-    "ordering": "ordenar", "match": "emparejamiento antiguo", "multianswer_unsupported": "completar con respuestas de texto",
+    "match": "emparejamiento antiguo", "multianswer_unsupported": "completar con respuestas de texto",
 }
 
 _FORMATO_TEXTO_PLANO = ("plain_text", "markdown")
@@ -167,7 +168,7 @@ def _poner_formato(q: Dict[str, Any], docs: Dict[str, list]) -> None:
         doc = next((d for d in docs.get(campo, []) if data.get(campo) and coincide(d, data[campo])), None)
         if doc:
             rico[campo] = doc
-    for campo, nombre in (("options", "opciones"), ("col_a", "col_a")):
+    for campo, nombre in (("options", "opciones"), ("col_a", "col_a"), ("items", "elementos")):
         # En el orden del archivo: dos opciones pueden tener el mismo texto y distinto formato.
         for (k, texto), doc in zip((data.get(campo) or {}).items(), docs.get(nombre, [])):
             if doc and coincide(doc, texto):
@@ -458,6 +459,20 @@ def _avisar_perdidas(qn, num: int, tipo: str, avisos: List[str]) -> None:
                           f"({_cita(con_retro[0])}) no se importa.")
 
 
+def _avisar_ordenar(qn, num: int, avisos: List[str]) -> None:
+    """Lo que Moodle guarda en una pregunta de ordenar y aquí no se conserva."""
+    def dice(campo: str) -> str:
+        return (qn.findtext(campo) or "").strip().upper()
+    if dice("gradingtype") not in ("", "ABSOLUTE_POSITION", "0"):
+        avisos.append(f"Pregunta {num}: se calificaba de otra forma en Moodle; al exportar, cada elemento en su lugar vale su parte.")
+    if dice("selecttype") not in ("", "ALL", "0"):
+        avisos.append(f"Pregunta {num}: en Moodle mostraba solo algunos de sus elementos; al exportar los muestra todos.")
+    if dice("layouttype") in ("HORIZONTAL", "1"):
+        avisos.append(f"Pregunta {num}: sus elementos iban en horizontal; al exportar van uno debajo del otro.")
+    if any(a.find("file") is not None or "@@PLUGINFILE@@" in _texto_de(a, "") for a in qn.findall("answer")):
+        avisos.append(f"Pregunta {num}: las imágenes dentro de sus elementos no se importan.")
+
+
 _CONTEXTO = re.compile(r'''^\s*<div\b[^>]*\bclass\s*=\s*["'][^"']*\b''' + CLASE_CONTEXTO
                        + r'''\b[^"']*["'][^>]*>(.*?)</div>''', re.I | re.S)
 
@@ -486,7 +501,7 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str
         texto, doc = _texto_y_formato(html_, formato, perdidas)
         if campo == "col_a":
             texto, doc = _en_un_renglon(texto, doc)
-        if doc or campo in ("opciones", "col_a") and texto.strip():     # estos, uno por cada texto y en su orden
+        if doc or campo in ("opciones", "col_a", "elementos") and texto.strip():     # estos, uno por cada texto y en su orden
             docs.setdefault(campo, []).append(doc)
         return texto
 
@@ -563,6 +578,14 @@ def _pregunta_a_payload(qn, num: int, avisos: List[str], docs: Optional[Dict[str
         if len(izquierda) < 1 or not derecha:
             return None, "no tiene parejas"
         return {**base, "tipo": "matching", "items_izquierda": izquierda, "items_derecha": derecha, "parejas": parejas}, imgs
+    if tipo == "ordering":
+        # Moodle toma el orden de cómo están escritos en el archivo, no de su número (comprobado en Moodle 4.5).
+        elementos = [t for a in qn.findall("answer") if (t := leer(_texto_de(a, ""), a.get("format") or "html", "elementos")).strip()]
+        if len(elementos) > ordenar.MAX_ELEMENTOS:
+            return None, f"ordenar con {len(elementos)} elementos (el máximo es {ordenar.MAX_ELEMENTOS})"
+        _avisar_ordenar(qn, num, avisos)
+        return {**base, "tipo": "ordering", "elementos": [{"letra_original": "", "texto": t, "lugar": i}
+                                                              for i, t in enumerate(elementos, start=1)]}, imgs
     if tipo in ("cloze", "multianswer"):  # en el XML se llama «cloze»; «multianswer» es su nombre interno
         retro: List[bool] = []
         convertido = _cloze_a_payload(crudo, fmt, retro, docs.setdefault("text", []))

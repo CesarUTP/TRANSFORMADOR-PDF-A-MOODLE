@@ -147,7 +147,7 @@ def _pregunta(q: Dict[str, Any]) -> _Pregunta:
     enunciado = d.get("stem") or d.get("text") or ""
     textos = [str(t) for t in (d.get("options") or {}).values()] if isinstance(d.get("options"), dict) else []
     partes = [d.get("contexto") or "", enunciado, *textos]
-    partes += [str(x) for k in ("col_a", "col_b") for x in _valores(d.get(k))]
+    partes += [str(x) for k in ("col_a", "col_b", "items") for x in _valores(d.get(k))]
     # Los espacios de «Completar» llevan sus opciones escritas en el texto («[A: uno / dos]»).
     return _Pregunta(q, _letras(enunciado), [_letras(t) for t in textos], textos, " \n ".join(partes))
 
@@ -228,7 +228,7 @@ class _Devuelto:
         self.letras = "|".join(_letras(p.todo) for p in self.preguntas)
         # Las dos columnas de un emparejamiento en el mismo renglón («3. SSD   c. Sistema de archivos»): es un ítem.
         # (Las dos: la IA a veces las devuelve cambiadas de lado.)
-        self.de_pareo = tuple({x for q in questions for lado in ("col_a", "col_b")
+        self.de_pareo = tuple({x for q in questions for lado in ("col_a", "col_b", "items")
                                for x in map(_letras, _valores((q.get("data") or {}).get(lado))) if len(x) >= 2})
 
     @staticmethod

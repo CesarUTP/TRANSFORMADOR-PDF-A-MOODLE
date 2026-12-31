@@ -31,8 +31,10 @@ import confianza
 import cotejo
 import fidelidad
 import formato_documento
+import formato_estandar
 import ia_proveedor
 import markdown_pegado
+import ordenar_documento
 import origen_docx
 import origen_pdf
 import originales
@@ -607,10 +609,14 @@ def _formas_coinciden(full_text: str, clave: Dict[int, dict]) -> bool:
     bloques = {int(partes[i]): partes[i + 1] for i in range(1, len(partes) - 1, 2)}
     for num, fila in clave.items():
         texto, tipo = bloques.get(num, ""), fila.get("type")
-        opciones = len(_OPCION_MAYUSCULA.findall(texto)) >= 2
+        # Las letras de una Columna B o de los «Elementos:» también pueden venir en mayúscula: no son opciones.
+        opciones = len(_OPCION_MAYUSCULA.findall(re.split(r"^[^\S\n]*(?:Columna[^\S\n]+A|Elementos)\b", texto, maxsplit=1, flags=re.M | re.I)[0])) >= 2
         if (tipo == "multichoice") != opciones:
             return False
         if tipo == "matching" and "columna" not in texto.lower():
+            return False
+        elementos = re.search(r"^[^\S\n]*Elementos[^:\n]{0,80}:[ \t]*$", texto, re.M | re.I)
+        if tipo != "ordering" and elementos or tipo == "ordering" and not (elementos or re.search(r"^[^\S\n]*b[.)][^\S\n]+\S", texto, re.M)):
             return False
         if tipo == "cloze" and not re.search(r"\[[A-Z]\s*:", texto):
             return False
@@ -620,21 +626,27 @@ def _formas_coinciden(full_text: str, clave: Dict[int, dict]) -> bool:
 def _sin_ia_si_formato_estandar(filename: str, full_text: str, estimated_question_count: int) -> Optional[Dict[str, Any]]:
     """El resultado sin llamar a la IA si el texto ya está en el formato de Cátedra (el de la Guía → Formato):
     «Pregunta 1:», «Pregunta 2:»… en orden, una sección RESPUESTAS con una fila por pregunta, y el lector local arma
-    TODAS con su clave y su tipo, sin omitidas ni avisos de faltantes. Ante cualquier duda, None (se usa la IA)."""
+    TODAS con su clave y su tipo, sin omitidas ni avisos de faltantes. Las justificaciones y los enunciados compartidos se
+    sacan antes (formato_estandar) y ninguna palabra se puede quedar fuera. Ante cualquier duda, None (se usa la IA)."""
     try:
         numeros = [int(n) for n in _ENCABEZADO_PREGUNTA.findall(full_text)]
         if not numeros or numeros != list(range(1, len(numeros) + 1)) or "RESPUESTAS" not in full_text:
             return None
-        clave = parse_answer_key(full_text)
+        separado = formato_estandar.separar(full_text)
+        if separado is None:
+            return None
+        texto = separado.texto
+        clave = parse_answer_key(texto)
         if sorted(clave) != numeros:
             return None
-        resultado = finalize_parse_response(filename, full_text, full_text, False, estimated_question_count, [], None)
+        resultado = finalize_parse_response(filename, texto, texto, False, estimated_question_count, [], None)
         preguntas = resultado.get("questions") or []
         if (len(preguntas) != len(numeros) or resultado.get("skipped_questions") or resultado.get("completeness_notice")
                 or any(clave.get(q.get("num"), {}).get("type") != q.get("type") for q in preguntas)):
             return None
-        if not _formas_coinciden(full_text, clave):
+        if not _formas_coinciden(texto, clave) or not formato_estandar.completo(texto, preguntas):
             return None
+        formato_estandar.poner(preguntas, separado)
         logger.info("'%s' ya venía en el formato de Cátedra: %d preguntas sin usar la IA.", filename, len(preguntas))
         return resultado
     except Exception as exc:  # noqa: BLE001 — cualquier sorpresa: el camino de siempre, con la IA
@@ -870,6 +882,23 @@ MAX_OMITIDAS_A_COMPLETAR = 3
 MAX_COTEJADAS_A_COMPLETAR = 15
 
 
+def _sin_anadidos(nueva: Dict[str, Any], fragmento: str) -> None:
+    """Quita del enunciado lo que la IA agregó al final y no está en su fragmento: el código de otra pregunta, copiado de las
+    imágenes (visto con un parcial real; pedirle que no lo haga no bastó). Solo si lo de antes ya dice todo el fragmento."""
+    def letras(texto: Any) -> str:
+        return re.sub(r"[\W_]+", "", str(texto or "")).lower()
+
+    pedido = letras(re.sub(r"^[^\S\n]{0,20}\(?(?:\d{1,3}|[A-Za-z])\s?[.):\-]", "", fragmento, flags=re.M))      # sin los rótulos
+    lineas = str(nueva.get("enunciado") or "").split("\n")
+    ajena = next((i for i, linea in enumerate(lineas) if letras(linea) and letras(linea) not in pedido), 0)
+    if not ajena or any(letras(linea) and letras(linea) in pedido for linea in lineas[ajena:] if len(letras(linea)) > 12):
+        return
+    for o in [o.get("texto") for o in [*(nueva.get("opciones") or []), *(nueva.get("elementos") or [])]] + [*(nueva.get("items_izquierda") or []), *(nueva.get("items_derecha") or [])]:
+        pedido = pedido.replace(letras(o), "", 1) if letras(o) else pedido
+    if len(letras("".join(lineas[:ajena]))) >= 0.9 * len(pedido):
+        nueva["enunciado"] = "\n".join(lineas[:ajena]).rstrip()
+
+
 def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images, on_retry,
                         paginas=()) -> Dict[str, Any]:
     """
@@ -902,7 +931,8 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
         opciones = {str(k): o.get("texto", "") for k, o in enumerate(p.get("opciones") or [])}
         izq = {str(k + 1): v for k, v in enumerate(p.get("items_izquierda") or [])}
         der = {chr(97 + k): v for k, v in enumerate(p.get("items_derecha") or [])}
-        return {"stem": p.get("enunciado") or "", "options": opciones, "col_a": izq, "col_b": der}
+        items = {str(k): o.get("texto", "") for k, o in enumerate(p.get("elementos") or [])}
+        return {"stem": p.get("enunciado") or "", "options": opciones, "col_a": izq, "col_b": der, "items": items}
     livianas = [{"num": i, "data": _liviana(p)} for i, p in enumerate(preguntas_raw, 1)]
     tope = MAX_OMITIDAS_A_COMPLETAR
     try:
@@ -945,6 +975,7 @@ def _completar_omitidas(payload: Dict[str, Any], imagenes_preguntas, page_images
                 por_fragmento[orden] = None  # type: ignore[assignment]
             continue
         limpia = sanear_payload({"preguntas": [nueva]})["preguntas"]
+        _sin_anadidos(limpia[0], candidatas[orden - 1]["texto"])
         por_fragmento[orden] = limpia[0]
     emparejadas = [(c, por_fragmento.get(i)) for i, c in enumerate(candidatas, 1)]
     if not any(n for _, n in emparejadas):
@@ -1101,7 +1132,8 @@ def _sin_respaldo(questions, answer_key, pages, con_senales, imagenes_preguntas)
         if con_senales is None and imagenes_preguntas and imagenes_preguntas.imagenes and imagenes_preguntas.lineas:
             if imagenes_preguntas.imagenes[-1].inicio > imagenes_preguntas.lineas[-1].pos:
                 return 0
-        return mark_resolver.quitar_sin_respaldo(questions, answer_key, pages, con_senales)
+        return mark_resolver.quitar_sin_respaldo(questions, answer_key, pages, con_senales) \
+            + ordenar_documento.sin_demostrar(questions, answer_key, con_senales)
     except Exception as exc:  # noqa: BLE001 — es una comprobación más
         logger.warning("No se pudo comprobar de dónde salieron las respuestas: %s", exc)
         return 0
@@ -1159,6 +1191,8 @@ def _finalize_common(
             n_ops = completar_documento.quitar_inventadas(questions, effective_answer_key, "\n".join(pages))
             if n_ops:
                 logger.info("«Completar» con opciones que no están en el documento, quitadas: %d.", n_ops)
+        if not escaneado:
+            ordenar_documento.ubicar(questions, effective_answer_key, pages, tables)
         n_clave = resolver_clave_del_documento(questions, effective_answer_key, pages, tables)
         mark_result = resolve_answer_marks(questions, effective_answer_key, pages)
         n_table = resolve_table_marks(questions, effective_answer_key, tables) if tables else 0
@@ -1166,6 +1200,7 @@ def _finalize_common(
         n_table += resolve_code_matching(questions, effective_answer_key, tables) if tables else 0
         n_table += resolve_inline_matching(questions, effective_answer_key, pages)
         n_tf = resolve_tf_marks(questions, effective_answer_key, pages)
+        n_table += ordenar_documento.poner_lugares(questions, effective_answer_key)
         if not escaneado:
             n_sin = _sin_respaldo(questions, effective_answer_key, pages, con_senales, imagenes_preguntas)
             if n_sin:
@@ -1173,6 +1208,8 @@ def _finalize_common(
         if mark_result["applied"] or n_table or n_tf or n_clave:
             logger.info("Resueltas en código: %d de la clave del documento, %d por marca (%s), %d por tabla, "
                         "%d en verdadero/falso.", n_clave, mark_result["applied"], mark_result["mark"], n_table, n_tf)
+
+    ordenar_documento.terminar(questions, effective_answer_key)
 
     # Modo Tolerante: separar preguntas válidas de las que hay que omitir
     # en vez de bloquear TODA la conversión por una sola pregunta
@@ -1226,7 +1263,7 @@ def _finalize_common(
             detail={
                 "message": "No se pudo procesar ninguna pregunta de la evaluación:",
                 "errors": [r for sq in skipped_questions for r in sq["reasons"]] or [
-                    "Ninguna pregunta del documento coincidió con un tipo soportado (selección múltiple, verdadero o falso, emparejamiento o completar)."
+                    "Ninguna pregunta del documento coincidió con un tipo soportado (selección múltiple, verdadero o falso, emparejamiento, completar u ordenar)."
                 ],
             }
         )

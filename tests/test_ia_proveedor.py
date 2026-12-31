@@ -89,11 +89,12 @@ def sha(texto: str) -> str:
 # repaso); comprobado con Gemini real. Ver backend/material.py.
 # 30-dic-2026 (3.34): «Completar» sin opciones y su clave, copiadas tal cual, en los dos modos A PROPÓSITO; comprobado con
 # Gemini real en unos 200 documentos (tests/documentos_ia_grabaciones.json).
+# 30-dic-2026 (3.35): el tipo «Ordenar» en los dos modos y en el esquema, A PROPÓSITO; comprobado con Gemini real en 31 documentos.
 print("Prompts y esquema: SHA-256 fijado (el modo JSON cambió con el enunciado compartido; lo demás, como en la 1.8)")
 HASHES = {
-    "SYSTEM_PROMPT": "2f5439d7e40f0aeb423c6a6ee98a5fa77f8376e71d244c2f237fe9872e25e196",
-    "SYSTEM_PROMPT_JSON": "d5f2efe0e8d254ec980d9db2659bc10e2a8006f0dc1b1211aca1d2b0e200c376",
-    "RESPONSE_SCHEMA": "89ede6555f8ded107453ec3cbd675a37288309f881f854cf74ef7762d0380f7c",
+    "SYSTEM_PROMPT": "08b8829b4e807719c8bbc6404411410fe904156adeb91db11357b10551343192",
+    "SYSTEM_PROMPT_JSON": "d7ed6276fef058bbf5a2df5f7c015d6a1c91df2b0d2bb51b1a66896974d8490c",
+    "RESPONSE_SCHEMA": "b82c4c86a120ff60649a48bbefabfb1b3c56a33cfbd13772af71c4e6213cbe0c",
     "PREFIJO_FALTANTES": "092bc52283fcdf65819c9121eef23752e0e91fb5c665214c33b8566805aefc44",
     "PROMPT_RETRO": "d92380ddc6c74478deaa134b3e06a7d8ce8524cb2edd5856c3103c7223dd1853",
     "PROMPT_REDACCION": "88f64e6f3b75e2fcfb338c96cd91630b5bd9af6888dd9da5dbf159ac24accaf2",

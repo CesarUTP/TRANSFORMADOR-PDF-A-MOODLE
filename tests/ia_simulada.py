@@ -20,8 +20,9 @@ LINEA = re.compile(r"^(\d+)\. .*?\((\w+)\).*? · nivel (\w+) · tema <<<(.*?)>>>
 DEBE = re.compile(r"^   DEBE \((\d+)\): (.*?)\.$", re.M)
 VACIA = {"orden": 0, "tema": "", "nivel": "aplicar", "tipo": "", "fuente": "", "enunciado_compartido": "", "sigue_enunciado_compartido": False,
          "enunciado": "", "formula": "", "tabla": [], "codigo": [], "pregunta": "", "solucion": "", "operacion": "", "opciones": [],
-         "items_izquierda": [], "items_derecha": [], "parejas": [], "huecos": [], "respuesta_texto": "", "retroalimentacion": "",
+         "items_izquierda": [], "items_derecha": [], "parejas": [], "huecos": [], "elementos": [], "respuesta_texto": "", "retroalimentacion": "",
          "rubrica": [], "cumple": []}
+ETAPAS = ("Registrar", "Preparar", "Empacar", "Entregar", "Cobrar")
 NIVEL = "¿Con qué proceso se resuelve la situación número {n} del caso {n}?"
 
 
@@ -143,6 +144,9 @@ class IASimulada(ProveedorIA):
             q.update(enunciado=f"La empresa {n} usa [A] para prevenir, [B] para revisar y [C] para anotar." + (" " + " ".join(reglas) if reglas else ""), pregunta="",
                      huecos=[{"marcador": m, "opciones": [{"texto": f"{t} {n}", "correcta": i == 0} for i, t in enumerate(ts)]}
                              for m, ts in (("A", ("auditoría", "compra", "venta")), ("B", ("inspección", "cobro", "envío")), ("C", ("registro", "pago", "viaje")))])
+        elif tipo == "ordering":
+            q.update(enunciado=f"Ordena las etapas del pedido {n}, desde que se recibe hasta que se cobra." + (" " + " ".join(reglas) if reglas else ""), pregunta="",
+                     elementos=[f"{x} el pedido {n}" for x in ETAPAS])
         else:
             q["rubrica"] = [{"criterio": "Conceptos", "descripcion": "Usa bien los costos"}, {"criterio": "Razonamiento", "descripcion": "Justifica con el caso"}]
         return q
@@ -165,6 +169,9 @@ class IASimulada(ProveedorIA):
         if "(completar" in bloque:
             m = re.search(r"La empresa (\d+)", bloque)
             return f"A: auditoría {m[1]}; B: inspección {m[1]}; C: registro {m[1]}" if m else ""
+        if "(ordenar" in bloque:
+            letra = {v: k for k, v in re.findall(r"^  (\w)\) (\w+) el pedido", bloque, re.M)}
+            return ", ".join(letra[x] for x in ETAPAS if x in letra)
         m = re.search(r"suman (\d+) y (\d+)", bloque)
         if m:
             return str(int(m[1]) + int(m[2]))

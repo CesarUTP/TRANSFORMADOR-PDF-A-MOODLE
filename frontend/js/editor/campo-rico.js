@@ -17,7 +17,7 @@ import { esc_html } from '../util.js';
 // no llevan formato: Moodle las muestra como texto simple.
 const CLASES = {
   'q-stem': 'completo', 'compartido-texto': 'completo', 'q-feedback': 'completo', 'q-rubrica': 'marcas',
-  'q-opt': 'opcion', 'pair-left': 'linea', 'cloze-text-input': 'cloze',
+  'q-opt': 'opcion', 'pair-left': 'linea', 'orden-texto': 'linea', 'cloze-text-input': 'cloze',
 };
 const SELECTOR = Object.keys(CLASES).map(c => `textarea.${c}`).join(',');
 const _nativo = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');

@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 LINEAS_POR_LLAMADA = 25
 MAX_IDEA = 240
 # Tipos cuya respuesta es un término, un orden o un sí/no: normalmente son de comprender.
-_BAJOS = ("truefalse", "matching", "cloze", "shortanswer")
+_BAJOS = ("truefalse", "matching", "cloze", "shortanswer", "ordering")
 # Qué tipos pueden llevar cada recurso, por orden de preferencia.
 _PARA_RECURSO = {
     "formula": ("numerical", "multichoice", "truefalse", "essay"),
@@ -151,7 +151,7 @@ def regla_aplica(regla: Dict[str, Any], linea: Dict[str, Any]) -> bool:
         if clase == "algunas":                   # las que eligió el esqueleto
             vale = regla["regla"] in (linea.get("algunas") or [])
         elif clase == "problemas":
-            vale = NIVELES.index(linea["nivel"]) >= 2 and linea["tipo"] not in ("matching", "cloze")
+            vale = NIVELES.index(linea["nivel"]) >= 2 and linea["tipo"] not in ("matching", "cloze", "ordering")
         elif clase == "tipo":
             vale = linea["tipo"] == valor
         elif clase == "recurso":
@@ -214,7 +214,7 @@ def _niveles(lineas: List[Dict[str, Any]], tramos: Dict[str, int]) -> None:
     for ln in num[:max(0, min(alto - n_alto, len(num)))]:
         ln["nivel"] = "analizar"
         medio += 1
-    otros = [ln for t in ("truefalse", "cloze", "shortanswer") for ln in lineas if ln["tipo"] == t]
+    otros = [ln for t in ("truefalse", "cloze", "shortanswer", "ordering") for ln in lineas if ln["tipo"] == t]
     for ln in ([x for x in reversed(mc) if x["nivel"] == "comprender"] + otros)[:max(0, medio)]:
         ln["nivel"] = "aplicar"
 
@@ -336,6 +336,8 @@ def forma_de(linea: Dict[str, Any], detalles: Dict[str, int]) -> str:
     if tipo == "matching":
         extra = detalles["matching_distractores"]
         return f"{detalles['matching_parejas']} parejas y " + (f"{extra} de más a la derecha" if extra else "NINGUNA de más")
+    if tipo == "ordering":
+        return f"hasta {detalles['ordering_elementos']} elementos"
     if tipo == "cloze":
         return f"{detalles['cloze_espacios']} espacio" + ("" if detalles["cloze_espacios"] == 1 else "s")
     return ""
@@ -522,7 +524,7 @@ _ESCALERA = ("recordar", "comprender", "aplicar", "analizar", "evaluar")
 def nivel_vecino(tipo: str, nivel: str, cambio: str) -> Optional[str]:
     """El nivel siguiente («mas») o el anterior («menos»), o None si ese tipo no da para más."""
     i = _ESCALERA.index(nivel) if nivel in _ESCALERA else len(_ESCALERA) - 1
-    tope = {"matching": 2, "cloze": 2, "shortanswer": 2, "truefalse": 3}.get(tipo, 4)
+    tope = {"matching": 2, "cloze": 2, "shortanswer": 2, "ordering": 2, "truefalse": 3}.get(tipo, 4)
     piso = {"numerical": 2, "essay": 1}.get(tipo, 0)
     j = i + (1 if cambio == "mas" else -1)
     return _ESCALERA[j] if piso <= j <= tope else None

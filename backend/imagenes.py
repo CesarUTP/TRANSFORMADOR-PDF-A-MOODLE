@@ -596,7 +596,7 @@ def _enunciado_omitido(lineas: List[Linea], img: ImagenUbicada, ubicadas, questi
     if previa:
         d = previa["data"]
         usados = {_normalizar(o) for o in (d.get("options") or {}).values()}
-        usados |= {_normalizar(v) for k in ("col_a", "col_b") for v in (d.get(k) or {}).values()}
+        usados |= {_normalizar(v) for k in ("col_a", "col_b", "items") for v in (d.get(k) or {}).values()}
     enunciado_previo = _normalizar(_enunciado(previa)) if previa else ""
     bloque: List[str] = []
     for l in reversed([l for l in lineas if desde < l.pos < img.inicio]):
@@ -670,7 +670,7 @@ def candidatas_omitidas_numeradas(questions: List[Dict[str, Any]], ub: Ubicacion
         que en realidad no existe)."""
         d = q.get("data") or {}
         vals = list((d.get("options") or {}).values())
-        vals += list((d.get("col_a") or {}).values()) + list((d.get("col_b") or {}).values())
+        vals += list((d.get("col_a") or {}).values()) + list((d.get("col_b") or {}).values()) + list((d.get("items") or {}).values())
         return {_normalizar(v) for v in vals} - {""}
 
     # «1-b, 2-c, 3-lluvia» bajo «Clave de respuestas» empieza con un número, pero no es una pregunta: se le pedía a la IA

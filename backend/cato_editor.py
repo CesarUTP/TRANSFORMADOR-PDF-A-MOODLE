@@ -42,7 +42,7 @@ def _valida(q: Any) -> Dict[str, Any]:
 MAX_TEXTO = 240               # como una idea de «Tu toque»
 _NIVEL_DE_FABRICA = {"numerical": "aplicar", "essay": "evaluar", "multichoice": "aplicar"}
 AVISO_SIN_SU_MATERIAL = "La escribí sin tu material: ya no lo tengo en memoria"
-SIN_RECURSO = ("matching", "cloze")     # sus campos no admiten tablas (en «Completar», los espacios van en el texto)
+SIN_RECURSO = ("matching", "cloze", "ordering")     # sus campos no admiten tablas (en «Completar», los espacios van en el texto)
 SIN_NIVEL = {"mas": "Este tipo de pregunta no da para ser más exigente. Prueba «Reescribir en otro tipo».",
              "menos": "Esta pregunta ya es de las más sencillas de su tipo."}
 
@@ -77,6 +77,8 @@ def _forma_actual(q: Dict[str, Any], respuesta: Dict[str, Any]) -> Dict[str, int
         crudos["matching_distractores"] = cuantos("col_b") - cuantos("col_a")
     elif q["type"] == "cloze":
         crudos["cloze_espacios"] = len(formato_documento._HUECO.findall(str(data.get("text") or "")))
+    elif q["type"] == "ordering":
+        crudos["ordering_elementos"] = cuantos("items")
     limites = cato.LIMITES_DETALLE
     return {k: min(max(n, limites[k][0]), limites[k][1]) for k, n in crudos.items()}
 

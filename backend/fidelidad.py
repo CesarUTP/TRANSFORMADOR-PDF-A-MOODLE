@@ -121,7 +121,7 @@ def textos_de(q: Dict[str, Any]) -> Iterable[str]:
     opciones = d.get("options")
     if isinstance(opciones, dict):
         yield from (v for v in opciones.values() if isinstance(v, str))
-    for clave in ("col_a", "col_b"):
+    for clave in ("col_a", "col_b", "items"):
         columna = d.get(clave)
         if isinstance(columna, (dict, list)):
             yield from (v for v in (columna.values() if isinstance(columna, dict) else columna) if isinstance(v, str))

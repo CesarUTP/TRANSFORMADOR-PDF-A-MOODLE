@@ -9,6 +9,8 @@ import { abiertasEnOrden, aplicarPlegado } from './plegado.js';
 import { prepararCinta } from './barra-formato.js';
 import { panelDeBuscar } from './buscar.js';
 import { datosDeFilas, filasConDistractores } from './emparejamiento-logica.js';
+import { ordenarHtml, prepararOrdenar, estadoDeOrden } from './ordenar.js';
+import { datosDeFilas as datosDeOrden } from './ordenar-logica.js';
 import { abrirGrupoHtml, cerrarGrupoHtml, grupoPendienteHtml, hayCompartidoEnMarcha, prepararCompartidos, reiniciarCompartidos } from './compartido.js';
 import { heredarContexto, marcarImagenesComunes, tramosCompartidos } from './compartido-logica.js';
 import { atributoRico, ponerRico, prepararCamposRicos, ricoDe } from './campo-rico.js';
@@ -673,6 +675,7 @@ export function renderEditor(data, { nuevo = false, abiertas = null } = {}) {
   sincronizarPanelPuntos(pesosEscritos);
 
   // Los textos con formato se ven con su formato (campo-rico.js); los demás crecen para mostrarse enteros.
+  prepararOrdenar(container);
   prepararCamposRicos(container);
   container.querySelectorAll('.cloze-builder').forEach(b => initClozeBuilder(b, { medir: false }));
   prepararCompartidos(container);
@@ -704,7 +707,7 @@ const PARA_QUE = {
   multichoice: ['list-checks', 'Elegir una o varias opciones'], truefalse: ['circle-check', 'Decidir si una afirmación es cierta'],
   matching: ['arrow-left-right', 'Unir cada concepto con su pareja'], cloze: ['text-cursor-input', 'Llenar espacios en un texto'],
   essay: ['pencil-line', 'Respuesta abierta; la calificas tú'], shortanswer: ['type', 'Una palabra o frase exacta'],
-  numerical: ['hash', 'Un número exacto'],
+  numerical: ['hash', 'Un número exacto'], ordering: ['arrow-down-0-1', 'Poner los pasos en su secuencia'],
 };
 
 // El ícono de un tipo sobre su color: el mismo en las tarjetas para añadir, en cada pregunta y en el resumen final.
@@ -715,19 +718,22 @@ function _iconoDeTipo(tipo, clase) {
   return `<span class="${clase}" style="color:${t.colorVar};background:${t.bgVar};border-color:${t.borderVar};" title="${t.label}" aria-hidden="true"><i data-lucide="${PARA_QUE[t.key][0]}"></i></span>`;
 }
 
-// Los siete tipos como tarjetas. Con `plegable` (su id) arrancan ocultas y las abre un botón (paneles.js).
+// Los tipos como tarjetas: «Ordenar» cierra la cuadrícula, detrás de «Enunciado compartido», y Cato va debajo a todo el ancho. Con `plegable` (su id) arrancan ocultas y las abre un botón (paneles.js).
 // Dentro de un enunciado compartido (`enCompartido`) agregan a ese enunciado y no ofrecen crear otro.
 function _tarjetasDeTipo(etiqueta, plegable = '', { enCompartido = false, conPreguntas = false } = {}) {
-  return `<div${plegable ? ` id="${plegable}"` : ''} class="tipos-grid${plegable ? ' collapsible-panel' : ''}" role="group" aria-label="${etiqueta}">
-      ${QUESTION_TYPE_DEFS.map(t => `<button type="button" class="tipo-nuevo" ${enCompartido
+  const tarjeta = t => `<button type="button" class="tipo-nuevo" ${enCompartido
     ? `data-accion="agregarEnCompartido" data-este data-tipo="${t.key}"` : `data-accion="addNewQuestion" data-arg="${t.key}"`}>
         ${_iconoDeTipo(t.key, 'tipo-nuevo-icono')}
         <span><strong>${t.label}</strong><small>${PARA_QUE[t.key][1]}</small></span>
-      </button>`).join('')}
-      ${enCompartido ? '' : `<button type="button" class="tipo-nuevo" data-accion="nuevoCompartido">
+      </button>`;
+  const ordenar = QUESTION_TYPE_DEFS.filter(t => t.key === 'ordering').map(tarjeta).join('');
+  return `<div${plegable ? ` id="${plegable}"` : ''} class="tipos-grid${plegable ? ' collapsible-panel' : ''}" role="group" aria-label="${etiqueta}">
+      ${QUESTION_TYPE_DEFS.filter(t => t.key !== 'ordering').map(tarjeta).join('')}
+      ${enCompartido ? ordenar : `<button type="button" class="tipo-nuevo" data-accion="nuevoCompartido">
         <span class="tipo-nuevo-icono tipo-compartido-icono" aria-hidden="true"><i data-lucide="text-quote"></i></span>
         <span><strong>Enunciado compartido</strong><small>Un caso o texto para varias preguntas</small></span>
       </button>
+      ${ordenar}
       <button type="button" class="tipo-nuevo tipo-catedra-ia" data-accion="abrirCatedraIA">
         <span class="tipo-nuevo-icono tipo-ia-icono" aria-hidden="true"><i data-lucide="bot"></i></span>
         <span>${conPreguntas ? '<strong>Agregar con Cato</strong><small>La IA escribe las que le faltan, desde tu material o un tema</small>'
@@ -753,14 +759,14 @@ function _miniaturas(sq) {
 // Ensayo, respuesta corta, numérica y verdadero/falso comparten la misma
 // forma en el cuerpo (un enunciado sin opciones ni columnas — ver REGLA 12
 // del prompt): la IA a veces confunde la intención entre ellas, así que se
-// pueden cambiar entre sí sin perder nada. Selección múltiple, emparejamiento
-// y completar ya traen datos propios (opciones, columnas, espacios) que no
+// pueden cambiar entre sí sin perder nada. Selección múltiple, emparejamiento,
+// completar y ordenar ya traen datos propios (opciones, columnas, espacios, elementos) que no
 // tienen a dónde ir en otro tipo, así que esos no se pueden cambiar.
 const SWITCHABLE_TYPES = ['truefalse', 'essay', 'shortanswer', 'numerical'];
 
 function _tipoBadgeHtml(q, N, T) {
   if (!SWITCHABLE_TYPES.includes(q.type)) {
-    return `<span class="type-badge ${T}" title="Este tipo no se puede cambiar: ya tiene datos propios (opciones, columnas o espacios) que no tienen a dónde ir en otro tipo.">${esc_html(QUESTION_TYPE_LABEL_MAP[q.type] || q.type)}</span>`;
+    return `<span class="type-badge ${T}" title="Este tipo no se puede cambiar: ya tiene datos propios (opciones, columnas, espacios o elementos) que no tienen a dónde ir en otro tipo.">${esc_html(QUESTION_TYPE_LABEL_MAP[q.type] || q.type)}</span>`;
   }
   const opciones = SWITCHABLE_TYPES.map(t => `<option value="${t}" ${t === q.type ? 'selected' : ''}>${esc_html(QUESTION_TYPE_LABEL_MAP[t])}</option>`).join('');
   return `<select class="type-badge type-badge-select ${T}" data-accion-cambio="changeQuestionType" data-este
@@ -947,6 +953,9 @@ function _cardHtml(q, i, keyInfo, mov) {
         </button>
       </div>
     </div>`;
+
+  } else if (q.type === 'ordering') {
+    html += ordenarHtml(q, i, keyInfo);
 
   } else if (q.type === 'essay') {
     html += `<p class="card-note sec">Respuesta abierta: el docente la califica a mano en Moodle. No necesita respuesta correcta.</p>`;
@@ -1341,14 +1350,14 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
     // Detect type from card badge
     const badgeEl = card.querySelector('.type-badge');
     if (badgeEl) {
-      const typeClass = Array.from(badgeEl.classList).find(c => ['multichoice', 'truefalse', 'cloze', 'matching', 'essay', 'shortanswer', 'numerical'].includes(c));
+      const typeClass = Array.from(badgeEl.classList).find(c => ['multichoice', 'truefalse', 'cloze', 'matching', 'essay', 'shortanswer', 'numerical', 'ordering'].includes(c));
       if (typeClass) newQ.type = typeClass;
     }
 
     // Lo que define la respuesta correcta de esta tarjeta (ver firmaRespuesta).
     const partesFirma = {};
 
-    if (newQ.type === 'multichoice' || newQ.type === 'truefalse' || newQ.type === 'matching' || newQ.type === 'essay' || newQ.type === 'shortanswer' || newQ.type === 'numerical') {
+    if (newQ.type !== 'cloze') {
       const stemEl = card.querySelector('.q-stem');
       if (stemEl) newQ.data.stem = stemEl.value;
       anotar('stem', stemEl);
@@ -1408,6 +1417,18 @@ export function collectEditorData({ conImagenes = true, firmas = null } = {}) {
       });
       Object.assign(partesFirma, { colA, colB, pares: pairsMap });
       ak[qNum] = { type: newQ.type, answer: clave, pairs: pairsMap };
+
+    } else if (newQ.type === 'ordering') {
+      const { fijado } = estadoDeOrden(card);
+      const filas = Array.from(card.querySelectorAll('.orden-fila'), f => {
+        const campo = f.querySelector('.orden-texto');
+        return { letra: f.dataset.letra, texto: campo.value, campo };
+      });
+      const { items, clave } = datosDeOrden(filas, fijado);
+      newQ.data.items = items;
+      filas.forEach(f => anotar('items', f.campo, f.letra));        // las letras de la pantalla ya van seguidas
+      partesFirma.orden = clave.orden || null;
+      ak[qNum] = { type: newQ.type, ...clave };
 
     } else if (newQ.type === 'essay') {
       // Sin respuesta que guardar — se califica manualmente en Moodle. La rúbrica, si la hay, va aparte.
@@ -1473,6 +1494,7 @@ export const QUESTION_TYPE_DEFS = [
   { key: 'essay',       label: 'Desarrollo',    colorVar: 'var(--color-es)', bgVar: 'var(--color-es-bg)', borderVar: 'var(--color-es-border)' },
   { key: 'shortanswer', label: 'Respuesta corta', colorVar: 'var(--color-sa)', bgVar: 'var(--color-sa-bg)', borderVar: 'var(--color-sa-border)' },
   { key: 'numerical',   label: 'Numérica',      colorVar: 'var(--color-nu)', bgVar: 'var(--color-nu-bg)', borderVar: 'var(--color-nu-border)' },
+  { key: 'ordering',    label: 'Ordenar',       colorVar: 'var(--color-or)', bgVar: 'var(--color-or-bg)', borderVar: 'var(--color-or-border)' },
 ];
 
 // Único mapa tipo→etiqueta en español, reusado por el badge de cada

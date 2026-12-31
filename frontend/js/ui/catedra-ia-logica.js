@@ -24,6 +24,7 @@ export const LARGO_IDEA = 300;
 export const TIPOS = [
   ['multichoice', 'Selección múltiple'], ['truefalse', 'Verdadero o falso'], ['matching', 'Emparejamiento'],
   ['cloze', 'Completar'], ['shortanswer', 'Respuesta corta'], ['numerical', 'Numérica'], ['essay', 'Desarrollo'],
+  ['ordering', 'Ordenar'],
 ];
 export const NOMBRE_TIPO = Object.fromEntries(TIPOS);
 
@@ -36,6 +37,8 @@ export const FORMA = {
   matching_distractores: { tipo: 'matching', inicial: 1, min: 0, max: 5, unidad: ['opción de más', 'opciones de más'], etiqueta: 'Opciones de más',
     nota: 'Respuestas de la derecha que no son pareja de ningún concepto: así la última no sale por descarte.' },
   cloze_espacios: { tipo: 'cloze', inicial: 3, min: 1, max: 20, unidad: ['espacio', 'espacios'], etiqueta: 'Espacios en cada pregunta' },
+  ordering_elementos: { tipo: 'ordering', inicial: 5, min: 3, max: 8, unidad: ['elemento', 'elementos'], etiqueta: 'Elementos, como máximo',
+    nota: 'Cato busca una secuencia con un solo orden posible. Si tiene menos elementos, pone menos: no inventa para completar.' },
 };
 
 // Respuestas correctas de la selección múltiple (asistente_ia.MODOS_MC_CORRECTAS). Van en `forma` junto a las demás
@@ -93,6 +96,7 @@ export function formaEnTexto(tipo, forma = {}, n = null) {
     return `${con('mc_opciones')}, ${k} con varias correctas`;
   }
   if (tipo === 'cloze') return con('cloze_espacios');
+  if (tipo === 'ordering') return `hasta ${con('ordering_elementos')}`;
   if (tipo === 'matching') {
     return valor('matching_distractores') ? `${con('matching_parejas')} y ${con('matching_distractores')}` : `${con('matching_parejas')}, sin opciones de más`;
   }
@@ -283,6 +287,7 @@ export function minutosPorPregunta(tipo, forma = {}) {
   const f = { ...Object.fromEntries(Object.entries(FORMA).map(([k, v]) => [k, v.inicial])), ...forma };
   if (tipo === 'cloze') return 0.5 + 0.6 * f.cloze_espacios;
   if (tipo === 'matching') return 0.5 + 0.5 * f.matching_parejas;
+  if (tipo === 'ordering') return 0.5 + 0.4 * f.ordering_elementos;
   return MINUTOS_POR_TIPO[tipo] ?? 1.5;
 }
 
@@ -613,7 +618,7 @@ const ESCALERA = ['recordar', 'comprender', 'aplicar', 'analizar', 'evaluar'];
 /** cato_plan.nivel_vecino: el nivel siguiente («mas») o el anterior («menos»), o null si ese tipo no da para más. */
 export function nivelVecino(tipo, nivel, cambio) {
   const i = ESCALERA.includes(nivel) ? ESCALERA.indexOf(nivel) : ESCALERA.length - 1;
-  const tope = { matching: 2, cloze: 2, shortanswer: 2, truefalse: 3 }[tipo] ?? 4;
+  const tope = { matching: 2, cloze: 2, shortanswer: 2, ordering: 2, truefalse: 3 }[tipo] ?? 4;
   const piso = { numerical: 2, essay: 1 }[tipo] ?? 0;
   const j = i + (cambio === 'mas' ? 1 : -1);
   return j >= piso && j <= tope ? ESCALERA[j] : null;

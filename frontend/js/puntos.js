@@ -28,7 +28,7 @@ export function leerPuntos(texto) {
 // distribución — si se cambian en un lado, conviene revisar el otro).
 export const DEFAULT_TYPE_WEIGHTS = {
   truefalse: 1, shortanswer: 1, numerical: 1,
-  multichoice: 2, matching: 3, cloze: 3, essay: 3,
+  multichoice: 2, matching: 3, cloze: 3, essay: 3, ordering: 3,
 };
 
 // Recalcula y SOBREESCRIBE el campo `points` de cada pregunta en

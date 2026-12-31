@@ -18,6 +18,7 @@ import { DEPENDE_DEL_ORDEN, detectarProblemas, normalizar, similitud } from './e
 import { duplicarPregunta, moverGrupo, moverPregunta, movimientosDe, reordenar } from './editor/orden-logica.js';
 import { cambiarRango, contextoDe, empezarCompartido, heredarContexto, imagenesPropias, imagenesQueTendria, limitesDeTramo, marcarImagenesComunes, posicionEnCompartido, posicionesLibres, quitarTramo, rotuloDeTramo, tramoEn, tramosCompartidos, usarEnPregunta } from './editor/compartido-logica.js';
 import { datosDeFilas, filasConDistractores, filasConSugerencia, resumenDeFilas } from './editor/emparejamiento-logica.js';
+import * as ord from './editor/ordenar-logica.js';
 import { avisoDeMilesAmbiguo, milesAmbiguo, sinSeparadorDeMiles } from './numero-logica.js';
 import { faltaRespuesta } from './validacion.js';
 import { casoDePropuesta, describirSugerencia, mismaRespuesta, respuestaVacia } from './editor/sugerencias-logica.js';
@@ -370,9 +371,9 @@ prueba('fmtPoints deja los números legibles', () => {
   igual([fmtPoints(2), fmtPoints(2.5), fmtPoints(1.333)], ['2', '2.5', '1.33']);
 });
 
-prueba('los pesos por defecto cubren los 7 tipos', () => {
+prueba('los pesos por defecto cubren los 8 tipos', () => {
   igual(Object.keys(DEFAULT_TYPE_WEIGHTS).sort(),
-    ['cloze', 'essay', 'matching', 'multichoice', 'numerical', 'shortanswer', 'truefalse']);
+    ['cloze', 'essay', 'matching', 'multichoice', 'numerical', 'ordering', 'shortanswer', 'truefalse']);
 });
 
 // ── Preguntas incompletas ───────────────────────────────────────────
@@ -2703,4 +2704,79 @@ prueba('editor: la revisión espera a que se suelte el botón del ratón, pero n
   igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { ahora: 1100 }), false, 'con margen para desplazar no hace falta esperar');
   igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { sinMargen: true, ahora: 1100 }), true, 'arriba del todo, espera a que el puntero se detenga');
   igual(hayQueEsperar({ presionado: false, cuando: 1000 }, 0, { sinMargen: true, ahora: 1500 }), false);
+});
+
+// ── Ordenar (3.35) ─────────────────────────────────────────────────────────
+const _MITOSIS = { a: 'Telofase', b: 'Profase', c: 'Anafase', d: 'Metafase' };
+const _ORDEN = { answer: 'b; d; c; a', orden: ['b', 'd', 'c', 'a'] };
+
+prueba('ordenar: la tarjeta muestra los elementos en su orden y los devuelve con sus letras', () => {
+  const { filas, fijado } = ord.filasDe(_MITOSIS, _ORDEN);
+  igual([filas.map(f => f.texto), fijado], [['Profase', 'Metafase', 'Anafase', 'Telofase'], true]);
+  igual(ord.datosDeFilas(filas, fijado), { items: _MITOSIS, clave: _ORDEN }, 'ida y vuelta');
+  igual(ord.filasDe(_MITOSIS, { answer: 'b; d; c; a' }).fijado, true, 'de un historial sin la lista, se lee la escrita');
+  // Al quitar uno, las letras vuelven a ir seguidas y el orden no cambia.
+  igual(ord.datosDeFilas(filas.filter(f => f.letra !== 'b'), true),
+    { items: { a: 'Telofase', b: 'Anafase', c: 'Metafase' }, clave: { answer: 'c; b; a', orden: ['c', 'b', 'a'] } });
+});
+
+prueba('ordenar: sin orden en el documento no se da ninguno por bueno', () => {
+  for (const clave of [undefined, {}, { answer: '' }, { answer: 'SIN_RESPUESTA' }, { orden: ['a', 'b'] }, { orden: ['a', 'a', 'b', 'c'] }, { orden: ['a', 'b', 'c', 'z'] }]) {
+    const { filas, fijado } = ord.filasDe(_MITOSIS, clave);
+    igual([filas.map(f => f.letra).join(''), fijado], ['abcd', false], JSON.stringify(clave));
+    igual(ord.datosDeFilas(filas, fijado).clave, { answer: '' });
+  }
+  const q = { num: 1, type: 'ordering', data: { stem: 'Ordena', items: _MITOSIS } };
+  igual(questionIssues(q, { answer: '' }), ['Falta confirmar el orden correcto']);
+  igual(faltaRespuesta(['Falta confirmar el orden correcto']), true);
+  igual(questionIssues(q, _ORDEN), []);
+});
+
+prueba('ordenar: elementos que faltan, vacíos o repetidos', () => {
+  const con = items => questionIssues({ num: 1, type: 'ordering', data: { stem: 'Ordena', items } }, { orden: Object.keys(items) });
+  igual(con({ a: 'Uno', b: '' }), ['Faltan elementos (mínimo 2)']);
+  igual(con({ a: 'Uno', b: 'Dos', c: ' ' }), ['Hay un elemento vacío']);
+  igual(con({ a: 'Hervir el agua', b: 'Servir', c: 'hervir  el agua' }), ['El elemento «hervir  el agua» está dos veces: cambia uno']);
+  igual(con({ a: 'x²', b: 'x2' }), [], 'distintos aunque se parezcan');
+});
+
+prueba('ordenar: una pregunta nueva ya trae su orden (el que se escribe) y queda incompleta hasta llenarla', () => {
+  const { pregunta, clave } = preguntaEnBlanco('ordering', 4);
+  igual([pregunta.data.items, clave], [{ a: '', b: '', c: '' }, { type: 'ordering', answer: 'a; b; c', orden: ['a', 'b', 'c'] }]);
+  igual(questionIssues(pregunta, clave), ['Falta el enunciado', 'Faltan elementos (mínimo 2)']);
+});
+
+prueba('ordenar: pegar una lista reparte un elemento por renglón, sin su número o viñeta', () => {
+  igual(ord.renglonesPegados('Profase\r\n\r\n  Metafase '), ['Profase', 'Metafase']);
+  igual(ord.renglonesPegados('1. Profase\n2) Metafase'), ['Profase', 'Metafase']);
+  igual(ord.renglonesPegados('a) Uno\nb) Dos'), ['Uno', 'Dos']);
+  igual(ord.renglonesPegados('• Uno\n- Dos'), ['Uno', 'Dos']);
+  igual(ord.renglonesPegados('1810 Primera junta\n1821 Independencia'), ['1810 Primera junta', '1821 Independencia'], 'un año no es un número de lista');
+  igual(ord.renglonesPegados('A. Einstein\nIsaac Newton'), ['A. Einstein', 'Isaac Newton'], 'solo si lo llevan todos');
+  igual([ord.renglonesPegados('Una sola línea'), ord.renglonesPegados(''), ord.renglonesPegados(null)], [null, null, null]);
+});
+
+prueba('ordenar: dónde cae lo que se arrastra', () => {
+  igual([-50, 10, 45, 80, 999].map(y => ord.destinoDe([20, 60, 100], y)), [0, 0, 1, 2, 3]);
+});
+
+prueba('ordenar: la propuesta de la IA, los avisos y el tiempo', () => {
+  const q = { num: 1, type: 'ordering', data: { stem: 'Ordena', items: _MITOSIS } };
+  igual(describirSugerencia('ordering', { orden: _ORDEN.orden }, q), 'Profase → Metafase → Anafase → Telofase');
+  igual(casoDePropuesta('ordering', { orden: null }, { orden: _ORDEN.orden }, q), 'vacia');
+  igual(casoDePropuesta('ordering', { orden: _ORDEN.orden }, { orden: _ORDEN.orden }, q), 'igual');
+  igual(casoDePropuesta('ordering', { orden: ['a', 'b', 'c', 'd'] }, { orden: _ORDEN.orden }, q), 'distinta');
+  igual(rev.minutosDeEvaluacion([q, q]), 5);
+  igual(rev.minutosDePregunta('ordering', rev.tamanoDe(q)), 2.1);
+  igual(rev.vistaDePregunta(q, _ORDEN).items.map(x => `${x.etiqueta} ${x.texto}`), ['1 Profase', '2 Metafase', '3 Anafase', '4 Telofase']);
+  const avisos = items => detectarProblemas([{ num: 1, type: 'ordering', data: { stem: 'Ordena', items } }], {})[0];
+  igual(avisos(_MITOSIS), []);
+  igual(avisos({ a: 'Uno', b: 'Dos' }), ['Con dos elementos, la mitad acierta sin saber: agrega otro']);
+  igual(avisos({ a: 'Se seca', b: 'Primero, se lava', c: 'Se guarda' }), ['Un elemento empieza con «Primero»: delata su lugar']);
+  igual(avisos({ a: 'Primero de Mayo', b: 'Navidad', c: 'Año Nuevo' }), []);
+});
+
+prueba('ordenar: mover un elemento cambia la respuesta; corregir su texto no', () => {
+  igual(proc.firmaRespuesta('ordering', { orden: ['b', 'a'] }) === proc.firmaRespuesta('ordering', { orden: ['a', 'b'] }), false);
+  igual(proc.firmaRespuesta('ordering', { orden: null }) === proc.firmaRespuesta('ordering', { orden: ['a', 'b'] }), false, 'confirmar el orden también');
 });

@@ -30,7 +30,7 @@ from patrones import entre_parentesis
 MARCAS = ("b", "i", "u", "s", "sup", "sub", "code")
 # Campos de `data` que pueden llevar formato: texto suelto, o un diccionario de textos (opciones, columna A).
 CAMPOS = ("stem", "text", "contexto", "feedback", "info_calificador")
-CAMPOS_POR_CLAVE = ("options", "col_a")
+CAMPOS_POR_CLAVE = ("options", "col_a", "items")
 
 MAX_COLUMNAS, MAX_FILAS = 8, 30
 _MAX_BLOQUES, _MAX_TRAMOS, _MAX_LETRAS = 600, 6000, 200_000

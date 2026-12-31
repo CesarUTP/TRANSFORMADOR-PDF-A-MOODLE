@@ -631,6 +631,35 @@ Nº Tipo Respuesta correcta
 1 completar A. vapor; B. nubes
 """
 
+ORDENAR = """Pregunta 1:
+Ordena las etapas de la fecundación de una flor, desde la llegada del polen.
+
+Elementos:
+a. El grano de polen cae en el estigma
+b. Crece el tubo polínico
+c. El gameto masculino llega al óvulo
+d. Se forma el cigoto
+
+RESPUESTAS
+Nº Tipo Respuesta correcta
+1 ordenar a; b; c; d
+"""
+
+
+def _desde_txt(page, c, nombre, texto):
+    """Un TXT en el formato de Cátedra se convierte al instante, sin IA: deja su primera pregunta abierta."""
+    recargar(page, c)
+    page.click("#inicio-documento")
+    c.esperar(700)
+    page.set_input_files("#file-input", {"name": nombre, "mimeType": "text/plain", "buffer": texto.encode("utf-8")})
+    c.esperar(700)
+    page.click("#btn-convert")
+    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=20000)
+    c.esperar(1800)
+    c.ocultar_robot()
+    c.sin_avisos_flotantes()
+    return tarjeta(page, c, 0)
+
 
 def g_formato(page, c, ctx):
     """La cinta del editor: tabla, fórmula, imagen, «Completar» que se escribe y «Más con Cato» (3.28 a 3.34)."""
@@ -660,19 +689,9 @@ def g_formato(page, c, ctx):
     con_imagen(page, c, 1200, 900, "37-imagen.png",
                [("#cinta-panel-imagen [data-tam='pequena']", 1), ("#cinta-panel-imagen [data-alin='centro']", 2, "izq", -14, 0),
                 (".q-image img", 3, "izq", 24, 24)], {"x": 60, "y": 60, "width": 850, "height": 640})
-    # «Completar» con un espacio que se escribe: un TXT en el formato de Cátedra se convierte sin IA.
-    recargar(page, c)
-    page.click("#inicio-documento")
-    c.esperar(700)
-    page.set_input_files("#file-input", {"name": "Quiz del agua.txt", "mimeType": "text/plain", "buffer": COMPLETAR.encode("utf-8")})
-    c.esperar(700)
-    page.click("#btn-convert")
-    page.wait_for_selector("#panel-editor .editor-card", state="visible", timeout=20000)
-    c.esperar(1800)
-    c.ocultar_robot()
-    c.sin_avisos_flotantes()
-    t = tarjeta(page, c, 0)
-    c.foto("39-completar-escribir.png", elemento=t)
+    # «Completar» con un espacio que se escribe, y «Ordenar» (3.35).
+    c.foto("39-completar-escribir.png", elemento=_desde_txt(page, c, "Quiz del agua.txt", COMPLETAR))
+    c.foto("41-ordenar.png", [(".orden-asa", 1, "izq", 0, 0), (".orden-subir", 2)], elemento=_desde_txt(page, c, "Quiz de las flores.txt", ORDENAR))
 
 
 def g_materias(page, c, ctx):
@@ -721,7 +740,7 @@ def g_ayuda(page, c, ctx):
     c.foto("18-guia.png", elemento="#modal-help .modal-box")
     page.click("#tab-prompt")
     c.esperar(700)
-    c.foto("18b-otra-ia.png", [("#btn-copy-prompt", 1, "der", 0, -8)], elemento="#modal-help .modal-box")
+    c.foto("18b-otra-ia.png", [("#otra-ia-modos", 1), ("#btn-copy-prompt", 2, "der", 0, -8)], elemento="#modal-help .modal-box")
     page.keyboard.press("Escape")
     c.esperar(400)
     page.click("#btn-acerca")

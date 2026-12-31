@@ -27,17 +27,19 @@ from config import (
     VALID_QUESTION_TYPES,
 )
 from imagenes import errores_imagenes
+import ordenar
 from answer_matching import clave_de_columna, sin_separador_de_miles
 from modelo import (
     Clave, Pregunta, PreguntaCloze, PreguntaMatching, PreguntaMultichoice, PreguntaNumerical,
-    PreguntaTruefalse, SIN_RESPUESTA,
+    PreguntaOrdering, PreguntaTruefalse, SIN_RESPUESTA,
 )
 
 logger = logging.getLogger(__name__)
 
 # Cómo se llama cada tipo en lo que lee el docente.
 _NOMBRE_TIPO = {"multichoice": "selección múltiple", "truefalse": "verdadero o falso", "matching": "emparejamiento",
-                "cloze": "completar", "essay": "desarrollo", "shortanswer": "respuesta corta", "numerical": "numérica"}
+                "cloze": "completar", "essay": "desarrollo", "shortanswer": "respuesta corta", "numerical": "numérica",
+                "ordering": "ordenar"}
 
 
 # ── Resultado de validación ─────────────────────────────────────────────────
@@ -61,7 +63,7 @@ class ValidationResult:
 
 def _textos_validos(data: Dict[str, Any]) -> bool:
     """Opciones y columnas: diccionarios de letra → texto (o no están)."""
-    for campo in ("options", "col_a", "col_b"):
+    for campo in ("options", "col_a", "col_b", "items"):
         valor = data.get(campo)
         if isinstance(valor, dict) and not all(isinstance(t, str) for t in valor.values()):
             return False
@@ -202,6 +204,8 @@ def _collect_question_errors(p: Pregunta, key_info: Optional[Clave]) -> List[str
         _validate_cloze(p, errors)
     elif isinstance(p, PreguntaNumerical):
         _validate_numerical(p, errors)
+    elif isinstance(p, PreguntaOrdering):
+        _validate_ordering(p, errors)
 
     return errors
 
@@ -229,6 +233,8 @@ _ANSWER_ONLY_PATTERNS = [
     r"referencia la letra '.*' de la Columna B, que no existe",
     r"no se encontró la respuesta correcta del espacio",
     r"el espacio \[.*\] en la Pregunta \d+ \(completar\) no tiene una respuesta correcta especificada",
+    r"la clave no dice el orden de todos los elementos",
+    r"repite el elemento",                          # se arregla en el editor, cambiando uno de los dos
 ]
 
 
@@ -581,6 +587,27 @@ def _validate_numerical(p: PreguntaNumerical, target: List[str]) -> None:
             f"Error: la respuesta '{p.respuesta_texto[:60]}' de la Pregunta {p.num} "
             f"(numérica) no es un número válido.{pista}"
         )
+
+
+def _validate_ordering(p: PreguntaOrdering, target: List[str]) -> None:
+    """
+    Valida una pregunta de ordenar: al menos dos elementos, todos con texto y distintos entre sí (dos iguales son
+    intercambiables para el estudiante, pero Moodle solo da por bueno uno de los dos sitios), y una clave con cada elemento
+    una sola vez. Un orden incompleto nunca se rellena.
+    """
+    items = p.items or {}
+    if len(items) < ordenar.MIN_ELEMENTOS:
+        target.append(f"Error: la Pregunta {p.num} (ordenar) necesita al menos {ordenar.MIN_ELEMENTOS} elementos (tiene {len(items)}).")
+    if len(items) > ordenar.MAX_ELEMENTOS:
+        target.append(f"Error: la Pregunta {p.num} (ordenar) tiene {len(items)} elementos (el máximo es {ordenar.MAX_ELEMENTOS}).")
+    for letra, texto in items.items():
+        if not texto.strip():
+            target.append(f"Error: el elemento '{letra}' de la Pregunta {p.num} (ordenar) no tiene texto.")
+    for texto in ordenar.repetidos(items):
+        target.append(f"Error: la Pregunta {p.num} (ordenar) repite el elemento «{texto[:60]}». Cambia uno: no se sabría cuál va primero.")
+    if items and p.en_orden() is None:
+        target.append(f"Error: la clave no dice el orden de todos los elementos de la Pregunta {p.num} (ordenar). "
+                      f"Recibido: '{p.respuesta_texto[:60]}'.")
 
 
 # ── Generador de reporte de warnings ────────────────────────────────────────

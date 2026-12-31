@@ -39,12 +39,16 @@ const EN_BLANCO = {
   essay: () => ({ stem: '' }),
   shortanswer: () => ({ stem: '' }),
   numerical: () => ({ stem: '' }),
+  ordering: () => ({ stem: '', items: { a: '', b: '', c: '' } }),
 };
 
 /** { pregunta, clave } de una pregunta nueva vacía; null si el tipo no existe. */
 export function preguntaEnBlanco(type, num) {
   if (!Object.hasOwn(EN_BLANCO, type)) return null;
-  return { pregunta: { num, type, data: EN_BLANCO[type]() }, clave: { type, answer: '' } };
+  const data = EN_BLANCO[type]();
+  // En «Ordenar» el docente escribe los elementos ya en su orden: escribirlos ES dar la respuesta.
+  const orden = type === 'ordering' ? Object.keys(data.items) : null;
+  return { pregunta: { num, type, data }, clave: { type, answer: orden ? orden.join('; ') : '', ...(orden && { orden }) } };
 }
 
 const LETRAS = 'ABCDEFGHIJ';

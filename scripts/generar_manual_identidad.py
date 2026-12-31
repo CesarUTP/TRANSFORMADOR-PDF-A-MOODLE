@@ -150,7 +150,7 @@ PALETAS = {
     ],
     "tipos": [
         ("Selección múltiple", "#0270a9", ""), ("Verdadero o falso", "#047854", ""), ("Emparejamiento", "#a25904", ""),
-        ("Completar", "#6d28d9", ""), ("Desarrollo", "#be185d", ""), ("Respuesta corta", "#0f766e", ""), ("Numérica", "#c2410c", ""),
+        ("Completar", "#6d28d9", ""), ("Desarrollo", "#be185d", ""), ("Respuesta corta", "#0f766e", ""), ("Numérica", "#c2410c", ""), ("Ordenar", "#47720e", ""),
     ],
     # Modo oscuro (frontend/css/base.css).
     "oscuro": [

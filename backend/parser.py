@@ -7,6 +7,7 @@ builds an answer_key dict, then dispatches to the correct parser.
 """
 
 import re
+import ordenar
 from typing import Dict, List, Optional
 
 
@@ -55,7 +56,7 @@ def parse_answer_key(full_text: str) -> Dict[int, dict]:
     # truncate to just its first line.
     _REST = (
         r'([^\n]+(?:\n(?!\d+\s+(?:\w+|múltiple|multiple|ciertofalso|verdaderofalso|'
-        r'emparejamiento|completar|ensayo|respuestacorta|numerico|numérico)\s+).*)*)'
+        r'emparejamiento|completar|ensayo|respuestacorta|numerico|numérico|ordenar)\s+).*)*)'
     )
 
     # Lo que sigue al nombre del tipo: espacios (NO saltos de línea) y el
@@ -123,6 +124,12 @@ def parse_answer_key(full_text: str) -> Dict[int, dict]:
         num = int(num_str)
         answer = re.sub(r'\n\s*', ' ', answer_rest).strip()
         answer_key[num] = {"type": "numerical", "answer": answer}
+
+    # ── ordering ──
+    # «8 ordenar b; d; a; c»: las letras de los elementos, del primero al último.
+    or_entries = re.findall(rf'(?:^|\n)(\d+)\s+(?:ordering|ordenar){_TAIL}', clean_key, re.IGNORECASE)
+    for num_str, answer_rest in or_entries:
+        answer_key[int(num_str)] = {"type": "ordering", "answer": re.sub(r'\n\s*', ' ', answer_rest).strip()}
 
     return answer_key
 
@@ -233,6 +240,20 @@ def parse_numerical(q_text: str) -> Optional[dict]:
     return _parse_plain_stem(q_text)
 
 
+# El sitio donde empieza una lista «a. … / b. …» que no lleva su línea «Elementos:» (lo que sigue ya es el primer elemento).
+_LISTA_SUELTA = re.compile(r'^(?=[^\S\n]*[aA][.)][^\S\n]+\S.*\n\s{0,20}[bB][.)][^\S\n]+\S)', re.M)
+
+
+def _rotulos_en_minuscula(texto: str) -> str:
+    """«A. Ave», «B. Anfibio»… → «a. Ave», «b. Anfibio»: otra IA copia a veces los rótulos en mayúscula. Solo si todas las letras
+    van seguidas desde la A y ninguna línea ya lleva la suya en minúscula."""
+    rotulo = re.compile(r'^([^\S\n]*)([A-Z])(?=[.)][^\S\n]+\S)', re.M)
+    letras = "".join(m.group(2) for m in rotulo.finditer(texto)).lower()
+    if len(letras) < 2 or letras != ordenar.LETRAS[:len(letras)] or re.search(r'^[^\S\n]*[a-z][.)][^\S\n]', texto, re.M):
+        return texto
+    return rotulo.sub(lambda m: m.group(1) + m.group(2).lower(), texto)
+
+
 def parse_matching(q_text: str) -> Optional[dict]:
     """Parse a matching question block with Columna A / Columna B.
 
@@ -273,7 +294,7 @@ def parse_matching(q_text: str) -> Optional[dict]:
             col_a_items[m.group(1)] = item
 
     if col_b_match:
-        col_b_text = col_b_match.group(1).strip()
+        col_b_text = _rotulos_en_minuscula(col_b_match.group(1).strip())
         col_b_text = re.sub(r'\n(truefalse|matching|cloze|RESPUESTAS)\n', '\n', col_b_text)
         # No limitado a a-d: una Columna B con 5+ pares (e, f...) se perdía
         # en silencio — el último elemento reconocido absorbía todo el resto
@@ -291,6 +312,30 @@ def parse_matching(q_text: str) -> Optional[dict]:
     if from_table:
         result["from_table"] = True
     return result
+
+
+def parse_ordering(q_text: str) -> Optional[dict]:
+    """Una pregunta de ordenar: el enunciado y, tras «Elementos:», uno por renglón con su letra («a. Profase»)."""
+    cabeza = re.search(r'^Elementos[^:\n]{0,80}:[ \t]*$', q_text, re.M | re.I)
+    if not cabeza:                                     # sin la línea «Elementos:», la lista empieza en su primer «a.»
+        cabeza = _LISTA_SUELTA.search(q_text)
+        if not cabeza or not q_text[:cabeza.start()].strip():
+            return None
+    base = _parse_plain_stem(q_text[:cabeza.start()])
+    items: Dict[str, str] = {}
+    for linea in _rotulos_en_minuscula(q_text[cabeza.end():].strip()).split("\n"):
+        linea = linea.strip()
+        m = re.match(r'([a-z])[.)]\s+(\S.*)', linea)
+        if m and m.group(1) in items:
+            return None
+        if m:
+            items[m.group(1)] = m.group(2)
+        elif linea and items:                                    # un elemento que siguió en otro renglón
+            items[list(items)[-1]] += " " + linea
+        elif linea:
+            return None
+    # Las letras tienen que ser a, b, c… seguidas: si falta una, un elemento se quedó fuera.
+    return {**base, "items": items} if base and "".join(items) == ordenar.LETRAS[:len(items)] and items else None
 
 
 def parse_cloze(q_text: str) -> Optional[dict]:
@@ -323,6 +368,7 @@ def build_questions(full_text: str, answer_key: Dict[int, dict]) -> List[dict]:
         "essay": "no se encontró el enunciado de la pregunta.",
         "shortanswer": "no se encontró el enunciado de la pregunta.",
         "numerical": "no se encontró el enunciado de la pregunta.",
+        "ordering": "falta la lista 'Elementos:' con sus letras (a., b., c...).",
     }
 
     for num in sorted(answer_key.keys()):
@@ -352,6 +398,13 @@ def build_questions(full_text: str, answer_key: Dict[int, dict]) -> List[dict]:
             parsed = parse_shortanswer(q_text)
         elif qtype == "numerical":
             parsed = parse_numerical(q_text)
+        elif qtype == "ordering":
+            parsed = parse_ordering(q_text)
+            if parsed:
+                lectura = ordenar.leer_orden(answer_key[num]["answer"], list(parsed["items"].values()), list(parsed["items"]))
+                if lectura.orden is not None:
+                    letras = [ordenar.LETRAS[i] for i in lectura.orden]
+                    answer_key[num].update(answer=ordenar.escrito(letras), orden=letras)
 
         if not parsed:
             hint = _MISSING_STRUCTURE_HINT.get(qtype, "no coincide con el formato esperado.")

@@ -21,7 +21,7 @@ export const MODOS = ['aleatorio', 'por_tipo'];
 /** Cómo se llama cada tipo (el mismo nombre que en el editor). */
 export const NOMBRES_TIPO = {
   multichoice: 'Selección múltiple', truefalse: 'Verdadero o falso', matching: 'Emparejamiento', cloze: 'Completar',
-  essay: 'Desarrollo', shortanswer: 'Respuesta corta', numerical: 'Numérica',
+  essay: 'Desarrollo', shortanswer: 'Respuesta corta', numerical: 'Numérica', ordering: 'Ordenar',
 };
 
 const nombreDeTipo = t => NOMBRES_TIPO[t] || t;
@@ -366,7 +366,7 @@ export function huellaDeExamen(questions) {
     const d = (q && q.data) || {};
     return [q && q.num, q && q.type, d.stem || '', d.text || '', d.contexto || '', d.options || {}, d.col_a || [], d.col_b || [],
       Array.isArray(d.images) ? d.images.map(im => (im && im.data ? im.data.length : 0)) : [],
-      ...(d.rico ? [d.rico] : [])];          // el formato cambia el papel; sin formato, la huella de siempre
+      ...(d.items ? [d.items] : []), ...(d.rico ? [d.rico] : [])];          // el formato cambia el papel; sin formato, la huella de siempre
   });
   return hashCorto(JSON.stringify(lista));
 }

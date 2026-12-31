@@ -9,7 +9,7 @@ import { plano, reemplazarEnDoc, reemplazarEnTexto } from './texto-rico-logica.j
 import { huellaDeCampos, lugarDe, ubicarCajas } from './buscar-logica.js';
 import { showToast } from '../ui/toast.js';
 
-const TIPOS = ['.q-stem', '.compartido-texto', '.q-feedback', '.q-rubrica', '.q-opt', '.pair-left', '.pair-right',
+const TIPOS = ['.q-stem', '.compartido-texto', '.q-feedback', '.q-rubrica', '.q-opt', '.pair-left', '.pair-right', '.orden-texto',
   '.cloze-text-input', '.cloze-option-input', '.q-sa-answer'];
 const CAMPOS = TIPOS.join(',');
 

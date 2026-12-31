@@ -135,7 +135,7 @@ ok(A.minutos_estimados({"multichoice": 10, "essay": 1}) == 25, "minutos: redonde
 e = falla_con(A.normalizar_encargo, {**ENCARGO, "duracion": 3, "detalles": {"cloze_espacios": 30, "matching_parejas": 1, "mc_opciones": "x"}})
 ok(e is not None and len(e.detail["errors"]) == 4, f"duración y forma fuera de rango: un error por cada una ({e.detail['errors'] if e else ''})")
 enc_f = A.normalizar_encargo({**ENCARGO, "duracion": "90", "detalles": {"cloze_espacios": 20, "matching_parejas": 6}, "contexto_casos": "hospitales"})
-ok(enc_f["duracion"] == 90 and enc_f["detalles"] == {"mc_opciones": 4, "matching_parejas": 6, "matching_distractores": 1, "cloze_espacios": 20},
+ok(enc_f["duracion"] == 90 and enc_f["detalles"] == {"mc_opciones": 4, "matching_parejas": 6, "matching_distractores": 1, "cloze_espacios": 20, "ordering_elementos": 5},
    "duración y forma se leen; lo que no se dice queda como siempre (4 opciones)")
 ok(A.normalizar_encargo(ENCARGO)["duracion"] is None, "sin duración: no se inventa una")
 ok(A.minutos_por_pregunta("cloze", {"cloze_espacios": 20}) > 5 * A.minutos_por_pregunta("cloze", {"cloze_espacios": 2}) / 2

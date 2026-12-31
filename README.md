@@ -109,7 +109,7 @@ También puedes soltar un archivo sobre la primera pantalla, y si dejaste una ev
 
 ### 📄 Convertir un documento
 
-- **Siete tipos de pregunta de Moodle:** selección múltiple (también con varias correctas), verdadero o falso, emparejamiento, completar (sus huecos son **espacios**: el estudiante elige de una lista o escribe la respuesta), respuesta corta, numérica y desarrollo.
+- **Ocho tipos de pregunta de Moodle:** selección múltiple (también con varias correctas), verdadero o falso, emparejamiento, completar (sus huecos son **espacios**: el estudiante elige de una lista o escribe la respuesta), respuesta corta, numérica, desarrollo y ordenar (necesita Moodle 4.4 o posterior).
 - **Las marcas se leen, no se adivinan:** color, resaltado, subrayado, negrita, ✓, X, asterisco, «(correcta)», la V/F escrita, las letras o códigos («ABC») del emparejamiento y cuadros con X se resuelven **en código** ([`backend/mark_resolver.py`](backend/mark_resolver.py)), igual que la clave escrita en el documento —tabla o apartado al final, «Respuesta: b» debajo— ([`backend/clave_documento.py`](backend/clave_documento.py)); la IA solo dice qué es enunciado y qué es opción. Un docente que subraya en una pregunta y resalta en otra queda cubierto. Una evaluación sin resolver llega al editor con sus preguntas incompletas, sin respuestas inventadas, y los logos del encabezado no se tratan como imágenes.
 - **Word (.docx):** se leen sus marcas, tablas, numeración automática y ecuaciones (pasan a LaTeX) ([`backend/extractor_docx.py`](backend/extractor_docx.py)).
 - **Lo que entrega el chat de una IA:** Word, PDF o texto con su Markdown a la vista («##», «**», tablas con «|»), numeración que vuelve a empezar en cada parte, «Completar» con rayas o letras y la clave al final en tablas, listas o rangos ([`backend/markdown_pegado.py`](backend/markdown_pegado.py), [`backend/completar_documento.py`](backend/completar_documento.py)).
@@ -156,7 +156,7 @@ Si la evaluación **ya tiene preguntas**, Cato se las **agrega**: la duración e
 - **Ayuda de Cato para toda la evaluación:** «Revisar la clave» (Cato contesta selección múltiple, V/F, respuesta corta y numéricas sin ver tu clave; lo que no coincide, lo ambiguo y otra opción defendible quedan en «Revisar» hasta que cambies esa pregunta) y «Escribir la retroalimentación» de las que no la tienen, una propuesta en cada pregunta. En cada pregunta: «Mejorar opciones incorrectas» (más creíbles y del largo de la correcta) y **«Más con Cato»**: «Dame otra» (una pregunta nueva del mismo tema, con una tabla, más exigente, más corta…), «Agregar formato» (tabla, fórmula o código, sin cambiar palabras ni números: lo comprueba el código) y «Reescribir en otro tipo», con la pregunta nueva a la vista antes de reemplazar nada ([`backend/revision_ia.py`](backend/revision_ia.py), [`backend/cato_editor.py`](backend/cato_editor.py)).
 - **Tiempo y exigencia** en la pantalla final: el tiempo para contestar según el tipo de cada pregunta y, si lo pides, cuántas piden recordar, aplicar o analizar (lo clasifica Cato; es una orientación).
 - **Avisos de calidad sin IA:** preguntas repetidas, opciones iguales y opciones que dependen del orden («Todas las anteriores», «A y B»), que no se mezclan en Moodle ni en el papel ([`frontend/js/editor/calidad.js`](frontend/js/editor/calidad.js)).
-- **Ordenar:** subir, bajar y duplicar preguntas; un grupo con enunciado compartido se mueve entero. Selección múltiple con 2 a 10 opciones; emparejamiento con opciones de más.
+- **Mover preguntas:** subir, bajar y duplicar preguntas; un grupo con enunciado compartido se mueve entero. Selección múltiple con 2 a 10 opciones; emparejamiento con opciones de más.
 - **Puntos:** por pregunta, en partes iguales o según el tipo (cuánto vale cada pregunta de cada tipo; el total es la suma). Se escriben con coma o punto, y «Completar» lleva puntos enteros porque Moodle suma los de sus espacios.
 - **Editor de texto completo**, con una barra por pestañas como la de un programa de oficina: negrita, cursiva, subrayado, tachado, superíndice y subíndice, código (en la frase o en bloque, con letra de programación), listas y **tablas** (filas y columnas, encabezado, ancho al contenido, a la ventana o fijo, bordes y alineación). Todo sale igual en Moodle XML, PDF y Word ([`backend/texto_rico.py`](backend/texto_rico.py)).
 - **Fórmulas** con plantillas y editor visual (MathLive) o en LaTeX entre `\(` y `\)`, dibujadas en el propio texto; en Moodle las dibuja MathJax. Paleta de símbolos.
@@ -439,7 +439,7 @@ Sin framework y sin `npm`: **módulos ES** que el navegador carga directamente. 
 
 ## 📄 Formato de un TXT
 
-Cátedra entiende documentos en cualquier formato razonable (numeración con `1.` o `1)`, respuestas con ✓, claves compactas…). Si escribes un TXT a mano, o le pides a otra IA que prepare uno (la Guía trae las instrucciones), este es el formato. Un TXT que lo sigue al pie de la letra (preguntas numeradas 1, 2, 3… y una fila de RESPUESTAS por pregunta) se convierte al instante, sin usar la IA; ante la menor duda se usa la IA como siempre:
+Cátedra entiende documentos en cualquier formato razonable (numeración con `1.` o `1)`, respuestas con ✓, claves compactas…). Si escribes un TXT a mano, o le pides a otra IA que prepare uno (la Guía trae unas instrucciones para convertir y otras para crear), este es el formato. Un TXT que lo sigue al pie de la letra (preguntas numeradas 1, 2, 3… y una fila de RESPUESTAS por pregunta) se convierte al instante, sin usar la IA; ante la menor duda se usa la IA como siempre:
 
 ```text
 Pregunta 1:
@@ -464,6 +464,7 @@ Nº  Tipo         Respuesta correcta
 | Verdadero o falso (`truefalse`) | `Verdadero` o `Falso` |
 | Emparejamiento (`matching`) | Parejas `número-letra`: `1-a; 2-b; 3-c` |
 | Completar (`cloze`) | Un espacio: `A. correcta` · varios: `A. resp_A; B. resp_B` · varias correctas en un espacio: `A. op1 \| op3` |
+| Ordenar (`ordenar`) | Las letras de los elementos, del primero al último: `b; d; a; c`. En la pregunta van bajo `Elementos:`, uno por renglón (`a. …`) |
 | Respuesta corta, numérica y desarrollo (`shortanswer`, `numerical`, `ensayo`) | La respuesta; el desarrollo no lleva |
 
 Los espacios de «Completar» usan corchetes con letras correlativas: `[A: op1 / op2] … [B: op1 / op2]`; la correcta se reconoce por su texto, no por su posición. Con una sola, `[A: respuesta]`, el estudiante la escribe.

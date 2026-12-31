@@ -168,7 +168,7 @@ import os  # noqa: E402
 os.environ["CONVERSOR_PROVEEDOR_IA"] = "rara"
 encargo = {"origen": "tema", "tema": "Agua", "evaluacion": "Quiz", "total": 6, "tipos": {"modo": "mezcla"}, "exigencia": "equilibrada", "casos": True}
 internos, hechas = [], 0
-for semilla in range(120):
+for semilla in range(200):
     Rara.azar = random.Random(semilla)
     try:
         leido = cato_plan.leer_temas({"encargo": encargo})
@@ -182,7 +182,7 @@ for semilla in range(120):
         pass
     except Exception as exc:  # noqa: BLE001
         internos.append(f"semilla {semilla}: {type(exc).__name__}: {exc}")
-ok(not internos and hechas > 8, f"120 evaluaciones con datos deformes en todos los pasos: ninguna falla por dentro ({hechas} llegaron con preguntas; {internos[:2]})")
+ok(not internos and hechas > 8, f"200 evaluaciones con datos deformes en todos los pasos: ninguna falla por dentro ({hechas} llegaron con preguntas; {internos[:2]})")
 os.environ.pop("CONVERSOR_PROVEEDOR_IA")
 for crudo in ("[]", "5", '"x"', "null"):
     try:

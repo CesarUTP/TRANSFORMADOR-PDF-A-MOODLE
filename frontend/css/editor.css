@@ -552,6 +552,7 @@ body.editor-active .review-rail { display: flex; }
 .type-badge.essay       { background: var(--color-es-bg); color: var(--color-es); border: 1px solid var(--color-es-border); }
 .type-badge.shortanswer { background: var(--color-sa-bg); color: var(--color-sa); border: 1px solid var(--color-sa-border); }
 .type-badge.numerical   { background: var(--color-nu-bg); color: var(--color-nu); border: 1px solid var(--color-nu-border); }
+.type-badge.ordering    { background: var(--color-or-bg); color: var(--color-or); border: 1px solid var(--color-or-border); }
 /* Selector de tipo (ensayo/respuesta corta/numérica/V-F): mismo look del
    badge, pero interactivo — para que la IA no atrape la pregunta en el
    tipo equivocado cuando el enunciado sí se leyó bien. */
@@ -586,6 +587,33 @@ body.editor-active .review-rail { display: flex; }
   .matching-pair-row .pair-right { grid-column: 1; grid-row: 2; }
   /* Sin caja por pareja, una línea las separa. */
   .matching-pair-row + .matching-pair-row { padding-top: var(--esp-10); border-top: 1px solid var(--color-border); }
+}
+
+/* ── ORDENAR (3.35): la lista se lee de arriba abajo y es la respuesta ── */
+.orden-lista { position: relative; list-style: none; margin: var(--esp-6) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-8); }
+.orden-fila { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: var(--esp-8); border-radius: var(--radius-sm); }
+.orden-fila .orden-texto, .orden-fila .cr-campo { margin-top: 0; min-width: 0; }
+/* El asa: solo ella frena el deslizamiento táctil; el resto de la fila se puede deslizar y seleccionar. */
+.orden-asa { display: grid; place-items: center; width: 24px; height: 40px; color: var(--color-text-subtle); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; border-radius: var(--radius-xs); }
+.orden-asa svg { width: 16px; height: 16px; }
+.orden-num { display: grid; place-items: center; min-width: 28px; height: 28px; margin-top: var(--esp-6); font-weight: 800; font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--color-text); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-full); }
+.orden-lista:not([data-fijado]) .orden-num { background: none; border-style: dashed; border-color: var(--color-border-campo); }
+.orden-botones { display: flex; margin-top: var(--esp-4); }
+.orden-botones svg { width: 15px; height: 15px; }
+.orden-fijar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-8) var(--esp-16); margin-top: var(--esp-10); padding: var(--esp-10) var(--esp-12); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.orden-fijar[hidden], .orden-agregar[hidden] { display: none; }
+.orden-fijar p { flex: 1 1 16rem; margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.orden-fijar p svg { width: 13px; height: 13px; vertical-align: -2px; }
+.orden-fijar .btn svg, .orden-agregar svg { width: 14px; height: 14px; }
+.orden-agregar { margin-top: var(--esp-10); }
+/* Al arrastrar: la fila sigue al puntero y una línea dice dónde queda. */
+.orden-en-mano { position: relative; z-index: 2; pointer-events: none; background: var(--color-surface); box-shadow: var(--shadow-md); }
+.orden-lista[data-soltar]::after { content: ''; position: absolute; z-index: 3; left: 0; right: 0; top: var(--orden-linea, 0); height: 3px; translate: 0 -50%; background: var(--color-accent); border-radius: var(--radius-full); pointer-events: none; }
+.orden-arrastrando, .orden-arrastrando * { cursor: grabbing !important; }
+@media (hover: hover) and (pointer: fine) { .orden-asa:hover { color: var(--color-text); background: var(--color-bg); } }
+@media (max-width: 640px) {
+  .orden-fila { grid-template-columns: auto auto minmax(0, 1fr); }
+  .orden-botones { grid-column: 3; margin-top: 0; justify-content: flex-end; }
 }
 
 /* ── CLOZE BUILDER (editor de "completar" sin sintaxis de corchetes) ──── */
@@ -835,8 +863,9 @@ body.editor-active .review-rail { display: flex; }
 .q-ia-respuesta { margin-top: var(--esp-10); }
 .q-ia-respuesta .card-note { margin-top: var(--esp-6); }
 
-/* Cato (3.6): la novena tarjeta lleva los colores del robot ayudante (el «asistente» de Cátedra). */
+/* Cato: a todo el ancho, debajo de la cuadrícula. Lleva los colores del robot ayudante (el «asistente» de Cátedra). */
 .tipo-ia-icono { color: var(--color-robot-icon); background: var(--color-robot-bg); border-color: var(--color-robot-border); }
+.tipo-catedra-ia { grid-column: 1 / -1; }
 .tipo-catedra-ia:hover { border-color: var(--color-robot-border); }
 .ia-aviso-editor > div { display: flex; flex-direction: column; gap: var(--esp-4); }
 

@@ -55,7 +55,7 @@ from modelo import SIN_RESPUESTA, Clave, Pregunta, PreguntaMultichoice
 logger = logging.getLogger(__name__)
 
 # Tipos con una respuesta correcta que elegir (essay y desconocidos, no).
-TIPOS_CON_RESPUESTA = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical")
+TIPOS_CON_RESPUESTA = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical", "ordering")
 
 ORIGEN_DOCUMENTO = "documento"
 ORIGEN_MARCA = "marca"

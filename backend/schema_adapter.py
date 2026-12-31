@@ -26,13 +26,15 @@ tal cual, para compatibilidad, pero ya no es la fuente de verdad.
 
 import logging
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from patrones import entre_parentesis
 from config import TRANSCRIPTION_FAILED_MARKER
 from answer_matching import normalizar_numero, split_answers
 from clave_documento import numero_con_unidad
 import completar_documento
+import ordenar
+import ordenar_documento
 from modelo import SIN_RESPUESTA, Clave, HuecoClave, Pregunta, preguntas_a_dicts
 
 logger = logging.getLogger(__name__)
@@ -116,7 +118,7 @@ _QNUM_PREFIX = re.compile(r"^\s*\d{1,3}\s*[.)]\s+(?=\S)")
 _TABLA_PREFIX = re.compile(
     r"^\s*\d{1,3}\s+(?:m[úu]ltiple|multichoice|verdadero\s*(?:/\s*)?falso|verdaderofalso|ciertofalso|truefalse|"
     r"emparejamiento|matching|completar|cloze|ensayo|essay|respuesta\s*corta|respuestacorta|shortanswer|"
-    r"num[ée]rico|numerical)\b[ \t]*", re.I)
+    r"num[ée]rico|numerical|ordenar|ordering)\b[ \t]*", re.I)
 
 
 def _sin_prefijo_de_tabla(texto: Any) -> str:
@@ -266,6 +268,83 @@ def _matching(q: dict) -> Tuple[dict, str, Dict[str, str]]:
     return data, answer, dict(ordered)
 
 
+def _elementos(q: dict) -> List[dict]:
+    """Los elementos de una pregunta de ordenar, sin los espacios donde el estudiante escribe («( ) Telofase», «___ Profase»)."""
+    return [e for e in q.get("elementos") or [] if _HUECO_DELANTE.sub("", str(e.get("texto", ""))).strip()][:ordenar.MAX_ELEMENTOS]
+
+
+_HUECO_DELANTE = re.compile(r"^\s*(?:\(\s*\)|\[\s*\]|_{2,})\s*(?=\S)")
+
+
+_PIDE_ORDEN = re.compile(r"\b(?:orden(?:e|en|a|ar|ando)|orden\s(?:correcto|l[oó]gico|cronol[oó]gico|ascendente|descendente)|secuencia|cronol[oó]gic|enumer[ea]|numer[ea]r?)", re.I)
+_ES_UNA_SECUENCIA = re.compile(r"(?:[a-z]|\d{1,2})(?:(?:\s?[-–,;>→]\s?|\s)(?:[a-z]|\d{1,2})){2,25}\.?", re.I)
+AVISO_TIPO = "Comprueba el tipo de pregunta: {}."
+
+
+def _su_tipo_de_verdad(q: dict) -> dict:
+    """La IA confunde «Ordenar» con sus vecinas. Solo se corrige lo que se demuestra con lo mismo que devolvió: un
+    emparejamiento cuya otra columna son los lugares 1…n; una de «ordenar» cuyos elementos son ya secuencias («1-3-2-4»), que
+    son opciones; y una de «ordenar» sin elementos, que es de desarrollo. Queda dicho en «Revisar»."""
+    tipo = q.get("tipo")
+    if q.get("_de_xml"):
+        return q
+    if tipo == "matching" and _PIDE_ORDEN.search(str(q.get("enunciado") or "")):
+        izquierda = [str(x) for x in q.get("items_izquierda") or [] if str(x).strip()]
+        lugares = [re.sub(r"\W|[ºª]", "", str(x)) for x in q.get("items_derecha") or [] if str(x).strip()]
+        if len(izquierda) >= ordenar.MIN_ELEMENTOS and sorted(lugares) == sorted(str(k) for k in range(1, len(izquierda) + 1)):
+            suyo = {p.get("izquierda"): p.get("derecha") for p in q.get("parejas") or [] if isinstance(p, dict)}
+            puesto = {i: int(lugares[d - 1]) for i, d in suyo.items() if isinstance(d, int) and 1 <= d <= len(lugares)}
+            return {**q, "tipo": "ordering", "elementos": [{"letra_original": "", "texto": t, "lugar": puesto.get(i, 0)}
+                                                          for i, t in enumerate(izquierda, 1)]}
+    if tipo != "ordering":
+        return q
+    elementos = _elementos(q)
+    textos = [str(e.get("texto") or "") for e in elementos]
+    if len(elementos) < ordenar.MIN_ELEMENTOS:
+        return {**q, "tipo": "essay", "_aviso_tipo": AVISO_TIPO.format("pide un orden, pero no trae los elementos")}
+    if all(_ES_UNA_SECUENCIA.fullmatch(" ".join(t[:200].split())) for t in textos) and len({tuple(sorted(re.findall(r"[a-z]|\d+", t.lower()))) for t in textos}) == 1:
+        clave = _clave(q).strip(" .()").lower()
+        rotulos = [str(e.get("letra_original") or "").strip(" .)(").lower() or ordenar.LETRAS[i] for i, e in enumerate(elementos)]
+        return {**q, "tipo": "multichoice", "opciones": [{"letra_original": r, "texto": t, "correcta": r == clave} for r, t in zip(rotulos, textos)],
+                "_aviso_tipo": AVISO_TIPO.format("sus opciones son secuencias")}
+    return q
+
+
+def _orden_de_la_clave(q: dict, textos: List[str]) -> ordenar.Lectura:
+    rotulos = [str(e.get("letra_original") or "").strip(" .)(-") for e in _elementos(q)]
+    return ordenar.leer_clave(_sin_prefijo_de_tabla(q.get("clave_texto")), textos, rotulos if all(rotulos) else None)
+
+
+def _textos_de_elementos(q: dict) -> Tuple[List[str], Optional[List[int]]]:
+    """Los elementos, sin el espacio para contestar ni el número de su lugar, y ese lugar si lo traían escrito."""
+    return ordenar.separar_lugares([_line(_HUECO_DELANTE.sub("", str(e["texto"]))) for e in _elementos(q)])
+
+
+
+
+def _ordering(q: dict) -> Tuple[dict, str, Optional[List[str]]]:
+    """(data, texto de la clave, letras en su orden). Los elementos quedan como están en el documento; el orden sale de la
+    clave escrita, leída en código, o del lugar que el modelo dice haber visto marcado. Sin eso, sin respuesta: que ya
+    estén en un orden que parece correcto no es una marca."""
+    de_xml = bool(q.get("_de_xml"))
+    elementos = _elementos(q)
+    textos, escritos = ([_fiel(e["texto"]) for e in elementos], None) if de_xml else _textos_de_elementos(q)
+    items = {ordenar.LETRAS[i]: t for i, t in enumerate(textos)}
+    data: Dict[str, Any] = {"stem": _text(q.get("enunciado")), "items": items}
+    lectura = ordenar.Lectura(None) if de_xml else _orden_de_la_clave(q, textos)
+    orden = lectura.orden
+    if str(q.get("clave_texto") or "").strip() and not de_xml:
+        data["_clave_orden"] = _sin_prefijo_de_tabla(q["clave_texto"])      # ordenar_documento la vuelve a leer con el documento
+    if lectura.dudosa:
+        data["avisos_ia"] = [ordenar_documento.AVISO_DUDOSO.format(" ".join(str(q.get("clave_texto")).split())[:60])]
+    elif orden is None and (escritos or q.get("respuesta_marcada", True)):
+        lugares = escritos or [e.get("lugar") for e in elementos]
+        if len(lugares) >= ordenar.MIN_ELEMENTOS and all(isinstance(x, int) for x in lugares) and sorted(lugares) == list(range(1, len(lugares) + 1)):
+            orden = sorted(range(len(lugares)), key=lambda i: lugares[i])
+    letras = [ordenar.LETRAS[i] for i in orden] if orden else None
+    return data, ordenar.escrito(letras) if letras else SIN_RESPUESTA, letras
+
+
 def _cloze(q: dict) -> Tuple[dict, str, List[HuecoClave]]:
     """(data, texto de la clave, estructura de cada hueco). El enunciado lleva
     «[A: x / y]» y la clave «A. x», como siempre; la estructura trae las
@@ -341,6 +420,8 @@ def _desde_clave(q: dict, qtype: str) -> bool:
         left = [x for x in (q.get("items_izquierda") or []) if str(x).strip()]
         right = [x for x in (q.get("items_derecha") or []) if str(x).strip()][:len(_LETTERS)]
         return bool(key_pairs) and all(1 <= int(n) <= len(left) and ord(L.lower()) - 96 <= len(right) for n, L in key_pairs)
+    if qtype == "ordering":
+        return not q.get("_de_xml") and _orden_de_la_clave(q, _textos_de_elementos(q)[0]).orden is not None
     if qtype == "cloze":
         return bool(q.get("_clave_repartida")) or _cloze_coincide_con_clave(q)
     return False
@@ -367,7 +448,7 @@ def _cloze_coincide_con_clave(q: dict) -> bool:
 
 # Tipo de la tabla «RESPUESTAS» (parser.parse_answer_key) → tipo del modelo.
 _TIPO_DE_TABLA = {"multichoice": "multichoice", "truefalse": "truefalse", "matching": "matching", "cloze": "cloze",
-                  "essay": "essay", "shortanswer": "shortanswer", "numerical": "numerical"}
+                  "essay": "essay", "shortanswer": "shortanswer", "numerical": "numerical", "ordering": "ordering"}
 
 
 def rellenar_claves_desde_tabla(payload: dict, tabla: dict) -> int:
@@ -575,6 +656,12 @@ def sanear_payload(payload: Any) -> dict:
         for k in ("items_izquierda", "items_derecha"):
             if k in q and not (isinstance(q[k], list) and all(isinstance(x, str) for x in q[k])):
                 q[k] = [_texto_seguro(x) for x in q[k]] if isinstance(q[k], list) else []
+        if "elementos" in q:
+            q["elementos"] = [e if isinstance(e, dict) else {"texto": _texto_seguro(e)}
+                              for e in (q["elementos"] if isinstance(q["elementos"], list) else [])]
+            for e in q["elementos"]:
+                _limpiar_campos(e)
+                e["lugar"] = _entero_seguro(e.get("lugar"))
         if "parejas" in q:
             q["parejas"] = [p for p in (q["parejas"] if isinstance(q["parejas"], list) else [])
                             if isinstance(p, dict) and _entero_seguro(p.get("izquierda")) is not None
@@ -616,13 +703,14 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
 
     for num, q in enumerate(raw_qs, start=1):
         # «Completar» como está en el papel (rayas, «(a) … (b)») y su clave, repartida en los espacios.
-        q = completar_documento.del_payload(q)
+        q = _su_tipo_de_verdad(completar_documento.del_payload(q))
         qtype = q.get("tipo")
         if qtype == "cloze" and not q.get("_de_xml"):
             q = completar_documento.con_su_clave(q, str(q.get("clave_texto") or ""), _clave(q))
         pairs = None
         correct_idx = None
         huecos = None
+        orden = None
         if qtype == "multichoice":
             data, answer, idx = _multichoice(q)
             correct_idx = idx or None
@@ -633,6 +721,8 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
         elif qtype == "cloze":
             data, answer, huecos = _cloze(q)
             huecos = huecos or None
+        elif qtype == "ordering":
+            data, answer, orden = _ordering(q)
         elif qtype in ("essay", "shortanswer", "numerical"):
             data, answer = _plain(q, qtype)
         else:
@@ -647,6 +737,8 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
                 "error": f"El tipo de pregunta «{qtype}» no se reconoce. Revísala y agrégala a mano.",
             }))
             continue
+        if q.get("_aviso_tipo"):
+            data.setdefault("avisos_ia", []).append(q["_aviso_tipo"])
 
         # La pregunta pasa por el modelo tipado (modelo.py): los campos que
         # se agregan abajo son atributos, y al final se vuelve al dict de siempre.
@@ -692,7 +784,7 @@ def adapt(payload: dict) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]
         # marca ni del modelo): mark_resolver no la sobrescribe con marcas.
         p.respuesta = Clave(tipo=qtype, answer=answer, pairs=pairs,
                             from_key=True if _desde_clave(q, qtype) else None,
-                            correct_idx=correct_idx, huecos=huecos)
+                            correct_idx=correct_idx, huecos=huecos, orden=orden)
         preguntas.append(p)
 
     return preguntas_a_dicts(preguntas)

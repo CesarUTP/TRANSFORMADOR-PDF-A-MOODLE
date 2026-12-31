@@ -8,8 +8,11 @@
  *   emparejamiento      {pares: {'1': 'c', …}}   (número de la columna A → letra de la B)
  *   completar           {huecos: {A: 1, …}}      (posición desde 0; en la respuesta ACTUAL puede ser una lista
  *                                                 si el espacio tiene varias correctas)
+ *   ordenar             {orden: ['b', 'a', …]}     (las letras de los elementos en su orden; null si no está confirmado)
  *   desarrollo          {respuesta: 'Respuesta esperada: …'} (va a la rúbrica, no es una clave)
  */
+
+import { enFila } from './ordenar-logica.js';
 
 const norm = (t) => String(t ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 
@@ -41,6 +44,7 @@ export function describirSugerencia(tipo, sug, pregunta, extra = {}) {
       return `${colA[n] ?? n} → ${der || '(sin pareja)'}`;
     }).join('\n');
   }
+  if (tipo === 'ordering') return sug.orden ? enFila(d.items, sug.orden) : '(sin confirmar)';
   if (tipo === 'cloze') {
     const opciones = extra.opcionesCloze || {};
     return Object.keys(sug.huecos || {}).sort().map(letra => {
@@ -57,6 +61,7 @@ export function respuestaVacia(tipo, actual) {
   if (!actual) return true;
   if (tipo === 'multichoice') return !(actual.letras || []).length;
   if (tipo === 'matching') return !Object.values(actual.pares || {}).some(Boolean);
+  if (tipo === 'ordering') return !actual.orden;
   if (tipo === 'cloze') return !Object.values(actual.huecos || {}).some(v => comoLista(v).length);
   return !String(actual.respuesta ?? '').trim();
 }
@@ -80,6 +85,7 @@ export function mismaRespuesta(tipo, actual, sug, pregunta) {
       norm(textoDePareja(d, (actual.pares || {})[n])) === norm(textoDePareja(d, (sug.pares || {})[n]))
       && norm(textoDePareja(d, (sug.pares || {})[n])) !== '');
   }
+  if (tipo === 'ordering') return (actual.orden || []).join() === (sug.orden || []).join();
   if (tipo === 'cloze') {
     const letras = new Set([...Object.keys(actual.huecos || {}), ...Object.keys(sug.huecos || {})]);
     return letras.size > 0 && [...letras].every(L =>

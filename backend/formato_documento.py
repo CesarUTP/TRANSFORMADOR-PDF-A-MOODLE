@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from lxml import etree
 
+import markdown_pegado
 import texto_rico
 from columnas_pdf import limpiar_letras, zonas_de_lectura
 from extractor import (MAX_CARACTERES_MARCAS, MAX_PAGINAS, _BOLD_FONT, _ITALIC_FONT, _underline_segments,
@@ -31,7 +32,7 @@ from extractor_docx import (MAX_DESCOMPRIMIDO, NS, W, _PARSER, _encendido, _leer
 
 logger = logging.getLogger(__name__)
 
-TIPOS = ("multichoice", "truefalse", "essay", "shortanswer", "numerical", "matching")
+TIPOS = ("multichoice", "truefalse", "essay", "shortanswer", "numerical", "matching", "ordering")
 CAMPOS = ("stem", "contexto")
 _MARCAS = ("b", "i", "u", "s", "code")
 _PARTE_MAXIMA = 0.6          # una marca que cubre más del renglón es estilo del documento, no énfasis
@@ -243,7 +244,10 @@ def leer(raw: bytes, filename: str) -> Formato:
         out = _leer_pdf(raw)
     else:
         out = Formato()
-        for ln in extract_text_from_txt(raw).splitlines():
+        texto = extract_text_from_txt(raw)
+        limpio = markdown_pegado.limpiar(texto)          # una tabla del chat de una IA llega sin sus barras: aquí están
+        out.tablas.extend(limpio.tablas if limpio else ())
+        for ln in texto.splitlines():
             out.linea([(ln, frozenset())])
     # Si casi todo el documento está en esa letra, es SU letra, no código.
     if len(out.codigo) > out.lineas * 0.9:
@@ -451,7 +455,7 @@ def armar(texto: str, f: Formato, seguido: Optional[str] = None) -> Optional[tex
 def aplicar(preguntas: List[Dict[str, Any]], raw: bytes, filename: str) -> int:
     """Pone `data.rico` en el enunciado de las preguntas que lo tengan en el documento. Devuelve cuántas cambiaron."""
     candidatas = [q for q in preguntas
-                  if q.get("type") in TIPOS and isinstance(q.get("data"), dict)]
+                  if isinstance(q.get("data"), dict) and (q.get("type") in TIPOS or q["data"].get("contexto"))]
     if not candidatas:
         return 0
     f = leer(raw, filename)
@@ -460,7 +464,8 @@ def aplicar(preguntas: List[Dict[str, Any]], raw: bytes, filename: str) -> int:
     n = 0
     for q in candidatas:
         data, puesto = q["data"], False
-        for campo in CAMPOS:
+        # El enunciado compartido, en todos los tipos: si en «Completar» quedara sin su formato, el grupo se partiría.
+        for campo in CAMPOS if q.get("type") in TIPOS else ("contexto",):
             texto = data.get(campo)
             if not isinstance(texto, str) or not texto.strip() or (data.get("rico") or {}).get(campo):
                 continue

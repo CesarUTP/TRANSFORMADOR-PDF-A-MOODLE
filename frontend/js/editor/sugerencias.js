@@ -19,6 +19,7 @@ import { crearIconos, esc_html, scrollBehavior } from '../util.js';
 import { collectEditorData, filasDeParejas, proponerTexto, rehacerParejas } from './tarjetas.js';
 import { casoDePropuesta, describirSugerencia } from './sugerencias-logica.js';
 import { filasConSugerencia } from './emparejamiento-logica.js';
+import { estadoDeOrden, ponerOrden } from './ordenar.js';
 import { pedirClaveSiFalta } from '../ui/clave.js';
 
 const MAX_SIMULTANEAS = 2;
@@ -46,6 +47,7 @@ function respuestaActual(card, tipo, pregunta, clave) {
     Object.entries((clave && clave.pairs) || {}).forEach(([n, l]) => { if (String(colB[l] || '').trim()) pares[n] = l; });
     return { pares };
   }
+  if (tipo === 'ordering') { const o = estadoDeOrden(card); return { orden: o.fijado ? o.orden : null }; }
   if (tipo === 'cloze') {
     const huecos = {};
     ((clave && clave.huecos) || []).forEach(h => {
@@ -71,11 +73,13 @@ function fotoRespuesta(card, tipo) {
   // También la marca «sugerida» que hubiera (de una propuesta aceptada antes): deshacer la devuelve tal cual.
   const firma = card.dataset.firmaSugerida;
   if (tipo === 'matching') return { firma, filas: filasDeParejas(card) };
+  if (tipo === 'ordering') return { firma, ordenados: estadoDeOrden(card) };
   return { firma, controles: Array.from(card.querySelectorAll(CONTROLES)).map(el => ({ el, checked: el.checked, value: el.value })) };
 }
 
 function restaurar(card, foto) {
   if (!card.isConnected) return;
+  if (foto.ordenados) ponerOrden(card, foto.ordenados.orden, foto.ordenados.fijado);
   if (foto.filas) rehacerParejas(card, foto.filas);
   (foto.controles || []).forEach(({ el, checked, value }) => {
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = checked; else el.value = value;
@@ -110,6 +114,8 @@ export function aplicarSugerencia(card, tipo, sug, pregunta) {
     const d = (pregunta && pregunta.data) || {};
     const filas = filasConSugerencia(d.col_a, d.col_b, sug.pares);
     if (!filas || !rehacerParejas(card, filas)) return false;
+  } else if (tipo === 'ordering') {
+    if (!ponerOrden(card, sug.orden || [])) return false;
   } else if (tipo === 'cloze') {
     const huecos = Array.from(card.querySelectorAll('.cloze-blank-card'));
     const cambios = [], escritas = [];
@@ -151,7 +157,7 @@ const NOTA = {
 /** Lo que importa de la pregunta para la propuesta: si cambió desde que se pidió, la propuesta ya no vale. */
 function huellaDePregunta(pregunta) {
   const d = (pregunta && pregunta.data) || {};
-  return JSON.stringify([pregunta && pregunta.type, d.stem, d.text, d.options, d.col_a, d.col_b]);
+  return JSON.stringify([pregunta && pregunta.type, d.stem, d.text, d.options, d.col_a, d.col_b, d.items]);
 }
 
 function mostrarPropuesta(card, pos, pregunta, clave, datos) {

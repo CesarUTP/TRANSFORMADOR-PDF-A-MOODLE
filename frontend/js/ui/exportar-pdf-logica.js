@@ -141,10 +141,10 @@ export const TAM_MIN = 7;
 export const TAM_MAX = 20;
 export const ROTULOS = ['facilitador', 'docente', 'profesor'];
 /** Las partes del examen: un tipo de pregunta cada una (mismo nombre que en backend/plan_impreso.py). */
-export const TIPOS_PARTE = ['multichoice', 'truefalse', 'matching', 'cloze', 'essay', 'shortanswer', 'numerical'];
+export const TIPOS_PARTE = ['multichoice', 'truefalse', 'matching', 'cloze', 'essay', 'shortanswer', 'numerical', 'ordering'];
 export const NOMBRES_PARTE = {
   multichoice: 'SELECCIÓN MÚLTIPLE', truefalse: 'VERDADERO O FALSO', matching: 'EMPAREJAMIENTO', cloze: 'COMPLETAR',
-  essay: 'DESARROLLO', shortanswer: 'RESPUESTA CORTA', numerical: 'RESPUESTA NUMÉRICA',
+  essay: 'DESARROLLO', shortanswer: 'RESPUESTA CORTA', numerical: 'RESPUESTA NUMÉRICA', ordering: 'ORDENAR',
 };
 export const LIMITE_NOMBRE_PARTE = 80;
 export const LIMITE_INDICACION_PARTE = 500;

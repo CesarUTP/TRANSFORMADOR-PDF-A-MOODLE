@@ -182,7 +182,7 @@ class CR:
 MOTOR = CR if sys.platform != 'darwin' or os.environ.get('REVISION_CHROMIUM') else WK
 
 
-# ── El documento de prueba: tablas, fórmulas, código, listas y los siete tipos ──
+# ── El documento de prueba: tablas, fórmulas, código, listas y los ocho tipos ──
 def _tabla(filas,enc=True,cls="table table-bordered table-sm w-auto"):
     r=''
     for i,f in enumerate(filas):
@@ -203,6 +203,7 @@ _PREGUNTAS=[
  _q('shortanswer','P6','<p>¿Qué órgano <em>bombea</em> la sangre?</p>',_op(100,'corazón')),
  _q('numerical','P7','<p>Calcula \\(v = \\frac{d}{t}\\) con d = 10 m y t = 4 s.</p>','<answer fraction="100"><text>2.5</text><tolerance>0</tolerance></answer>'),
  '<question type="cloze"><name><text>P8</text></name><questiontext format="html"><text><![CDATA[<p>El agua <strong>hierve</strong> a {1:MULTICHOICE:=100~50~20} grados, se congela a {1:MULTICHOICE:=0~10~5} y el hielo es agua en estado {1:SHORTANSWER:=sólido}.</p>]]></text></questiontext></question>',
+ _q('ordering','P9','<p>Ordena las fases de la mitosis.</p>','<layouttype>VERTICAL</layouttype><selecttype>ALL</selecttype><gradingtype>ABSOLUTE_POSITION</gradingtype>'+''.join(_op(k,t) for k,t in enumerate(('<p>Profase</p>','<p><strong>Metafase</strong>: los cromosomas se alinean en el centro de la célula, a la misma distancia de los dos polos, y quedan unidos al huso</p>','<p>Anafase, con \\(2n = 46\\)</p>','<p>Telofase</p>'),1))),
 ]
 XML='<?xml version="1.0" encoding="UTF-8"?><quiz>'+''.join(_PREGUNTAS)+'</quiz>'
 
@@ -276,6 +277,9 @@ def cato(p):
     p.sigue(); p.espera(vis('#ia-cantidad')); p.pon('#ia-idea', 'que en los problemas se vea la fórmula'); p.toca('#ia-idea-agregar'); p.pausa(1.5)
     p.js("[...document.querySelectorAll(\"input[name='tipos']\")].pop().click();document.querySelectorAll('#vista-ia details').forEach(d=>d.open=true)")
     p.js("document.querySelector('#ia-recursos').scrollIntoView()"); p.mira('cato-3')
+    # «Ordenar» solo entra si se pide: su contador y, en los detalles, cuántos elementos lleva.
+    p.js("document.querySelector('[data-contar=ia-cant-ordering]:not([data-delta^=\"-\"])').click()"); p.pausa(.3)
+    p.js("document.querySelectorAll('.ia-forma-tipo:not([data-forma-tipo=ordering])').forEach(e=>e.style.display='none');document.querySelector('#ia-forma-ordering_elementos').scrollIntoView({block:'center',behavior:'instant'})"); p.mira('cato-3-forma')
 
 def cato_crea(p):
     p.a_cato(); p.sigue(); p.espera(vis('#ia-temas .ia-tema-nombre')); p.sigue(); p.espera(vis('#ia-cantidad')); p.sigue(); p.espera(vis('.ia-linea-idea'), 40)
@@ -377,9 +381,51 @@ def editor_paneles(p):
 
 def desde_cero(p):
     p.toca('#inicio-cero'); p.espera(vis('#panel-editor')); p.pausa(.8); p.mira('cero')
-    for k in range(7):
+    for k in range(8):
         p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&!/Cato|compartido/i.test(b.textContent))[%d].click()" % k); p.pausa(.5)
-    p.mira('cero-siete-tipos'); p.js("document.querySelector('#btn-generate-xml').click()"); p.pausa(.8); p.mira('cero-incompleta')
+    p.mira('cero-todos-los-tipos'); p.js("document.querySelector('#btn-generate-xml').click()"); p.pausa(.8); p.mira('cero-incompleta')
+
+def ordenar(p):
+    """«Ordenar» (3.35): los botones, el arrastre, Intro, pegar una lista y confirmar el orden, con ratón y teclado de verdad."""
+    def quiere(cond, que):
+        if not p.js('return !!(%s)' % cond): p.hallazgos.setdefault(('Ordenar', que), []).append('editor')
+    TEXTOS = "[...document.querySelectorAll('.orden-texto')].map(e=>e.value).join('|')"
+    p.js("document.head.insertAdjacentHTML('beforeend','<style>.driver-popover,.driver-overlay,#asistente,.toast,#panel-editor :has(> * > #editor-datos-titulo){display:none!important}</style>')")
+    p.toca('#inicio-cero'); p.espera(vis('#panel-editor')); p.pausa(.5); p.mira('orden-tarjetas')
+    p.js("[...document.querySelectorAll('.tipo-nuevo')].filter(b=>b.getClientRects().length&&/^\\s*Ordenar/.test(b.textContent))[0].click()"); p.pausa(.8)
+    quiere("document.querySelectorAll('.orden-fila').length===3", 'nace con tres elementos')
+    p.toca('.orden-fila .cr-campo'); p.w.escribe('Uno'); p.w.tecla('\r', 36); p.w.escribe('Dos'); p.w.tecla('\r', 36); p.w.escribe('Tres'); p.w.tecla('\r', 36); p.w.escribe('Cuatro'); p.pausa(.4)
+    quiere(TEXTOS + "==='Uno|Dos|Tres|Cuatro'", 'Intro pasa al siguiente y agrega el último')
+    p.toca('.orden-bajar'); p.toca('.orden-fila:nth-child(2) .orden-bajar'); p.pausa(.4)
+    quiere(TEXTOS + "==='Dos|Tres|Uno|Cuatro'", 'bajar mueve de uno en uno')
+    quiere("[...document.querySelectorAll('.orden-num')].map(e=>e.textContent).join('')==='1234'&&document.querySelector('.orden-subir').disabled", 'los números siguen el lugar')
+    ASA = "const a=[...document.querySelectorAll('.orden-asa')].map(e=>e.getBoundingClientRect());return a.map(r=>[r.x+r.width/2,r.y+r.height/2])"
+    def arrastra(de, a, suelta=True):
+        p.js("document.querySelector('.orden-lista').scrollIntoView({block:'center'})"); p.pausa(.4); c = p.js(ASA)
+        p.w._raton(5, *c[de]); p.w._raton(1, *c[de])
+        for k in range(1, 9): p.w._raton(6, c[de][0], c[de][1] + (c[a][1] + (18 if a > de else -18) - c[de][1]) * k / 8)
+        p.pausa(.15)
+        if suelta: p.w._raton(2, c[de][0], c[a][1] + (18 if a > de else -18)); p.pausa(.5)
+    arrastra(3, 0); quiere(TEXTOS + "==='Cuatro|Dos|Tres|Uno'", 'arrastrar al principio')
+    arrastra(0, 2); quiere(TEXTOS + "==='Dos|Tres|Cuatro|Uno'", 'arrastrar hacia abajo')
+    arrastra(0, 2, suelta=False); quiere("document.querySelector('.orden-lista[data-soltar] .orden-en-mano')", 'al arrastrar se ve dónde queda')
+    if p.carpeta: p.w.foto(os.path.join(p.carpeta, f'orden-arrastrando-1000-{p.tema}.png'))
+    p.escape(); p.w._raton(2, 5, 5); p.pausa(.3); quiere(TEXTOS + "==='Dos|Tres|Cuatro|Uno'&&!document.querySelector('.orden-en-mano')", 'Escape lo deja donde estaba')
+    p.js("const c=document.querySelectorAll('.orden-fila .ProseMirror, .orden-fila .orden-texto');const u=[...document.querySelectorAll('.orden-fila')].pop();const d=new DataTransfer();d.setData('text/plain','1. Cinco\\n2. Seis');const e=new ClipboardEvent('paste',{bubbles:true,cancelable:true});Object.defineProperty(e,'clipboardData',{value:d});(u.querySelector('.ProseMirror')||u.querySelector('.orden-texto')).dispatchEvent(e)"); p.pausa(.5)
+    quiere(TEXTOS + "==='Dos|Tres|Cuatro|Uno|Cinco|Seis'", 'pegar una lista agrega un elemento por renglón')
+    p.toca('.orden-fila:nth-child(6) .orden-quitar'); quiere("document.querySelectorAll('.orden-fila').length===5", 'quitar un elemento')
+    # Formato dentro de un elemento, y que viaje con él.
+    p.pon('.q-stem', 'Ordena'); p.pausa(.3)
+    datos = p.js("const t=await import(new URL('js/editor/tarjetas.js',document.baseURI));const r=t.collectEditorData();return [r.questions[0].data.items,r.answer_key[1]]")
+    if [datos[0][x] for x in datos[1]['orden']] != ['Dos', 'Tres', 'Cuatro', 'Uno', 'Cinco']: p.hallazgos.setdefault(('Ordenar: lo que se guarda no es lo que se ve', str(datos)), []).append('editor')
+    BAJAR = "document.head.insertAdjacentHTML('beforeend','<style>.main-wrapper>*:not(#panel-editor),.cinta,.editor-card .sec:has(.q-stem){display:none!important}</style>');document.querySelector('.orden-lista').scrollIntoView({block:'center'})"
+    p.mira('orden-escrito'); p.js(BAJAR); p.pausa(.3); p.mira('orden-lista')
+    # El documento no decía el orden: no cuenta hasta confirmarlo.
+    p.js("const js=f=>import(new URL('js/'+f,document.baseURI)),{estado}=await js('estado.js'),t=await js('editor/tarjetas.js');const {questions,answer_key}=t.collectEditorData();answer_key[1]={type:'ordering',answer:''};t.renderEditor({...estado.currentParseResult,questions,answer_key})"); p.pausa(.8)
+    quiere("/Falta confirmar el orden/.test(document.querySelector('.editor-card').textContent)", 'sin orden en el documento queda incompleta')
+    p.toca('.orden-bajar'); quiere("/Falta confirmar el orden/.test(document.querySelector('.editor-card').textContent)", 'mover un elemento no la da por contestada')
+    p.mira('orden-sin-confirmar'); p.js("document.querySelector('.orden-fijar').scrollIntoView({block:'center'})"); p.toca("[data-accion='fijarOrden']"); p.pausa(.9)
+    quiere("!/Falta confirmar/.test(document.querySelector('.editor-card').textContent)&&document.querySelector('.orden-num').textContent==='1'", 'confirmar el orden la completa')
 
 def clics(p):
     """Un clic no se pierde porque el renglón de «Incompleta» aparezca o se vaya y mueva el contenido (3.31)."""
@@ -445,6 +491,8 @@ def guia(p):
     p.js("document.querySelector('.header-nav [aria-label^=\"Abrir guía\"]').click()"); p.pausa(.6)
     for t in p.js("return [...document.querySelectorAll('#modal-help .modal-tab')].map(t=>t.id)"):
         p.js("document.getElementById('%s').click();document.querySelectorAll('#modal-help details').forEach(d=>d.open=true)" % t); p.pausa(.3); p.mira('guia-' + t)
+        if t == 'tab-prompt':
+            p.js("document.querySelector('#otra-ia-modos [value=crear]').click()"); p.pausa(.2); p.mira('guia-otra-ia-crear')
 
 def acerca(p):
     p.js("document.querySelector('.header-nav [aria-label^=\"Acerca\"]').click()"); p.pausa(.6)
@@ -460,7 +508,7 @@ def materias(p):
     p.js("document.querySelector(\"[data-accion='nuevoPerfilEnc']\").click()"); p.pausa(.7); p.mira('perfil-nuevo')
 
 
-GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, imagenes, editor_paneles, desde_cero, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
+GRUPOS = {f.__name__: f for f in (cato, cato_crea, esperas, editor, imagenes, editor_paneles, desde_cero, ordenar, clics, aviso_corregido, exportar, celular, guia, acerca, materias)}
 
 
 def _uno(grupo, tema, carpeta):

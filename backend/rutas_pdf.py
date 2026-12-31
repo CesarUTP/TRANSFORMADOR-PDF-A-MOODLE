@@ -431,7 +431,7 @@ def _enlace_corregir_sync(req: CorregirEnlaceRequest, clave: Dict[int, Any]) -> 
             motivo = next((a for a in plan.avisos if "hoja para el celular" in a or "Ninguna pregunta" in a), "")
             raise HTTPException(status_code=422, detail=(f"Versión {etiqueta}: " if etiqueta else "") + (motivo or (
                 "Ninguna pregunta se puede calificar con la cámara: solo opción múltiple, verdadero o falso, "
-                "emparejamiento y «Completar» con opciones.")))
+                "emparejamiento, «Completar» con opciones y ordenar.")))
         salida.append(omr.version_de_hoja(hoja, etiqueta or (d.version or "—"), posiciones))
         if any(f.multiple for f in hoja.filas):
             # La hoja pudo imprimirse antes de aceptar una segunda respuesta: el celular lee las dos disposiciones.

@@ -318,7 +318,7 @@ export function quitarCompartido(boton) {
   const tramo = tramoEn(qs, desde);
   if (!tramo) return;
   // Se recuerdan las preguntas (no sus posiciones) para poder deshacer aunque entre medias se borre alguna.
-  const huella = q => JSON.stringify([q.type, q.data.stem ?? q.data.text, q.data.options, q.data.col_a]);
+  const huella = q => JSON.stringify([q.type, q.data.stem ?? q.data.text, q.data.options, q.data.col_a, q.data.items]);
   const miembros = qs.slice(tramo.desde, tramo.hasta + 1).map(huella);
   const imagenes = imagenesDelEnunciado(qs[tramo.desde]).map(im => ({ ...im }));
   quitarTramo(qs, tramo);

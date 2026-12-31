@@ -1239,6 +1239,13 @@ details.guia-sec + details.guia-sec { margin-top: var(--esp-14); padding-top: va
 .guia-etiquetas li > :first-child { justify-self: start; max-width: 100%; }
 .guia-etiquetas .guia-incompleta { margin: 0; }
 .guia-nota { font-size: var(--text-sm); color: var(--color-text-subtle); margin: var(--esp-10) 0 0; }
+/* «Con otra IA»: los pasos de cada instrucción y, debajo, su texto con el botón de copiar. */
+.guia-numerada { display: flex; flex-direction: column; gap: var(--esp-6); max-width: var(--ancho-lectura); margin: 0; padding-left: var(--esp-24); font-size: var(--text-md); line-height: 1.65; color: var(--color-text-muted); }
+.guia-numerada li::marker { font-weight: 700; color: var(--color-text); }
+.guia [data-otra-ia] > p { max-width: var(--ancho-lectura); margin: var(--esp-14) 0 var(--esp-10); font-size: var(--text-md); line-height: 1.65; color: var(--color-text-muted); }
+#otra-ia-modos { max-width: 520px; }
+.otra-ia-cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-10) var(--esp-16); margin: var(--esp-24) 0 var(--esp-10); }
+.otra-ia-cabeza h3 { margin: 0; font-family: var(--font-heading); font-size: var(--text-lg); font-weight: 700; color: var(--color-text); }
 /* Los pasos para importar: el número es el orden en que se hacen. */
 .guia-pasos { gap: 0; margin-top: var(--esp-16); counter-reset: none; }
 .guia-pasos li { position: relative; display: flex; gap: var(--esp-16); padding-bottom: var(--esp-24); }

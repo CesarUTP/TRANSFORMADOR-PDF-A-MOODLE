@@ -30,8 +30,8 @@ Dónde viaja cada campo (dict ↔ atributo)
                page→pagina, _comparte_imagen→comparte_imagen,
                origen_respuesta, confianza, recuadro
                (* solo en su tipo: options en multichoice; col_a, col_b y
-                from_table en matching. En otro tipo van a `extra_data`.)
-    clave:     type→tipo, answer, pairs, from_key, correct_idx*, huecos*   (answer_key[num])
+                from_table en matching; items en ordering. En otro tipo van a `extra_data`.)
+    clave:     type→tipo, answer, pairs, from_key, orden (ordering), correct_idx*, huecos*   (answer_key[num])
                (* ver «Respuestas por índice»)
 
 Respuestas por índice (opcionales; ausentes = el comportamiento de siempre)
@@ -84,6 +84,7 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any, Callable, ClassVar, Dict, List, NamedTuple, Optional, Tuple
 
+import ordenar
 from answer_matching import (
     TRUEFALSE_ALIAS, clave_de_columna, clave_de_huecos, find_cloze_brackets,
     indices_utilizables, normalizar_numero, resolver_correctas_cloze,
@@ -291,6 +292,7 @@ _CAMPOS_CLAVE = (
     Campo("from_key", "from_key", _es_bool),
     Campo("correct_idx", "correct_idx", _es_lista_de_enteros, _copia),
     Campo("huecos", "huecos", _es_lista_de_dicts, _huecos_entra, _huecos_sale),
+    Campo("orden", "orden", _es_lista_de_textos, _copia),
 )
 _CLAVE_POR_CLAVE = {c.clave: c for c in _CAMPOS_CLAVE}
 
@@ -306,6 +308,7 @@ class Clave:
     correct_idx  multichoice: posiciones (base 0) de las opciones correctas
                (ver «Respuestas por índice» arriba)
     huecos     cloze: [HuecoClave], opciones y correctas de cada hueco por índice
+    orden      ordering: las letras de sus elementos en el orden correcto
     """
     tipo: Optional[str] = None
     answer: Optional[str] = None
@@ -313,6 +316,7 @@ class Clave:
     from_key: Optional[bool] = None
     correct_idx: Optional[List[int]] = None
     huecos: Optional[List[HuecoClave]] = None
+    orden: Optional[List[str]] = None
     extra: Dict[str, Any] = field(default_factory=dict)
     _orden: List[str] = field(default_factory=list, repr=False, compare=False)
 
@@ -440,6 +444,7 @@ _CAMPOS_DATA = (
     Campo("col_a", "col_a", _es_dict, _copia, solo="matching"),
     Campo("col_b", "col_b", _es_dict, _copia, solo="matching"),
     Campo("from_table", "from_table", _es_bool, solo="matching"),
+    Campo("items", "items", _es_dict, _copia, solo="ordering"),
     Campo("text", "text", _es_str),
     Campo("low_confidence", "low_confidence", _es_bool),
     Campo("pagina", "page", _es_int),
@@ -464,7 +469,7 @@ def _campos_de(tipo: Optional[str]) -> Tuple[Campo, ...]:
 class Pregunta:
     """Una pregunta del examen. La clase base sirve para los tipos que no
     añaden campos propios (truefalse, essay, shortanswer, numerical y
-    cualquier tipo desconocido); multichoice, matching y cloze tienen subclase.
+    cualquier tipo desconocido); multichoice, matching, cloze y ordering tienen subclase.
     `Pregunta.desde_dict(d)` elige la clase según d["type"]."""
 
     TIPO: ClassVar[Optional[str]] = None
@@ -662,10 +667,22 @@ class PreguntaNumerical(Pregunta):
         return normalizar_numero(self.respuesta_texto)
 
 
+@dataclass
+class PreguntaOrdering(Pregunta):
+    TIPO: ClassVar[Optional[str]] = "ordering"
+    items: Optional[Dict[str, str]] = None     # {"a": "elemento"}, como estaban en el documento
+
+    def en_orden(self) -> Optional[List[str]]:
+        """Las letras de los elementos en su orden correcto; None si la clave no lo dice entero. Única fuente para el XML,
+        el papel, el celular y las versiones."""
+        clave = self.respuesta
+        return ordenar.orden_guardado(self.items or {}, clave.orden if clave is not None else None, self.respuesta_texto)
+
+
 _CLASES: Dict[str, type] = {
     c.TIPO: c for c in (
         PreguntaMultichoice, PreguntaTruefalse, PreguntaMatching, PreguntaCloze,
-        PreguntaEssay, PreguntaShortanswer, PreguntaNumerical,
+        PreguntaEssay, PreguntaShortanswer, PreguntaNumerical, PreguntaOrdering,
     )
 }
 

@@ -47,6 +47,7 @@ from extractor_pptx import PptxInvalido, leer_pptx_completo
 import calculo_seguro
 import formato_documento
 import formula_ia
+import ordenar
 import schema_adapter
 import texto_rico
 import traza_codigo
@@ -77,17 +78,17 @@ MAX_PREVIAS = 1000                    # preguntas por tipo que ya tiene la evalu
 MODOS_TIPOS = ("mezcla", "solo_mc", "personalizado", "complementar")
 ID_VALIDO = re.compile(r"^[0-9a-f]{32}$")
 
-TIPOS = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical", "essay")
+TIPOS = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical", "essay", "ordering")
 NOMBRE_TIPO = {
     "multichoice": "selección múltiple", "truefalse": "verdadero o falso", "matching": "emparejamiento",
-    "cloze": "completar", "shortanswer": "respuesta corta", "numerical": "numérica", "essay": "desarrollo",
+    "cloze": "completar", "shortanswer": "respuesta corta", "numerical": "numérica", "essay": "desarrollo", "ordering": "ordenar",
 }
 NIVELES = ("recordar", "comprender", "aplicar", "analizar", "evaluar", "crear")
 TRAMO_DE_NIVEL = {"recordar": "bajo", "comprender": "bajo", "aplicar": "medio",
                   "analizar": "alto", "evaluar": "alto", "crear": "alto"}
 # Minutos que suele tomar contestar cada tipo (para el resumen: «unos 40 minutos»).
 MINUTOS_POR_TIPO = {"multichoice": 1.5, "truefalse": 0.75, "matching": 3, "cloze": 2,
-                    "shortanswer": 1.5, "numerical": 4, "essay": 10}
+                    "shortanswer": 1.5, "numerical": 4, "essay": 10, "ordering": 2.5}
 
 # Exigencia: proporción de preguntas de nivel bajo (recordar, comprender), medio (aplicar) y alto
 # (analizar, evaluar, crear). La equilibrada cumple lo de la skill: al menos 60 % de aplicar hacia arriba.
@@ -512,10 +513,10 @@ def niveles_objetivo(enc: Dict[str, Any]) -> Tuple[str, Dict[str, int]]:
 # mitad con varias) o cuántas con varias (el resto, con una). Cátedra y Moodle admiten varias correctas.
 MODOS_MC_CORRECTAS = ("unica", "varias", "mixta", "cuantas")
 
-DETALLES_PREDETERMINADOS = {"mc_opciones": 4, "matching_parejas": 5, "matching_distractores": 1, "cloze_espacios": 3}
+DETALLES_PREDETERMINADOS = {"mc_opciones": 4, "matching_parejas": 5, "matching_distractores": 1, "cloze_espacios": 3, "ordering_elementos": 5}
 LIMITES_DETALLE = {"mc_opciones": (3, 6, "opciones de selección múltiple"), "matching_parejas": (2, 10, "parejas de emparejamiento"),
                    "matching_distractores": (0, 5, "opciones de más del emparejamiento"),
-                   "cloze_espacios": (1, 20, "espacios de completar")}
+                   "cloze_espacios": (1, 20, "espacios de completar"), "ordering_elementos": (3, 8, "elementos de ordenar")}  # en ordenar es un tope: una secuencia tiene los que tiene
 
 
 def mc_con_varias(enc: Dict[str, Any], n_mc: int) -> int:
@@ -539,6 +540,8 @@ def minutos_por_pregunta(tipo: str, detalles: Optional[Dict[str, int]] = None) -
         return 0.5 + 0.6 * d["cloze_espacios"]
     if tipo == "matching":
         return 0.5 + 0.5 * d["matching_parejas"]
+    if tipo == "ordering":
+        return 0.5 + 0.4 * d["ordering_elementos"]
     return MINUTOS_POR_TIPO.get(tipo, 1.5)
 
 
@@ -904,9 +907,15 @@ def sale_del_material(q: Dict[str, Any], cruda: Dict[str, Any], fuentes: "Fuente
         return True
     listas = [cruda.get("opciones")] + [h.get("opciones") for h in cruda.get("huecos") or [] if isinstance(h, dict)]
     claves = [str(o.get("texto") or "") for lista in listas for o in lista or [] if isinstance(o, dict) and o.get("correcta") is True]
-    claves += [str(x) for x in cruda.get("items_izquierda") or []] + [_texto(cruda.get("respuesta_texto"), 200)]
+    claves += [str(x) for x in cruda.get("items_izquierda") or []] + _elementos(cruda) + [_texto(cruda.get("respuesta_texto"), 200)]
     claves = [x for x in claves if x.strip() and x not in ("Verdadero", "Falso")]
     return bool(claves) and sum(fuentes.ensena(x) for x in claves) >= 0.6 * len(claves)
+
+
+def _elementos(q: Dict[str, Any]) -> List[str]:
+    """Los elementos de una pregunta de ordenar en su orden CORRECTO: como los escribe la IA (textos) o ya preparados, con su lugar."""
+    crudos = [x for x in q.get("elementos") or [] if isinstance(x, (str, dict))] if q.get("tipo") == "ordering" else []
+    return [x["texto"] if isinstance(x, dict) else x for x in sorted(crudos, key=lambda x: x.get("lugar") or 0 if isinstance(x, dict) else 0)]
 
 
 def _mezclable(q: Dict[str, Any]) -> bool:
@@ -940,6 +949,10 @@ def _mezclar(q: Dict[str, Any], posicion: Optional[int] = None) -> None:
     elif tipo == "cloze":
         for h in q.get("huecos") or []:
             azar.shuffle(h.get("opciones") or [])
+    elif tipo == "ordering":                          # la IA los escribe en su orden correcto: nunca se muestran así
+        textos = _elementos(q)
+        como = ordenar.para_mostrar(range(len(textos)), range(len(textos)), azar)
+        q["elementos"] = [{"letra_original": "", "texto": textos[i], "lugar": i + 1} for i in como]
 
 
 def preparar_payload(datos: Dict[str, Any]) -> Dict[str, Any]:
@@ -1161,6 +1174,20 @@ def sanear_preguntas(datos: Dict[str, Any]) -> None:
             p["izquierda"], p["derecha"] = _entero(p.get("izquierda")), _entero(p.get("derecha"))
         q["parejas"] = [p for p in q["parejas"] if p["izquierda"] is not None and p["derecha"] is not None]
         parejas_desde_uno(q)
+        valor = q.get("elementos") if q.get("tipo") == "ordering" else None
+        textos = [" ".join(str(x).split()) if "`" not in str(x) else str(x).strip() for x in valor if isinstance(x, (str, int, float))] if isinstance(valor, list) else []
+        q["elementos"] = _sin_numeros_delante([x for x in textos if x])[:ordenar.MAX_ELEMENTOS]
+
+
+_NUMERO_DELANTE = re.compile(r"^(?:(?:paso|etapa|fase)\s{1,3})?(\d{1,2})\s?[.):\-–]\s{1,3}(?=\S)", re.I)
+
+
+def _sin_numeros_delante(textos: List[str]) -> List[str]:
+    """«1. Mezclar», «Paso 2: hornear»: el número diría el orden. Solo si todos lo llevan y van en fila."""
+    hallados = [_NUMERO_DELANTE.match(t) for t in textos]
+    if not textos or not all(hallados) or [int(m.group(1)) for m in hallados] != list(range(1, len(textos) + 1)):
+        return textos
+    return [t[m.end():][:1].upper() + t[m.end():][1:] for t, m in zip(textos, hallados)]
 
 
 # ── Las partes de la pregunta: el código arma el formato ────────────────────
@@ -1266,6 +1293,8 @@ def _sin_repetir(texto: str, codigo: List[str], tabla: List[List[str]]) -> str:
     return texto
 
 
+_ORDENA = re.compile(r"\W{0,3}(?:ordena|ordene|organiza|coloca en orden|pon en orden)\b")
+_CRITERIO = re.compile(r"\b(?:de (?:menor|mayor|mas|menos) a |desde\b|del? (?:mas|menos|primer|ultim)|cronologic|hasta\b)")
 _FELICITA = re.compile(r"^[¡\s]*(?:muy bien|correcto|incorrecto|exacto|correct|incorrect|well done|right|wrong)\s?[.:!]+\s*(?=\S)", re.I)
 
 
@@ -1306,6 +1335,9 @@ def armar_partes(q: Dict[str, Any]) -> Dict[str, Any]:
         piezas.append("```\n" + "\n".join(codigo) + "\n```")
     if pregunta and _norm(pregunta) in _norm(enunciado):
         pregunta = ""
+    if q.get("tipo") == "ordering" and pregunta and enunciado and not piezas and _ORDENA.match(_norm(enunciado)) and _ORDENA.match(_norm(pregunta)):
+        # La instrucción dos veces: queda la que dice con qué criterio, y si las dos lo dicen, la primera.
+        enunciado, pregunta = (pregunta if _CRITERIO.search(_norm(pregunta)) and not _CRITERIO.search(_norm(enunciado)) else enunciado), ""
     if q.get("tipo") in ("truefalse", "matching", "cloze") and enunciado and _PREGUNTA_VACIA.fullmatch(" ".join(pregunta.split())):
         pregunta = ""
     if q.get("tipo") == "truefalse" and re.fullmatch(r"[¿\s]*(?:es|son|ser[ií]a|resulta)\b[^?]{0,80}(?:verdader|fals|correct|ciert)[^?]{0,60}\?", pregunta, re.I):
@@ -1538,6 +1570,9 @@ def ajustar_forma(datos: Dict[str, Any], detalles: Dict[str, int]) -> int:
             q["items_derecha"] = [der[i - 1] for i in conservar]
             q["parejas"] = [{"izquierda": p["izquierda"], "derecha": nuevo[p["derecha"]]} for p in quedan if p.get("derecha") in nuevo]
             n_ajustadas += 1
+        elif q.get("tipo") == "ordering" and len(q.get("elementos") or []) > detalles["ordering_elementos"]:
+            q["elementos"] = q["elementos"][:detalles["ordering_elementos"]]      # los demás siguen en su orden
+            n_ajustadas += 1
     return n_ajustadas
 
 
@@ -1593,7 +1628,7 @@ def palabra_sin_tilde(q: Dict[str, Any]) -> Optional[str]:
         return None
     partes = [q.get("enunciado"), q.get("enunciado_compartido"), q.get("respuesta_texto")]
     partes += [o.get("texto") for o in q.get("opciones") or [] if isinstance(o, dict)]
-    partes += list(q.get("items_izquierda") or []) + list(q.get("items_derecha") or [])
+    partes += list(q.get("items_izquierda") or []) + list(q.get("items_derecha") or []) + _elementos(q)
     for h in q.get("huecos") or []:
         partes += [o.get("texto") for o in h.get("opciones") or [] if isinstance(o, dict)] if isinstance(h, dict) else []
     texto = " ".join(str(x) for x in partes if isinstance(x, str))
@@ -1620,11 +1655,13 @@ def _textos_de(q: Dict[str, Any]) -> List[Tuple[str, Any, Any]]:
     for i, op in enumerate(q.get("opciones") or []):
         if isinstance(op, dict) and isinstance(op.get("texto"), str):
             sitios.append((f"{o}.o{i}", op, "texto"))
-    for lado in ("items_izquierda", "items_derecha"):
+    for lado, letra in (("items_izquierda", "i"), ("items_derecha", "d"), ("elementos", "e")):
         lista = q.get(lado)
         for i, x in enumerate(lista if isinstance(lista, list) else []):
             if isinstance(x, str):
-                sitios.append((f"{o}.{lado[6]}{i}", lista, i))
+                sitios.append((f"{o}.{letra}{i}", lista, i))
+            elif isinstance(x, dict) and isinstance(x.get("texto"), str):
+                sitios.append((f"{o}.{letra}{i}", x, "texto"))
     for j, h in enumerate(q.get("huecos") or []):
         for i, op in enumerate((h.get("opciones") or []) if isinstance(h, dict) else []):
             if isinstance(op, dict) and isinstance(op.get("texto"), str):
@@ -1651,7 +1688,12 @@ def envolver_formulas(preguntas: List[Dict[str, Any]]) -> int:
             if nuevo != contenedor[clave]:
                 contenedor[clave] = nuevo
                 cambiados += 1
-        opciones = [o for o in q.get("opciones") or [] if isinstance(o, dict) and isinstance(o.get("texto"), str)]
+        elementos = [e for e in q.get("elementos") or [] if isinstance(e, dict) and isinstance(e.get("texto"), str)]
+        for e in elementos:                              # «4.2 \\times 10^{-4}» sin \\( \\): un elemento que es todo él un valor en LaTeX
+            if "\\" in e["texto"] and "\\(" not in e["texto"] and "`" not in e["texto"] and _valor_de_elemento(e["texto"]) is not None:
+                e["texto"] = f"\\({e['texto'].strip()}\\)"
+                cambiados += 1
+        opciones = [o for o in q.get("opciones") or [] if isinstance(o, dict) and isinstance(o.get("texto"), str)] + elementos
         if any(re.fullmatch(r"\\\(.{1,600}\\\)", o["texto"].strip(), re.S) for o in opciones):        # todas con la misma letra
             for o in opciones:
                 nuevo = None if "\\(" in o["texto"] or "`" in o["texto"] else expresion(o["texto"])
@@ -1804,6 +1846,53 @@ def avisos_de_estructura(q: Dict[str, Any], varias_correctas: bool = False) -> L
             avisos.append("Su respuesta es una frase que se puede escribir de muchas maneras: pregunta por un término")
         elif _PIDE_VARIAS.search(str(q.get("enunciado") or "")) and _LISTA.search(str(q.get("respuesta_texto") or "")):
             avisos.append("Pide escribir varias cosas y el estudiante puede ponerlas en otro orden: pregunta por una sola")
+    elif tipo == "ordering":
+        avisos += _avisos_de_orden(_elementos(q), str(q.get("enunciado") or ""))
+    return avisos
+
+
+_DICE_SU_LUGAR = re.compile(r"^\W{0,3}(?:primero|primeramente|en primer lugar|para (?:empezar|comenzar|terminar|finalizar)|al (?:final|principio|comienzo)|luego|despues|a continuacion|"
+                            r"seguidamente|posteriormente|por ultimo|finalmente|en (?:segundo|tercer|ultimo) lugar|(?:paso|etapa|fase) \d)\b")
+
+
+def _valor_de_elemento(texto: str) -> Optional[float]:
+    """Cuánto vale un elemento que es un número o una operación («3/4», «60 %», «\\(1.2 \\cdot 10^{3}\\)»); None si no lo es (o es una fecha)."""
+    t = str(texto or "").strip()
+    if len(t) > 120 or not re.search(r"\d", t) or re.fullmatch(r"\d{1,4}([/-])\d{1,2}\1\d{1,4}", t):
+        return None
+    t = t.replace("\\(", "").replace("\\)", "").replace("\\%", "%").replace("\\times", "*").replace("\\cdot", "*").replace("\\div", "÷")
+    t = re.sub(r"\\d?frac\{([^{}]{1,40})\}\{([^{}]{1,40})\}", r"((\1)/(\2))", t)
+    t = re.sub(r"\\sqrt\{([^{}]{1,40})\}", r"sqrt(\1)", t).replace("{", "(").replace("}", ")")
+    t = re.sub(r"(?<=\d) ?[xX] ?(?=10\b)", "*", t)
+    if t.count("÷") == 1:                              # «3/4 ÷ 1/2» se lee (3/4) ÷ (1/2)
+        t = "(" + t.replace("÷", ")/(") + ")"
+    return calculo_seguro.calcular(t)
+
+
+def _avisos_de_orden(textos: List[str], enunciado: str) -> List[str]:
+    avisos = []
+    if len(textos) < 3:
+        avisos.append("Tiene muy pocos elementos para ordenar")
+    if len({huella_opcion(t) for t in textos}) < len(textos):
+        avisos.append("Tiene elementos repetidos: su orden no se puede saber")
+    delata = next((t for t in textos if _DICE_SU_LUGAR.match(_norm(t))), None)
+    if delata:
+        avisos.append(f"El elemento «{_recorte(delata, 40)}» ya dice su lugar")
+    valores = [_valor_de_elemento(t) for t in textos]
+    son = [(v, t) for v, t in zip(valores, textos) if v is not None]
+    iguales = next(((a[1], b[1]) for i, a in enumerate(son) for b in son[i + 1:] if math.isclose(a[0], b[0], rel_tol=1e-9)), None)
+    if iguales:
+        avisos.append(f"«{_recorte(iguales[0], 30)}» y «{_recorte(iguales[1], 30)}» valen lo mismo: no hay un orden entre los dos")
+    elif len(son) == len(textos) > 2:
+        sube, baja = valores == sorted(valores), valores == sorted(valores, reverse=True)
+        pide = _norm(enunciado)
+        if not (sube or baja):
+            avisos.append("Sus números no van de menor a mayor ni de mayor a menor: revisa el orden")
+        elif ("de mayor a menor" in pide) != ("de menor a mayor" in pide) and ("de menor a mayor" in pide) != sube:
+            avisos.append("Sus números van al revés de lo que pide el enunciado")
+    lugares = [_norm(enunciado).find(_norm(t)) for t in textos]
+    if len(textos) > 2 and min(lugares) >= 0 and lugares == sorted(lugares):
+        avisos.append("El enunciado ya nombra los elementos en su orden")
     return avisos
 
 
@@ -1867,12 +1956,16 @@ def texto_para_comprobar(q: Dict[str, Any], varias: bool = False, condiciones: O
         for titulo, campo in (("Elementos", "col_a"), ("Parejas posibles", "col_b")):
             lineas.append(f"{titulo}:")
             lineas += [f"  {k}) {v}" for k, v in (data.get(campo) or {}).items()]
+    elif q["type"] == "ordering":
+        items = data.get("items") or {}
+        lineas.append("Elementos (desordenados):")
+        lineas += [f"  {ordenar.LETRAS[i].upper()}) {items[k]}" for i, k in enumerate(ordenar.para_preguntar(items))]
     if condiciones:
         lineas += ["CONDICIONES del docente:"] + [f"  ({i}) {c}" for i, c in enumerate(condiciones, 1)]
     return "\n".join(lineas)
 
 
-COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical", "matching", "cloze")
+COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical", "matching", "cloze", "ordering")
 
 
 def _por_clave(texto: str) -> Dict[str, str]:
@@ -1897,6 +1990,8 @@ def coincide_clave(q: Dict[str, Any], clave: Dict[str, Any], otra: str) -> bool:
             t = str(x or "").strip().lower().strip("().[] ")
             return t if t in col_b else next(iter(cuales(x, col_b)), "?")
         return bool(pares) and all(lado(dada.get(str(k).lower())) == str(v).lower() for k, v in pares.items())
+    if q["type"] == "ordering":
+        return bool(clave.get("orden")) and ordenar.respuesta_leida(data.get("items") or {}, otra) == list(clave["orden"])
     if q["type"] == "cloze":
         dada = _por_clave(otra)
         huecos = clave.get("huecos") or []

@@ -11,6 +11,7 @@
 import { findClozeBrackets, splitAnswers, splitOptions } from './util.js';
 import { conMenosNormal, sinSeparadorDeMiles } from './numero-logica.js';
 import { puntosEnMoodle } from './puntos.js';
+import { ordenGuardado, repetido } from './editor/ordenar-logica.js';
 
 /**
  * Puntos que el XML no escribiría tal cual: vacíos, negativos o, en «Completar», decimales o menos que sus espacios
@@ -52,6 +53,14 @@ export function questionIssues(q, key) {
     const complete = keys.filter(k => (a[k] || '').trim() && (b[String.fromCharCode(96 + Number(k))] || '').trim());
     if (complete.length < keys.length) issues.push('Hay una pareja incompleta');
     if (complete.length < 2) issues.push('Faltan parejas (mínimo 2)');
+  } else if (q.type === 'ordering') {
+    const textos = Object.values(d.items || {}).map(t => String(t ?? '').trim());
+    const llenos = textos.filter(Boolean).length;
+    if (llenos < 2) issues.push('Faltan elementos (mínimo 2)');
+    else if (llenos < textos.length) issues.push('Hay un elemento vacío');
+    const doble = repetido(d.items);
+    if (doble) issues.push(`El elemento «${doble.length > 40 ? `${doble.slice(0, 39)}…` : doble}» está dos veces: cambia uno`);
+    if (!ordenGuardado(d.items, key)) issues.push('Falta confirmar el orden correcto');
   } else if (q.type === 'cloze') {
     // findClozeBrackets balancea los corchetes internos (una opción de
     // código como "arr[0]") — la regex manual que había antes se
@@ -119,5 +128,5 @@ export function questionIssues(q, key) {
  * «Sugerir respuesta con IA». Una respuesta que existe pero no es un número no cuenta.
  */
 export function faltaRespuesta(issues) {
-  return (issues || []).some(m => /^Falta (?:marcar la respuesta|elegir Verdadero|la respuesta)/.test(m));
+  return (issues || []).some(m => /^Falta (?:marcar la respuesta|elegir Verdadero|la respuesta|confirmar el orden)/.test(m));
 }

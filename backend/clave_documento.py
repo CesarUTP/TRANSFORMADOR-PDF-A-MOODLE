@@ -34,6 +34,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
 import completar_documento
+import ordenar_documento
 from answer_matching import numero_en_palabras
 from mark_resolver import _Line, _anchors, _find_anchor, _lines, _norm, etiquetas_en_documento
 from modelo import SIN_RESPUESTA
@@ -48,8 +49,10 @@ _PALABRA_VF = re.compile(r"\(?(verdader[oa]|fals[oa]|ciert[oa]|(?:in)?correct[oa
 _RESPUESTA_DEBAJO = re.compile(
     r"^\s*(?:respuestas?(?:\s+(?:correctas?|esperadas?|modelo))?|(?:la\s)?opci[oó]n\s+correcta|alternativa\s+correcta|resp\.?|rpta?\.?|rta\.?|correcta|ans(?:wer)?|clave|soluci[oó]n|correct\s+answer|r)"
     r"\s*(?:[:=\-–]|→|->|=>|➜|➡)\s*(?P<v>\S(?:.*\S)?)\s*$", re.IGNORECASE)
+_ORDEN_DEBAJO = re.compile(r"^\s{0,12}(?:el\s|la\s)?(?:orden|secuencia)(?:\s(?:correct[oa]|l[oó]gic[oa]))?(?:\ses)?(?:\s{0,3}[:=]|(?<=\ses))\s{0,6}(?P<v>\S.{0,2000})$", re.IGNORECASE)
 _SOLO_ROTULO_RESPUESTA = re.compile(r"^\s{0,12}respuestas?(?:\s+correctas?)?\s{0,3}:\s{0,9}$", re.IGNORECASE)
-_CALIFICABLES = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical")
+_CALIFICABLES = ("multichoice", "truefalse", "matching", "cloze", "shortanswer", "numerical", "ordering")
+_CON_PAREJAS = ("matching", "ordering")            # su respuesta puede ser «1-c, 2-a, 3-b»: esos números no son de otras preguntas
 _TITULO_CLAVE = re.compile(
     r"^\s*(?:clave(?:\s+de\s+respuestas?)?|claves?|respuestas(?:\s+correctas)?|hoja\s+de\s+respuestas|solucionario"
     r"|(?:ciert|verdader|fals)[oa]s(?=\s{0,3}[:=]\s{0,3}\d)"
@@ -203,6 +206,8 @@ def _aplicar(q: Dict[str, Any], answer_key: Dict[Any, Dict[str, Any]], valor: An
     elif q["type"] == "matching":
         entrada["answer"] = "; ".join(f"{k}-{v}" for k, v in valor.items())
         entrada["pairs"] = dict(valor)
+    elif q["type"] == "ordering":
+        ordenar_documento.poner(entrada, valor)
     elif q["type"] == "cloze":
         if not completar_documento.respuestas(q, entrada, valor):
             return False
@@ -256,6 +261,10 @@ def _interpretar(q: Dict[str, Any], valor: str, resto_de_linea: str = "") -> Any
     if q["type"] == "cloze":
         # Las respuestas de sus espacios, si salen exactamente las que tiene; si no, el renglón es suyo y no se usa.
         return tuple(completar_documento.por_el_texto(q, valor) or completar_documento.repartir(valor, completar_documento.cuantos(q)) or ()) or ""
+    if q["type"] == "ordering":
+        dichos = [x for v in dict.fromkeys((resto_de_linea, valor)) if v
+                  and (x := ordenar_documento.interpretar(q, v.replace(completar_documento.CELDA, " "))) is not None]
+        return next((x for x in dichos if x != ""), dichos[0] if dichos else None)
     if q["type"] == "essay":
         return ""                                  # no se usa, pero el renglón es de esa pregunta (no rompe nada)
     if q["type"] == "matching":
@@ -333,7 +342,7 @@ def _debajo(questions, answer_key, lines) -> int:
                     valores.append(x)
                     donde.append(j)
                 continue
-            m = _RESPUESTA_DEBAJO.match(texto) or _SOLO_ROTULO_RESPUESTA.match(texto)
+            m = _RESPUESTA_DEBAJO.match(texto) or _SOLO_ROTULO_RESPUESTA.match(texto) or q["type"] == "ordering" and _ORDEN_DEBAJO.match(texto)
             if not m:
                 continue
             v = m.groupdict().get("v") or ""
@@ -440,7 +449,7 @@ def _renglones_de_la_clave(lines, por_num=None) -> List[Tuple[int, str]]:
                 k += usados - 1
                 continue
             m = _ENTRADA_PAREO.match(texto)
-            if m and (por_num or {}).get(int(m.group("n")), {}).get("type") == "matching" and _PAR.search(m.group("v")):
+            if m and (por_num or {}).get(int(m.group("n")), {}).get("type") in _CON_PAREJAS and _PAR.search(m.group("v")):
                 entradas.append((int(m.group("n")), m.group("v")))     # «5. 1-c, 2-a, 3-b»: las parejas de la 5
                 continue
             if _solo_entradas(texto):
@@ -482,6 +491,10 @@ _MAX_CORRIDA = 4_000            # caracteres de un renglón que se mira como cla
 _MAX_CORTES = 4                 # en cuántos renglones pudo quedar partida
 
 
+def _cuantas_parejas(q: Dict[str, Any]) -> int:
+    return len(q["data"].get("items" if q["type"] == "ordering" else "col_a") or {})
+
+
 def _leer_parejas(t: str, desde: int, cuantas: int) -> Tuple[int, int]:
     """(dónde terminan, cuántas) de las parejas «1-b 2-c 3-a» que empiezan en `desde`, en orden y como mucho `cuantas`."""
     pos, halladas = desde, 0
@@ -512,9 +525,9 @@ def _corrida(texto: str, por_num: Dict[int, Dict[str, Any]]) -> List[Tuple[int, 
               if i and m.start() == marcas[i - 1].end() or m.group().endswith(".") and t[m.end():m.end() + 1].isdigit()}
     for m in marcas:
         q = por_num.get(int(m.group(1))) or {}
-        if q.get("type") != "matching" or m.start() in dentro:
+        if q.get("type") not in _CON_PAREJAS or m.start() in dentro:
             continue
-        cuantas = len(q["data"].get("col_a") or {})
+        cuantas = _cuantas_parejas(q)
         fin, halladas = _leer_parejas(t, m.end(), cuantas)
         dentro |= {x.start() for x in marcas if m.end() <= x.start() < fin}
         if halladas == cuantas:
@@ -546,11 +559,11 @@ def _corrida(texto: str, por_num: Dict[int, Dict[str, Any]]) -> List[Tuple[int, 
             return []
         tomadas.append((n, m.start(), m.end()))
         libre, otra_pareja = m.end() + 1, None
-        if q.get("type") == "matching":
-            cuantas = len(q["data"].get("col_a") or {})
+        if q.get("type") in _CON_PAREJAS:
+            cuantas = _cuantas_parejas(q)
             if m.start() in parejas:
                 libre, otra_pareja = parejas[m.start()], cuantas + 1
-            elif n <= cuantas:
+            elif n <= cuantas and q["type"] == "matching":
                 return []                            # no se sabe dónde acaban sus parejas y empieza la siguiente
     if len(tomadas) < 2:
         return []
@@ -676,6 +689,7 @@ def _contenido_del_examen(por_num) -> Dict[str, set]:
             poner(x, ("opcion", num))
         for x in [*(d.get("col_a") or {}).values(), *(d.get("col_b") or {}).values()]:
             poner(x, ("pareo", num))
+    contenido["\0ordenar"] = {1 for q in por_num.values() if q.get("type") == "ordering"}
     contenido["\0enunciados"] = {x for q in por_num.values() if q.get("type") not in ("cloze", "matching")
                                  and len(x := completar_documento.letras(str((q.get("data") or {}).get("stem") or ""))) >= 12}
     return contenido
@@ -716,6 +730,8 @@ def _del_final(questions, answer_key, lines, tables, pages=None) -> int:
             return 0                               # el mismo número con dos valores (partes que reinician)
         valores[n] = x
     utiles = {n: x for n, x in valores.items() if x != ""}
+    # Un orden que no se entiende («b, d, d, a») es de su pregunta: no cuenta en contra de las demás.
+    calificables = [q for q in calificables if not (q["type"] == "ordering" and not q.get("_una_letra") and any(por_num.get(n) is q for n, x in valores.items() if x == ""))]
     if len(utiles) < min(3, len(calificables)) or len(utiles) < 2 or len(utiles) < 0.5 * len(calificables):
         return 0
     return sum(1 for n, x in utiles.items() if _aplicar(por_num[n], answer_key, x))
@@ -744,6 +760,7 @@ _TIPOS = (
                                r"|opci[oó]n\s+[uú]nica|m[uú]ltiple|escoja|elecci[oó]n", re.IGNORECASE)),
     ("truefalse", re.compile(r"verdadero\s*(?:o|y|/|-)\s*falso|cierto\s*(?:o|y|/|-)\s*falso|falso\s*(?:o|y|/)\s*(?:verdadero|cierto)"
                              r"|true\s*(?:or|/)\s*false|\bv\s*/\s*f\b|\bv\s+o\s+f\b|correcto\s+o\s+incorrecto|verdadero|cierto", re.IGNORECASE)),
+    ("ordering", re.compile(r"orden(?:amiento|ar|e|en|aci[oó]n)\b|ordena\b|secuencia(?:s|r|ci[oó]n)?\b|cronol[oó]gic|ordering|sequenc", re.IGNORECASE)),
     ("matching", re.compile(r"pareo|parear|aparea|emparej|correspondencia|relaci[oó]n|relacione|asociaci[oó]n|asocie|matching|match\s+the"
                             r"|columnas", re.IGNORECASE)),
     ("numerical", re.compile(r"num[eé]rica|problemas?|c[aá]lculos?|ejercicios?|numerical", re.IGNORECASE)),
@@ -760,6 +777,7 @@ _NOMBRE_DE_PARTE = re.compile(
     r"|pareo|apareamiento|emparejamiento|relaci[oó]n\sde\scolumnas|relacionar\scolumnas|t[eé]rminos\spareados|correspondencia|matching"
     r"|completar|completaci[oó]n|completar\s(?:los\s)?espacios(?:\sen\sblanco)?|complete\s(?:los\s)?espacios(?:\sen\sblanco)?|espacios\sen\sblanco"
     r"|completar\s(?:las\s)?(?:oraciones|frases)|fill\sin\sthe\sblanks?"
+    r"|ordenar|ordenamiento|ordenaci[oó]n|ordenar\s(?:elementos|pasos|secuencias?)|secuencias?|ordering"
     r"|respuestas?\s(?:cortas?|breves?|num[eé]ricas?)|cortas|breves|short\sanswer|identificaci[oó]n|num[eé]ricas?|problemas|c[aá]lculos"
     r"|desarrollo|ensayo|abiertas|respuesta\sabierta|essay)"
     r"(?P<resto>\s{0,4}(?:$|[(\[:.\-–—].*))$", re.IGNORECASE)
@@ -887,6 +905,7 @@ class _Seccion:
         self.titulo = ""
         self.entradas: List[Tuple[int, str]] = []
         self.exacta = False                    # respuestas sin número: tienen que ser tantas como preguntas
+        self.sin_numero = False                # «Parte II: b, d, a, c»: solo es de una pregunta de ordenar, si es la única de su parte
         self.rotulada = ordinal is not None or tipo is not None
 
 
@@ -1220,6 +1239,10 @@ def _secciones_de_la_clave(lines, tablas, inicio: int, contenido: Dict[str, set]
                 poner(_entradas_de(resto.split(":", 1)[1]))
             else:
                 poner(_entradas_de(resto.lstrip(" .-–—")))
+            dice = resto.split(":", 1)[1].strip() if ":" in resto else ""
+            if dice and not actual.entradas and contenido.get("\0ordenar"):
+                actual.entradas.append((1, dice))
+                actual.sin_numero = True
             continue
         rt = _rotulo_de_tipo(t)
         if rt and (_entradas_de(rt[1]) or not rt[1].strip()):
@@ -1380,15 +1403,22 @@ def _plan_de_seccion(sec: _Seccion, questions, idx: List[int], impresos, todo: b
     if not qs:
         return None
     # Un pareo solo en la parte: sus entradas son las parejas «1-D, 2-C…».
-    if len(qs) == 1 and qs[0].get("type") == "matching":
-        cuantas = len(qs[0]["data"].get("col_a") or {})
+    if len(qs) == 1 and qs[0].get("type") in _CON_PAREJAS:
+        cuantas = _cuantas_parejas(qs[0])
+        if sec.sin_numero:
+            v = _interpretar(qs[0], sec.entradas[0][1], sec.entradas[0][1])
+            return [(qs[0], v)] if v and isinstance(v, tuple) else None
         # «3. Pareo: 1-D, 2-C»: el número de la pregunta y dentro sus parejas.
         if len(sec.entradas) == 1 and len(_PAR.findall(sec.entradas[0][1])) >= cuantas:
             resto = sec.entradas[0][1]
         else:
             resto = ", ".join(f"{n}-{_letra_de_pareja(v)}" for n, v in sec.entradas)
         v = _interpretar(qs[0], "", resto)
-        return [(qs[0], v)] if isinstance(v, dict) else None
+        if qs[0]["type"] == "ordering" and len(sec.entradas) == 1:
+            v = _interpretar(qs[0], sec.entradas[0][1], sec.entradas[0][1]) or v
+        return [(qs[0], v)] if v and isinstance(v, (dict, tuple)) else None
+    if sec.sin_numero:
+        return []
     calificables = [q for q in qs if q.get("type") in _CALIFICABLES]
     por_n = _por_numero(questions, idx, impresos)
     if not any(n in por_n for n, _v in sec.entradas):              # la clave cuenta desde 1 y el examen siguió la numeración
@@ -1744,7 +1774,8 @@ def resolver_clave_del_documento(questions: List[Dict[str, Any]], answer_key: Di
                 q["_rotulos_al_reves"] = _rotulos_al_reves(q, lines, tables)
     try:
         con_tablas = _tablas_con_posicion(pages, tables)
-        total = _debajo(questions, answer_key, lines) + _pareos_por_texto(questions, answer_key, lines, con_tablas) \
+        en_orden = ordenar_documento.clave_escrita(questions, answer_key, lines, _anchors(questions, lines), _titulo)
+        total = en_orden + _debajo(questions, answer_key, lines) + _pareos_por_texto(questions, answer_key, lines, con_tablas) \
             + _por_enunciado(questions, answer_key, lines, con_tablas)
         try:
             anclas = _anchors(questions, lines)

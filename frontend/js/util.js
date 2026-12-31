@@ -117,6 +117,9 @@ export function humanizeSkipReason(reason) {
   // Lo que ya llega en palabras claras desde el importador de XML.
   if (/no se puede editar aquí/.test(reason)) return reason;
   if (/no quedó entre las preguntas convertidas/.test(reason)) return reason;
+  if (/no dice el orden de todos los elementos/.test(reason)) return 'El documento no dice cuál es el orden correcto.';
+  if (/repite el elemento/.test(reason)) return 'Un elemento está dos veces: cambia uno.';
+  if (/\(ordenar\)/.test(reason)) return 'Sus elementos no se leyeron completos: revísalos en el documento.';
   if (/columna|matching|\bpar(es)?\b|elemento/i.test(reason)) {
     return 'Sus parejas no cuadran: revísalas en el documento.';
   }

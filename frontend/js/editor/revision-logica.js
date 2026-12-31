@@ -11,9 +11,10 @@
  */
 
 import { findClozeBrackets } from '../util.js';
+import { filasDe } from './ordenar-logica.js';
 
 // MISMAS cifras que backend/asistente_ia.py (MINUTOS_POR_TIPO y minutos_por_pregunta).
-export const MINUTOS_POR_TIPO = { multichoice: 1.5, truefalse: 0.75, matching: 3, cloze: 2, shortanswer: 1.5, numerical: 4, essay: 10 };
+export const MINUTOS_POR_TIPO = { multichoice: 1.5, truefalse: 0.75, matching: 3, cloze: 2, shortanswer: 1.5, numerical: 4, essay: 10, ordering: 2.5 };
 export const TRAMO_DE_NIVEL = { recordar: 'bajo', comprender: 'bajo', aplicar: 'medio', analizar: 'alto', evaluar: 'alto', crear: 'alto' };
 
 const contar = (o) => (o && typeof o === 'object' ? Object.values(o).filter(v => String(v ?? '').trim()).length : 0);
@@ -30,7 +31,7 @@ export function huellaRevision(q, clave) {
   const d = (q && q.data) || {};
   const k = clave || {};
   return hash(JSON.stringify([q && q.type, d.stem || '', d.text || '', d.contexto || '', d.options || {},
-    k.answer ?? '', k.correct_idx || []]));
+    k.answer ?? '', k.correct_idx || [], ...(d.items ? [d.items] : [])]));
 }
 
 /** Las frases de la revisión que siguen valiendo para la pregunta tal como está ahora. */
@@ -39,10 +40,11 @@ export function frasesVigentes(revision, huella) {
   return revision.frases.filter(f => typeof f === 'string' && f);
 }
 
-/** Minutos que suele tomar UNA pregunta. `espacios` y `parejas` cuentan los de esa pregunta. */
-export function minutosDePregunta(tipo, { espacios = 0, parejas = 0 } = {}) {
+/** Minutos que suele tomar UNA pregunta. `espacios`, `parejas` y `elementos` cuentan los de esa pregunta. */
+export function minutosDePregunta(tipo, { espacios = 0, parejas = 0, elementos = 0 } = {}) {
   if (tipo === 'cloze' && espacios > 0) return 0.5 + 0.6 * espacios;
   if (tipo === 'matching' && parejas > 0) return 0.5 + 0.5 * parejas;
+  if (tipo === 'ordering' && elementos > 0) return 0.5 + 0.4 * elementos;
   return MINUTOS_POR_TIPO[tipo] ?? 1.5;
 }
 
@@ -51,6 +53,7 @@ export function tamanoDe(q, contarEspacios = () => 0) {
   const d = (q && q.data) || {};
   if (q && q.type === 'cloze') return { espacios: contarEspacios(d.text || '') };
   if (q && q.type === 'matching') return { parejas: contar(d.col_a) };
+  if (q && q.type === 'ordering') return { elementos: contar(d.items) };
   return {};
 }
 
@@ -149,6 +152,10 @@ export function vistaDePregunta(p, clave) {
       const ok = Array.isArray(h.correct_idx) ? h.correct_idx : [];
       (h.options || []).forEach((o, i) => vista.items.push({ etiqueta: String(h.letra || ''), texto: String(o), correcta: ok.includes(i) }));
     });
+  } else if (tipo === 'ordering') {
+    // En su orden correcto, numerados; sin orden, como están.
+    const { filas, fijado } = filasDe(d.items || {}, k);
+    vista.items = filas.map((f, i) => ({ etiqueta: fijado ? String(i + 1) : '–', texto: f.texto, correcta: false, letra: f.letra }));
   } else if (tipo === 'essay') {
     vista.rubrica = String(d.info_calificador || '');
   } else {

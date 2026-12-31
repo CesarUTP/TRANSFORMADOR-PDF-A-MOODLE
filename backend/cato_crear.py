@@ -155,7 +155,7 @@ def _segun_su_linea(q: Dict[str, Any], ln: Dict[str, Any], tanda: List[Dict[str,
 def _todo_el_texto(q: Dict[str, Any]) -> str:
     return "\n".join([str(q.get("enunciado_compartido") or ""), str(q.get("enunciado") or "")]
                      + [str(o.get("texto") or "") for o in q.get("opciones") or []]
-                     + [str(x) for x in (q.get("items_izquierda") or []) + (q.get("items_derecha") or [])]
+                     + [str(x) for x in (q.get("items_izquierda") or []) + (q.get("items_derecha") or [])] + cato._elementos(q)
                      + [str(o.get("texto") or "") for h in q.get("huecos") or [] for o in h.get("opciones") or []]
                      + [str(q.get("respuesta_texto") or ""), str(q.get("retroalimentacion") or ""), cato._rubrica(q)])
 
@@ -235,6 +235,7 @@ def _como_quedo(q: Optional[Dict[str, Any]], fallas: List[str]) -> str:
         lineas.append("   CÓMO QUEDÓ:")
         cuerpo = [str(q.get("enunciado_compartido") or ""), str(q.get("enunciado") or "")]
         cuerpo += [("[correcta] " if o.get("correcta") else "- ") + str(o.get("texto") or "") for o in q.get("opciones") or []]
+        cuerpo += [f"{i}. {x}" for i, x in enumerate(cato._elementos(q), 1)]
         if q.get("respuesta_texto"):
             cuerpo.append("Respuesta: " + str(q["respuesta_texto"]))
         if q.get("solucion"):

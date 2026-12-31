@@ -26,7 +26,7 @@ from texto_rico import a_html, apartar, rico_de
 from answer_matching import OPCION_POSICIONAL, RespuestaNoResuelta, find_cloze_brackets, miles_ambiguo, sin_separador_de_miles
 from modelo import (
     Clave, Hueco, HuecoClave, Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
-    PreguntaNumerical, PreguntaShortanswer, PreguntaTruefalse, huecos_de_cloze,
+    PreguntaNumerical, PreguntaOrdering, PreguntaShortanswer, PreguntaTruefalse, huecos_de_cloze,
     imagenes_compartidas, preguntas_desde_dicts, texto_compartido, va_antes,
 )
 
@@ -971,6 +971,30 @@ def build_xml(
             xml_parts.append('    </answer>')
             xml_parts.append('  </question>')
             stats.numerical += 1
+
+        # ── ordering ──
+        # Como la exporta Moodle (desde la 4.4 viene de fábrica): un <answer> por elemento, en su orden correcto. Cada elemento
+        # en su lugar vale su parte. <shownumcorrect> lleva siempre 1: sin él, Moodle no la importa.
+        elif isinstance(p, PreguntaOrdering):
+            stem = _campo(p.stem, "stem")
+            items: Dict[str, str] = _campo(p.items, "items")
+            orden = p.en_orden()
+            if orden is None:
+                raise RespuestaNoResuelta(f"Pregunta {num} (ordenar): la clave no dice el orden de todos los elementos.")
+            xml_parts.append('  <question type="ordering">')
+            xml_parts.append(f'    <name><text>{esc(name)}</text></name>')
+            xml_parts.extend(_questiontext(_enunciado_html(p, stem), p, name))
+            xml_parts.append(f'    <defaultgrade>{grade_val}</defaultgrade>')
+            xml_parts += ['    <layouttype>VERTICAL</layouttype>', '    <selecttype>ALL</selecttype>', '    <selectcount>0</selectcount>',
+                          '    <gradingtype>ABSOLUTE_POSITION</gradingtype>', '    <showgrading>SHOW</showgrading>',
+                          '    <numberingstyle>123</numberingstyle>', '    <shownumcorrect>1</shownumcorrect>']
+            for lugar, letra in enumerate(orden, start=1):
+                texto = items[letra].strip()
+                xml_parts.append(f'    <answer fraction="{lugar}" format="html">')
+                xml_parts.append(f'      <text>{cdata(_con_formato(p, "items", texto, letra) or texto_html(texto))}</text>')
+                xml_parts.append('    </answer>')
+            xml_parts.append('  </question>')
+            stats.ordering += 1
 
     if miles_dudosos:
         ejemplos = "; ".join(f"la {n} («{t}» se guardó como {leido}, no como {alterno})" for n, t, (leido, alterno) in miles_dudosos[:3])

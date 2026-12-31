@@ -41,11 +41,12 @@ from reportlab.pdfbase.ttfonts import TTFont
 import formulas
 import latex_texto
 import omr
+import ordenar
 from config import DEFAULT_MATCHING_STEM
 from imagenes import MAX_PIXELES_ENTRADA
 from modelo import (
     Pregunta, PreguntaCloze, PreguntaEssay, PreguntaMatching, PreguntaMultichoice,
-    PreguntaNumerical, PreguntaShortanswer, PreguntaTruefalse, preguntas_desde_dicts,
+    PreguntaNumerical, PreguntaOrdering, PreguntaShortanswer, PreguntaTruefalse, preguntas_desde_dicts,
     tramos_compartidos, imagenes_compartidas, va_antes,
 )
 from patrones import entre_corchetes, entre_parentesis
@@ -80,7 +81,8 @@ ROTULOS = {"facilitador": "FACILITADOR", "docente": "DOCENTE", "profesor": "PROF
 
 TAM_MIN_RESPUESTA = 6.0                  # la letra más chica de una respuesta escrita sobre su raya (clave)
 NOMBRE_PARTE = {"multichoice": "SELECCIÓN MÚLTIPLE", "truefalse": "VERDADERO O FALSO", "matching": "EMPAREJAMIENTO",
-                "cloze": "COMPLETAR", "shortanswer": "RESPUESTA CORTA", "numerical": "RESPUESTA NUMÉRICA", "essay": "DESARROLLO"}
+                "cloze": "COMPLETAR", "shortanswer": "RESPUESTA CORTA", "numerical": "RESPUESTA NUMÉRICA", "essay": "DESARROLLO",
+                "ordering": "ORDENAR"}
 
 # Opciones que dependen de su POSICIÓN («todas las anteriores», «A y B»…): esa pregunta no se mezcla.
 from answer_matching import OPCION_POSICIONAL as _POSICIONAL   # la misma regla que usa el XML (answer_matching.py)
@@ -480,7 +482,7 @@ class FilaDocente:
 @dataclass
 class FilaCorregible:
     """Una fila de burbujas de la hoja que se corrige con el celular: una pregunta de opción, un ítem de un
-    emparejamiento o un espacio de «Completar»."""
+    emparejamiento, un espacio de «Completar» o un lugar de «Ordenar»."""
     etiqueta: str                     # «5» o «5.2»
     letras: List[str]
     correctas: List[str]
@@ -1190,6 +1192,25 @@ class _Armador:
         nueva = {L: letras[i] for i, L in enumerate(orden)}
         return a_claves, impresas, {k: nueva.get(L) for k, L in zip(a_claves, parejas)}
 
+    def _orden_impreso(self, p: PreguntaOrdering) -> Tuple[List[Tuple[str, str, str]], List[str]]:
+        """([(letra impresa, texto, letra en el editor)] como se le presentan al estudiante, [letra impresa de cada lugar]).
+        Nunca salen en el orden correcto, ni con `mezclar` apagado: la pregunta traería su respuesta.
+        Por eso, con tres o cuatro elementos, corregir la clave puede cambiar cómo salen: la hoja impresa antes deja de coincidir y
+        el celular lo dice (en él se puede corregir la respuesta de esa evaluación)."""
+        items, orden = p.items or {}, p.en_orden() or []
+        azar = random.Random(f"or-{p.num}") if self.datos.mezclar else None
+        impresos = [(self._letra_opcion(i), items[L], L) for i, L in enumerate(ordenar.para_mostrar(sorted(items), orden, azar))]
+        letra = {L: impresa for impresa, _tx, L in impresos}
+        return impresos, [letra[L] for L in orden]
+
+    def _elementos(self, p: PreguntaOrdering) -> list:
+        marcados = [f"<b>{letra})</b> {self._linea(p, 'items', de, texto)}" for letra, texto, de in self._orden_impreso(p)[0]]
+        en_fila = self._bloques_opciones(None, marcados)
+        if en_fila:
+            return en_fila
+        return [Parrafo(self.est["opcion_folleto"], self._linea(p, "items", de, texto), vineta=f"{letra})")
+                for letra, texto, de in self._orden_impreso(p)[0]]
+
     def _tabla_pareo(self, p: PreguntaMatching, folleto: bool) -> TablaPareo:
         col_a = p.col_a or {}
         a_claves, b_impresas, _de_a = self._pareo(p)
@@ -1276,6 +1297,12 @@ class _Armador:
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
 
+        if isinstance(p, PreguntaOrdering):
+            dentro = ([self._p("Escriba en cada lugar la letra del elemento que corresponde.", "ayuda")] if ayudas else [])
+            lugares = "\u00a0\u00a0\u00a0 ".join(f"<b>{i}.º</b>\u00a0______" for i in range(1, len(p.items or {}) + 1))
+            dentro += self._elementos(p) + [Espacio(5), self._p(lugares)]
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir) + [Sangrado(dentro, self.sangria)])
+
         if isinstance(p, PreguntaEssay):
             return Grupo(self._enunciado(n, p, p.stem, puntos, omitir)
                          + [Sangrado([Espacio(4), Recuadro(self.alto_ensayo, self.fondo)], self.sangria)])
@@ -1307,6 +1334,8 @@ class _Armador:
                          + [Sangrado([self._tabla_pareo(p, True)], self.sangria)])
         if isinstance(p, PreguntaCloze):
             return self._cloze(n, p, puntos, ayudas, omitir)
+        if isinstance(p, PreguntaOrdering):
+            return Grupo(self._enunciado(n, p, p.stem, puntos, omitir) + [Sangrado(self._elementos(p), self.sangria)])
         # verdadero/falso, respuesta corta, numérica y desarrollo: solo el enunciado
         return Grupo(self._enunciado(n, p, p.stem, puntos, omitir))
 
@@ -1408,6 +1437,12 @@ class _Armador:
                 else:
                     dicho = f"<b>{t.marcado(h.opciones[idx[0]])}</b>"
                 lineas.append(f"<b>({k_hueco})</b> " + dicho)
+        elif isinstance(p, PreguntaOrdering):
+            impresos, lugares = self._orden_impreso(p)
+            por_letra = {letra: self._linea(p, "items", de, tx) for letra, tx, de in impresos}
+            lineas = [f"{i}.º <b>{letra})</b> {por_letra[letra]}" for i, letra in enumerate(lugares, 1)]
+            if not any("<br/>" in x or "<img" in x for x in lineas):
+                lineas = [" · ".join(lineas)] if lineas else []          # seguidos: así se leen como una secuencia
         elif isinstance(p, PreguntaNumerical):
             v = p.valor_numerico() or p.respuesta_texto.strip()
             lineas = [f"<b>{t.marcado(v)}</b>"] if v and not p.sin_respuesta else []
@@ -1549,6 +1584,9 @@ class _Armador:
                 con_opciones = len(h.opciones) >= 2
                 items.append((f"{k}.", self.txt.plano(self._valor_cloze(p, h)) if llena else None, 1.7 * cm if con_opciones else 5.5 * cm))
             return self._rayas(n, items, fijo)
+        if isinstance(p, PreguntaOrdering):
+            lugares = self._orden_impreso(p)[1]
+            return self._rayas(n, [(f"{i}.º", (lugares[i - 1] if llena and lugares else None), 1.5 * cm) for i in range(1, len(p.items or {}) + 1)], fijo)
         # en la clave no hay recuadro: solo la respuesta
         recuadro = ([Sangrado([Espacio(2)] + self._procedimiento() + [Espacio(6)], self.sangria)]
                     if (not llena or fijo) and self._con_procedimiento(p.tipo) else [])
@@ -1773,6 +1811,14 @@ class _Armador:
                                             [self._valor_cloze(p, h)], partes[i - 1], False,
                                             self._huella(p, p.text, [h.opciones[k] for k in self._orden_hueco(p, h)])))
             return filas
+        if isinstance(p, PreguntaOrdering):
+            impresos, lugares = self._orden_impreso(p)
+            letras = [L for L, _tx, _de in impresos]
+            if not lugares or not 2 <= len(letras) <= omr.MAX_LETRAS:
+                return None
+            partes = self._partir_puntos(pts, len(lugares))
+            huella = self._huella(p, p.stem, [[L, tx] for L, tx, _de in impresos])
+            return [FilaCorregible(f"{n}.{i}", letras, [L], partes[i - 1], False, huella) for i, L in enumerate(lugares, 1)]
         return None
 
     @staticmethod
@@ -1882,6 +1928,8 @@ class _Armador:
             return ("ESCRIBA EN CADA ESPACIO LA LETRA DE LA OPCIÓN QUE COMPLETA CORRECTAMENTE EL ENUNCIADO." if solo_opciones else
                     "ESCRIBA EN CADA ESPACIO CON OPCIONES LA LETRA DE LA OPCIÓN QUE COMPLETA CORRECTAMENTE EL ENUNCIADO; "
                     "EN LOS DEMÁS, ESCRIBA LA RESPUESTA.")
+        if tipo == "ordering":
+            return "ESCRIBA EN CADA LUGAR LA LETRA DEL ELEMENTO QUE CORRESPONDE."
         muestre = " MUESTRE SU PROCEDIMIENTO EN EL RECUADRO." if self._con_procedimiento(tipo) else ""
         if tipo == "shortanswer":
             return "ESCRIBA EN LA LÍNEA LA RESPUESTA CORTA A CADA PREGUNTA." + muestre
@@ -1908,6 +1956,8 @@ class _Armador:
             solo_opciones = all(len(h.opciones) >= 2 for q, _ in grupo if isinstance(q, PreguntaCloze) for h in q.huecos())
             return (f"ESCRIBA {hoja} LA LETRA DE LA OPCIÓN QUE COMPLETA CORRECTAMENTE CADA ESPACIO." if solo_opciones else
                     f"ESCRIBA {hoja} LA LETRA DE LA OPCIÓN QUE COMPLETA CADA ESPACIO CON OPCIONES; EN LOS DEMÁS, ESCRIBA LA RESPUESTA.")
+        if tipo == "ordering":
+            return f"ORDENE LOS ELEMENTOS Y ESCRIBA {hoja} LA LETRA DEL QUE VA EN CADA LUGAR."
         muestre = " MUESTRE ALLÍ SU PROCEDIMIENTO." if self._con_procedimiento(tipo) else ""
         if tipo == "shortanswer":
             return f"ESCRIBA {hoja} LA RESPUESTA CORTA A CADA PREGUNTA." + muestre
@@ -1943,6 +1993,9 @@ class _Armador:
         if tipo == "cloze":
             return ("RELLENE POR COMPLETO LA BURBUJA DE LA OPCIÓN ESCOGIDA EN CADA ESPACIO." if burbujas
                     else "ESCRIBA EN CADA RAYA LA LETRA DE LA OPCIÓN ESCOGIDA (O LA RESPUESTA, EN LOS ESPACIOS SIN OPCIONES).")
+        if tipo == "ordering":
+            return ("RELLENE POR COMPLETO, EN CADA LUGAR (EL «.1» ES EL PRIMERO), LA BURBUJA DE LA LETRA DEL ELEMENTO QUE VA AHÍ." if burbujas
+                    else "ESCRIBA EN CADA RAYA LA LETRA DEL ELEMENTO QUE VA EN ESE LUGAR.")
         muestre = " MUESTRE SU PROCEDIMIENTO EN EL RECUADRO." if self._con_procedimiento(tipo) else ""
         if tipo == "shortanswer":
             return "ESCRIBA LA RESPUESTA EN LA RAYA." + muestre
@@ -2300,7 +2353,7 @@ class _Armador:
             filas, a_mano = self.filas_corregibles() if quiere_corregible else ([], [])
             if quiere_corregible and not filas:
                 self.avisos_hoja.append("Ninguna pregunta se puede calificar con la cámara (solo opción múltiple, verdadero o falso, "
-                                        "emparejamiento y «Completar» con opciones): la hoja de respuestas sale como siempre.")
+                                        "emparejamiento, «Completar» con opciones y ordenar): la hoja de respuestas sale como siempre.")
             corregible = bool(filas)
             por_pregunta: Optional[Dict[int, List[FilaCorregible]]] = None
             if corregible:

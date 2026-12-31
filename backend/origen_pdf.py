@@ -300,7 +300,7 @@ def _es_borde(l: _Linea, pagina: _Pagina) -> bool:
 def _palabras_pregunta(q: Dict[str, Any]) -> set:
     d = q.get("data") if isinstance(q.get("data"), dict) else {}
     partes: List[str] = [str(d.get("stem") or ""), str(d.get("text") or "")]
-    for campo in ("options", "col_a", "col_b"):
+    for campo in ("options", "col_a", "col_b", "items"):
         v = d.get(campo)
         if isinstance(v, dict):
             partes.extend(str(x) for x in v.values())

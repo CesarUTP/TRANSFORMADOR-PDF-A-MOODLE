@@ -367,6 +367,7 @@ export function formatoAlReescribir(vieja = {}, nueva = {}) {
   if (de.info_calificador) llevar(de.info_calificador, 'info_calificador', nueva.info_calificador);
   if (de.options && !trae.options) perdido.add('el formato de las opciones');
   if (de.col_a && !trae.col_a) perdido.add('el formato de la columna A');
+  if (de.items && !trae.items) perdido.add('el formato de los elementos');
   Object.assign(rico, trae);
   return { rico: Object.keys(rico).length ? rico : null, perdido: [...perdido] };
 }

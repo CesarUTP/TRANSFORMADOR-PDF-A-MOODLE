@@ -124,6 +124,17 @@ pipeline.extract_missing = lambda *a, **k: []
 check("las recupera en su lugar", [q["data"]["stem"] for q in r["questions"]] == [e for e, _o, _c in EXAMEN] and not r["skipped_questions"])
 check("solo pide las que faltan", len(pedidos) == 1 and len(pedidos[0]) == 2 and EXAMEN[2][0] in pedidos[0][0] and "Mercurio metálico" in pedidos[0][1], pedidos)
 
+COD = "\n# Una lista\nnumeros = 1, 2\nif x in numeros:\n    print(x)"
+for nombre, enunciado, fragmento, queda in (
+        ("el código de otra pregunta se quita", "Del siguiente código, ¿cuál es el resultado?" + COD, "22. Del siguiente código, ¿cuál es el resultado?", "Del siguiente código, ¿cuál es el resultado?"),
+        ("con opciones", "¿Qué imprime?" + COD, "3) ¿Qué imprime?\na) uno\nb) dos", "¿Qué imprime?"),
+        ("el que sí está en el fragmento se queda", "¿Qué imprime?" + COD, "3) ¿Qué imprime?" + COD, None),
+        ("una fórmula escrita en LaTeX se queda", "Halle el valor de\n\\(\\frac{x}{2}\\)\nsi x es 4 unidades", "Halle el valor de\nx/2\nsi x es 4 unidades", None),
+        ("la fórmula del final también", "Resuelva\n\\(\\sqrt{x}\\)", "5. Resuelva\n√x = 3 más dos por la integral", None)):
+    n = {"enunciado": enunciado, "opciones": [{"texto": "uno"}, {"texto": "dos"}]}
+    pipeline._sin_anadidos(n, fragmento)
+    check(f"una recuperada: {nombre}", n["enunciado"] == (queda or enunciado), n["enunciado"])
+
 for quita in ((1, 2, 3), (5, 6, 7), (11, 12), (1, 6, 7, 12)):
     pipeline.extract_missing = lambda f, *a, _q=quita, **k: [{**payload()["preguntas"][n - 1], "orden": i} for i, n in enumerate(_q, 1)]
     p = payload()

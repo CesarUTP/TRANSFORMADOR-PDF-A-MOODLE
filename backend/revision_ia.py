@@ -23,6 +23,7 @@ import asistente_ia as cato
 import ayuda_ia
 import comparar_respuestas
 import formato_documento
+import ordenar
 from answer_matching import OPCION_POSICIONAL
 from ia_prompts import (COMPROBAR_SCHEMA, CREAR_SCHEMA, MATERIAL_EDITOR, MEJORAR_OPCIONES_SCHEMA, NIVELES_SCHEMA,
                         PROMPT_CAMBIAR_TIPO, PROMPT_COMPROBAR_EVALUACION, PROMPT_MEJORAR_OPCIONES, PROMPT_NIVELES,
@@ -34,7 +35,7 @@ from schema_adapter import adapt
 logger = logging.getLogger(__name__)
 
 # Los que se comprueban en el editor (Cato, al crear, comprueba también emparejamiento y completar).
-COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical")
+COMPROBABLES = ("multichoice", "truefalse", "shortanswer", "numerical", "ordering")
 MAX_PREGUNTAS = 200          # más que cualquier evaluación real; frena un cuerpo desmesurado
 LOTE_CLAVE = 25              # preguntas por llamada al revisar la clave (medido en Cato: 25 caben de sobra)
 LOTE_RETRO = 15
@@ -170,6 +171,8 @@ def _para_comprobar(q: Dict[str, Any]) -> Dict[str, Any]:
     data = dict(q["data"])
     if q["type"] == "multichoice":
         data["options"] = _opciones(q)
+    elif q["type"] == "ordering":
+        data["items"] = ayuda_ia._elementos(data)
     return {"num": q["num"], "type": q["type"], "data": data}
 
 
@@ -183,6 +186,9 @@ def _como_se_ve(q: Dict[str, Any], texto: str) -> str:
             letra = next(iter(cato.cuales(p, opciones)), None)
             partes.append(f"{letra}. {cato._recorte(opciones[letra], 80)}" if letra else p.strip())
         return " y ".join(partes) or texto
+    if q["type"] == "ordering":
+        orden = ordenar.respuesta_leida(ayuda_ia._elementos(q["data"]), texto)
+        return cato._recorte(" → ".join(ayuda_ia._elementos(q["data"])[k] for k in orden), 160) if orden else texto
     if q["type"] == "truefalse":
         return "Verdadero" if cato._norm(texto)[:1] == "v" else "Falso" if cato._norm(texto)[:1] == "f" else texto
     if q["type"] == "numerical" and re.fullmatch(r"-?\d+\.0+", texto.strip()):
@@ -207,7 +213,7 @@ def juzgar(q: Dict[str, Any], respuesta: str, r: Optional[Dict[str, Any]]) -> Di
     if r.get("ambigua") is True:
         frase = AVISO_AMBIGUA_MOTIVO.format(motivo=motivo[:1].lower() + motivo[1:]) if motivo else cato.AVISO_AMBIGUA
         return {**base, "estado": "ambigua", "frases": [frase]}
-    if respuesta_ia and not cato.coincide(q["type"], respuesta, respuesta_ia, q["data"].get("options") or {}):
+    if respuesta_ia and not cato.coincide_clave(q, {"answer": respuesta, "orden": respuesta.split("; ")}, respuesta_ia):
         return {**base, "estado": "otra", "frases": [AVISO_OTRA.format(respuesta=base["respuesta_ia"])]}
     if not respuesta_ia:
         return {"num": q["num"], "estado": "sin_comprobar", "frases": []}
@@ -215,7 +221,7 @@ def juzgar(q: Dict[str, Any], respuesta: str, r: Optional[Dict[str, Any]]) -> Di
 
 
 def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
-    """Cato contesta cada pregunta de selección múltiple, V/F, respuesta corta y numérica sin ver la clave. Devuelve
+    """Cato contesta cada pregunta de selección múltiple, V/F, respuesta corta, numérica y de ordenar sin ver la clave. Devuelve
     {resultados: [{num, estado, respuesta_ia, motivo, nivel, frases}], otros_tipos: n} (los tipos que no se comprueban
     así: emparejamiento, completar y desarrollo)."""
     qs = _preguntas(preguntas)
@@ -228,11 +234,16 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
             continue
         if not _tiene_enunciado(q) or (q["type"] == "multichoice" and len(_opciones(q)) < 2):
             continue
+        if q["type"] == "ordering" and len(ayuda_ia._elementos(q["data"])) < len(q["data"].get("items") or {}):
+            continue
         r = _respuesta(clave, q["num"])
         if q["type"] == "multichoice":
             letras = _letras_correctas(q, r)
             texto = " | ".join(_opciones(q)[L] for L in letras)
             varias = len(letras) > 1
+        elif q["type"] == "ordering":
+            orden = ordenar.orden_guardado(ayuda_ia._elementos(q["data"]), r.get("orden"), _s(r.get("answer")))
+            texto, varias = ordenar.escrito(orden or []), False
         else:
             texto, varias = _s(r.get("answer"), 600), False
         if not texto or texto == SIN_RESPUESTA:
@@ -241,7 +252,7 @@ def revisar_clave(preguntas: Any, clave: Any) -> Dict[str, Any]:
         a_comprobar.append((q, texto, varias))
     if not a_comprobar:
         raise HTTPException(status_code=422, detail=(
-            "Cato revisa la clave de las preguntas de selección múltiple, verdadero o falso, respuesta corta y numérica "
+            "Cato revisa la clave de las preguntas de selección múltiple, verdadero o falso, respuesta corta, numérica y de ordenar "
             "que ya tienen respuesta: esta evaluación no tiene ninguna."))
     cato._comprobar_clave()
 
@@ -390,6 +401,8 @@ def cambiar_tipo(q: Dict[str, Any], respuesta: Any, tipo: Any) -> Dict[str, Any]
     cruda = next((x for x in datos["preguntas"] if x.get("tipo") == tipo), None)
     if cruda is None:
         raise HTTPException(status_code=502, detail=f"Cato no pudo pasarla a {nombre}. Inténtalo de nuevo.")
+    if tipo == "ordering" and len(cruda["elementos"]) < 3:
+        raise HTTPException(status_code=422, detail="Lo que evalúa esta pregunta no tiene una secuencia con un solo orden: no da para una de ordenar.")
     cruda.update({"orden": 1, "enunciado_compartido": "", "sigue_enunciado_compartido": False})
     cato.armar_partes(cruda)
     try:

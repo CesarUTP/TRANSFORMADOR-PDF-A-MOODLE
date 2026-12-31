@@ -79,7 +79,7 @@ const _PALABRAS_AJENAS = /^(Tiene palabras que no están así en tu documento) \
 /** Lo que el estudiante lee de una pregunta (los mismos textos que compara fidelidad.py). */
 export function textosDe(data) {
   const d = data && typeof data === 'object' ? data : {};
-  return [d.stem, d.text, d.contexto, ...[d.options, d.col_a, d.col_b].flatMap(o => (o && typeof o === 'object' ? Object.values(o) : []))]
+  return [d.stem, d.text, d.contexto, ...[d.options, d.col_a, d.col_b, d.items].flatMap(o => (o && typeof o === 'object' ? Object.values(o) : []))]
     .filter(t => typeof t === 'string' && t);
 }
 
@@ -196,6 +196,7 @@ export function firmaRespuesta(tipo, p = {}) {
     case 'truefalse': return `tf:${t.toLowerCase()}`;
     case 'cloze': return `cl:${t}|${(p.huecos || []).join('¦')}`;
     case 'matching': return `mt:${JSON.stringify([p.colA || {}, p.colB || {}, p.pares || {}])}`;
+    case 'ordering': return `or:${(p.orden || ['?']).join(',')}`;
     case 'essay': return 'es:';
     default: return `${tipo}:${t}`;
   }

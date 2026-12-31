@@ -176,6 +176,14 @@ console.log('\nCorrector del celular (lista y notas):');
   const { casos: cedulas } = JSON.parse(readFileSync(new URL('./casos_cedula.json', import.meta.url), 'utf8'));
   igual(cedulas.filter(([t, k]) => G.claveDeTexto(t) !== k), [], `la misma clave que en la computadora (${cedulas.length} cédulas)`);
 
+  // Guía → «Con otra IA»: dos instrucciones con un solo formato; la de convertir nunca resuelve y la de crear no lleva esa prohibición.
+  const { instrucciones, PALABRAS, MODOS } = await import(pathToFileURL(join(RAIZ, 'frontend', 'js', 'ui', 'otra-ia-logica.js')));
+  const [deConvertir, deCrear] = MODOS.map(instrucciones);
+  igual([deConvertir, deCrear].map(t => PALABRAS.filter((p, i) => !t.includes(`\n${i + 1}   ${p}`) || !t.includes(`TIPO ${i + 1} –`))), [[], []], 'las dos enseñan los ocho tipos y sus palabras de RESPUESTAS');
+  igual([/SIN_RESPUESTA/.test(deConvertir), /TRANSCRIPTOR/.test(deConvertir), /SIN_RESPUESTA|TRANSCRIPTOR|original/.test(deCrear), /undefined|\$\{/.test(deConvertir + deCrear)], [true, true, false, false],
+    'convertir no resuelve; crear no habla de un original');
+  igual([/DATOS DE LA EVALUACIÓN/.test(deCrear), /DATOS DE LA EVALUACIÓN/.test(deConvertir)], [true, false], 'solo la de crear pide datos');
+
   // El asistente lee el código él mismo (cámara, foto o enlace pegado): solo acepta lo que va tras el «#».
   const { partesDeCodigo } = await corregir('codigo.js');
   igual([partesDeCodigo('https://catedra-edu.vercel.app/corregir/#d=Ab_-1&g=Zz'), partesDeCodigo('  g=Qk0  '), partesDeCodigo('https://otro.example/corregir/#d=Ab')],

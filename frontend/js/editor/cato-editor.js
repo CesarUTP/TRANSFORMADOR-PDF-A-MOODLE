@@ -291,7 +291,7 @@ function _huellaDe(card) {
   const pos = tarjetas().indexOf(card);
   const { questions, answer_key } = collectEditorData({ conImagenes: false });
   const q = questions[pos];
-  return q ? `${huellaRevision(q, answer_key[pos + 1])}·${JSON.stringify([q.data.rico, q.data.col_a, q.data.col_b, answer_key[pos + 1]?.pairs])}` : '';
+  return q ? `${huellaRevision(q, answer_key[pos + 1])}·${JSON.stringify([q.data.rico, q.data.col_a, q.data.col_b, q.data.items, answer_key[pos + 1]?.pairs, answer_key[pos + 1]?.orden])}` : '';
 }
 
 /** ¿Trae la pregunta? Sin ella no hay nada que mostrar: se dice, en vez de que el botón parezca no hacer nada. */
@@ -353,7 +353,7 @@ const PEDIR = [['recurso', 'tabla', 'Con una tabla'], ['recurso', 'formula', 'Co
 
 function _elegirOtra(card) {
   const tipo = card.dataset.qtype;
-  const caben = PEDIR.filter(([grupo]) => grupo !== 'recurso' || !['matching', 'cloze'].includes(tipo));
+  const caben = PEDIR.filter(([grupo]) => grupo !== 'recurso' || !['matching', 'cloze', 'ordering'].includes(tipo));
   const id = `otra-texto-${tarjetas().indexOf(card)}`;
   const box = _caja(card, 'Cómo quieres la otra pregunta', `
     <p class="q-ia-cambios-titulo"><i data-lucide="refresh-cw" aria-hidden="true"></i> ¿Cómo quieres la otra?</p>
@@ -429,7 +429,7 @@ function _vista(datos) {
       if (it.correcta) li.className = 'es-correcta';
       li.innerHTML = `<span class="q-ia-letra">${esc_html(it.etiqueta)}</span>`;
       const cuerpo = document.createElement('div');
-      cuerpo.appendChild(texto(it.texto, type === 'multichoice' ? (rico.options || {})[it.etiqueta] : null));
+      cuerpo.appendChild(texto(it.texto, type === 'multichoice' ? (rico.options || {})[it.etiqueta] : type === 'ordering' ? (rico.items || {})[it.letra] : null));
       if (it.correcta) cuerpo.insertAdjacentHTML('beforeend', '<span class="q-ia-correcta">correcta</span>');
       li.appendChild(cuerpo);
       lista.appendChild(li);

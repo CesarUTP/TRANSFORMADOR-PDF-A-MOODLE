@@ -3,7 +3,7 @@ test_ida_y_vuelta_xml.py — Editor → Moodle XML → volver a abrir, con pregu
 
     PYTHONUTF8=1 backend/venv/bin/python tests/test_ida_y_vuelta_xml.py [semilla] [cuántas]
 
-Cada pregunta (los siete tipos, con y sin formato, con textos difíciles: LaTeX, comillas, etiquetas, «~», «]]>»,
+Cada pregunta (los ocho tipos, con y sin formato, con textos difíciles: LaTeX, comillas, etiquetas, «~», «]]>»,
 corchetes, sintaxis de «Completar»…) se exporta, se vuelve a abrir y debe tener el mismo texto, el mismo formato, la
 misma respuesta y los mismos puntos; y la segunda exportación debe ser idéntica a la primera. Sin red.
 """
@@ -88,9 +88,14 @@ def distintas(cuantas, generar):
     return lista
 
 
+def en_orden(d, k):
+    """Los elementos de un «Ordenar» en su orden, con su formato: al abrir un XML las letras pueden ser otras."""
+    return [(d["items"][x], tr.rico_de(d.get("rico"), "items", d["items"][x], x)) for x in k["orden"]]
+
+
 def pregunta():
     """(pregunta, clave, lo que debe volver como respuesta)."""
-    t = R.choice(["multichoice", "truefalse", "matching", "essay", "shortanswer", "numerical", "cloze"])
+    t = R.choice(["multichoice", "truefalse", "matching", "essay", "shortanswer", "numerical", "cloze", "ordering"])
     d, k = {}, {"type": t}
     espera = None
     if t == "cloze":
@@ -134,6 +139,16 @@ def pregunta():
         espera = k["answer"] = " ".join(frase(2, False).split())
     elif t == "numerical":
         espera = k["answer"] = str(R.choice([5, -3, 2.5, 0]))
+    elif t == "ordering":
+        d["items"], vistos = {}, set()
+        for i in range(R.randint(2, 6)):
+            while (n := " ".join((o := campo(d, "items", chr(97 + i))).split()).casefold()) in vistos:
+                pass
+            vistos.add(n)
+            d["items"][chr(97 + i)] = o
+        k["orden"] = R.sample(list(d["items"]), len(d["items"]))
+        k["answer"] = "; ".join(k["orden"])
+        espera = en_orden(d, k)
     elif t == "essay":
         k["answer"] = ""
     return {"num": 1, "type": t, "data": d, "points": float(R.randint(1, 5))}, k, espera
@@ -146,6 +161,8 @@ def respuesta(q, k):
         return k["correct_idx"]
     if q["type"] == "matching":
         return {(q["data"]["col_a"][a], q["data"]["col_b"][b]) for a, b in k["pairs"].items()}
+    if q["type"] == "ordering":
+        return en_orden(q["data"], k)
     return None if q["type"] == "essay" else k["answer"]
 
 
