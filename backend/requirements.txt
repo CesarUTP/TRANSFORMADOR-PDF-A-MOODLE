@@ -9,14 +9,14 @@ uvicorn[standard]==0.54.0
 python-multipart==0.0.32
 pdfplumber==0.11.10
 pdfminer.six==20260107
-pypdfium2==5.15.2
+pypdfium2==5.16.0
 lxml==6.2.1
 pydantic==2.14.4
 requests==2.34.2
 Pillow==13.0.0 ; python_version >= "3.11"
 Pillow==12.3.0 ; python_version < "3.11"   # la 13 pide Python 3.11 o más
 cryptography==51.0.1
-reportlab==4.2.5
+reportlab==5.1.0
 python-docx==1.2.0
 # Fórmulas dibujadas en el PDF y el Word (backend/formulas.py): todo en Python y sin red (licencia MIT;
 # ziamath trae la fuente STIX Two Math, licencia OFL).
