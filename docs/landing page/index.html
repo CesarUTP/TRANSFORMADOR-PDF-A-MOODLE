@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preload" href="fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=2026-12-30b">
+  <link rel="stylesheet" href="estilos.css?v=2026-12-31">
   <script>document.documentElement.classList.add('js');</script>
   <noscript><style>.recorrido__pasos, .menu-boton, .solo-telefono { display: none !important; } .acciones.solo-escritorio { display: flex; } div.solo-escritorio:not(.acciones) { display: block; } .recorrido__paneles { row-gap: 40px; } .recorrido .paso, .recorrido .paso[hidden] { display: grid; grid-area: auto; visibility: visible; content-visibility: visible; }</style></noscript>
 </head>
@@ -81,6 +81,42 @@
           <li><a href="#entregar"><strong>Entregar</strong><span>En papel, con su clave, o en el banco de preguntas de Moodle.</span></a></li>
           <li><a href="#calificar"><strong>Calificar</strong><span>Las hojas de respuestas, con la cámara del teléfono.</span></a></li>
         </ol>
+      </div>
+    </section>
+
+    <section class="seccion seccion--gris presentacion" id="presentacion" aria-labelledby="t-presentacion">
+      <div class="contenedor">
+        <div class="titulo">
+          <h2 id="t-presentacion">Cátedra en seis minutos</h2>
+          <p>El recorrido completo de una evaluación, con pantallas de la aplicación y datos de ejemplo.</p>
+        </div>
+        <div class="presentacion__marco">
+          <video id="video" controls playsinline preload="none" loading="lazy" width="1920" height="1200" poster="img/video-portada.webp" aria-labelledby="t-presentacion">
+            <source src="video/presentacion-telefono.mp4" type="video/mp4" media="(max-width: 599.98px)">
+            <source src="video/presentacion.mp4" type="video/mp4">
+            <track src="video/presentacion.es.vtt" kind="captions" srclang="es" label="Español">
+          </video>
+          <button type="button" class="presentacion__ver"><span class="boton boton--azul"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Ver la presentación · 6 min</span></button>
+        </div>
+        <ol class="presentacion__partes" aria-label="Ir a una parte del video">
+          <li><a href="video/presentacion.mp4#t=64" data-parte="64"><strong>Crear</strong><span>1:04</span></a></li>
+          <li><a href="video/presentacion.mp4#t=157" data-parte="157"><strong>Revisar</strong><span>2:37</span></a></li>
+          <li><a href="video/presentacion.mp4#t=234" data-parte="234"><strong>Entregar</strong><span>3:54</span></a></li>
+          <li><a href="video/presentacion.mp4#t=271" data-parte="271"><strong>Calificar</strong><span>4:31</span></a></li>
+        </ol>
+        <details class="todo">
+          <summary>Leer el texto de la presentación</summary>
+          <div class="todo__texto">
+            <!-- texto del video -->
+            <p><strong>Introducción.</strong> Es de noche. Tienes un examen para mañana, escrito en Word, con tablas, fórmulas, código y la clave al final. Para Moodle, hay que copiarlo pregunta por pregunta y marcar cada respuesta. Para el aula, maquetarlo, armar otra versión y calificar hoja por hoja. Todo ese tiempo no es enseñar. Por eso nació Cátedra. Cátedra es tu espacio para gestionar tus evaluaciones. Preparas la evaluación una sola vez, y después tú eliges el camino. El primero es en línea: Cátedra la entrega lista para Moodle. El segundo es en papel: la imprimes y la calificas con tu teléfono. Puedes tomar uno, o los dos. Empieza como quieras: convierte un documento, crea desde cero o abre un Moodle XML. ¿Lo escribiste con otra inteligencia artificial? También lo entiende.</p>
+            <p><strong>Crear.</strong> Sube un PDF, un Word o un texto, y en unos segundos tienes tus preguntas en el editor. Con sus tablas, sus fórmulas, su código y sus figuras, cada cosa en su lugar. ¿Y si el tuyo es distinto? A dos columnas, escaneado o con tablas. Con la respuesta en color, en negrita, con una equis, una casilla o un círculo. O con la clave al final, por partes. Cátedra la encuentra. Y no confía a ciegas en la inteligencia artificial: compara cada pregunta con tu original. Si falta una opción o cambió un número, te avisa. Y si no hay respuesta, no la inventa. ¿Empiezas en blanco? Te presento a Cato, tu ayudante de cátedra. Lee tu material, encuentra los temas, y tú eliges cuáles entran, cuántas preguntas, de qué tipo y qué tan exigentes. Dile tu toque, con tus palabras: que cada problema sea de la vida diaria. Cato lo convierte en una regla y, antes de escribir, te propone cada pregunta. ¿Una no te gusta? Pídele otra. Luego redacta la evaluación: con tablas, fórmulas, código y casos. Después resuelve cada pregunta por su cuenta, para confirmar la respuesta. Y si no puede confirmarla, no la marca: te dice por qué, y decides tú.</p>
+            <p><strong>Revisar.</strong> En el editor todo queda a la vista: lo incompleto en rojo, lo dudoso en ámbar y tu original junto a cada pregunta. Así no tienes que adivinar qué revisar: la evaluación te lo dice. Trabaja con ocho tipos: selección múltiple, verdadero o falso, emparejamiento, completar, respuesta corta, numérica, ordenar y desarrollo. En Ordenar, acomodas los pasos, y Cátedra los entrega mezclados. Y en Completar, tú decides si el estudiante elige o escribe. Da formato, inserta tablas, listas e imágenes a tu medida, escribe código y arma fórmulas a la vista. Y todo llega igual a Moodle, al PDF y al Word. Agrupa, mueve y duplica preguntas, y reparte los puntos sin perder el total. Cambia lo que quieras: las cuentas se ajustan contigo. Y en cada pregunta, Cato te ayuda: sugiere la respuesta, mejora la redacción o te da otra distinta. Nada cambia hasta que tú lo aceptas. La última palabra sigue siendo tuya.</p>
+            <p><strong>Entregar.</strong> En línea, genera el Moodle XML e impórtalo en tu aula virtual, con el formato y los puntos tal como los dejaste. Sin copiar ni pegar pregunta por pregunta. En papel, expórtalo en PDF o Word, con tu encabezado y tus logos, y míralo antes de imprimir. Lo que ves en pantalla es lo que sale de la impresora. ¿Varios grupos? Crea hasta doce versiones, cada una con su clave. Así, dos estudiantes sentados juntos no tienen la misma hoja.</p>
+            <p><strong>Calificar.</strong> Para calificar, muestra un código QR, y la evaluación pasa a tu teléfono, sin cuentas ni contraseñas. Apunta a cada hoja: reconoce al estudiante y te da la nota. Una tras otra, en segundos, desde tu escritorio o desde el mismo salón. Las respuestas abiertas las calificas tú. Las notas salen en PDF, en Excel o listas para Moodle. Y la tarde que antes se iba sumando puntos, vuelve a ser tuya.</p>
+            <p><strong>Cada semestre.</strong> En Mis materias queda todo ordenado, para reutilizarlo cuando quieras. El próximo semestre no empiezas de cero. Cato y una guía te acompañan en cada pantalla. No tienes que aprenderlo todo el primer día. La inteligencia artificial usa tu propia clave de Gemini. Con la gratuita puedes hacerlo todo; si un día está muy solicitada, espera un poco o, si prefieres, añade créditos. Tú decides. ¿Recuerdas aquella noche? Ahora preparas tu evaluación una vez, la entregas en línea o en papel, y todavía te queda tiempo. Cátedra. Tu espacio para gestionar tus evaluaciones. Descárgala hoy, para Mac y Windows.</p>
+            <!-- /texto del video -->
+          </div>
+        </details>
       </div>
     </section>
 
@@ -421,6 +457,6 @@
     <div class="visor__marco" tabindex="0"><img alt=""></div>
   </dialog>
 
-  <script src="app.js?v=2026-12-30b" defer></script>
+  <script src="app.js?v=2026-12-31" defer></script>
 </body>
 </html>

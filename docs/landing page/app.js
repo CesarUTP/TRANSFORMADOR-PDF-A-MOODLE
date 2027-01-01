@@ -2,7 +2,8 @@
    1) la versión vigente: sale de versiones.json (se guarda con la página) y, si GitHub ya tiene una más nueva, de ahí;
    2) destaca el instalador del equipo que visita y, en un teléfono, envía el enlace a la computadora;
    3) el menú, que en pantallas angostas se pliega, y la sección que se está leyendo;
-   4) los cuatro pasos de Cato (pestañas) y las imágenes que se amplían. Sin JavaScript se ven todos los pasos, cada
+   4) la presentación en video, que solo se baja al pedirla;
+   5) los cuatro pasos de Cato (pestañas) y las imágenes que se amplían. Sin JavaScript se ven todos los pasos, cada
       imagen abre su archivo y la página de descargas funciona igual. */
 (() => {
   'use strict';
@@ -173,7 +174,41 @@
   addEventListener('resize', seguirLectura);
   seguirLectura();
 
-  // ── 4. Los pasos de Cato ──────────────────────────────────────────────
+  // ── 4. La presentación en video ───────────────────────────────────────
+  const video = document.getElementById('video');
+  if (video) {
+    const marco = video.closest('.presentacion__marco');
+    const partes = $$('[data-parte]');
+    video.controls = false;                                           // hasta que se pida, solo la portada con su botón
+
+    function ver(segundo) {
+      marco.classList.add('visto');
+      video.controls = true;
+      if (segundo !== undefined) {
+        const ir = () => { video.currentTime = segundo; };
+        if (video.readyState >= 1) ir(); else video.addEventListener('loadedmetadata', ir, { once: true });
+      }
+      video.focus({ preventScroll: true });
+      const r = marco.getBoundingClientRect();
+      if (r.top < 72 || r.bottom > innerHeight) marco.scrollIntoView({ block: r.height > innerHeight - 88 ? 'start' : 'center' });
+      const p = video.play();
+      if (p) p.catch(() => { /* el navegador no lo dejó empezar: quedan los controles */ });
+    }
+
+    marco.querySelector('.presentacion__ver').addEventListener('click', () => ver());
+    video.addEventListener('play', () => { marco.classList.add('visto'); video.controls = true; });
+    partes.forEach(a => a.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      ver(Number(a.dataset.parte));
+    }));
+    video.addEventListener('timeupdate', () => {
+      const ahora = partes.filter(a => Number(a.dataset.parte) <= video.currentTime + 0.3).pop();
+      partes.forEach(a => { if (a === ahora) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    });
+  }
+
+  // ── 5. Los pasos de Cato ──────────────────────────────────────────────
   const pestanas = $$('[role="tab"]');
   const panelDe = t => document.querySelector(`[role="tabpanel"][aria-labelledby="${t.id}"]`);
 
@@ -205,7 +240,7 @@
     panelDe(t).addEventListener('beforematch', () => elegir(t));      // «Buscar en la página» encontró algo en ese paso
   });
 
-  // ── 5. Ampliar una imagen ─────────────────────────────────────────────
+  // ── 6. Ampliar una imagen ─────────────────────────────────────────────
   const visor = document.getElementById('visor');
   if (visor && visor.showModal) {
     const img = visor.querySelector('img');

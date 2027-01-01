@@ -198,6 +198,25 @@ h3 { font-size: var(--t-h3); line-height: 1.3; letter-spacing: -0.01em; }
 .todo__texto p { max-width: 72ch; }
 .todo__texto p + p { margin-top: var(--e-3); }
 
+/* ── La presentación en video: se baja solo al pedirla ───────────────── */
+.presentacion .titulo { margin-bottom: var(--e-8); }
+/* Nunca más alto que la ventana: si no cabe, el video queda centrado en su marco y se ve entero con sus controles. */
+.presentacion__marco { position: relative; aspect-ratio: 16 / 10; width: 100%; max-height: max(260px, calc(100dvh - 104px)); border-radius: 8px; overflow: hidden; background: var(--marino-hondo); }
+.presentacion__marco::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--filete); border-radius: 8px; pointer-events: none; }
+.presentacion__marco video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.presentacion__ver { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; width: 100%; padding: var(--e-4); border: 0; background: none; cursor: pointer; }
+.js .presentacion__marco:not(.visto) .presentacion__ver { display: flex; }
+.presentacion__ver .boton { min-height: 64px; padding: var(--e-3) var(--e-8); font-size: var(--t-guia); white-space: nowrap; border: 3px solid var(--blanco); }
+.presentacion__ver .icono { fill: currentColor; }
+.presentacion__ver:hover .boton { background: var(--azul-hondo); }
+.presentacion__ver:focus-visible { outline-offset: -6px; }
+.presentacion__partes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--e-3); list-style: none; margin: var(--e-4) 0 0; padding: 0; }
+.presentacion__partes a { display: flex; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); min-height: 56px; padding: var(--e-4) var(--e-1); color: var(--marino); text-decoration: none; border-bottom: 3px solid var(--filete); transition: color 160ms ease, border-color 160ms ease; }
+.presentacion__partes span { font-size: var(--t-chica); color: var(--pizarra); font-variant-numeric: tabular-nums; }
+.presentacion__partes a:hover { color: var(--azul); border-bottom-color: #7fb3d1; }
+.presentacion__partes [aria-current] { border-bottom-color: var(--azul); }
+.presentacion .todo { margin-top: var(--e-8); }
+
 /* ── 1 · Los cuatro pasos de Cato ────────────────────────────────────── */
 .recorrido__pasos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--e-3); }
 .recorrido__pasos button {
@@ -389,6 +408,10 @@ h3 { font-size: var(--t-h3); line-height: 1.3; letter-spacing: -0.01em; }
   .etapas strong { font-size: var(--t-h3); }
   .portada .boton { width: 100%; }
   .acciones { margin-top: var(--e-6); }
+  .presentacion__ver { padding: var(--e-2); }
+  .presentacion__ver .boton { width: auto; min-height: 52px; padding: var(--e-2) var(--e-3); font-size: 1rem; }
+  .presentacion__partes { gap: 0; }
+  .presentacion__partes a { flex-direction: column; align-items: center; padding: var(--e-2) 0; font-size: 0.9375rem; line-height: 1.3; }
   .recorrido__pasos { gap: 0; }
   .recorrido__pasos button { flex-direction: column; justify-content: flex-start; gap: var(--e-1); padding: var(--e-2) 0; text-align: center; font-size: 0.875rem; }
   .recorrido__paneles { margin-top: var(--e-4); }

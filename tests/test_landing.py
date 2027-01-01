@@ -5,7 +5,8 @@ test_landing.py — la página institucional y la de descargas (docs/landing pag
 
 1. descargar.html dice lo mismo que versiones.json (lo escribe herramientas/generar_descargas.py).
 2. Cada enlace interno, imagen y ancla existe, y cada imagen declara su tamaño real (si no, la página salta al cargar).
-3. Los espacios salen de la escala --e-* y las reglas de estilo que ya costaron un error se cumplen.
+3. El video de la presentación: peso, subtítulos y partes.
+4. Los espacios salen de la escala --e-* y las reglas de estilo que ya costaron un error se cumplen.
 """
 
 import importlib.util
@@ -59,7 +60,20 @@ usadas = " ".join(html.values())
 sobran = [p.name for p in (PAGINA / "img").glob("*.webp") if p.name not in usadas]
 comprobar(not sobran, "no hay capturas sin usar", sobran)
 
-# ── 3. Estilos ───────────────────────────────────────────────────────────
+# ── 3. La presentación en video ─────────────────────────────────────────────
+VIDEO = PAGINA / "video"
+pesos = {p.name: p.stat().st_size / 1e6 for p in VIDEO.glob("*.mp4")}
+comprobar(pesos and all(mb < 35 for mb in pesos.values()), "los videos no pasan de 35 MB", pesos)
+comprobar(all(b"moov" in p.read_bytes()[:64_000] for p in VIDEO.glob("*.mp4")), "los videos llevan el índice delante (empiezan sin bajarse enteros)")
+vtt = (VIDEO / "presentacion.es.vtt").read_text(encoding="utf-8")
+en_s = lambda m: int(m[0]) * 3600 + int(m[1]) * 60 + float(m[2])
+tiempos = [(en_s(t[:3]), en_s(t[3:])) for t in re.findall(r"(\d+):(\d+):([\d.]+) --> (\d+):(\d+):([\d.]+)", vtt)]
+comprobar(vtt.startswith("WEBVTT\n\n") and tiempos and all(a < b for a, b in tiempos) and all(x[1] <= y[0] + 0.001 for x, y in zip(tiempos, tiempos[1:])), "los subtítulos van en orden y sin pisarse")
+partes = [(int(p), int(m) * 60 + int(s)) for p, m, s in re.findall(r'data-parte="(\d+)".*?<span>(\d+):(\d+)</span>', html["index.html"])]
+comprobar(len(partes) == 4 and all(a == b < tiempos[-1][1] for a, b in partes), "cada parte del video lleva al tiempo que dice", partes)
+comprobar(not re.search(r"\b[vV]ersión \d|\b\d\.\d\d\b", vtt), "el video no dice el número de versión (sirve aunque salga otra)")
+
+# ── 4. Estilos ───────────────────────────────────────────────────────────
 css = re.sub(r"/\*.*?\*/", "", (PAGINA / "estilos.css").read_text(encoding="utf-8"), flags=re.S)
 sueltos = []
 for prop, valor in re.findall(r"(?<![\w-])(gap|(?:margin|padding)(?:-\w+)?):\s*([^;}]+)", css):
